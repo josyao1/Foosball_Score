@@ -4,6 +4,7 @@ import { normalizePlayers, rosterKey, validateRoster, validateLineup, defaultLin
 import type { Data, Game, Rivalry, Player, PlayerSettings, BacklogData, ScoutingOverride, AvailabilityDraft } from "./types";
 import { validateScoutingOverride } from './scouting';
 import { DEFAULT_WEEKLY_SETTINGS, validateWeeklySettings, weeklyFeature, type WeeklySettings } from './weeklyFeature';
+export interface SaveGameOptions { notifySlack?: boolean }
 export interface Repository {
   updateWeeklySettings(settings: import('./weeklyFeature').WeeklySettings): Promise<void>;
   load(): Promise<Data>;
@@ -18,7 +19,7 @@ export interface Repository {
   updateScoutingOverride(player:Player, override:ScoutingOverride|null):Promise<void>;
   createTeamRivalry(a:string[],b:string[]):Promise<Rivalry>;
   createRivalry(a: string, b: string): Promise<Rivalry>;
-  saveGame(game: Game): Promise<Game>;
+  saveGame(game: Game, options?: SaveGameOptions): Promise<Game>;
   setGamePaused(game: Game, paused: boolean): Promise<Game>;
   discardGame(game: Game): Promise<void>;
   deleteGame(game: Game): Promise<void>;

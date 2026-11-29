@@ -12,7 +12,7 @@ import {
 import type { ReactNode } from "react";
 import type { Data, Game, Rivalry, Player, PlayerSettings, ScoutingOverride, AvailabilityDraft } from "./types";
 import { LocalRepository } from "./storage";
-import type { Repository } from "./storage";
+import type { Repository, SaveGameOptions } from "./storage";
 import { cloudConfigured, createCloudRepository } from "./supabase";
 function useDataStore() {
   const [data, setData] = useState<Data>({ rivalries: [], games: [] }),
@@ -122,11 +122,11 @@ function useDataStore() {
         (r) => r.createRivalry(a, b),
         (d, r) => ({ ...d, rivalries: [...d.rivalries, r] }),
       ),
-    saveGame: (g: Game) =>
+    saveGame: (g: Game, options?: SaveGameOptions) =>
       mutate(
         (r) => {
           const rivalry=data.rivalries.find(r=>r.id===g.rivalry_id);
-          return r.saveGame(g.revision===0&&rivalry&&!g.lineup?{...g,lineup:defaultLineup(rivalry)}:g);
+          return r.saveGame(g.revision===0&&rivalry&&!g.lineup?{...g,lineup:defaultLineup(rivalry)}:g, options);
         },
         (d, s) => ({
           ...d,

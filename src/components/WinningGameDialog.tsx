@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Flag, Play, RotateCcw, Undo2 } from 'lucide-react';
+import { SlackNotificationChoice } from './SlackNotificationChoice';
 import { Dialog } from './Dialog';
 import { useStore } from '../lib/store';
 import { removeGoal } from '../lib/mutations';
@@ -8,7 +9,8 @@ import { playerName } from '../lib/types';
 import type { Game, Rivalry } from '../lib/types';
 import './winning-game.css';
 
-export function WinningGameDialog({snapshot,rivalry,onClose,onRematch}: {
+export function WinningGameDialog({snapshot,rivalry,onClose,onRematch,notifySlack,onNotifySlackChange}: {
+ notifySlack:boolean; onNotifySlackChange:(checked:boolean)=>void;
  snapshot:Game; rivalry:Rivalry; onClose:(game:Game)=>void; onRematch:(game:Game, created:boolean)=>void;
 }) {
  const store = useStore();
@@ -47,7 +49,7 @@ export function WinningGameDialog({snapshot,rivalry,onClose,onRematch}: {
    }
    if (!game.ended_at) {
     const end = Math.max(Date.now(), ...game.goals.map(goal => Date.parse(goal.occurred_at)));
-    game = await latestStore.current.saveGame({...game,ended_at:new Date(end).toISOString()});
+    game = await latestStore.current.saveGame({...game,ended_at:new Date(end).toISOString()}, {notifySlack});
    }
    if (!mounted.current) return;
    if (action === 'finish') { onClose(game); return; }
@@ -76,6 +78,7 @@ export function WinningGameDialog({snapshot,rivalry,onClose,onRematch}: {
   <p className="winning-game-copy">{saved ? 'Result saved. Ready for another?' : `${playerName(rivalry,leader)} has the winning score.`}</p>
   {stale && <p className="form-error" role="status">This game changed. Close this popup to review the latest score.</p>}
   {error && <p className="form-error" role="alert">{error}</p>}
+  {!saved && <SlackNotificationChoice checked={notifySlack} onChange={onNotifySlackChange} disabled={busy || stale}/>}
   <div className="winning-game-actions" aria-busy={busy}>
    {!saved && <>
     <button type="button" className="button secondary" disabled={busy || stale} onClick={() => void act('undo')}><Undo2 size={17} aria-hidden="true"/>{pending === 'undo' ? 'Undoing…' : 'Undo goal'}</button>

@@ -1,3 +1,4 @@
+import { SlackNotificationChoice } from '../components/SlackNotificationChoice';
 import { GameResult } from '../components/GameResult';
 import { GameColors, useLocalGameColors } from '../lib/GameColors';
 import { MatchTicketActions } from '../components/MatchTicketActions';
@@ -62,6 +63,9 @@ export function GamePage() {
     [removing, setRemoving] = useState<Goal | null>(null),
     [winningGame,setWinningGame] = useState<Game|null>(null),
     [dismissedWin,setDismissedWin] = useState<string|null>(null);
+  const [slackChoice,setSlackChoice] = useState<{gameId:string;send:boolean}|null>(null);
+  const notifySlack = slackChoice && slackChoice.gameId === id ? slackChoice.send : true;
+  const setNotifySlack = (send:boolean) => setSlackChoice({gameId:id!,send});
   const [tableDraft, setTableDraft] = useState(false);
   const [colorsFlipped, flipColors] = useLocalGameColors(id ?? '');
   const [scoringNear, setScoringNear] = useState<Side>('a');
@@ -327,6 +331,8 @@ export function GamePage() {
       {!live && <div className="danger-actions"><button className="text-button muted" disabled={store.busy} onClick={()=>openConfirm('delete')}><Trash2 size={15}/>Delete game</button></div>}
       {confirm==='delete'&&<ConfirmDialog title="Delete game?" description={`Delete this game (${score(cg.goals).a}–${score(cg.goals).b})? It’ll move to the backlog and stop counting toward stats until restored.`} confirm="Delete game" danger onClose={()=>setConfirm(null)} onConfirm={async()=>{await store.deleteGame(cg);navigate(`/rivalry/${r.id}`)}}/>}
       {winningGame && winningGame.id === id && <WinningGameDialog
+        notifySlack={notifySlack}
+        onNotifySlackChange={setNotifySlack}
         snapshot={winningGame}
         rivalry={r}
         onClose={acknowledged => {
@@ -355,6 +361,7 @@ export function GamePage() {
           title={cs.a === cs.b ? "Finish as a draw?" : "Finish game?"}
           description={`${r.player_a} ${cs.a} – ${cs.b} ${r.player_b}. ${isWinningScore(cs) ? "The winning score has been reached." : "This is an early finish."} The result will count toward this rivalry.`}
           confirm="Save result"
+          content={pending => <SlackNotificationChoice checked={notifySlack} onChange={setNotifySlack} disabled={pending}/>}
           onClose={() => setConfirm(null)}
           onConfirm={async () => {
             const end = Math.max(
@@ -364,7 +371,7 @@ export function GamePage() {
             await store.saveGame({
               ...cg,
               ended_at: new Date(end).toISOString(),
-            });
+            }, {notifySlack});
           }}
         />
       )}

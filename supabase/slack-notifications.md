@@ -28,6 +28,18 @@ This is a PostgreSQL-admin operation, not a public Backlog control. The app's Ba
 
 ## Disable, resume, and discard
 
+The finish dialogs offer **Send score to Slack**, checked by default for each game.
+Unchecking applies only to that game's final save (including Finish & rematch).
+The choice stays while keeping play going, but is not a device-wide preference.
+The `foos_save_game_v3` RPC accepts `p_notify_slack=false` and atomically marks the
+first finish seen without inserting an outbox job. Corrections and reopening do
+not send that skipped result later. Existing v2 clients keep their normal behavior.
+Apply `20261129052150_foos_slack_per_game_choice.sql` before releasing the checkbox;
+no Slack workflow or sender changes are needed. If the skip save fails, the client
+shows the error instead of falling back to a notifying save. Future save-validation
+migrations must update both v2 and v3. `slack-per-game-check.sql` covers this on an
+isolated database without a sender.
+
 Disable immediately:
 
 ```sql

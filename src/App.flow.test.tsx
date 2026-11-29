@@ -358,6 +358,41 @@ function scoredGame(a:number,b:number):Game {
  return {...baseGame,goals:sides.map((side,i)=>({...goal,id:`scored-${i}`,actor_side:side,elapsed_ms:(i+1)*1000,occurred_at:new Date(Date.parse(baseGame.started_at)+(i+1)*1000).toISOString()}))};
 }
 async function winningPopup(){return screen.findByRole('dialog',{name:'Winning score'})}
+it.each(['Finish game','Finish & rematch'])('can skip Slack for one game via %s', async action=>{
+ const save=vi.spyOn(LocalRepository.prototype,'saveGame');
+ seed({rivalries:[rivalry],games:[scoredGame(10,8)]});
+ openApp('/game/g');
+ const dialog=await winningPopup();
+ const checkbox=within(dialog).getByRole('checkbox',{name:'Send score to Slack'}) as HTMLInputElement;
+ expect(checkbox.checked).toBe(true);
+ fireEvent.click(checkbox);
+ fireEvent.click(within(dialog).getByRole('button',{name:action}));
+ await waitFor(()=>expect(stored().games.find(g=>g.id==='g')?.ended_at).not.toBeNull());
+ expect(save).toHaveBeenCalledWith(expect.objectContaining({id:'g',ended_at:expect.any(String)}),{notifySlack:false});
+ if(action==='Finish & rematch') {
+  await waitFor(()=>expect(stored().games).toHaveLength(2));
+  const next=stored().games.find(g=>g.id!=='g')!;
+  await waitFor(()=>expect(screen.queryByRole('dialog')).toBeNull());
+  seed({...stored(),games:stored().games.map(g=>g.id===next.id?{...scoredGame(10,8),id:next.id,started_at:next.started_at}:g)});
+  await act(async()=>window.dispatchEvent(new Event('storage')));
+  expect((within(await winningPopup()).getByRole('checkbox',{name:'Send score to Slack'}) as HTMLInputElement).checked).toBe(true);
+ }
+});
+it('retains the Slack choice when keeping play going and finishing early',async()=>{
+ const save=vi.spyOn(LocalRepository.prototype,'saveGame');
+ seed({rivalries:[rivalry],games:[scoredGame(10,8)]});
+ openApp('/game/g');
+ const popup=await winningPopup();
+ fireEvent.click(within(popup).getByRole('checkbox',{name:'Send score to Slack'}));
+ fireEvent.click(within(popup).getByRole('button',{name:'Keep playing'}));
+ await waitFor(()=>expect(screen.queryByRole('dialog')).toBeNull());
+ fireEvent.click(screen.getByRole('button',{name:'Finish game'}));
+ const dialog=await screen.findByRole('dialog',{name:'Finish game?'});
+ expect((within(dialog).getByRole('checkbox',{name:'Send score to Slack'}) as HTMLInputElement).checked).toBe(false);
+ fireEvent.click(within(dialog).getByRole('button',{name:'Save result'}));
+ await screen.findByRole('heading',{name:'Game result'});
+ expect(save).toHaveBeenCalledWith(expect.objectContaining({id:'g',ended_at:expect.any(String)}),{notifySlack:false});
+});
 it('opens the winning popup after a regular goal auto-saves, and undo restores the previous score', async()=>{
  vi.useFakeTimers();
  try {

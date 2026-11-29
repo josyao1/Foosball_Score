@@ -28,7 +28,7 @@
 .chemistry-share-labels small { display: block; margin-top: 3px; }
 .chemistry-share-track { display:flex; height: 6px; overflow: hidden; border: 1px solid var(--line); border-radius: 5px; background: var(--panel-light); margin: 7px 0; }
 .chemistry-share-track i { display: block; flex-shrink:0; height: 100%; background: var(--share-own, var(--text)); }
-.chemistry-share-track .chemistry-share-partner { background-color:var(--share-partner, var(--panel-light)); background-image:repeating-linear-gradient(135deg,transparent 0 3px,#ffffff70 3px 4px); }
+.chemistry-share-track .chemistry-share-partner { background:#fff; background:color-mix(in srgb,var(--share-partner, var(--text)) 12%,#fff); }
 @media(forced-colors:active) {
  .chemistry-share-track i { background:CanvasText; }
  .chemistry-share-track .chemistry-share-partner { background:Canvas; }

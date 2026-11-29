@@ -75,11 +75,13 @@ export function ConfirmDialog({
   danger = false,
   onConfirm,
   onClose,
+  content,
 }: {
   title: string;
   description: string;
   confirm?: string;
   danger?: boolean;
+  content?: (pending:boolean) => ReactNode;
   onConfirm: () => Promise<void>;
   onClose: () => void;
 }) {
@@ -93,6 +95,7 @@ export function ConfirmDialog({
           {error}
         </p>
       )}
+      {content?.(pending)}
       <div className="dialog-actions">
         <button
           autoFocus

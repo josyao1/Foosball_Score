@@ -1,7 +1,7 @@
 import { validateAvailability } from './playerAvailability';
 import { createClient } from "@supabase/supabase-js";
 import type { Game, Data, BacklogData } from "./types";
-import type { Repository } from "./storage";
+import type { Repository, SaveGameOptions } from "./storage";
 import { validatePlayerSettings } from './playerAppearance';
 import { validateScoutingOverride } from './scouting';
 import { validateNames } from "./storage";
@@ -93,8 +93,9 @@ export function createCloudRepository(): Repository {
       fail(error);
       return data;
     },
-    async saveGame(game: Game) {
-      const { data, error } = await client.rpc("foos_save_game_v2", {
+    async saveGame(game: Game, options?: SaveGameOptions) {
+      const { data, error } = await client.rpc(options?.notifySlack === false ? "foos_save_game_v3" : "foos_save_game_v2", {
+        ...(options?.notifySlack === false ? {p_notify_slack:false} : {}),
         p_id: game.id,
         p_rivalry_id: game.rivalry_id,
         p_started_at: game.started_at,
