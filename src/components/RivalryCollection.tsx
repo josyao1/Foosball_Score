@@ -320,7 +320,7 @@ function FeaturedRivalries({ entries, profile }: { entries: Entry[]; profile: st
   const featured = ordered.filter(entry =>
     entry.live || entry.teams[0].mine || entry.stats.completed >= 3
   )
-    .slice(0, 3);
+    .slice(0, 6);
   const selected = new Set(featured.map(entry => entry.rivalry.id));
   const others = ordered.filter(entry => !selected.has(entry.rivalry.id));
   return <>

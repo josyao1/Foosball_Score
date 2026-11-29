@@ -105,9 +105,9 @@ it('features personal then frequent matchups and keeps live matchups accessible'
     <Route path="/rivalries/all" element={<RivalryCollection rivalries={items} games={games} profile="player 1" layout="directory"/>}/>
   </Routes></MemoryRouter>);
   const tickets = screen.getAllByRole('article');
-  expect(tickets.map(card=>card.getAttribute('aria-label'))).toEqual(['Player 1 vs Player 2','Player 5 vs Player 6','Player 3 vs Player 4']);
+  expect(tickets.map(card=>card.getAttribute('aria-label'))).toEqual(['Player 1 vs Player 2','Player 5 vs Player 6','Player 3 vs Player 4','Guest vs Player 4']);
   expect(within(within(tickets[2]).getByRole('region',{name:'Recent games'})).getAllByRole('link')).toHaveLength(2);
-  const more = screen.getByRole('link', {name: 'Other rivalries 2'});
+  const more = screen.getByRole('link', {name: 'Other rivalries 1'});
   expect(more.getAttribute('href')).toBe('/rivalries/all');
   expect(document.querySelector('details')).toBeNull();
   fireEvent.click(more);
@@ -140,8 +140,8 @@ it('puts the profile and their team first with the corresponding jerseys, wins a
   expect(within(ticket).getByText('Aiden and Andrew · 1-win streak')).toBeTruthy();
   view.rerender(page(null));
   expect(screen.getByRole('link',{name:/Max vs Andrew and Aiden/}).getAttribute('aria-label')).toContain('0–1 wins');
-  // With three busier personal rivals, this same team moves into the directory.
-  const busier = [1,2,3].map(n=>({...team,id:'busy'+n,player_a:'Opponent '+n}));
+  // With six busier personal rivals, this same team moves into the directory.
+  const busier = [1,2,3,4,5,6].map(n=>({...team,id:'busy'+n,player_a:'Opponent '+n}));
   view.rerender(<MemoryRouter><RivalryCollection rivalries={[team,...busier]} games={[...games,...busier.flatMap(item=>finishedGames(item,3))]} layout="tickets" profile={aiden.id}/></MemoryRouter>);
   expect(screen.getByRole('link', {name:'Other rivalries 1'}).getAttribute('href')).toBe('/rivalries/all');
   view.rerender(<MemoryRouter><RivalryCollection rivalries={[team,...busier]} games={[...games,...busier.flatMap(item=>finishedGames(item,3))]} layout="directory" profile={aiden.id}/></MemoryRouter>);
@@ -171,7 +171,7 @@ it('ranks personal matchups by completed games, selected-side win rate, then rec
   })));
   const view = render(<MemoryRouter><RivalryCollection rivalries={items} games={games} profile={thomas.id} layout="tickets"/></MemoryRouter>);
   expect(screen.getAllByRole('article').map(card=>card.getAttribute('aria-label'))).toEqual([
-    'thomas vs busy', 'thomas vs win-new', 'thomas vs win-middle',
+    'thomas vs busy', 'thomas vs win-new', 'thomas vs win-middle', 'thomas vs win-old', 'thomas vs loss-new', 'thomas vs loss-old',
   ]);
   view.rerender(<MemoryRouter><RivalryCollection rivalries={items} games={games} profile={thomas.id} layout="directory"/></MemoryRouter>);
   expect(within(screen.getByRole('region', {name:'All rivalries'})).getAllByRole('link').map(link=>link.getAttribute('href'))).toEqual([
