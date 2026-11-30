@@ -9,8 +9,8 @@ afterEach(() => { cleanup(); vi.useRealTimers(); });
 it("switches the saved seasons at Pacific midnight and ends after December", () => {
   expect(scheduledSeason(Date.parse("2026-11-16T07:59:59Z"))).toBeNull();
   expect(scheduledSeason(Date.parse("2026-11-16T08:00:00Z"))).toBe("thanksgiving");
-  expect(scheduledSeason(Date.parse("2026-12-01T07:59:59Z"))).toBe("thanksgiving");
-  expect(scheduledSeason(Date.parse("2026-12-01T08:00:00Z"))).toBe("christmas");
+  expect(scheduledSeason(Date.parse("2026-11-30T07:59:59Z"))).toBe("thanksgiving");
+  expect(scheduledSeason(Date.parse("2026-11-30T08:00:00Z"))).toBe("christmas");
   expect(scheduledSeason(Date.parse("2027-01-01T07:59:59Z"))).toBe("christmas");
   expect(scheduledSeason(Date.parse("2027-01-01T08:00:00Z"))).toBeNull();
   expect(scheduledSeason(Date.parse("2027-11-20T12:00:00Z"))).toBeNull();
@@ -18,7 +18,7 @@ it("switches the saved seasons at Pacific midnight and ends after December", () 
 
 it("changes decorations on an already-open page, then clears them in January", () => {
   vi.useFakeTimers();
-  vi.setSystemTime(new Date("2026-12-01T07:59:30Z"));
+  vi.setSystemTime(new Date("2026-11-30T07:59:30Z"));
   const { container } = render(<SeasonalDecorations />);
   expect(container.querySelector(".seasonal-leaves")).not.toBeNull();
   act(() => { vi.advanceTimersByTime(60_000); });
