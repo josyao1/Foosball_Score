@@ -1,4 +1,4 @@
-import { careerGoalMilestones, type GoalMilestone } from '../lib/goalMilestones';
+import { gameMilestones, type GameMilestone } from '../lib/goalMilestones';
 import type { ReactNode } from 'react';
 import { createContext, useContext, useMemo, useState } from 'react';
 import { Award } from 'lucide-react';
@@ -9,12 +9,12 @@ import type { Game, Rivalry, Side } from '../lib/types';
 import { AchievementIcon } from './AchievementIcon';
 import { Dialog } from './Dialog';
 
-const MilestoneContext=createContext(new Map<string,GoalMilestone[]>());
+const MilestoneContext=createContext(new Map<string,GameMilestone[]>());
 export function useGameMilestones(gameId:string){return useContext(MilestoneContext).get(gameId)??[];}
 const StreakContext=createContext<ReturnType<typeof streakAchievementPlayers>>(new Map());
 const LunchContext=createContext<ReturnType<typeof lunchBreakPlayers>>(new Map());
 export function GameAchievementProvider({games,rivalries,children}:{games:Game[];rivalries:Rivalry[];children:ReactNode}){
-  const milestones=useMemo(()=>careerGoalMilestones(games,rivalries),[games,rivalries]);
+  const milestones=useMemo(()=>gameMilestones(games,rivalries),[games,rivalries]);
   const streaks=useMemo(()=>streakAchievementPlayers(games,rivalries),[games,rivalries]);
   const lunches=useMemo(()=>lunchBreakPlayers(games,rivalries),[games,rivalries]);
   return <MilestoneContext.Provider value={milestones}><StreakContext.Provider value={streaks}><LunchContext.Provider value={lunches}>{children}</LunchContext.Provider></StreakContext.Provider></MilestoneContext.Provider>;

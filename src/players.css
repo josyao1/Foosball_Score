@@ -92,12 +92,21 @@ html[data-design] .players-search input:focus-visible { outline:none; }
 .mastery-badge.tier-3 { background:#f1dfa0;border-color:#bba04e; }
 .mastery-badge.tier-5 { background:#e7d9f1;border-color:#aa84c3; }
 .mastery-badge.tier-4 { background:#d6e9e7;border-color:#7fa6a3; }
+/* IXL's public newsroom palette: yellow #ffcb05, blue #00aeef, green #52b700. */
+.mastery-badge.tier-6 {
+  border-color:transparent;
+  background:linear-gradient(110deg,#fff3c8,#d5f1fc 50%,#e0f0ce) padding-box,
+    linear-gradient(110deg,#ffcb05,#00aeef 50%,#52b700) border-box;
+  color:#254336;
+}
+.mastery-badge.tier-6 small { color:#365545; }
 .mastery-badge > svg { flex-shrink:0;color:var(--muted); }
 .mastery-badge.tier-1 > svg { color:#89552e; }
 .mastery-badge.tier-2 > svg { color:#5c6870; }
 .mastery-badge.tier-3 > svg { color:#806018; }
 .mastery-badge.tier-5 > svg { color:#784894; }
 .mastery-badge.tier-4 > svg { color:#386f70; }
+.mastery-badge.tier-6 > svg { color:#255037; }
 .mastery-badge > span:first-of-type { flex:1;min-width:0; }
 .mastery-badge strong { display:block;font-size:11px;line-height:1.4;overflow-wrap:anywhere; }
 .mastery-badge small,.mastery-tier small { display:block;font-size:10px;color:var(--muted);margin-top:3px; }
@@ -113,6 +122,11 @@ html[data-design] .players-search input:focus-visible { outline:none; }
 .medal-3 { background:#f1dfa0;color:#715213; }
 .medal-5 { background:#e7d9f1;color:#653c80; }
 .medal-4 { background:#d6e9e7;color:#2e6465; }
+.medal-6 { background:linear-gradient(110deg,#ffdf68,#8cdef9 50%,#a2d675);color:#254336; }
+@media (forced-colors:active) {
+  .mastery-badge.tier-6,.medal-6 { background:Canvas;color:CanvasText;border:1px solid ButtonText; }
+  .mastery-badge.tier-6 small,.mastery-badge.tier-6 > svg { color:CanvasText; }
+}
 .mastery-tier a { display:flex;align-items:center;gap:3px;min-height:44px;text-decoration:underline;text-underline-offset:3px;flex-shrink:0; }
 .mastery-remaining { white-space:nowrap;color:var(--muted);font-size:10px; }
 .mastery-badge:focus-visible { outline:2px solid var(--text);outline-offset:2px; }

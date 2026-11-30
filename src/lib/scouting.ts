@@ -69,6 +69,20 @@ export function scoutingCandidates(games:Game[],rivalries:Rivalry[]):Record<stri
       histories.set(member.id,[...(histories.get(member.id)??[]),entry]);
     }
   }
+  const scoringStyles = [
+    ...RUNGS.map(rung=>({id:rung,label:`${rung} scoring`,matches:(goal:Goal)=>goal.rung===rung})),
+    ...(['bank','dunk'] as const).map(flag=>({id:flag,label:flag==='bank'?'bank-shot scoring':'dunk scoring',matches:(goal:Goal)=>goal.flags.includes(flag)})),
+  ];
+  // Pool attributed goals, not player percentages: a five-goal newcomer must not
+  // carry the same weight as a regular. Leadership requires an established sample.
+  const league = [...histories].map(([id,entries])=>{
+    const goals=entries.flatMap(h=>h.personal);
+    return {id,total:goals.length,games:entries.filter(h=>h.personal.length>0).length,
+      counts:Object.fromEntries(scoringStyles.map(style=>[style.id,goals.filter(style.matches).length]))};
+  });
+  const tableGoals=league.reduce((n,p)=>n+p.total,0);
+  const established=league.filter(p=>p.total>=50&&p.games>=5);
+  const tableCounts=Object.fromEntries(scoringStyles.map(style=>[style.id,league.reduce((n,p)=>n+p.counts[style.id],0)]));
   const result:Record<string,ScoutingNote[]>={};
   for(const [id,history] of histories){
     if(!history.some(h=>h.estimated>0))continue;
@@ -129,6 +143,21 @@ export function scoutingCandidates(games:Game[],rivalries:Rivalry[]):Record<stri
       }
     }
     const recorded = history.filter(h => h.personal.length > 0);
+    if(known.length>=50 && recorded.length>=5 && established.length>=3 && tableGoals-known.length>=100){
+      for(const style of scoringStyles){
+        const count=known.filter(style.matches).length, rate=count/known.length;
+        const baseline=tableCounts[style.id]/tableGoals, gap=rate-baseline;
+        if(gap+1e-9<.15)continue;
+        const runnerUp=Math.max(...established.filter(p=>p.id!==id).map(p=>p.counts[style.id]/p.total));
+        const leader=rate-runnerUp+1e-9>=.05;
+        add({id:`table:${style.id}`,family:'table-comparison',kind:'habit',
+          title:leader?'Setting the pace':'A different mix',
+          text:leader?`Leads the table in ${style.label} share: ${pct(count,known.length)}% of your goals, versus ${pct(tableCounts[style.id],tableGoals)}% table-wide.`
+            :`Above the table average in ${style.label}: ${pct(count,known.length)}% of your goals, versus ${pct(tableCounts[style.id],tableGoals)}% table-wide.`,
+          explanation:`${count} of your ${known.length} personally attributed goals, compared with ${tableCounts[style.id]} of ${tableGoals} across the table (including yours). The table average is weighted by goals. Requires 50 personal goals across 5 games, at least 3 qualifying players, 100 other attributed goals and a gap of 15 percentage points.${leader?` Leadership is among players with at least 50 goals across 5 games; the next-highest share is ${Math.round(runnerUp*100)}%, at least 5 percentage points behind.`:''} Own goals and unknown legacy scorers are excluded. Team positions and opponents can influence scoring style; this is not a skill ranking.`,
+          sample:recorded.length},recorded.filter(h=>h.personal.some(style.matches)),leader?43:36,gap*30);
+      }
+    }
     const fullTable = recorded.filter(h => RUNGS.every(rung => h.personal.some(g => g.rung === rung)));
     if(recorded.length >= 3 && known.length >= 20 && fullTable.length >= 2){
       add({id:'rung:full-table',family:'rung-spread',kind:'habit',title:'Whole table',

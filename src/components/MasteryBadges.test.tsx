@@ -52,13 +52,13 @@ it('earns platinum at its threshold and links all four tiers to their crossing g
   expect(within(panel).getByRole('link',{name:/Platinum/}).getAttribute('href')).toBe('/game/platinum');
 });
 
-it('earns purple Amethyst after Platinum at four times its requirement in every category',()=>{
+it('earns Amethyst at three times Platinum and IXL at six times, preserving earning games',()=>{
  const progress=emptyMastery();
  const game={id:'before',rivalry_id:'r',started_at:'2026-11-03T12:00:00Z',ended_at:'2026-11-03T12:05:00Z',revision:1,goals:[]} as Game;
  const almost=Object.fromEntries(MASTERY.map(b=>[b.id,b.thresholds[4]-1])) as Record<MasteryId,number>;
  advanceMastery(progress,almost,game);
  for(const badge of MASTERY){
-  expect(badge.thresholds[4]).toBe(badge.thresholds[3]*4);
+  expect(badge.thresholds[4]).toBe(badge.thresholds[3]*3);
   expect(progress[badge.id].earned).toHaveLength(4);
  }
  advanceMastery(progress,Object.fromEntries(MASTERY.map(b=>[b.id,1])) as Record<MasteryId,number>,{...game,id:'amethyst'});
@@ -69,4 +69,18 @@ it('earns purple Amethyst after Platinum at four times its requirement in every 
  const panel=screen.getByRole('region',{name:/Goal scorer Amethyst/});
  expect(within(panel).getAllByRole('link')).toHaveLength(5);
  expect(within(panel).getByRole('link',{name:/Amethyst/}).getAttribute('href')).toBe('/game/amethyst');
+ cleanup();
+ advanceMastery(progress,Object.fromEntries(MASTERY.map(b=>[b.id,b.thresholds[3]*3-1])) as Record<MasteryId,number>,{...game,id:'almost-ixl'});
+ for(const badge of MASTERY) expect(progress[badge.id].earned).toHaveLength(5);
+ advanceMastery(progress,Object.fromEntries(MASTERY.map(b=>[b.id,1])) as Record<MasteryId,number>,{...game,id:'ixl'});
+ for(const badge of MASTERY){
+  expect(progress[badge.id].earned).toHaveLength(6);
+  expect(progress[badge.id].earned[4].id).toBe('amethyst');
+  expect(progress[badge.id].earned[5].id).toBe('ixl');
+ }
+ render(<MemoryRouter><MasteryBadges progress={progress}/></MemoryRouter>);
+ const top=screen.getByRole('button',{name:/Goal scorer IXL/});
+ expect(top.className).toContain('tier-6');
+ fireEvent.click(top);
+ expect(within(screen.getByRole('region',{name:/Goal scorer IXL/})).getByRole('link',{name:/IXL/}).getAttribute('href')).toBe('/game/ixl');
 });

@@ -32,8 +32,8 @@ it('does not emit rejected categories and permits no story or extra',()=>{
  const g=game('ababababababababaa');
  const copy={...g,id:'old',started_at:'2026-11-19T18:00:00Z',ended_at:'2026-11-19T18:10:00Z'};
  expect(slackStoryCandidates(g,rivalry,[copy])).toEqual([]);
- // Fill the top 10 with stronger games; this result has no new record either.
- const stronger=Array.from({length:11},(_,i)=>game('bbbbbbbbbaaaaaaaaaaa',`strong-${i}`,9+i));
+ // Fill the top 10; prior history also puts this result between milestone thresholds.
+ const stronger=Array.from({length:12},(_,i)=>game('bbbbbbbbbaaaaaaaaaaa',`strong-${i}`,8+i));
  expect(slackHighlights(g,rivalry,[copy,...stronger],[rivalry])).toEqual([]);
 });
 it('counts rung and special facts without own goals, and picks strongest equal-category fact',()=>{
@@ -84,4 +84,15 @@ it('adds each personal milestone to the existing story and only on the crossing 
  const early=game('aaaaaaaaaa'.slice(0,5),'early',21);
  const extra=game('aaaaa','extra',19);
  expect(slackHighlights(early,rivalry,[...history,extra],[rivalry])).toEqual(['josh reached 100 career goals.']);
+});
+
+it('adds table game and goal milestones only on the crossing game, including own goals',()=>{
+ const history=Array.from({length:49},(_,i)=>game('aaaaa',`prior-${i}`,10));
+ const crossing=game('bbbbbb','crossing',20);
+ crossing.goals[0].flags=['own_goal'];
+ const lines=slackHighlights(crossing,rivalry,history,[rivalry]);
+ expect(lines).toContain('The 50th game in foosball history.');
+ expect(lines).toContain('The 250th goal in foosball history was scored in this game.');
+ const next=game('b','next',21);
+ expect(slackHighlights(next,rivalry,[...history,crossing],[rivalry]).some(line=>line.includes('foosball history'))).toBe(false);
 });

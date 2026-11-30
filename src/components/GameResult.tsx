@@ -32,7 +32,7 @@ export function GameResult({ game, rivalry, animate }: {
         <span className="result-table-net result-table-net-left" aria-hidden="true"/><span className="result-table-net result-table-net-right" aria-hidden="true"/>
       </div>
       <div className="result-verdict">{outcome}</div>
-      {milestones.length>0 && <ul className="result-milestones" aria-label="Career goal milestones">{milestones.map(m=><li key={`${m.playerId}-${m.total}`}><Trophy size={16} aria-hidden="true"/><span>{milestoneText(m)}</span></li>)}</ul>}
+      {milestones.length>0 && <ul className="result-milestones" aria-label="Game milestones">{milestones.map(m=><li key={`${'kind' in m ? m.kind : m.playerId}-${m.total}`}><Trophy size={16} aria-hidden="true"/><span>{milestoneText(m)}</span></li>)}</ul>}
       {awards}
     </article>
   </section>;

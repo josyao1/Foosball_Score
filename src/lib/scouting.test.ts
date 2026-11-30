@@ -4,6 +4,46 @@ import type { Game, Player, Rivalry } from './types';
 const player=(name:string):Player=>({id:name,name,created_at:'2026-01-01'});
 const roster=(id:string,a:string[],b:string[]):Rivalry=>({id,player_a:a.join(' and '),player_b:b.join(' and '),created_at:'2026-01-01',members:{a:a.map(player),b:b.map(player)}});
 const r=roster('r',['josh'],['brooks']);
+function leagueSample(){
+ const rivals=[r,roster('other',['max'],['thomas'])];
+ const games=rivals.flatMap(rival=>Array.from({length:5},(_,i)=>{
+  const g=game(`${rival.id}-${i}`,'aaaaaaaaaabbbbbbbbbb',rival.id);
+  g.goals.forEach((goal,j)=>{
+   const index=j%10;
+   goal.rung=index<(rival.id==='r'?(goal.actor_side==='a'?8:4):2)?'attacker':'middle';
+   if(rival.id==='r'&&goal.actor_side==='a'&&index<4)goal.flags=['bank'];
+  });
+  return g;
+ }));
+ return {games,rivals};
+}
+it('compares personal scoring shares with a goal-weighted table average and identifies a clear leader',()=>{
+ const {games,rivals}=leagueSample();
+ const options=scoutingCandidates(games,rivals).josh;
+ const note=options.find(n=>n.id==='table:attacker')!;
+ expect(note.text).toBe('Leads the table in attacker scoring share: 80% of your goals, versus 40% table-wide.');
+ expect(note.explanation).toContain('40 of your 50');
+ expect(note.explanation).toContain('80 of 200');
+ expect(note.evidence.map(e=>e.game.id).sort()).toEqual(['r-0','r-1','r-2','r-3','r-4']);
+ expect(options.find(n=>n.id==='table:bank')?.text).toContain('40% of your goals, versus 10% table-wide');
+ expect(scoutingCandidates([...games].reverse(),rivals).josh.find(n=>n.id===note.id)).toEqual(note);
+});
+it('does not claim leadership for tied rates and suppresses sparse or insignificant comparisons',()=>{
+ const {games,rivals}=leagueSample();
+ expect(scoutingCandidates(games.slice(0,4),rivals).josh.some(n=>n.family==='table-comparison')).toBe(false);
+ games.filter(g=>g.rivalry_id==='other').forEach(g=>g.goals.forEach((goal,j)=>{goal.rung=j%10<8?'attacker':'middle';}));
+ const note=scoutingCandidates(games,rivals).josh.find(n=>n.id==='table:attacker');
+ expect(note?.text).toBeUndefined(); // 80% versus 70% is not a meaningful enough gap.
+ games.filter(g=>g.rivalry_id==='other').forEach(g=>g.goals.forEach((goal,j)=>{goal.rung=j<8?'attacker':'middle';}));
+ expect(scoutingCandidates(games,rivals).josh.find(n=>n.id==='table:attacker')?.text).toMatch(/^Above the table average/);
+});
+it('excludes own goals, unassigned team scorers and archived or live games from table comparisons',()=>{
+ const {games,rivals}=leagueSample();
+ const extras=[{...game('deleted','a'.repeat(200)),deleted_at:'2026-11-02'},{...game('live','a'.repeat(200)),ended_at:null},game('unknown','a'.repeat(200),'team')];
+ const team=roster('team',['josh','max'],['brooks']);
+ const own=game('own','a'.repeat(200));own.goals.forEach(g=>g.flags=['own_goal']);
+ expect(scoutingCandidates([...games,...extras,own],[...rivals,team]).josh.find(n=>n.id==='table:attacker')?.text).toContain('80% of your goals, versus 40% table-wide');
+});
 function game(id:string,seq='aaaaaaaaaabb',rid='r',start=0):Game {
  const ms=Date.parse('2026-11-01T18:00:00Z')+start;
  return {id,rivalry_id:rid,revision:1,started_at:new Date(ms).toISOString(),ended_at:new Date(ms+120000).toISOString(),goals:[...seq].map((s,i)=>({id:`${id}-${i}`,actor_side:s as 'a'|'b',rung:'attacker',flags:[],elapsed_ms:(i+1)*1000,occurred_at:new Date(ms+i*1000).toISOString()}))};

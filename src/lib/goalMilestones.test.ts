@@ -1,8 +1,17 @@
 import { expect, it } from 'vitest';
-import { careerGoalMilestones } from './goalMilestones';
+import { careerGoalMilestones, gameMilestones } from './goalMilestones';
 import type { Game, Rivalry } from './types';
 const r:Rivalry={id:'r',player_a:'josh',player_b:'brooks',created_at:'2026-01-01'};
 const game=(id:string,n:number,day=1):Game=>({id,rivalry_id:'r',revision:1,started_at:`2026-11-${String(day).padStart(2,'0')}T18:00:00Z`,ended_at:`2026-11-${String(day).padStart(2,'0')}T18:10:00Z`,goals:Array.from({length:n},(_,i)=>({id:`${id}-${i}`,actor_side:'a',rung:'middle',flags:[],elapsed_ms:i*1000,occurred_at:'2026-11-01T18:00:00Z'}))});
+it('counts only valid completed history and retains all crossed table milestones',()=>{
+ const history=Array.from({length:99},(_,i)=>game(`prior-${i}`,2));
+ const ignored=[{...game('live',100),ended_at:null},{...game('deleted',100),deleted_at:'2026-11-01'},{...game('archived',100),rivalry_id:'archived'},{...game('missing',100),rivalry_id:'missing'}];
+ const crossing=game('cross',305,2);
+ const result=gameMilestones([crossing,...ignored,...history].reverse(),[r,{...r,id:'archived',deleted_at:'2026-11-01'}]);
+ expect(result.get('cross')?.filter(m=>'kind' in m)).toEqual([{kind:'games',total:100},{kind:'goals',total:250},{kind:'goals',total:500}]);
+ for(const g of ignored) expect(result.has(g.id)).toBe(false);
+ expect(result.get('cross')?.filter(m=>'playerId' in m).map(m=>m.total)).toEqual([200,300,400,500]);
+});
 it('marks the crossing game at each 100 goals, even if it ends above the threshold',()=>{
  const games=[game('before',98),game('cross',5,2),game('later',97,3),game('after',1,4)];
  const result=careerGoalMilestones(games.reverse(),[r]);
