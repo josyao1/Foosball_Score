@@ -5,12 +5,13 @@ import { MemoryRouter } from 'react-router-dom';
 import { Scorigami } from './Scorigami';
 import { selectProfile } from '../lib/profile';
 import { App } from '../App';
+import type { RecordChoice } from '../lib/scorigamiDiscoveries';
 import type { Game } from '../lib/types';
 
-const fixture=vi.hoisted(()=>({games:[] as Game[]}));
-vi.mock('../lib/store',()=>({useStore:()=>({games:fixture.games,rivalries:[{id:'r',player_a:'Josh',player_b:'Brooks',created_at:'2026-01-01Z'},{id:'other',player_a:'Andrew',player_b:'Alex',created_at:'2026-01-01Z'}],cloud:true,loading:false,error:null})}));
+const fixture=vi.hoisted(()=>({games:[] as Game[],record_choices:[] as RecordChoice[]}));
+vi.mock('../lib/store',()=>({useStore:()=>({games:fixture.games,record_choices:fixture.record_choices,rivalries:[{id:'r',player_a:'Josh',player_b:'Brooks',created_at:'2026-01-01Z'},{id:'other',player_a:'Andrew',player_b:'Alex',created_at:'2026-01-01Z'}],cloud:true,loading:false,error:null})}));
 const game=(id:string,a:number,b:number,rivalry='r',ended='2026-11-01T19:00:00Z'):Game=>({id,rivalry_id:rivalry,revision:1,started_at:'2026-11-01T18:00:00Z',ended_at:ended,goals:Array.from({length:a+b},(_,i)=>({id:`${id}-${i}`,actor_side:i<a?'a':'b',rung:'attacker',flags:[],elapsed_ms:(i+1)*1000,occurred_at:'2026-11-01T18:00:01Z'}))});
-afterEach(()=>{cleanup();vi.restoreAllMocks();fixture.games=[];});
+afterEach(()=>{cleanup();vi.restoreAllMocks();fixture.games=[];fixture.record_choices=[];});
 it('opens score counts, latest game and empty squares; filters across rivalries',()=>{
  fixture.games=[game('old',10,8),game('new',8,10,'other','2026-11-02T19:00:00Z')];
  const {container}=render(<MemoryRouter><Scorigami/></MemoryRouter>);
@@ -238,4 +239,17 @@ it('opens tied oddity games, updates broken records live, and scopes discoveries
  const runs=within(screen.getByRole('dialog',{name:'Biggest run'}));
  expect(runs.getAllByRole('link')).toHaveLength(2);
  expect(runs.getAllByText(/unanswered in 0:09/)).toHaveLength(2);
+});
+
+it('shows the chosen tied record globally and retains independent rivalry filtering',()=>{
+ const old=game('old',10,6,'r'),latest=game('latest',10,8,'other','2026-11-02T19:00:00Z');
+ old.goals[0].flags=latest.goals[0].flags=['bank'];
+ fixture.games=[old,latest];
+ fixture.record_choices=[{id:'banks',game_id:'old',record_value:1,revision:1}];
+ render(<MemoryRouter><Scorigami/></MemoryRouter>);
+ const card=screen.getByRole('button',{name:'Banks in a game: 1. 2 record games'});
+ expect(within(card).getByText('Josh vs Brooks')).toBeTruthy();
+ expect(within(card).getByText('10–6')).toBeTruthy();
+ fireEvent.change(screen.getByLabelText('Rivalry'),{target:{value:'other'}});
+ expect(within(screen.getByRole('button',{name:'Banks in a game: 1. 1 record games'})).getByText('Andrew vs Alex')).toBeTruthy();
 });

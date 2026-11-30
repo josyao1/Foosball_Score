@@ -1,3 +1,4 @@
+import { RecordSettings } from '../components/RecordSettings';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PlayerSettings } from '../components/PlayerSettings';
@@ -27,13 +28,14 @@ export function Backlog() {
   <Link className="back-link" to="/"><ArrowLeft size={16}/>Home</Link>
   <div className="page-heading"><h1>Backlog</h1></div>
   <nav className="backlog-tabs" aria-label="Backlog sections">
-   <button aria-current={!['players','scouting','weekly','availability'].includes(tab??'')?'page':undefined} onClick={()=>setParams({})}>Trash</button>
+   <button aria-current={!['players','scouting','weekly','availability','records'].includes(tab??'')?'page':undefined} onClick={()=>setParams({})}>Trash</button>
    <button aria-current={tab==='players'?'page':undefined} onClick={()=>setParams({tab:'players'})}>Player settings</button>
    <button aria-current={tab==='availability'?'page':undefined} onClick={()=>setParams({tab:'availability'})}>Availability</button>
    <button aria-current={tab==='scouting'?'page':undefined} onClick={()=>setParams({tab:'scouting'})}>Scouting notes</button>
    <button aria-current={tab==='weekly'?'page':undefined} onClick={()=>setParams({tab:'weekly'})}>Weekly feature</button>
+   <button aria-current={tab==='records'?'page':undefined} onClick={()=>setParams({tab:'records'})}>Records</button>
   </nav>
-  {tab==='availability'?<PlayerAvailabilitySettings/>:tab==='players'?<PlayerSettings/>:tab==='scouting'?<ScoutingSettings/>:tab==='weekly'?<WeeklySettings/>:<BacklogTrash/>}
+  {tab==='records'?<RecordSettings/>:tab==='availability'?<PlayerAvailabilitySettings/>:tab==='players'?<PlayerSettings/>:tab==='scouting'?<ScoutingSettings/>:tab==='weekly'?<WeeklySettings/>:<BacklogTrash/>}
  </div>;
 }
 function BacklogTrash() {

@@ -1,3 +1,4 @@
+import { careerGoalMilestones, milestoneText } from './goalMilestones';
 import { gameHighlights } from './records';
 import { rankedClassics } from './hallOfFame';
 import { scorigamiRecords, type OddityId } from './scorigamiDiscoveries';
@@ -68,9 +69,12 @@ const recordText=(id:OddityId,n:number)=>({
  specials:`${n} special goals.`,triple:`three goals in ${Number((n/1000).toFixed(1))} seconds.`,ownGoals:`${n} own goals.`,
 })[id];
 
-/** One story plus, at most, one distinct record or current top-10 rank. */
+/** One story plus one record/rank, with additional career milestone lines when crossed. */
 export function slackHighlights(game:Game,rivalry:Rivalry,games:Game[],rivalries:Rivalry[]):string[] {
- if(!standard(game)||rivalry.deleted_at||!hasDistinctSides(rivalry))return [];
+ if(!game.ended_at || game.deleted_at || rivalry.deleted_at || !hasDistinctSides(rivalry))return [];
+ const milestones=(careerGoalMilestones([...games.filter(g=>g.id!==game.id),game],rivalries).get(game.id)??[])
+  .map(m=>milestoneText({...m,name:slackText(m.name)}));
+ if(!standard(game))return milestones;
  const activeRivalries=rivalries.filter(r=>!r.deleted_at&&hasDistinctSides(r));
  const rivalryIds=new Set(activeRivalries.map(r=>r.id));
  const others=games.filter(g=>g.id!==game.id&&!g.deleted_at&&g.ended_at&&rivalryIds.has(g.rivalry_id));
@@ -90,5 +94,5 @@ export function slackHighlights(game:Game,rivalry:Rivalry,games:Game[],rivalries
   const rank=rankedClassics([...others,game],activeRivalries).findIndex(entry=>entry.game.id===game.id)+1;
   if(rank>=1&&rank<=10)lines.push(`🏆 Enters the Hall of Fame at #${rank}.`);
  }
- return lines;
+ return [...lines,...milestones];
 }

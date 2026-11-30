@@ -1,0 +1,24 @@
+.record-settings { min-width:0; }
+.record-settings > p { max-width:70ch; }
+.record-settings-list { display:grid; gap:12px; }
+.record-settings-item { min-width:0; border:1px solid var(--line); border-radius:12px; background:var(--panel); }
+.record-settings-item > summary { display:flex; align-items:center; gap:12px; padding:16px; cursor:pointer; min-height:64px; list-style:none; }
+.record-settings-item > summary::-webkit-details-marker { display:none; }
+.record-settings-item > summary > span:not(.goal-ball):not(.sc-oddity-rod) { flex:1; min-width:0; }
+.record-settings-item > summary strong,.record-settings-item > summary small { display:block; overflow-wrap:anywhere; }
+.record-settings-item > summary small { margin-top:4px; color:var(--muted); }
+.record-settings-item > summary > svg { flex-shrink:0; }
+.record-settings-item[open] > summary > svg:last-child { transform:rotate(180deg); }
+.record-settings-body { padding:0 16px 16px; }
+.record-settings-body > ul { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:12px; list-style:none; margin:16px 0 0; padding:0; }
+.record-settings-body > ul > li { min-width:0; padding:12px; border:1px solid var(--line); border-radius:8px; }
+.record-settings .sc-oddity-game { padding:0 0 12px; border:0; }
+.record-settings .sc-oddity-game > * { min-width:0; overflow-wrap:anywhere; }
+.record-settings-choice { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin-top:8px; }
+.record-settings .button { min-height:44px; white-space:normal; }
+@media(max-width:480px) {
+ .record-settings-item > summary { padding:12px; gap:10px; }
+ .record-settings-body { padding:0 12px 12px; }
+ .record-settings .sc-oddity-game { grid-template-columns:minmax(0,1fr); }
+ .record-settings .sc-oddity-game > * { grid-column:1; }
+}

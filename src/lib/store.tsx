@@ -104,6 +104,7 @@ function useDataStore() {
     updatePlayer:(player:Player,settings:PlayerSettings)=>backlogMutation(r=>r.updatePlayer(player,settings)),
     updateAvailability:(player:Player,availability:AvailabilityDraft|null)=>backlogMutation(r=>r.updateAvailability(player,availability)),
     updateScoutingOverride:(player:Player,override:ScoutingOverride|null)=>backlogMutation(r=>r.updateScoutingOverride(player,override)),
+    updateRecordChoice:(choice:import('./scorigamiDiscoveries').RecordChoice)=>backlogMutation(r=>r.updateRecordChoice(choice)),
     updateWeeklySettings:(settings:import('./weeklyFeature').WeeklySettings)=>backlogMutation(r=>r.updateWeeklySettings(settings)),
     createPlayer:(name:string)=>mutate(r=>r.createPlayer(name),(d,p)=>({...d,players:[...(d.players??[]),p]})),
     createTeamRivalry:(a:string[],b:string[])=>mutate(async repo=>{

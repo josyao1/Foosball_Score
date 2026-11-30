@@ -1,3 +1,5 @@
+import { milestoneText } from '../lib/goalMilestones';
+import { useGameMilestones } from './GameAchievements';
 import { Timer, Trophy } from 'lucide-react';
 import { clock, duration, score, winner } from '../lib/stats';
 import { sidePlayers } from '../lib/participants';
@@ -10,6 +12,7 @@ import './game-result.css';
 export function GameResult({ game, rivalry, animate }: {
   game: Game; rivalry: Rivalry; animate: boolean;
 }) {
+  const milestones=useGameMilestones(game.id);
   const scores = score(game.goals), win = winner(game);
   const team = (side: Side) => <div className="result-team">
     <div className="result-jerseys">{sidePlayers(rivalry, side).map(person => <PlayerJersey key={person.id} name={person.name} decorative/>)}</div>
@@ -28,7 +31,9 @@ export function GameResult({ game, rivalry, animate }: {
         <div className="result-table-side">{team('a')}{number('a')}</div><div className="result-table-side">{team('b')}{number('b')}</div>
         <span className="result-table-net result-table-net-left" aria-hidden="true"/><span className="result-table-net result-table-net-right" aria-hidden="true"/>
       </div>
-      <div className="result-verdict">{outcome}</div>{awards}
+      <div className="result-verdict">{outcome}</div>
+      {milestones.length>0 && <ul className="result-milestones" aria-label="Career goal milestones">{milestones.map(m=><li key={`${m.playerId}-${m.total}`}><Trophy size={16} aria-hidden="true"/><span>{milestoneText(m)}</span></li>)}</ul>}
+      {awards}
     </article>
   </section>;
 }

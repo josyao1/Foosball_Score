@@ -18,6 +18,26 @@ export interface OddityRecord {
   value: number;
   matches: OddityMatch[];
 }
+export interface RecordChoice { id: OddityId; revision: number; game_id: string | null; record_value: number | null }
+
+export function manualRecordGame(record: OddityRecord, choice?: RecordChoice) {
+  return choice?.record_value === record.value ? record.matches.find(m => m.game.id === choice.game_id) : undefined;
+}
+
+/** Manual choices only apply while the game still shares the saved record. */
+export function featuredRecordGames(records: OddityRecord[], choices: RecordChoice[] = []) {
+  const result: Partial<Record<OddityId, OddityMatch>> = {};
+  for (const record of records.filter(r => r.id !== 'specials')) {
+    result[record.id] = manualRecordGame(record, choices.find(c => c.id === record.id)) ?? record.matches[0];
+  }
+  const special = records.find(r => r.id === 'specials');
+  if (special) {
+    const displayed = new Set(Object.values(result).map(m => m?.game.id));
+    result.specials = manualRecordGame(special, choices.find(c => c.id === 'specials'))
+      ?? special.matches.find(m => !displayed.has(m.game.id)) ?? special.matches[0];
+  }
+  return result;
+}
 
 /** Input is the same active, valid, finished games shown in the score charts. */
 export function scorigamiRecords(games: Game[]): OddityRecord[] {

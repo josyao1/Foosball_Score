@@ -19,10 +19,12 @@ html[data-design] dialog.player-settings-dialog{box-sizing:border-box;width:min(
 .player-settings-preview>div{min-width:0;overflow-wrap:anywhere}
 .player-settings-preview strong{display:block;font-size:1.25rem}
 .player-settings-preview span{display:block;font-size:.85rem;margin-top:4px}
-.player-settings-colors{border:0;padding:0;margin:0;display:flex;gap:12px}
+.player-settings-colors{border:0;padding:0;margin:0;display:grid;gap:8px;min-width:0}
 .player-settings-colors legend{font-size:.85rem;margin-bottom:8px}
-.player-settings-colors label{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:.8rem;flex:1}
-.player-settings-form .player-settings-colors input{appearance:none;width:38px;height:38px;min-height:0;flex:none;padding:3px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer}
+.player-settings-colors label{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:8px;font-size:.85rem;min-width:0}
+.player-settings-hex{display:flex;align-items:center;gap:10px;min-width:0}
+.player-settings-hex i{display:block;flex:0 0 24px;height:24px;border:1px solid var(--line);border-radius:5px}
+.player-settings-form .player-settings-colors input{flex:1;min-width:0;font-family:ui-monospace,monospace}
 .player-settings-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:4px}
 .player-settings-actions .button{min-height:44px;padding:12px 18px;font-size:.9rem}
 @media(max-width:600px){.player-settings-list{grid-template-columns:minmax(0,1fr)}.player-settings-row{padding:12px 14px}}

@@ -39,6 +39,7 @@ export interface Rivalry {
   created_at: string;
 }
 export interface Data {
+  record_choices?: import('./scorigamiDiscoveries').RecordChoice[];
   weekly_settings?: import('./weeklyFeature').WeeklySettings;
   players?: Player[];
   rivalries: Rivalry[];

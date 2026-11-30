@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { scorigami } from './scorigami';
-import { featuredSpecialGame, missingScores, scorigamiRecords } from './scorigamiDiscoveries';
+import { featuredRecordGames, featuredSpecialGame, missingScores, scorigamiRecords } from './scorigamiDiscoveries';
 import type { OddityRecord } from './scorigamiDiscoveries';
 import type { Game, GoalFlag, Rung, Side } from './types';
 
@@ -149,4 +149,22 @@ it('shows missing regular finishes, overtime gaps and one new overtime target', 
   expect(missing).not.toContainEqual({high:10,low:8});
   expect(missing.filter(s=>s.high>10)).toEqual([{high:11,low:9},{high:12,low:10},{high:14,low:12}]);
   expect(missingScores(new Map(),10)).toHaveLength(10);
+});
+
+it('honors tied record picks without changing ties and drops stale or ineligible choices', () => {
+  const a={game:game('a'),holders:[]}, b={game:game('b'),holders:[]};
+  const records:OddityRecord[]=[{id:'banks',value:4,matches:[a,b]}];
+  const picks=[{id:'banks' as const,game_id:'b',record_value:4,revision:1}];
+  expect(featuredRecordGames(records,picks).banks?.game.id).toBe('b');
+  expect(records[0].matches.map(m=>m.game.id)).toEqual(['a','b']);
+  expect(featuredRecordGames([{...records[0],value:5}],picks).banks?.game.id).toBe('a');
+  expect(featuredRecordGames([{...records[0],matches:[a]}],picks).banks?.game.id).toBe('a');
+  expect(featuredRecordGames(records,[{...picks[0],game_id:null,record_value:null}]).banks?.game.id).toBe('a');
+});
+it('specials avoid actual selected cards, but an explicit special pick takes precedence', () => {
+  const a={game:game('a',10,4),holders:[]}, b={game:game('b'),holders:[]};
+  const records:OddityRecord[]=[{id:'banks',value:4,matches:[a,b]},{id:'specials',value:8,matches:[a,b]}];
+  const picks=[{id:'banks' as const,game_id:'b',record_value:4,revision:1}];
+  expect(featuredRecordGames(records,picks).specials?.game.id).toBe('a');
+  expect(featuredRecordGames(records,[...picks,{id:'specials',game_id:'b',record_value:8,revision:1}]).specials?.game.id).toBe('b');
 });

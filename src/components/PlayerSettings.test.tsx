@@ -37,6 +37,25 @@ it('cancel does not save and failed saves keep the editor open',async()=>{
  await waitFor(()=>expect(screen.getByRole('alert').textContent).toContain('another device'));
  expect(screen.getByRole('dialog')).toBeTruthy();
 });
+it('accepts pasted hex codes with or without a hash and leaves other jersey colors intact',async()=>{
+ render(<MemoryRouter initialEntries={['/backlog?tab=players']}><Backlog/></MemoryRouter>);
+ fireEvent.click(screen.getByRole('button',{name:'Edit josh'}));
+ const shirt=screen.getByRole('textbox',{name:'Shirt color'});
+ fireEvent.change(shirt,{target:{value:'ab12CD'}});
+ expect(screen.getByRole('dialog').querySelector('.player-jersey path')?.getAttribute('fill')).toBe('#ab12CD');
+ fireEvent.click(screen.getByRole('button',{name:'Save changes'}));
+ await waitFor(()=>expect(fixture.updatePlayer).toHaveBeenCalledWith(fixture.players[0],{name:'josh',appearance:{...defaultAppearance('josh'),color:'#ab12CD'}}));
+});
+it('keeps the last valid preview and prevents saving incomplete hex colors',async()=>{
+ render(<MemoryRouter initialEntries={['/backlog?tab=players']}><Backlog/></MemoryRouter>);
+ fireEvent.click(screen.getByRole('button',{name:'Edit josh'}));
+ fireEvent.change(screen.getByRole('textbox',{name:'Shirt color'}),{target:{value:'#12'}});
+ const dialog=screen.getByRole('dialog');
+ expect(dialog.querySelector('.player-jersey path')?.getAttribute('fill')).toBe(defaultAppearance('josh').color);
+ fireEvent.submit(dialog.querySelector('form')!);
+ expect(await screen.findByRole('alert')).toBeTruthy();
+ expect(fixture.updatePlayer).not.toHaveBeenCalled();
+});
 it('shares customized jerseys and subtitles with existing name-based consumers',()=>{
  const appearance={...defaultAppearance('josh'),letters:'NEW',color:'#abcdef',subtitle:'Custom role'};
  function Subtitle(){return <p>{usePlayerAppearance('JOSHUA').subtitle}</p>;}

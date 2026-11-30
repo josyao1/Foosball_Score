@@ -27,13 +27,22 @@ export function createCloudRepository(): Repository {
   }
   return {
     async load() {
-      const [{data, error}, settings] = await Promise.all([
+      const [{data, error}, settings, records] = await Promise.all([
         client.rpc("foos_load_state"),
         client.from('foos_weekly_settings').select('revision,enabled,weekday,override_week,rivalry_id,game_id').eq('id',true).maybeSingle(),
+        client.from('foos_record_choices').select('id,revision,game_id,record_value'),
       ]);
       fail(error);
       fail(settings.error);
-      return {...data as Data, weekly_settings: settings.data ?? DEFAULT_WEEKLY_SETTINGS};
+      // Older deployments can still load scores while this additive migration is pending.
+      if (records.error && !['42P01','PGRST205'].includes(records.error.code)) fail(records.error);
+      return {...data as Data, record_choices: records.data ?? [], weekly_settings: settings.data ?? DEFAULT_WEEKLY_SETTINGS};
+    },
+    async updateRecordChoice(choice) {
+      const {data,error}=await client.from('foos_record_choices').update({game_id:choice.game_id,record_value:choice.record_value,revision:choice.revision+1})
+        .eq('id',choice.id).eq('revision',choice.revision).select('revision').maybeSingle();
+      fail(error);
+      if(!data)throw new Error('This record choice changed on another device. Refresh and try again.');
     },
     async updateWeeklySettings(settings) {
       validateWeeklySettings(settings);

@@ -33,7 +33,7 @@ it('does not emit rejected categories and permits no story or extra',()=>{
  const copy={...g,id:'old',started_at:'2026-11-19T18:00:00Z',ended_at:'2026-11-19T18:10:00Z'};
  expect(slackStoryCandidates(g,rivalry,[copy])).toEqual([]);
  // Fill the top 10 with stronger games; this result has no new record either.
- const stronger=Array.from({length:10},(_,i)=>game('bbbbbbbbbaaaaaaaaaaa',`strong-${i}`,10+i));
+ const stronger=Array.from({length:11},(_,i)=>game('bbbbbbbbbaaaaaaaaaaa',`strong-${i}`,9+i));
  expect(slackHighlights(g,rivalry,[copy,...stronger],[rivalry])).toEqual([]);
 });
 it('counts rung and special facts without own goals, and picks strongest equal-category fact',()=>{
@@ -62,7 +62,7 @@ it('allows HoF #10, excludes #11, and does not call tied records new',()=>{
  const g=game('ababababababababaa');
  const better=Array.from({length:10},(_,i)=>game('bbbbbbbbbaaaaaaaaaaa',`better-${i}`,10+i));
  const duplicate={...g,id:'old',started_at:'2026-11-10T17:00:00Z',ended_at:'2026-11-10T17:10:00Z'};
- expect(slackHighlights(g,rivalry,[...better.slice(0,8),duplicate],[rivalry])).toEqual(['🏆 Enters the Hall of Fame at #10.']);
+ expect(slackHighlights(g,rivalry,[...better.slice(0,8),duplicate],[rivalry])).toEqual(['🏆 Enters the Hall of Fame at #10.','josh reached 100 career goals.']);
  expect(slackHighlights(g,rivalry,[...better.slice(0,9),duplicate],[rivalry])).toEqual([]);
 });
 it('normalizes names for Slack without losing ampersands or allowing added message lines',()=>{
@@ -72,4 +72,16 @@ it('normalizes names for Slack without losing ampersands or allowing added messa
  const lines=slackHighlights(g,r,history,[r]);
  expect(lines[0]).toContain('josh & brooks &lt;@everyone&gt;');
  expect(lines[0]).not.toContain('\n');
+});
+
+it('adds each personal milestone to the existing story and only on the crossing game',()=>{
+ const history=Array.from({length:9},(_,i)=>game('ababababababababaa',`prior-${i}`,10+i));
+ const crossing=game('ababababababababaa');
+ expect(slackHighlights(crossing,rivalry,history,[rivalry])).toContain('josh reached 100 career goals.');
+ const next=game('ababababababababaa','next',21);
+ expect(slackHighlights(next,rivalry,[...history,crossing],[rivalry]).some(line=>line.includes('career goals'))).toBe(false);
+ // Career totals include early finishes too, like the player profiles.
+ const early=game('aaaaaaaaaa'.slice(0,5),'early',21);
+ const extra=game('aaaaa','extra',19);
+ expect(slackHighlights(early,rivalry,[...history,extra],[rivalry])).toEqual(['josh reached 100 career goals.']);
 });

@@ -26,7 +26,7 @@ function MatchLink({ game, rivalry }: { game: Game; rivalry?: Rivalry }) {
 }
 
 export function Scorigami() {
-  const { games, rivalries } = useStore();
+  const { games, rivalries, record_choices } = useStore();
   const [scope, setScope] = useState('');
   const [detailTab, setDetailTab] = useState<'players' | 'games'>('players');
   const [selection, setSelection] = useState<readonly [number, number]>([10, 0]);
@@ -114,7 +114,7 @@ export function Scorigami() {
       </section>
     </div>
     {!data.completed.length && <p className="sc-empty">Finish a game and its final score will appear here.</p>}
-    <ScorigamiDiscoveries key={scope} games={data.completed} buckets={data.buckets} maxScore={data.maxScore} rivalries={rivalries}/>
+    <ScorigamiDiscoveries choices={scope ? [] : record_choices} key={scope} games={data.completed} buckets={data.buckets} maxScore={data.maxScore} rivalries={rivalries}/>
     {popupAnchor && <ScorePopover key={selectedKey} anchor={popupAnchor} score={`${selectedHigh}–${selectedLow}`} count={count} share={data.completed.length ? Math.round(count / data.completed.length * 100) : 0} onClose={closePopup}>
       {count ? <>
         <div className="sc-detail-tabs tab-underline-row" role="tablist" aria-label="Score details" onKeyDown={e=>{

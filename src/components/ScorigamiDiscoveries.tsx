@@ -3,8 +3,8 @@ import { ArrowUpRight, Flame, MoveRight, Shield, Timer, TrendingUp, ArrowLeftRig
 import { Link } from 'react-router-dom';
 import { Dialog } from './Dialog';
 import { GoalBall } from './GoalBall';
-import { featuredSpecialGame, missingScores, scorigamiRecords } from '../lib/scorigamiDiscoveries';
-import type { OddityId, OddityMatch, OddityRecord } from '../lib/scorigamiDiscoveries';
+import { featuredRecordGames, missingScores, scorigamiRecords } from '../lib/scorigamiDiscoveries';
+import type { OddityId, OddityMatch, OddityRecord, RecordChoice } from '../lib/scorigamiDiscoveries';
 import type { ScoreBucket } from '../lib/scorigami';
 import { clock, playingTime, score } from '../lib/stats';
 import { gameDate, gameTime } from '../lib/time';
@@ -12,7 +12,7 @@ import { playerName } from '../lib/types';
 import type { Game, GoalFlag, Rivalry } from '../lib/types';
 import { momentScore, recordValue } from '../lib/records';
 
-const labels: Record<OddityId, string> = {
+export const labels: Record<OddityId, string> = {
   dunks: 'Dunks in a game', banks: 'Banks in a game', ownGoals: 'Own goals in a game',
   rung: 'Goals from one rung', run: 'Biggest run', specials: 'Special goals in a game',
   comeback: 'Biggest winning comeback', leadChanges: 'Most lead changes',
@@ -33,11 +33,11 @@ const explanations: Record<OddityId,string> = {
   triple:'Time between the first and third of one side’s goals. Opponents may score in between; own goals count for the side receiving the point.',
   matchPoints:'Goals scored by one side while their opponent was one goal from winning. Opponents’ own goals count as saves, too.',
 };
-function valueLabel(record:OddityRecord) {
+export function valueLabel(record:OddityRecord) {
   const moment = record.matches[0]?.moment;
   return record.id === 'triple' && moment ? recordValue(moment) : String(record.value);
 }
-function recordContext(match:OddityMatch,rivalry?:Rivalry):string {
+export function recordContext(match:OddityMatch,rivalry?:Rivalry):string {
   const name = (side:'a'|'b') => rivalry ? playerName(rivalry,side) : side==='a'?'Black':'White';
   if(match.run) return `${name(match.run.side)} · unanswered in ${clock(match.run.durationMs)}`;
   if(match.holders.length) return match.holders.map(h=>`${name(h.side)} · ${h.rung}`).join(' / ');
@@ -45,14 +45,14 @@ function recordContext(match:OddityMatch,rivalry?:Rivalry):string {
   if(match.moment?.side) return `${name(match.moment.side)} · ${momentScore(match.game,match.moment)}`;
   return `${name('a')} vs ${name('b')}`;
 }
-function RecordIcon({ id }: { id: OddityId }) {
+export function RecordIcon({ id }: { id: OddityId }) {
   if (id === 'run') return <Flame size={28} aria-hidden="true"/>;
   const icon = {comeback:TrendingUp,leadChanges:ArrowLeftRight,triple:Timer,matchPoints:Shield};
   if(id in icon) { const Icon=icon[id as keyof typeof icon]; return <Icon size={28} aria-hidden="true"/>; }
   return id === 'rung' ? <span className="sc-oddity-rod" aria-hidden="true"><i/><i/><i/></span>
     : <GoalBall flags={flags[id]} size={28}/>;
 }
-function GamePreview({ match, rivalry }: { match: OddityMatch; rivalry?: Rivalry }) {
+export function GamePreview({ match, rivalry }: { match: OddityMatch; rivalry?: Rivalry }) {
   const { game, holders } = match, s = score(game.goals);
   return <Link className="sc-oddity-game" to={`/game/${game.id}`}>
     <span className="sc-oddity-game-names">{rivalry?.player_a ?? 'Black'} <span>vs</span> {rivalry?.player_b ?? 'White'}</span>
@@ -62,8 +62,8 @@ function GamePreview({ match, rivalry }: { match: OddityMatch; rivalry?: Rivalry
   </Link>;
 }
 
-export function ScorigamiDiscoveries({ games, buckets, maxScore, rivalries }: {
-  games: Game[]; buckets: Map<string, ScoreBucket>; maxScore: number; rivalries: Rivalry[];
+export function ScorigamiDiscoveries({ games, buckets, maxScore, rivalries, choices = [] }: {
+  choices?: RecordChoice[]; games: Game[]; buckets: Map<string, ScoreBucket>; maxScore: number; rivalries: Rivalry[];
 }) {
   const [selected, setSelected] = useState<OddityId | null>(null);
   const records = useMemo(() => scorigamiRecords(games), [games]);
@@ -71,7 +71,8 @@ export function ScorigamiDiscoveries({ games, buckets, maxScore, rivalries }: {
   const rivalryMap = useMemo(() => new Map(rivalries.map(r => [r.id, r])), [rivalries]);
   const detail = records.find(r => r.id === selected && r.matches.length > 0);
   const special = records.find(r => r.id === 'specials')!;
-  const featured = featuredSpecialGame(records);
+  const featuredGames = featuredRecordGames(records, choices);
+  const featured = featuredGames.specials;
   const specialGoals = featured?.game.goals.filter(g => g.flags.length > 0) ?? [];
   const ticket = ({ high, low }: { high: number; low: number }) => <span className="sc-missing-ticket" key={`${high}-${low}`}>
     <strong>{high}–{low}</strong><small>{high === 10 ? 'Unplayed' : 'Overtime · unplayed'}</small>
@@ -86,7 +87,7 @@ export function ScorigamiDiscoveries({ games, buckets, maxScore, rivalries }: {
       <header className="sc-section-heading"><h2 id="sc-oddities-title">Oddities</h2><span className="sc-section-count">Single-game records</span></header>
       <p className="sc-section-note">Goal types combine both teams. Other records follow one side, except lead changes.</p>
       <div className="sc-oddity-grid">{records.filter(r => r.id !== 'specials').map(record => {
-        const latest = record.matches[0];
+        const latest = featuredGames[record.id];
         const rivalry = latest && rivalryMap.get(latest.game.rivalry_id);
         const s = latest && score(latest.game.goals);
         return <button type="button" key={record.id} className={`sc-oddity-ticket sc-oddity-${record.id}`}

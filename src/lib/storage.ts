@@ -1,3 +1,5 @@
+import { scorigami } from './scorigami';
+import { scorigamiRecords, type RecordChoice } from './scorigamiDiscoveries';
 import { validateAvailability } from './playerAvailability';
 import { validatePlayerSettings } from './playerAppearance';
 import { normalizePlayers, rosterKey, validateRoster, validateLineup, defaultLineup, sidePlayers } from './participants';
@@ -6,6 +8,7 @@ import { validateScoutingOverride } from './scouting';
 import { DEFAULT_WEEKLY_SETTINGS, validateWeeklySettings, weeklyFeature, type WeeklySettings } from './weeklyFeature';
 export interface SaveGameOptions { notifySlack?: boolean }
 export interface Repository {
+  updateRecordChoice(choice: RecordChoice): Promise<void>;
   updateWeeklySettings(settings: import('./weeklyFeature').WeeklySettings): Promise<void>;
   load(): Promise<Data>;
   loadBacklog(): Promise<BacklogData>;
@@ -74,6 +77,15 @@ export class LocalRepository implements Repository {
     const rivalries = d.rivalries.filter(r => !r.deleted_at);
     const ids = new Set(rivalries.map(r => r.id));
     return {...d, rivalries, games: d.games.filter(g => !g.deleted_at && ids.has(g.rivalry_id))};
+  }
+  async updateRecordChoice(choice: RecordChoice): Promise<void> {
+    const d=this.read();
+    const choices=d.record_choices??[];
+    if ((choices.find(c=>c.id===choice.id)?.revision??0)!==choice.revision) throw new Error('This record choice changed on another device. Refresh and try again.');
+    const active=new Set(d.rivalries.filter(r=>!r.deleted_at).map(r=>r.id));
+    const record=scorigamiRecords(scorigami(d.games.filter(g=>active.has(g.rivalry_id))).completed).find(r=>r.id===choice.id);
+    if(!record || (choice.game_id ? record.value!==choice.record_value || !record.matches.some(m=>m.game.id===choice.game_id) : choice.record_value!==null)) throw new Error('Choose a game that currently shares this record.');
+    this.write({...d,record_choices:[...choices.filter(c=>c.id!==choice.id),{...choice,revision:choice.revision+1}]});
   }
   async updateWeeklySettings(settings: WeeklySettings): Promise<void> {
     validateWeeklySettings(settings);
