@@ -1,0 +1,79 @@
+import { expect, it } from 'vitest';
+import { buildLeaderboards, filterLeaderboards } from './leaderboard';
+import { playerDivision } from './divisions';
+import type { Game, Rivalry } from './types';
+
+const now = Date.parse('2026-11-30T20:00:00Z');
+const r: Rivalry = {id:'r',player_a:'Josh',player_b:'Brooks',created_at:'2026-01-01'};
+const game = (seq:string, id='g', days=0):Game => ({id,rivalry_id:'r',revision:1,started_at:new Date(now-days*86400000-600000).toISOString(),ended_at:new Date(now-days*86400000).toISOString(),goals:[...seq].map((side,i)=>({id:`${id}-${i}`,actor_side:side as 'a'|'b',rung:'attacker',flags:[],elapsed_ms:(i+1)*1000,occurred_at:new Date(now).toISOString()}))});
+const value = (boards:ReturnType<typeof buildLeaderboards>, metric:keyof ReturnType<typeof buildLeaderboards>, id='josh') => boards[metric].find(row=>row.player.id===id)?.value ?? 0;
+
+it('uses completion windows, ignores live/deleted/future games and deleted rivalries',()=>{
+  const games=[game('aa','recent'),game('aaa','boundary',7),game('aaaa','old',8),{...game('aaaaa','live'),ended_at:null},{...game('aaaaa','deleted'),deleted_at:'yes'},game('aaaaa','future',-1)];
+  expect(value(buildLeaderboards(games,[r],[],'week',now),'goals')).toBe(5);
+  expect(value(buildLeaderboards(games,[r],[],'month',now),'goals')).toBe(9);
+  expect(buildLeaderboards(games,[{...r,deleted_at:'yes'}],[],'all',now).goals).toEqual([]);
+});
+
+it('shares tied ranks and skips the following rank without using names as identity',()=>{
+  const second={...r,id:'s',player_a:'Max',player_b:'Frank'};
+  const boards=buildLeaderboards([game('aaabbb'),{...game('aa','s'),rivalry_id:'s'}],[r,second],[],'all',now);
+  expect(boards.goals.map(row=>[row.player.name,row.rank,row.value])).toEqual([['Brooks',1,3],['Josh',1,3],['Max',3,2],['Frank',4,0]]);
+});
+
+it('attributes teammate goals from the recorded lineup and excludes gifts and unknown scorers',()=>{
+  const team={...r,player_a:'Josh and Brooks',player_b:'Andrew'};
+  const g=game('aaaaaa');
+  const lineup={a:{defense:'josh',attack:'brooks'},b:{defense:'andrew',attack:'andrew'}};
+  g.goals.forEach(goal=>goal.lineup=lineup);
+  g.goals[0].rung='goalie';g.goals[1].rung='defender';g.goals[2].rung='middle';
+  g.goals[3].flags=['dunk','bank'];g.goals[4].flags=['own_goal'];g.goals[5].lineup=null;
+  const boards=buildLeaderboards([g],[team],[],'all',now);
+  expect(value(boards,'goals')).toBe(2);expect(value(boards,'goals','brooks')).toBe(2);
+  expect(value(boards,'dunks','brooks')).toBe(1);expect(value(boards,'banks','brooks')).toBe(1);
+  expect(value(boards,'ownGoals','brooks')).toBe(1);expect(value(boards,'ownGoals','andrew')).toBe(0);
+  expect(boards.winningShots.every(row=>row.value===0 && row.rank===1)).toBe(true);
+  expect(value(boards,'wins')).toBe(1);expect(value(boards,'wins','brooks')).toBe(1);
+  expect(value(boards,'run','brooks')).toBe(2);
+  expect(value(boards,'time')).toBe(6000);
+});
+
+it('counts personal match-point saves, comeback wins and whole-table games',()=>{
+  const g=game('bbbbbbbbbaaaaaaaaaaa');
+  g.goals[9].rung='goalie';g.goals[10].rung='defender';g.goals[11].rung='middle';
+  const boards=buildLeaderboards([g],[r],[],'all',now);
+  expect(value(boards,'saves')).toBe(9);
+  expect(value(boards,'comebacks')).toBe(1);
+  expect(value(boards,'wholeTable')).toBe(1);
+  expect(value(boards,'winningShots')).toBe(1);
+});
+
+it('counts career mastery tiers in the window without restarting thresholds',()=>{
+  const games=[game('aaaaaaaaa','old',20),game('a','new')];
+  const boards=buildLeaderboards(games,[r],[],'week',now);
+  // The earlier win already earned Bronze; the tenth goal now earns two new tiers.
+  expect(value(boards,'mastery')).toBe(2);
+  expect(value(boards,'goals')).toBe(1);
+});
+
+it('assigns the named D1 roster and reranks divisions without dropping cross-division games',()=>{
+  for(const name of ['Josh','Brooks','Andrew','Kevin','Chris',' jOsH '])expect(playerDivision({name})).toBe('d1');
+  for(const name of ['Max','Aiden','Frank','Drew','New player'])expect(playerDivision({name})).toBe('d2');
+  const cross={...r,id:'cross',player_a:'Max',player_b:'Chris'};
+  const other={...r,id:'other',player_a:'Frank',player_b:'Aiden'};
+  const boards=buildLeaderboards([game('aaaaaaaaaa'),{...game('aaabbb','cross'),rivalry_id:'cross'},{...game('aaabb','other'),rivalry_id:'other'}],[r,cross,other],[],'all',now);
+  const d2=filterLeaderboards(boards,'d2');
+  expect(d2.goals.map(row=>[row.player.name,row.value,row.rank])).toEqual([['Frank',3,1],['Max',3,1],['Aiden',2,3]]);
+  expect(filterLeaderboards(boards,'d1').goals.map(row=>row.player.name)).toEqual(['Josh','Chris','Brooks']);
+  expect(boards.goals.find(row=>row.player.name==='Max')?.rank).toBe(2);
+});
+
+
+it('ranks zero totals together after positive totals within each division and period',()=>{
+  const second={...r,id:'s',player_a:'Chris',player_b:'Max'};
+  const boards=buildLeaderboards([game('a'),{...game('aa','old',8),rivalry_id:'s'}],[r,second],[],'week',now);
+  expect(boards.goals.map(row=>[row.player.name,row.rank,row.value])).toEqual([
+    ['Josh',1,1],['Brooks',2,0],['Chris',2,0],['Max',2,0],
+  ]);
+  expect(filterLeaderboards(boards,'d2').goals.map(row=>[row.player.name,row.rank,row.value])).toEqual([['Max',1,0]]);
+});

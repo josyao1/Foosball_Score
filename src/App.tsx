@@ -1,7 +1,7 @@
 import { TabUnderline } from "./components/TabUnderline";
 import { useEffect, useState } from "react";
 import { Link, Route, Routes, useLocation, useMatch } from "react-router-dom";
-import { ArrowUpRight, RefreshCw, Wifi, AlertCircle } from "lucide-react";
+import { ArrowUpRight, RefreshCw, Wifi, AlertCircle, House } from "lucide-react";
 import { useStore } from "./lib/store";
 import { SiteDesign } from "./components/SiteDesign";
 import { Rivalries } from "./pages/Rivalries";
@@ -12,6 +12,7 @@ import { Scorigami } from "./pages/Scorigami";
 import { HallOfFame } from "./pages/HallOfFame";
 import { Backlog } from "./pages/Backlog";
 import { Players } from "./pages/Players";
+import { Leaderboard } from "./pages/Leaderboard";
 import { RivalryPage } from "./pages/Rivalry";
 import { GamePage } from "./pages/Game";
 import { ConfirmDialog } from "./components/Dialog";
@@ -51,14 +52,14 @@ export function App() {
           </Link>
           <a className="ixl-league" href="https://www.ixl.com/" aria-label="IXL League"><svg viewBox="0 0 116 38" aria-hidden="true"><path d="M1 1h15v36H1zM22 1h16l10 11L58 1h16L56 19l18 18H58L48 26 38 37H22l18-18zM79 1h15v25h18v11H79z" fill="currentColor"/></svg><span>League</span></a>
           <nav className="tab-underline-row" aria-label="Main navigation">
-            <Link to="/" aria-current={pathname === '/' || pathname === '/games' ? "page" : undefined}>Home</Link>
             <Link to="/rivalries" aria-current={pathname.startsWith('/rivalr') || pathname.startsWith('/game/') ? "page" : undefined}>Rivalries</Link>
             <Link to="/scorigami" aria-current={isScorigami ? "page" : undefined}>Scorigami</Link>
             <Link to="/hall-of-fame" aria-current={isHallOfFame ? "page" : undefined}>Hall of Fame</Link>
             <Link to="/players" aria-current={isPlayers ? "page" : undefined}>Players</Link>
+            <Link to="/leaderboard" aria-label="Leaderboard" aria-current={pathname === '/leaderboard' ? "page" : undefined}><span className="nav-leaders-long">Leaderboard</span><span className="nav-leaders-short" aria-hidden="true">Leaders</span></Link>
             <TabUnderline selection={pathname} />
           </nav>
-          <div className="header-tools"><ProfilePicker rivalries={store.rivalries} players={store.players} showPrompt={pathname !== '/'}/></div>
+          <div className="header-tools"><Link to="/" className="header-home" aria-label="Home" title="Home" aria-current={pathname === '/' || pathname === '/games' ? 'page' : undefined}><House size={20} aria-hidden="true"/></Link><ProfilePicker rivalries={store.rivalries} players={store.players} showPrompt={pathname !== '/'}/></div>
         </div>
       </header>
       <SiteDesign/>
@@ -106,6 +107,7 @@ export function App() {
             <Route path="/hall-of-fame" element={<HallOfFame />} />
             <Route path="/backlog" element={<Backlog />} />
             <Route path="/players" element={<Players />} />
+            <Route path="/leaderboard" element={<Leaderboard />} />
             <Route path="/rivalry/:id" element={<RivalryPage />} />
             <Route path="/game/:id" element={<GamePage />} />
             <Route

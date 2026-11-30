@@ -1,0 +1,124 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, expect, it, vi } from 'vitest';
+import { Leaderboard } from './Leaderboard';
+import { selectProfile } from '../lib/profile';
+import type { Game, Rivalry } from '../lib/types';
+import { readFileSync } from 'node:fs';
+
+const fixtures=vi.hoisted(()=>({games:[] as Game[],rivalries:[{id:'r',player_a:'Josh',player_b:'Brooks',created_at:''}] as Rivalry[],players:[]}));
+vi.mock('../lib/store',()=>({useStore:()=>fixtures}));
+afterEach(()=>{cleanup();selectProfile(null);vi.restoreAllMocks();fixtures.games=[];});
+const open=(query='')=>render(<MemoryRouter initialEntries={[`/leaderboard${query}`]}><Leaderboard/></MemoryRouter>);
+
+it('keeps filter text and chevrons inline despite the shared vertical form-label styling',()=>{
+  const styles=document.createElement('style');
+  const appStyles=readFileSync('src/styles.css','utf8');
+  const leaderboardStyles=readFileSync('src/pages/leaderboard.css','utf8');
+  const globalLabelRule=appStyles.match(/^label\s*\{[^}]+\}/m)?.[0];
+  expect(globalLabelRule).toBeTruthy();
+  styles.textContent=`${globalLabelRule}\n${leaderboardStyles}`;
+  document.head.append(styles);
+  try {
+    open();
+    expect(getComputedStyle(screen.getByRole('combobox',{name:'Leaderboard division'}).closest('.leader-filters')!).flexDirection).toBe('row');
+    for(const picker of screen.getAllByRole('combobox')) {
+      expect(getComputedStyle(picker.closest('label')!).flexDirection).toBe('row');
+    }
+  } finally {styles.remove();}
+});
+
+it('groups metrics in rung order, switches categories, and opens a full ranking',()=>{
+  open();
+  expect(screen.getAllByRole('heading',{level:2}).map(e=>e.textContent)).toEqual(['Total goals','Attacker goals','Middle goals','Defender goals','Goalie goals','Winning shots']);
+  const categories=screen.getByRole('navigation',{name:'Leaderboard categories'});
+  fireEvent.click(within(categories).getByRole('link',{name:'Games'}));
+  expect(screen.getAllByRole('heading',{level:2}).map(e=>e.textContent)).toEqual(['Wins','Games played','Time at the table','Comeback wins','Match points saved','Longest scoring run']);
+  fireEvent.click(screen.getByRole('link',{name:'View wins rankings'}));
+  expect(screen.getByRole('region',{name:'Wins rankings'})).toBeTruthy();
+  expect(document.activeElement).toBe(screen.getByRole('heading',{name:'Wins'}));
+  fireEvent.click(screen.getByRole('link',{name:'All games leaders'}));
+  expect(document.activeElement).toBe(screen.getByRole('link',{name:'View wins rankings'}));
+  expect(screen.getByRole('link',{name:'View games played rankings'})).toBeTruthy();
+  fireEvent.click(within(categories).getByRole('link',{name:'Specials'}));
+  expect(screen.getAllByRole('heading',{level:2}).map(e=>e.textContent)).toEqual(['Dunks','Banks','Own goals']);
+});
+
+it('filters actual results and highlights the selected player without changing ranking order',()=>{
+  const now=Date.parse('2026-11-30T20:00:00Z');vi.spyOn(Date,'now').mockReturnValue(now);
+  const make=(id:string,side:'a'|'b',count:number,days:number):Game=>({id,rivalry_id:'r',revision:1,started_at:new Date(now-days*86400000-60000).toISOString(),ended_at:new Date(now-days*86400000).toISOString(),goals:Array.from({length:count},(_,i)=>({id:`${id}-${i}`,actor_side:side,rung:'attacker',flags:[],elapsed_ms:i*1000,occurred_at:new Date(now).toISOString()}))});
+  fixtures.games=[make('old','b',10,10),make('recent','a',3,1)];
+  selectProfile('josh');open('?metric=goals');
+  const list=screen.getByRole('list');
+  expect(within(list).getAllByRole('listitem').map(li=>li.querySelector('.leader-player-name')?.textContent)).toEqual(['Brooks','JoshYou']);
+  expect(screen.getByText('Your position: #2 · 3')).toBeTruthy();
+  fireEvent.change(screen.getByRole('combobox',{name:'Leaderboard period'}),{target:{value:'week'}});
+  expect(within(list).getAllByRole('listitem')).toHaveLength(2);
+  expect(screen.getByText('Your position: #1 · 3')).toBeTruthy();
+  expect(screen.getByRole('heading',{name:'Total goals'})).toBeTruthy();
+});
+
+it('handles unknown filter values and an empty period without fake leaders',()=>{
+  open('?period=bad&group=bad&metric=bad');
+  expect((screen.getByRole('combobox',{name:'Leaderboard period'}) as HTMLSelectElement).value).toBe('all');
+  expect(screen.getByRole('link',{name:'Goals'}).getAttribute('aria-current')).toBe('page');
+  expect(screen.getAllByText('No entries yet')).toHaveLength(6);
+});
+
+it('defaults to the selected division and preserves an explicit filter through category and detail navigation',()=>{
+  selectProfile('josh');open();
+  const filter=screen.getByRole('combobox',{name:'Leaderboard division'}) as HTMLSelectElement;
+  expect(filter.value).toBe('d1');
+  fireEvent.change(filter,{target:{value:'d2'}});
+  fireEvent.click(screen.getByRole('link',{name:'Specials'}));
+  expect(filter.value).toBe('d2');
+  fireEvent.click(screen.getByRole('link',{name:'View own goals rankings'}));
+  expect(filter.value).toBe('d2');
+  expect(screen.getByText('Your profile is in the other division.')).toBeTruthy();
+  fireEvent.change(filter,{target:{value:'all'}});
+  act(()=>{selectProfile('brooks');});
+  expect(filter.value).toBe('d1');
+  act(()=>{selectProfile(null);});
+  expect(filter.value).toBe('all');
+});
+
+it('starts D2 players in D2 and allows all-league comparison',()=>{
+  const original=fixtures.rivalries;
+  fixtures.rivalries=[{...original[0],player_a:'Max'}];
+  try {
+    selectProfile('max');open();
+    const filter=screen.getByRole('combobox',{name:'Leaderboard division'}) as HTMLSelectElement;
+    expect(filter.value).toBe('d2');
+    fireEvent.change(filter,{target:{value:'all'}});
+    expect(filter.value).toBe('all');
+    fireEvent.click(screen.getByRole('link',{name:'Games'}));
+    expect(filter.value).toBe('all');
+  } finally {fixtures.rivalries=original;}
+});
+
+it('includes a newly finished game immediately without waiting for the time-window refresh',()=>{
+  const now=Date.parse('2026-11-30T20:00:00Z');
+  const clock=vi.spyOn(Date,'now').mockReturnValue(now);
+  const view=open('?metric=goals');
+  expect(screen.getByText('No total goals recorded in this period yet.')).toBeTruthy();
+  clock.mockReturnValue(now+5000);
+  fixtures.games=[{id:'fresh',rivalry_id:'r',revision:1,started_at:new Date(now-10000).toISOString(),ended_at:new Date(now+5000).toISOString(),goals:[{id:'goal',actor_side:'a',rung:'goalie',flags:[],elapsed_ms:15000,occurred_at:new Date(now+5000).toISOString()}]}];
+  view.rerender(<MemoryRouter initialEntries={['/leaderboard?metric=goals']}><Leaderboard/></MemoryRouter>);
+  expect(screen.getAllByRole('listitem')[0].textContent).toContain('Josh');
+});
+
+
+it('shows your zero total and tied rank on the card and full board',()=>{
+  const now=Date.parse('2026-11-30T20:00:00Z');vi.spyOn(Date,'now').mockReturnValue(now);
+  fixtures.games=[{id:'g',rivalry_id:'r',revision:1,started_at:new Date(now-1000).toISOString(),ended_at:new Date(now).toISOString(),goals:[{id:'goal',actor_side:'a',rung:'goalie',flags:[],elapsed_ms:1000,occurred_at:new Date(now).toISOString()}]}];
+  selectProfile('brooks');open();
+  const card=screen.getByRole('link',{name:'View goalie goals rankings'});
+  expect(card.querySelector('footer')?.textContent).toBe('You#2· 0');
+  fireEvent.click(card);
+  expect(screen.getByText('Your position: #2 · 0')).toBeTruthy();
+  const personal=screen.getAllByRole('listitem')[1];
+  expect(personal.querySelector('.leader-rank')?.textContent).toBe('#2');
+  expect(personal.querySelector('.leader-player-name')?.textContent).toBe('BrooksYou');
+  expect(personal.querySelector('strong')?.textContent).toBe('0');
+});

@@ -13,6 +13,9 @@ html[data-design] .players-search input:focus-visible { outline:none; }
 .passport-portrait { width:58px;flex:0 0 58px; }
 .passport-portrait svg { width:100%;height:auto;display:block; }
 .passport-identity { min-width:0;flex:1; }
+.passport-kit { flex:0 0 64px;min-width:0;text-align:center; }
+.passport-kit .passport-portrait { margin-inline:auto; }
+.passport-division { display:block;margin-top:5px;font-size:10px;line-height:1.4;font-weight:500;letter-spacing:.02em;color:var(--muted);white-space:nowrap; }
 .passport-identity h2 { font-size:28px;line-height:1.1;overflow-wrap:anywhere; }
 .passport-identity > span { display:block;margin-top:7px;font-size:11px;color:var(--muted); }
 .passport-winrate { text-align:right;flex-shrink:0; }
@@ -68,6 +71,7 @@ html[data-design] .players-search input:focus-visible { outline:none; }
 @container passport (max-width: 350px) {
   .passport-header { padding:16px 14px;gap:10px; }
   .passport-portrait { flex-basis:44px;width:44px; }
+  .passport-kit { flex-basis:58px; }
   .passport-identity h2 { font-size:23px; }
   .passport-winrate strong { font-size:25px; }
   .passport-totals,.passport-form { margin-inline:14px; }

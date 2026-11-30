@@ -846,7 +846,7 @@ it('swaps only the chosen fullscreen team and snapshots the new scorer',async()=
  await waitFor(()=>expect((table.getByRole('button',{name:'Josh and Brooks goalie goal'}) as HTMLButtonElement).disabled).toBe(false));
 });
 
-it('separates the home dashboard from rivalries with Home as the first navigation tab', async () => {
+it('places Home beside the player picker and keeps five main navigation tabs', async () => {
   seed({rivalries:[rivalry],games:[]});
   openApp();
   await screen.findByRole('heading',{name:'Home'});
@@ -854,7 +854,8 @@ it('separates the home dashboard from rivalries with Home as the first navigatio
   expect(screen.queryByRole('region',{name:'Explore the league'})).toBeNull();
   const home=screen.getByRole('link',{name:'Home'});
   expect(home.getAttribute('aria-current')).toBe('page');
-  expect(within(screen.getByRole('navigation',{name:'Main navigation'})).getAllByRole('link').map(link => link.textContent)).toEqual(['Home','Rivalries','Scorigami','Hall of Fame','Players']);
+  expect(home.closest('.header-tools')).toBeTruthy();
+  expect(within(screen.getByRole('navigation',{name:'Main navigation'})).getAllByRole('link').map(link => link.getAttribute('aria-label') ?? link.textContent)).toEqual(['Rivalries','Scorigami','Hall of Fame','Players','Leaderboard']);
   fireEvent.click(within(screen.getByRole('navigation',{name:'Main navigation'})).getByRole('link',{name:'Rivalries'}));
   await screen.findByRole('heading',{name:'Rivalries'});
   expect(screen.queryByRole('region',{name:'Explore the league'})).toBeNull();

@@ -4,6 +4,7 @@ import type { PlayerChemistry } from '../lib/chemistry';
 import { TabUnderline } from "../components/TabUnderline";
 import { NewPlayer } from '../components/NewPlayer';
 import { useProfile, profileFirst } from "../lib/profile";
+import { playerDivision } from '../lib/divisions';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Award, Plus, Users } from 'lucide-react';
@@ -86,7 +87,7 @@ export function PlayerPassportCard({ player: p, players, tab, setTab, note, chem
   ];
   return <article className="player-passport" aria-label={`${p.name} passport`} style={{'--passport-jersey':kit.color,'--passport-trim':kit.trim} as CSSProperties}>
     <header className="passport-header">
-      <div className={`passport-portrait${jerseyOut?' passport-portrait-out':''}`}><PlayerJersey name={p.name}/>{jerseyOut&&<PlayerOutJerseyTag/>}</div>
+      <div className="passport-kit"><div className={`passport-portrait${jerseyOut?' passport-portrait-out':''}`}><PlayerJersey name={p.name}/>{jerseyOut&&<PlayerOutJerseyTag/>}</div><span className="passport-division">Division {playerDivision(p)==='d1'?1:2}</span></div>
       <div className="passport-identity"><h2>{p.name}</h2>{team && <span className="passport-team">{team}</span>}{jerseyOut?<PlayerAvailabilityInline draft={availability!}/>:<span>{p.firstPlayed ? `Playing since ${gameDate(p.firstPlayed)}` : 'First game still to come'}</span>}</div>
       <div className="passport-winrate"><strong>{p.played ? `${share(p.wins,p.played)}%` : '—'}</strong><span>win rate</span></div>
     </header>

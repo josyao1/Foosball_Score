@@ -1,0 +1,99 @@
+import { allPlayers, goalPlayer, hasDistinctSides, sidePlayers } from './participants';
+import { playerPassports } from './players';
+import { gameHighlights } from './records';
+import { creditedSide, matchPointSide, playingTimeLabel, winner } from './stats';
+import { RUNGS, otherSide } from './types';
+import type { Game, Player, Rivalry, Rung } from './types';
+import { playerDivision, type DivisionFilter } from './divisions';
+
+export const LEADER_GROUPS = ['Goals', 'Games', 'Specials', 'Achievements'] as const;
+export type LeaderGroup = typeof LEADER_GROUPS[number];
+export type LeaderPeriod = 'all' | 'month' | 'week';
+export const LEADER_METRICS = [
+  {id:'goals', group:'Goals', label:'Total goals', note:'Personally scored goals. Own goals and older team goals without a recorded scorer are excluded.'},
+  {id:'attacker', group:'Goals', label:'Attacker goals', note:'Personally scored from the attacker rung.'},
+  {id:'middle', group:'Goals', label:'Middle goals', note:'Personally scored from the middle rung.'},
+  {id:'defender', group:'Goals', label:'Defender goals', note:'Personally scored from the defender rung.'},
+  {id:'goalie', group:'Goals', label:'Goalie goals', note:'Personally scored from the goalie rung.'},
+  {id:'winningShots', group:'Goals', label:'Winning shots', note:'Personally scored the final goal in a win. Own goals and unknown scorers are excluded.'},
+  {id:'wins', group:'Games', label:'Wins', note:'Every player on the winning side receives a win, in any game format.'},
+  {id:'games', group:'Games', label:'Games played', note:'Completed games in any format. Each participant receives one game.'},
+  {id:'time', group:'Games', label:'Time at the table', note:'Active playing time through the last goal, excluding pauses and time spent waiting to finish.'},
+  {id:'comebacks', group:'Games', label:'Comeback wins', note:'Wins after trailing by at least three goals. Both teammates receive credit.'},
+  {id:'saves', group:'Games', label:'Match points saved', note:'Personally scored while the opponent was one goal from winning. Gifted own goals are excluded.'},
+  {id:'run', group:'Games', label:'Longest scoring run', note:'Most consecutive goals personally scored in one game. A goal by anyone else breaks the run.'},
+  {id:'dunks', group:'Specials', label:'Dunks', note:'Personally scored dunks, including dunk + bank goals.'},
+  {id:'banks', group:'Specials', label:'Banks', note:'Personally scored banks, including dunk + bank goals.'},
+  {id:'ownGoals', group:'Specials', label:'Own goals', note:'Own goals charged to the player who scored them, not the opponent who received the point. Unknown team scorers are excluded.'},
+  {id:'awards', group:'Achievements', label:'Achievements', note:'Game awards earned. Earning the same award in different games counts again; mastery tiers are separate.'},
+  {id:'wholeTable', group:'Achievements', label:'Whole-table games', note:'Games with at least one personally scored goal from every rung.'},
+  {id:'mastery', group:'Achievements', label:'Mastery tiers earned', note:'Career tier steps first earned during this period. Changing the period never resets career progress.'},
+] as const satisfies readonly {id:string;group:LeaderGroup;label:string;note:string}[];
+export type LeaderMetric = typeof LEADER_METRICS[number]['id'];
+export interface LeaderRow { player:Player; value:number; rank:number }
+export type Leaderboards = Record<LeaderMetric, LeaderRow[]>;
+export const leaderValue = (metric:LeaderMetric, value:number) => metric === 'time' ? playingTimeLabel(value) : value.toLocaleString();
+
+/** Divisions select players, not opponents: retain their full game histories. */
+export function filterLeaderboards(boards:Leaderboards, division:DivisionFilter):Leaderboards {
+  if(division==='all')return boards;
+  return Object.fromEntries(LEADER_METRICS.map(metric=>{
+    const rows=boards[metric.id].filter(row=>playerDivision(row.player)===division).map(row=>({...row}));
+    rows.forEach((row,i)=>{row.rank=i>0 && row.value===rows[i-1].value ? rows[i-1].rank : i+1;});
+    return [metric.id,rows];
+  })) as Leaderboards;
+}
+
+export function buildLeaderboards(games:Game[], rivalries:Rivalry[], registry:Player[], period:LeaderPeriod, now:number):Leaderboards {
+  const activeRivalries = rivalries.filter(r=>!r.deleted_at && hasDistinctSides(r));
+  const byRivalry = new Map(activeRivalries.map(r=>[r.id,r]));
+  const completed = games.filter(g=>!g.deleted_at && g.ended_at && Date.parse(g.ended_at)<=now && byRivalry.has(g.rivalry_id));
+  const cutoff = period==='all' ? -Infinity : now-(period==='week'?7:30)*86400000;
+  const inPeriod = (g:Game) => Date.parse(g.ended_at!)>=cutoff;
+  const people = allPlayers(activeRivalries,registry);
+  const values = new Map(people.map(player=>[player.id,Object.fromEntries(LEADER_METRICS.map(m=>[m.id,0])) as Record<LeaderMetric,number>]));
+  for(const game of completed.filter(inPeriod)) {
+    const rivalry=byRivalry.get(game.rivalry_id)!;
+    const h=gameHighlights(game), win=winner(game);
+    const scores={a:0,b:0};
+    const rungs=new Map<string,Set<Rung>>();
+    let lastScorer:string|null=null, run=0;
+    for(const side of ['a','b'] as const) for(const player of sidePlayers(rivalry,side)) {
+      const v=values.get(player.id)!;
+      v.games++;v.time+=h.totalMs;
+      if(win===side){v.wins++;if(h.largestDeficit[side]>=3)v.comebacks++;}
+    }
+    for(const [index,goal] of h.goals.entries()) {
+      const ownGoal=goal.flags.includes('own_goal');
+      const id=goalPlayer(goal,rivalry);
+      // Validate historical lineup IDs against the scorer's actual side.
+      const v=id && sidePlayers(rivalry,goal.actor_side).some(p=>p.id===id) ? values.get(id) : undefined;
+      if(v && ownGoal)v.ownGoals++;
+      if(v && id && !ownGoal) {
+        v.goals++;v[goal.rung]++;
+        if(goal.flags.includes('dunk'))v.dunks++;
+        if(goal.flags.includes('bank'))v.banks++;
+        if(matchPointSide(scores)===otherSide(goal.actor_side))v.saves++;
+        if(index===h.goals.length-1 && win===goal.actor_side)v.winningShots++;
+        run=lastScorer===id ? run+1 : 1;
+        lastScorer=id;v.run=Math.max(v.run,run);
+        if(!rungs.has(id))rungs.set(id,new Set());
+        rungs.get(id)!.add(goal.rung);
+      } else {lastScorer=null;run=0;}
+      scores[creditedSide(goal)]++;
+    }
+    for(const [id,scored] of rungs)if(scored.size===RUNGS.length)values.get(id)!.wholeTable++;
+  }
+  // Build career histories before applying a time window, preserving existing award rules.
+  for(const passport of playerPassports(completed,activeRivalries,registry)) {
+    const v=values.get(passport.key)!;
+    v.awards=Object.values(passport.achievementHistory).reduce((n,history)=>n+history.filter(inPeriod).length,0);
+    v.mastery=Object.values(passport.mastery).reduce((n,progress)=>n+progress.earned.filter(inPeriod).length,0);
+  }
+  return Object.fromEntries(LEADER_METRICS.map(metric=>{
+    const rows=people.map(player=>({player,value:values.get(player.id)![metric.id],rank:0}))
+      .sort((a,b)=>b.value-a.value || a.player.name.localeCompare(b.player.name) || a.player.id.localeCompare(b.player.id));
+    rows.forEach((row,i)=>{row.rank=i>0 && row.value===rows[i-1].value ? rows[i-1].rank : i+1;});
+    return [metric.id,rows];
+  })) as Leaderboards;
+}
