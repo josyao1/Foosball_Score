@@ -69,7 +69,6 @@ export function Divisions() {
         </Link>
       </li>)}</ol> : <p className="division-note">No Division 2 losses against Division 1 yet.</p>}
     </section>
-    <p className="division-note">Main records are against the other division; percentages show wins against their own division. Team games are excluded; win percentages exclude draws.</p>
     {selected && <Dialog title={`${selected.player.name} · Cross-division matches`} className="division-matches-dialog" closeOnBackdrop onClose={()=>setSelectedId(null)}>
       <p className="division-matches-summary">vs Division {playerDivision(selected.player)==='d1'?2:1} · {selected.wins}W–{selected.losses}L{selected.draws?` · ${selected.draws} ${selected.draws===1?'draw':'draws'}`:''}</p>
       {selected.matches.length ? <ol className="division-matches-list">{selected.matches.map(match=><li key={match.game.id}>
