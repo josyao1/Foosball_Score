@@ -33,4 +33,16 @@ it('highlights the scoring rod and bank special when a new goal arrives',()=>{
   expect(screen.getByRole('img',{name:'defender rung Bank animation'})).toBeTruthy();
   expect(document.querySelector('.watch-table-rod.is-lit[data-rung="defender"][data-side="b"]')).toBeTruthy();
   expect(screen.getByText('BANK!')).toBeTruthy();
+  expect(document.querySelector('.watch-table-plan.watch-point-b')).toBeTruthy();
+});
+
+it('colors an own-goal trajectory for the team receiving the point',()=>{
+  const {rerender}=render(route);
+  activeGame={...game,goals:[...game.goals,{
+    id:'own',actor_side:'b',rung:'goalie',flags:['own_goal'],
+    elapsed_ms:32000,occurred_at:'2026-12-01T20:00:32Z'
+  }]};
+  rerender(route);
+  expect(document.querySelector('.watch-table-plan.watch-point-a.watch-table-own')).toBeTruthy();
+  expect(screen.getByText('OWN GOAL!')).toBeTruthy();
 });

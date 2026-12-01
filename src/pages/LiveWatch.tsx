@@ -60,7 +60,7 @@ export function LiveWatch() {
         <h1>{ended?'Final scoreboard':'Live scoreboard'}</h1>
         <span className={'watch-broadcast-status'+(ended?' is-final':'')}><Radio size={14} aria-hidden="true"/>{ended?'Final':game.paused_at?'Paused':'Live'}</span>
       </header>
-      <div className={'watch-table-plan'+(shot?' watch-table-is-playing watch-table-'+shot.kind:'')} aria-label={shot?shot.rod.rung+' rung '+GOAL_LABELS[shot.kind]+' animation':'Foosball table illustration'} role="img">
+      <div className={'watch-table-plan'+(shot?' watch-table-is-playing watch-table-'+shot.kind+' watch-point-'+shot.credited:'')} aria-label={shot?shot.rod.rung+' rung '+GOAL_LABELS[shot.kind]+' animation':'Foosball table illustration'} role="img">
         <span className="watch-table-goal watch-table-goal-a"/>
         <span className="watch-table-goal watch-table-goal-b"/>
         <span className="watch-table-midline"/>
