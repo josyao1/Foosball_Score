@@ -12,6 +12,44 @@ vi.mock('../lib/store',()=>({useStore:()=>fixtures}));
 afterEach(()=>{cleanup();selectProfile(null);vi.restoreAllMocks();fixtures.games=[];});
 const open=(query='')=>render(<MemoryRouter initialEntries={[`/leaderboard${query}`]}><Leaderboard/></MemoryRouter>);
 
+it('opens Divisions from the category tabs without misleading period or division filters',()=>{
+  open();
+  fireEvent.click(screen.getByRole('link',{name:'Divisions'}));
+  expect(screen.getByRole('region',{name:'Division head-to-head'})).toBeTruthy();
+  expect(screen.getByRole('link',{name:'Divisions'}).getAttribute('aria-current')).toBe('page');
+  expect(screen.queryByRole('combobox')).toBeNull();
+  expect(screen.getByText('Across the divide · All-time 1v1 games')).toBeTruthy();
+  fireEvent.click(screen.getByRole('link',{name:'Goals'}));
+  expect(screen.getByRole('combobox',{name:'Leaderboard period'})).toBeTruthy();
+});
+
+it.each([2,4])('gives %i tied leaders one shared top section and starts runners below the tie',count=>{
+  const original=fixtures.rivalries;
+  const now=Date.parse('2026-11-30T20:00:00Z');vi.spyOn(Date,'now').mockReturnValue(now);
+  const second={...original[0],id:'s',player_a:'Chris',player_b:'Kevin'};
+  const third={...original[0],id:'t',player_a:'Andrew',player_b:'Frank'};
+  fixtures.rivalries=[...original,second,third];
+  const make=(id:string,sequence:string):Game=>({id,rivalry_id:id,revision:1,started_at:new Date(now-60000).toISOString(),ended_at:new Date(now).toISOString(),
+    goals:[...sequence].map((side,i)=>({id:`${id}-${i}`,actor_side:side as 'a'|'b',rung:'attacker',flags:[],elapsed_ms:i*1000,occurred_at:new Date(now).toISOString()}))});
+  fixtures.games=[make('r','aabb'),make('s',count===4?'aabb':'a'),make('t','a')];
+  try {
+    open();
+    const card=screen.getByRole('link',{name:'View total goals rankings'});
+    const shared=card.querySelector('.leader-winner-shared')!;
+    expect(within(shared as HTMLElement).getByText(count===2?'Joint leaders':'4 joint leaders')).toBeTruthy();
+    expect(shared.querySelector('strong')?.textContent).toBe('2');
+    expect(card.querySelectorAll('.leader-shared-colors > span')).toHaveLength(count);
+    expect(shared.querySelectorAll('.leader-shared-person')).toHaveLength(Math.min(count,3));
+    if(count===2)expect(Array.from(shared.querySelectorAll('h3')).map(el=>el.textContent)).toEqual(['Brooks','Josh']);
+    else expect(within(shared as HTMLElement).getByText('+1')).toBeTruthy();
+    const runners=card.querySelectorAll('.leader-runners li');
+    expect(runners[0].getAttribute('value')).toBe(String(count+1));
+    expect(card.querySelector('.leader-runners')?.textContent).not.toMatch(/Brooks|Josh/);
+    fireEvent.click(card);
+    expect(screen.getAllByRole('listitem').filter(li=>li.querySelector('.leader-rank')?.textContent==='#1')).toHaveLength(count);
+  } finally {fixtures.rivalries=original;}
+});
+
 it('keeps filter text and chevrons inline despite the shared vertical form-label styling',()=>{
   const styles=document.createElement('style');
   const appStyles=readFileSync('src/styles.css','utf8');

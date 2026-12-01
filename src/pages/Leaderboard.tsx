@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, Award, Activity, ChevronDown, Sparkles, Target } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Award, Activity, ChevronDown, Sparkles, Target, Users } from 'lucide-react';
 import { PlayerJersey } from '../components/PlayerJersey';
 import { TabUnderline } from '../components/TabUnderline';
 import { useStore } from '../lib/store';
@@ -10,6 +10,7 @@ import { playerDivision, type DivisionFilter } from '../lib/divisions';
 import { playerAppearance } from '../lib/playerAppearance';
 import { buildLeaderboards, filterLeaderboards, LEADER_GROUPS, LEADER_METRICS, leaderValue } from '../lib/leaderboard';
 import type { LeaderGroup, LeaderPeriod, LeaderRow } from '../lib/leaderboard';
+import { Divisions } from './Divisions';
 import './leaderboard.css';
 
 const icons = {Goals:Target, Games:Activity, Specials:Sparkles, Achievements:Award};
@@ -36,6 +37,7 @@ export function Leaderboard() {
   const grid=useRef<HTMLDivElement>(null);
   const previousMetric=useRef<string|null>(null);
   const metric=LEADER_METRICS.find(m=>m.id===params.get('metric'));
+  const showDivisions=!metric && params.get('group')==='Divisions';
   const group:LeaderGroup=metric?.group ?? LEADER_GROUPS.find(g=>g===params.get('group')) ?? 'Goals';
   const period:LeaderPeriod=params.get('period')==='all' ? 'all' : params.get('period')==='month' ? 'month' : 'week';
   const selectedPlayer=useMemo(()=>allPlayers(rivalries,players).find(p=>matchesProfile(p,profile)),[rivalries,players,profile]);
@@ -79,20 +81,22 @@ export function Leaderboard() {
   return <section className="leader-page">
     <header className="leader-heading">
       <h1>Leaderboard</h1>
-      <div className="leader-filters">
+      {!showDivisions && <div className="leader-filters">
         <LeaderFilter label="Leaderboard division" value={division} options={[["all","All league"],["d1","D1"],["d2","D2"]]} onChange={value=>{
           const next=new URLSearchParams(params);next.set('division',value);setParams(next);
         }}/>
         <LeaderFilter label="Leaderboard period" value={period} options={[["week","This week"],["month","This month"],["all","All time"]]} onChange={value=>{
           const next=new URLSearchParams(params);next.set('period',value);setParams(next);
         }}/>
-      </div>
+      </div>}
       <p>The people setting the pace.</p>
     </header>
     <nav className="leader-groups tab-underline-row" aria-label="Leaderboard categories">
-      {LEADER_GROUPS.map(category=>{const CategoryIcon=icons[category];return <Link key={category} to={href(category)} aria-current={category===group?'page':undefined}><CategoryIcon size={16} aria-hidden="true"/>{category}</Link>;})}
-      <TabUnderline selection={group}/>
+      {LEADER_GROUPS.map(category=>{const CategoryIcon=icons[category];return <Link key={category} to={href(category)} aria-current={!showDivisions && category===group?'page':undefined}><CategoryIcon size={16} aria-hidden="true"/>{category}</Link>;})}
+      <Link to={`/leaderboard?group=Divisions&period=${period}`} aria-current={showDivisions?'page':undefined}><Users size={16} aria-hidden="true"/>Divisions</Link>
+      <TabUnderline selection={showDivisions?'Divisions':group}/>
     </nav>
+    {showDivisions ? <Divisions/> : <>
     <p className="leader-scope">{period==='all'?'All completed games':period==='week'?'Since Monday · Pacific time':'Since the 1st · Pacific time'} · All game formats</p>
     {metric ? <section className="leader-detail" aria-label={`${metric.label} rankings`}>
       <Link className="leader-back" to={href(group)}><ArrowLeft size={16} aria-hidden="true"/>All {group.toLowerCase()} leaders</Link>
@@ -112,17 +116,31 @@ export function Leaderboard() {
     </section> : <div ref={grid} className="leader-grid">
       {LEADER_METRICS.filter(m=>m.group===group).map(m=>{
         const standings=boards[m.id],ranking=standings.filter(row=>row.value>0),top=ranking[0],personal=standings.find(row=>matchesProfile(row.player,profile));
+        const leaders=ranking.filter(row=>row.rank===1),joint=leaders.length>1;
+        const runners=ranking.filter(row=>row.rank!==1).slice(0,2);
         return <Link className="leader-card-link" key={m.id} data-metric={m.id} to={href(group,m.id)} aria-label={`View ${m.label.toLowerCase()} rankings`}>
-          <article className="leader-card" style={top?tint(top):undefined}>
+          <article className={`leader-card${joint?' leader-card-shared':''}`} style={top?tint(top):undefined}>
+            {joint && <div className="leader-shared-colors" aria-hidden="true">{leaders.map(row=><span key={row.player.id} style={tint(row)}/>)}</div>}
             <header><h2>{m.label}</h2><ArrowUpRight size={17} aria-hidden="true"/></header>
             {top ? <>
-              <div className="leader-winner"><PlayerJersey name={top.player.name} appearance={playerAppearance(top.player)} decorative/><div><span>{ranking[1]?.rank===1?'Joint leader':'Leading the table'}</span><h3>{top.player.name}</h3></div><strong>{leaderValue(m.id,top.value)}</strong></div>
-              <ol className="leader-runners">{ranking.slice(1,3).map(row=><li key={row.player.id} value={row.rank} style={tint(row)}><span>#{row.rank}</span><span className="leader-runner-name">{row.player.name}</span><b>{leaderValue(m.id,row.value)}</b></li>)}</ol>
+              {joint ? <div className="leader-winner leader-winner-shared">
+                <span>{leaders.length===2?'Joint leaders':`${leaders.length} joint leaders`}</span>
+                <div className={`leader-shared-people${leaders.length>2?' leader-shared-group':''}`} role="group" aria-label={`Joint leaders: ${leaders.map(row=>row.player.name).join(', ')}`}>
+                  {leaders.slice(0,3).map(row=><div className="leader-shared-person" key={row.player.id} title={row.player.name}>
+                    <PlayerJersey name={row.player.name} appearance={playerAppearance(row.player)} decorative/>
+                    {leaders.length===2 && <h3>{row.player.name}</h3>}
+                  </div>)}
+                  {leaders.length>3 && <span className="leader-shared-more">+{leaders.length-3}</span>}
+                </div>
+                <strong>{leaderValue(m.id,top.value)}</strong>
+              </div> : <div className="leader-winner"><PlayerJersey name={top.player.name} appearance={playerAppearance(top.player)} decorative/><div><span>Leading the table</span><h3>{top.player.name}</h3></div><strong>{leaderValue(m.id,top.value)}</strong></div>}
+              <ol className="leader-runners">{runners.map(row=><li key={row.player.id} value={row.rank} style={tint(row)}><span>#{row.rank}</span><span className="leader-runner-name">{row.player.name}</span><b>{leaderValue(m.id,row.value)}</b></li>)}</ol>
             </> : <div className="leader-card-empty"><Icon size={26} aria-hidden="true"/><p>No entries yet</p></div>}
             <footer className={personal?'is-mine':undefined} style={personal?tint(personal):undefined}>{profile && (!selectedPlayer || division==='all' || playerDivision(selectedPlayer)===division) ? personal ? <><span>You</span><b>#{personal.rank}</b><span>· {leaderValue(m.id,personal.value)}</span></> : <span>No entry for you yet</span> : <span>View full ranking</span>}<ArrowUpRight size={14} aria-hidden="true"/></footer>
           </article>
         </Link>;
       })}
     </div>}
+    </>}
   </section>;
 }

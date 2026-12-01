@@ -1,6 +1,6 @@
 import { TabUnderline } from "./components/TabUnderline";
 import { useEffect, useState } from "react";
-import { Link, Route, Routes, useLocation, useMatch } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useLocation, useMatch } from "react-router-dom";
 import { ArrowUpRight, RefreshCw, Wifi, AlertCircle, House } from "lucide-react";
 import { useStore } from "./lib/store";
 import { SiteDesign } from "./components/SiteDesign";
@@ -108,6 +108,7 @@ export function App() {
             <Route path="/backlog" element={<Backlog />} />
             <Route path="/players" element={<Players />} />
             <Route path="/leaderboard" element={<Leaderboard />} />
+            <Route path="/divisions" element={<Navigate to="/leaderboard?group=Divisions" replace />} />
             <Route path="/rivalry/:id" element={<RivalryPage />} />
             <Route path="/game/:id" element={<GamePage />} />
             <Route
