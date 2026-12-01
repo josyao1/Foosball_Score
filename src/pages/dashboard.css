@@ -4,16 +4,23 @@
 .league-home-heading h1 { margin:0 0 6px; }
 .league-home-heading > div > span { font-size:13px;color:var(--muted); }
 .home-live { display:grid;gap:8px;margin-bottom:24px; }
-.home-live > a { display:flex;align-items:center;gap:14px;padding:14px 18px;border:1px solid var(--line);border-left:3px solid #55734b;background:var(--panel); }
-.home-live > a > span { flex:1;min-width:0;overflow-wrap:anywhere; }
-.home-live small { display:block;color:var(--muted);margin-top:5px; }
-.home-live b { font-size:22px;white-space:nowrap; }
+.home-live-card { display:flex;align-items:stretch;gap:0;border:1px solid var(--line);border-left:3px solid #55734b;background:var(--panel); }
+.home-live-watch { display:flex;align-items:center;gap:14px;flex:1;min-width:0;padding:14px 18px;color:var(--text);text-decoration:none; }
+.home-live-watch:hover { background:var(--panel-light); }
+.home-live-watch > span { flex:1;min-width:0;overflow-wrap:anywhere; }
+.home-live-watch small { display:flex;align-items:center;gap:5px;color:var(--muted);margin-top:5px;font-size:11px; }
+.home-live-watch b { font-size:22px;white-space:nowrap;font-variant-numeric:tabular-nums; }
+.home-live-radio { color:#55734b;flex-shrink:0; }
+.home-live-score-link { display:flex;align-items:center;justify-content:center;flex-shrink:0;padding:12px 17px;border-left:1px solid var(--line);color:var(--muted);text-decoration:none;font-size:11px;font-weight:800; }
+.home-live-score-link:hover { color:var(--text);background:var(--panel-light); }
 .home-first-game { margin-block:32px;color:var(--muted);font-size:14px;line-height:1.6; }
 @media(max-width:1100px) { html[data-design="clay"] .header-inner > .header-tools { grid-column:3;grid-row:1; } }
 @media(max-width:700px) {
   .league-home-heading { gap:10px;margin-bottom:18px; }
   .league-home-heading .button { font-size:12px;padding:10px; }
-  .home-live > a { gap:8px;padding:12px;font-size:13px; }
+  .home-live-watch { gap:8px;padding:12px 8px;font-size:13px; }
+  .home-live-score-link { padding:9px;font-size:10px; }
+  .home-live-watch b { font-size:18px; }
 }
 @media(max-width:600px) {
   html[data-design="clay"] .header-inner > .header-tools { grid-column:2;gap:5px; }
@@ -70,4 +77,10 @@
   .home-personal-summary strong { font-size:20px; }
   .home-personal-latest small { flex-basis:100%; }
   .league-home-heading { flex-wrap:wrap; }
+}
+
+@media(max-width:390px) {
+  .home-live-watch { flex-wrap:wrap; }
+  .home-live-watch > span { min-width:calc(100% - 38px); }
+  .home-live-watch b { margin-left:auto; }
 }

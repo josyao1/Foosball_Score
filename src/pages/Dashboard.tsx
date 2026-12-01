@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Swords, Radio } from 'lucide-react';
+import { ArrowUpRight, Eye, Swords, Radio } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { useWeeklyFeature } from '../lib/useWeeklyFeature';
 import { score } from '../lib/stats';
@@ -27,7 +27,14 @@ export function Dashboard() {
     <header className="league-home-heading"><div><h1>Home</h1><span>{new Intl.DateTimeFormat('en-US', {timeZone:'America/Los_Angeles',weekday:'long',month:'long',day:'numeric'}).format(feature.now)}</span></div>
       <button className="button primary" onClick={() => setCreating(true)}><Swords size={17}/>Find or create</button>
     </header>
-    {live.length > 0 && <section className="home-live" aria-label="Live games">{live.map(({game,rivalry}) => {const s=score(game.goals);return <Link key={game.id} to={`/game/${game.id}`}><Radio size={17}/><span><strong>{rivalry.player_a} vs {rivalry.player_b}</strong><small>Game in progress · Resume scoring</small></span><b>{s.a}–{s.b}</b><ArrowUpRight size={16}/></Link>;})}</section>}
+    {live.length > 0 && <section className="home-live" aria-label="Live games">{live.map(({game,rivalry}) => {const s=score(game.goals);return <div className="home-live-card" key={game.id}>
+      <Link className="home-live-watch" to={'/game/' + game.id + '/watch'} aria-label={'Watch live: ' + rivalry.player_a + ' vs ' + rivalry.player_b}>
+        <Radio className="home-live-radio" size={18} aria-hidden="true"/>
+        <span><strong>{rivalry.player_a} vs {rivalry.player_b}</strong><small><Eye size={13} aria-hidden="true"/> Watch live · Spectator scoreboard</small></span>
+        <b>{s.a}–{s.b}</b><ArrowUpRight size={16} aria-hidden="true"/>
+      </Link>
+      <Link className="home-live-score-link" to={'/game/' + game.id}>Score game</Link>
+    </div>;})}</section>}
     <HomePersonal weekStart={feature.week.start} now={feature.now}/>
     <div className={`home-briefing-grid${feature.settings.enabled ? ' has-weekly' : ''}`}>
       <WeeklyFeature feature={feature} pausePopup={creating} briefing profile={profile} rank={bestRank}/>

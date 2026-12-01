@@ -16,6 +16,7 @@ import { PlayerGameHistory } from "./pages/PlayerGameHistory";
 import { Leaderboard } from "./pages/Leaderboard";
 import { RivalryPage } from "./pages/Rivalry";
 import { GamePage } from "./pages/Game";
+import { LiveWatch } from "./pages/LiveWatch";
 import { ConfirmDialog } from "./components/Dialog";
 import { ProfilePicker } from "./components/ProfilePicker";
 import { GameAchievementProvider } from "./components/GameAchievements";
@@ -113,6 +114,7 @@ export function App() {
             <Route path="/divisions" element={<Navigate to="/leaderboard?group=Divisions" replace />} />
             <Route path="/rivalry/:id" element={<RivalryPage />} />
             <Route path="/game/:id" element={<GamePage />} />
+            <Route path="/game/:id/watch" element={<LiveWatch />} />
             <Route
               path="*"
               element={
