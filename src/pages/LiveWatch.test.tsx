@@ -8,13 +8,29 @@ const rivalry:Rivalry={id:'r',player_a:'Josh',player_b:'Brooks',created_at:'2026
 const game:Game={id:'g',rivalry_id:'r',revision:1,started_at:'2026-12-01T20:00:00Z',ended_at:null,goals:[
   {id:'goal',actor_side:'a',rung:'attacker',flags:[],elapsed_ms:20000,occurred_at:'2026-12-01T20:00:20Z'}
 ]};
-vi.mock('../lib/store',()=>({useStore:()=>({games:[game],rivalries:[rivalry],players:[]})}));
-afterEach(cleanup);
-it('shows a read-only live score with recorded goal details and no scoring buttons',()=>{
-  render(<MemoryRouter initialEntries={['/game/g/watch']}><Routes><Route path="/game/:id/watch" element={<LiveWatch/>}/></Routes></MemoryRouter>);
+let activeGame=game;
+vi.mock('../lib/store',()=>({useStore:()=>({games:[activeGame],rivalries:[rivalry],players:[]})}));
+afterEach(()=>{cleanup();activeGame=game;});
+const route=<MemoryRouter initialEntries={['/game/g/watch']}><Routes><Route path="/game/:id/watch" element={<LiveWatch/>}/></Routes></MemoryRouter>;
+it('reuses the exact live scoring goal feed, without recording controls or sidebar copy',()=>{
+  render(route);
+  expect(screen.getByRole('heading',{name:'Live scoreboard'})).toBeTruthy();
   expect(screen.getByRole('group',{name:'Score: Josh 1, Brooks 0'})).toBeTruthy();
   expect(document.querySelectorAll('.watch-table-rod')).toHaveLength(8);
-  expect(screen.getByRole('region',{name:'Latest goals'})).toBeTruthy();
-  expect(screen.getByText('Spectator view · Read only')).toBeTruthy();
-  expect(screen.queryByRole('button',{name:/add goal|undo goal|finish game/i})).toBeNull();
+  expect(screen.getByRole('region',{name:'Goal feed'})).toBeTruthy();
+  expect(screen.getByText('Latest goal first.')).toBeTruthy();
+  expect(screen.queryByText('From the sidelines')).toBeNull();
+  expect(screen.queryByText('Just watch the game.')).toBeNull();
+  expect(screen.queryByRole('button',{name:/add goal|undo goal|finish game|edit goal/i})).toBeNull();
+});
+it('highlights the scoring rod and bank special when a new goal arrives',()=>{
+  const {rerender}=render(route);
+  activeGame={...game,goals:[...game.goals,{
+    id:'bank',actor_side:'b',rung:'defender',flags:['bank'],
+    elapsed_ms:30000,occurred_at:'2026-12-01T20:00:30Z'
+  }]};
+  rerender(<MemoryRouter initialEntries={['/game/g/watch']}><Routes><Route path="/game/:id/watch" element={<LiveWatch/>}/></Routes></MemoryRouter>);
+  expect(screen.getByRole('img',{name:'defender rung Bank animation'})).toBeTruthy();
+  expect(document.querySelector('.watch-table-rod.is-lit[data-rung="defender"][data-side="b"]')).toBeTruthy();
+  expect(screen.getByText('BANK!')).toBeTruthy();
 });
