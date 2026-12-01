@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CircleDot, Eye, Radio, Timer, Zap } from 'lucide-react';
+import { ArrowLeft, CircleDot, Radio, Timer } from 'lucide-react';
 import { PlayerJersey } from '../components/PlayerJersey';
-import { GoalBall } from '../components/GoalBall';
-import { goalPlayer, sidePlayers } from '../lib/participants';
+import { GoalBall, GOAL_LABELS } from '../components/GoalBall';
+import { Timeline } from '../components/GameReport';
+import { TABLE_RODS, spectatorShot } from '../lib/spectatorShot';
+import { sidePlayers } from '../lib/participants';
 import { clock, creditedSide, duration, matchPointSide, orderedGoals, score } from '../lib/stats';
 import { playerName } from '../lib/types';
-import type { Side } from '../lib/types';
+import type { Goal, Side } from '../lib/types';
 import { useStore } from '../lib/store';
 import './live-watch.css';
 
-type Burst = {id:string;side:Side};
+type Burst = {goal:Goal;side:Side};
 const SIDES:Side[]=['a','b'];
 
 export function LiveWatch() {
@@ -18,21 +20,23 @@ export function LiveWatch() {
   const {games,rivalries} = useStore();
   const [now,setNow] = useState(Date.now());
   const [burst,setBurst] = useState<Burst|null>(null);
-  const seen=useRef<{gameId:string;goalId:string|null}|null>(null);
+  const seen=useRef<{gameId:string;goalIds:Set<string>}|null>(null);
   const game=games.find(g=>g.id===id && !g.deleted_at);
   const rivalry=rivalries.find(r=>r.id===game?.rivalry_id && !r.deleted_at);
   const goals=useMemo(()=>orderedGoals(game?.goals??[]),[game?.goals]);
-  const last=goals.at(-1),lastId=last?.id??null;
+  const goalIds=goals.map(g=>g.id).join('|');
   useEffect(()=>{
     const timer=window.setInterval(()=>setNow(Date.now()),1000);
     return ()=>window.clearInterval(timer);
   },[]);
   useEffect(()=>{
     if(!game)return;
-    if(seen.current?.gameId===game.id && seen.current.goalId!==lastId && last)
-      setBurst({id:last.id,side:creditedSide(last)});
-    seen.current={gameId:game.id,goalId:lastId};
-  },[game?.id,lastId]);
+    const known=seen.current?.gameId===game.id ? seen.current.goalIds : null;
+    const latestNew=known && !game.ended_at ? [...goals].reverse().find(goal=>!known.has(goal.id)) : undefined;
+    if(latestNew)setBurst({goal:latestNew,side:creditedSide(latestNew)});
+    else if(!known)setBurst(null);
+    seen.current={gameId:game.id,goalIds:new Set(goals.map(goal=>goal.id))};
+  },[game?.id,game?.ended_at,goalIds]);
   useEffect(()=>{
     if(!burst)return;
     const timeout=window.setTimeout(()=>setBurst(null),3600);
@@ -42,34 +46,36 @@ export function LiveWatch() {
   if(!game || !rivalry) return <div className="empty-state"><h1>Game not found</h1><Link className="button secondary" to="/">Back to home</Link></div>;
 
   const scores=score(game.goals),point=matchPointSide(scores);
+  const shot=burst?spectatorShot(burst.goal):null;
   const ended=Boolean(game.ended_at);
   const elapsed=clock(duration(game,now));
-  const timeline=goals.reduce<{goal:typeof goals[number];a:number;b:number}[]>((history,goal)=>{
-    const previous=history.at(-1);
-    const current={a:previous?.a??0,b:previous?.b??0};
-    current[creditedSide(goal)]++;
-    history.push({goal,...current});
-    return history;
-  },[]).slice(-6).reverse();
+
 
   return <div className="live-watch-page">
     <div className="watch-topline">
       <Link className="rivalry-directory-back" to="/"><ArrowLeft size={16} aria-hidden="true"/>Home</Link>
-      <span className="watch-viewer-label"><Eye size={15} aria-hidden="true"/>Spectator view · Read only</span>
     </div>
     <section className="watch-arena" aria-label="Spectator scoreboard">
       <header className="watch-arena-header">
-        <span className={'watch-broadcast-status'+(ended?' is-final':'')}><Radio size={14} aria-hidden="true"/>{ended?'Final score':game.paused_at?'Game paused':'Live from the table'}</span>
-        <span className="watch-arena-tag">TABLETALK <b>{ended?'FINAL':'LIVE'}</b></span>
+        <h1>{ended?'Final scoreboard':'Live scoreboard'}</h1>
+        <span className={'watch-broadcast-status'+(ended?' is-final':'')}><Radio size={14} aria-hidden="true"/>{ended?'Final':game.paused_at?'Paused':'Live'}</span>
       </header>
-      <div className="watch-arena-title"><span>Tabletalk match center</span><h1>{ended?'Full time':'At the table'}</h1><p>First to 10 · Win by two</p></div>
-      <div className="watch-table-plan" aria-hidden="true">
+      <div className={'watch-table-plan'+(shot?' watch-table-is-playing watch-table-'+shot.kind:'')} aria-label={shot?shot.rod.rung+' rung '+GOAL_LABELS[shot.kind]+' animation':'Foosball table illustration'} role="img">
         <span className="watch-table-goal watch-table-goal-a"/>
         <span className="watch-table-goal watch-table-goal-b"/>
         <span className="watch-table-midline"/>
         <span className="watch-table-center-ring"/>
-        {([3,2,5,3,3,5,2,3] as const).map((count,index)=><span key={index} className={'watch-table-rod watch-table-rod-'+index}>{Array.from({length:count},(_,i)=><i key={i}/>)}</span>)}
-        <span className="watch-table-ball"/>
+        {TABLE_RODS.map((rod,index)=><span key={index}
+          className={'watch-table-rod watch-table-rod-'+index+(shot?.rod===rod?' is-lit':'')}
+          style={{left:rod.x+'%'}} data-rung={rod.rung} data-side={rod.side}>
+          {Array.from({length:rod.count},(_,i)=><i key={i}/>)}
+          {shot?.rod===rod&&<small className="watch-rung-tag">{rod.rung}</small>}
+        </span>)}
+        {shot ? <svg key={burst!.goal.id} className={'watch-shot-overlay watch-shot-'+shot.kind} viewBox="0 0 1000 160" preserveAspectRatio="none" aria-hidden="true">
+          <path d={shot.path} className="watch-shot-trail"/>
+          <circle r="12" className="watch-shot-ball"><animateMotion path={shot.path} dur="1.15s" fill="freeze"/></circle>
+        </svg> : <span className="watch-table-ball"/>}
+        {shot && <span className={'watch-shot-caption watch-shot-caption-'+shot.kind}>{shot.rod.rung} · {GOAL_LABELS[shot.kind]}</span>}
       </div>
       <div className="watch-scoreboard" role="group" aria-label={'Score: '+rivalry.player_a+' '+scores.a+', '+rivalry.player_b+' '+scores.b}>
         {SIDES.map(side=><div className={'watch-team watch-team-'+side+(burst?.side===side?' is-scoring':'')} key={side}>
@@ -87,8 +93,10 @@ export function LiveWatch() {
           </div>
         </div>)}
         <span className="watch-versus" aria-hidden="true">VS</span>
-        {burst && !ended && <div key={burst.id} className={'watch-goal-burst watch-goal-'+burst.side} role="status">
-          <Zap size={24} aria-hidden="true"/> GOAL! <span>{playerName(rivalry,burst.side)}</span>
+        {burst && !ended && shot && <div key={burst.goal.id} className={'watch-goal-burst watch-goal-'+burst.side+' watch-burst-'+shot.kind} role="status">
+          <GoalBall flags={burst.goal.flags} size={28}/>
+          <strong>{shot.kind==='regular'?'GOAL!':shot.kind==='own'?'OWN GOAL!':GOAL_LABELS[shot.kind].toUpperCase()+'!'}</strong>
+          <span>{playerName(rivalry,burst.side)} · {burst.goal.rung}</span>
         </div>}
       </div>
       <footer className="watch-arena-footer">
@@ -97,22 +105,8 @@ export function LiveWatch() {
         <span><CircleDot size={15} aria-hidden="true"/><b>{goals.length}</b><small>{goals.length===1?'Goal recorded':'Goals recorded'}</small></span>
       </footer>
     </section>
-    <div className="watch-lower">
-      <section className="watch-events" aria-label="Latest goals">
-        <div className="watch-section-heading"><div><span>Play by play</span><h2>Latest goals</h2></div><small>Newest first</small></div>
-        {timeline.length?<ol>{timeline.map(({goal,a,b})=>{
-          const beneficiary=creditedSide(goal);
-          const scorer=sidePlayers(rivalry,goal.actor_side).find(p=>p.id===goalPlayer(goal,rivalry));
-          const label=goal.flags.includes('own_goal')?'Own goal':goal.flags.includes('dunk')&&goal.flags.includes('bank')?'Dunk + bank':goal.flags.includes('dunk')?'Dunk':goal.flags.includes('bank')?'Bank':goal.rung.charAt(0).toUpperCase()+goal.rung.slice(1);
-          return <li key={goal.id} className={'watch-event watch-event-'+beneficiary}>
-            <span className="watch-event-ball"><GoalBall size={24}/></span>
-            <time>{clock(goal.elapsed_ms)}</time>
-            <div><strong>{scorer?.name??playerName(rivalry,goal.actor_side)}</strong><small>{label} · {playerName(rivalry,beneficiary)}</small></div>
-            <b>{a}–{b}</b>
-          </li>;
-        })}</ol>:<p className="watch-empty">The match has started. Waiting for the first goal.</p>}
-      </section>
-      <aside className="watch-info"><span>From the sidelines</span><h2>Just watch the game.</h2><p>This is a viewing-only scoreboard. Scores refresh automatically while the page is open, and new goals get a moment in the spotlight.</p><p className="watch-info-note">To record goals, use the separate scoring screen from Home.</p></aside>
+    <div className="watch-feed">
+      <Timeline game={game} rivalry={rivalry} compact confirmedId={burst?.goal.id}/>
     </div>
   </div>;
 }
