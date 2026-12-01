@@ -1,0 +1,46 @@
+.player-history-page { min-width:0; }
+.player-history-hero { display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:23px 26px;margin:12px 0 28px;border:1px solid var(--line);background:var(--panel); }
+.player-history-jersey { width:82px;height:93px;flex:0 0 auto;display:grid;place-items:center; }
+.player-history-jersey .player-jersey { width:100%;height:100%;filter:drop-shadow(0 5px 10px #00000015); }
+.player-history-title { flex:1;min-width:180px; }
+.player-history-title > span { display:block;font-size:10px;letter-spacing:.19em;text-transform:uppercase;font-weight:800;color:var(--muted);margin-bottom:8px; }
+.player-history-title h1 { margin:0;font-size:clamp(25px,4vw,40px);letter-spacing:-.035em;overflow-wrap:anywhere; }
+.player-history-title p { margin:7px 0 0;color:var(--muted);font-size:13px; }
+.player-history-record { display:flex;gap:20px;align-items:center;margin:0; }
+.player-history-record > div { min-width:62px; }
+.player-history-record dt { font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700; }
+.player-history-record dd { margin:7px 0 0;font-size:22px;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap; }
+.player-history-record dd small { font-size:10px;color:var(--muted);font-weight:700;margin-left:2px; }
+.player-history-log { padding:0 24px 20px;background:var(--panel);border:1px solid var(--line); }
+.player-history-toolbar { display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:22px 0 17px;border-bottom:1px solid var(--line); }
+.player-history-toolbar h2 { font-size:19px;margin:0 0 5px; }
+.player-history-toolbar p { margin:0;color:var(--muted);font-size:12px; }
+.player-history-filters { display:inline-flex;flex-wrap:wrap;gap:3px;background:var(--panel-light);padding:4px;border:1px solid var(--line); }
+.player-history-filters button { cursor:pointer;background:transparent;border:0;color:var(--muted);padding:9px 12px;font:inherit;font-size:12px;font-weight:700;display:flex;align-items:center;gap:7px;transition:background .18s,color .18s; }
+.player-history-filters button:hover { color:var(--text); }
+.player-history-filters button[aria-pressed="true"] { color:var(--text);background:var(--panel);box-shadow:0 1px 5px #00000014; }
+.player-history-filters button small { font-size:10px;opacity:.67;font-variant-numeric:tabular-nums; }
+.player-history-log .passport-recent-list { display:block;margin:0;padding:0; }
+.player-history-log .passport-recent-list a { grid-template-columns:36px minmax(0,1fr) auto 15px;padding:16px 4px;gap:16px; }
+.player-history-log .passport-recent-opponent strong { font-size:14px; }
+.player-history-log .passport-recent-score strong { font-size:23px; }
+.player-history-log .passport-recent-opponent time { font-size:11px; }
+.player-history-log .passport-game-type { justify-self:end;display:inline-block;font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);padding:3px 6px; }
+.player-history-log .passport-recent-list li:hover { background:var(--panel-light); }
+.player-history-load { display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:16px;color:var(--text);border:0;border-top:1px solid var(--line);background:transparent;font:inherit;font-weight:700;font-size:12px;cursor:pointer; }
+.player-history-load:hover { background:var(--panel-light); }
+.player-history-empty { padding:32px 0;margin:0;color:var(--muted);font-size:13px;text-align:center; }
+@media (max-width:680px) {
+  .player-history-hero { padding:17px;gap:12px; }
+  .player-history-jersey { width:57px;height:68px; }
+  .player-history-record { width:100%;padding-top:13px;border-top:1px solid var(--line);justify-content:space-between; }
+  .player-history-record dd { font-size:19px; }
+  .player-history-log { padding:0 13px 13px; }
+  .player-history-toolbar { align-items:stretch; }
+  .player-history-filters { width:100%;justify-content:space-around; }
+  .player-history-filters button { padding:8px 6px; }
+  .player-history-log .passport-recent-list a { gap:9px;grid-template-columns:30px minmax(0,1fr) auto 13px; }
+  .player-history-log .passport-result { width:30px;height:30px; }
+  .player-history-log .passport-recent-score strong { font-size:18px; }
+  .player-history-log .passport-recent-opponent strong { font-size:12px; }
+}

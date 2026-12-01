@@ -17,6 +17,7 @@ import type { GoalFlag, Rung } from '../lib/types';
 import { clock, duration, playingTimeLabel } from '../lib/stats';
 import { gameDate, gameTime } from '../lib/time';
 import { GoalBall } from '../components/GoalBall';
+import { PassportGameList } from '../components/PassportGameList';
 import { Achievements } from '../components/Achievements';
 import { MASTERY, TIERS } from '../lib/mastery';
 import { MasteryBadges } from '../components/MasteryBadges';
@@ -148,14 +149,10 @@ export function PlayerPassportCard({ player: p, players, tab, setTab, note, chem
     <MasteryBadges progress={p.mastery}/>
     <Achievements name={p.name} earned={p.achievements} history={p.achievementHistory} players={players}/>
       </>}
-      {tab==='recent' && (p.recent.length ? <ol className="passport-recent-list" aria-label="Recent games">{[...p.recent].reverse().map(result=><li key={result.game.id}>
-        <Link to={`/game/${result.game.id}`}>
-          <span className={`passport-result result-${result.result}`}><span className="rc-sr">{result.result==='W'?'Win':result.result==='L'?'Loss':'Draw'}</span><span className="passport-result-ball" aria-hidden="true"><GoalBall size={34}/><b>{result.result}</b></span></span>
-          <span className="passport-recent-opponent"><strong>vs {result.opponent}</strong>{result.teammates.length>0 && <span className="passport-recent-teammate">with <b>{result.teammates.join(' and ')}</b></span>}<time dateTime={result.game.started_at}>{gameDate(result.game.started_at)} · {gameTime(result.game.started_at)}</time></span>
-          <span className="passport-recent-score"><strong>{result.own}–{result.against}</strong><small>{clock(duration(result.game))} played</small></span>
-          <ArrowUpRight size={13} aria-hidden="true"/>
-        </Link>
-      </li>)}</ol> : <p className="passport-recent-empty">No finished games yet.</p>)}
+      {tab==='recent' && <>
+        {p.recent.length ? <PassportGameList entries={[...p.recent].reverse()}/> : <p className="passport-recent-empty">No finished games yet.</p>}
+        {p.played>0 && <Link className="passport-see-history" to={'/players/' + encodeURIComponent(p.key) + '/games'}>See all games <ArrowUpRight size={14} aria-hidden="true"/></Link>}
+      </>}
     </div>
   </article>;
 }

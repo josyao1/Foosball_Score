@@ -12,6 +12,7 @@ import { Scorigami } from "./pages/Scorigami";
 import { HallOfFame } from "./pages/HallOfFame";
 import { Backlog } from "./pages/Backlog";
 import { Players } from "./pages/Players";
+import { PlayerGameHistory } from "./pages/PlayerGameHistory";
 import { Leaderboard } from "./pages/Leaderboard";
 import { RivalryPage } from "./pages/Rivalry";
 import { GamePage } from "./pages/Game";
@@ -31,7 +32,7 @@ export function App() {
   const { pathname, search } = useLocation();
   const isScorigami = !!useMatch("/scorigami");
   const isHallOfFame = !!useMatch("/hall-of-fame");
-  const isPlayers = !!useMatch("/players");
+  const isPlayers = pathname === "/players" || pathname.startsWith("/players/");
   const store = useStore(),
     [clear, setClear] = useState(false);
   return (
@@ -107,6 +108,7 @@ export function App() {
             <Route path="/hall-of-fame" element={<HallOfFame />} />
             <Route path="/backlog" element={<Backlog />} />
             <Route path="/players" element={<Players />} />
+            <Route path="/players/:playerId/games" element={<PlayerGameHistory />} />
             <Route path="/leaderboard" element={<Leaderboard />} />
             <Route path="/divisions" element={<Navigate to="/leaderboard?group=Divisions" replace />} />
             <Route path="/rivalry/:id" element={<RivalryPage />} />
