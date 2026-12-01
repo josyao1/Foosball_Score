@@ -14,7 +14,7 @@ import { FINISH_LABELS, FINISH_TYPES, playerPassports, RUNG_LABELS } from '../li
 import type { FinishType, PlayerPassport } from '../lib/players';
 import { RUNGS } from '../lib/types';
 import type { GoalFlag, Rung } from '../lib/types';
-import { clock, duration, playingTimeLabel } from '../lib/stats';
+import { clock, playingTimeLabel } from '../lib/stats';
 import { gameDate, gameTime } from '../lib/time';
 import { GoalBall } from '../components/GoalBall';
 import { PassportGameList } from '../components/PassportGameList';
