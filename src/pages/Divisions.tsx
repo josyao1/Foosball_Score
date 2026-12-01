@@ -52,7 +52,7 @@ export function Divisions() {
               <span className="division-own-rate" title={`${ownWins} wins and ${ownLosses} losses against their own division`}>Own division · {ownWins+ownLosses?`${Math.round(ownWins/(ownWins+ownLosses)*100)}% wins`:'—'}</span>
               {rate!==null && <span className="division-player-bar" aria-hidden="true"><span style={{width:`${rate}%`}}/></span>}
             </span>
-            <span className="division-player-record"><strong>{played?`${wins}W–${losses}L`:'—'}</strong><span>{rate===null?'':`${rate}% wins`}</span></span>
+            <span className="division-player-record"><strong>{played?`${wins}W–${losses}L`:'—'}</strong></span>
             </button>
           </li>;
         })}</ul>
