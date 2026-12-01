@@ -57,7 +57,7 @@ it('attributes teammate goals from the recorded lineup and excludes gifts and un
   expect(value(boards,'wins')).toBe(0);expect(value(boards,'wins','brooks')).toBe(0);
   expect(value(boards,'games')).toBe(1);expect(value(boards,'games','brooks')).toBe(1);
   expect(value(boards,'games','andrew')).toBe(0);
-  expect(value(boards,'run','brooks')).toBe(2);
+  expect(value(boards,'losses','andrew')).toBe(1);
   expect(value(boards,'time')).toBe(6000);
 });
 
@@ -86,6 +86,7 @@ it('separates solo and team wins, excluding losses and draws across all formats'
   ],[r,uneven,doubles],[],'week',now);
   expect(['josh','brooks','andrew','chris'].map(id=>value(boards,'wins',id))).toEqual([1,0,1,0]);
   expect(['josh','brooks','andrew','chris'].map(id=>value(boards,'games',id))).toEqual([2,2,0,0]);
+  expect(['josh','brooks','andrew','chris'].map(id=>value(boards,'losses',id))).toEqual([1,2,2,1]);
 });
 
 it('counts career mastery tiers in the window without restarting thresholds',()=>{

@@ -34,7 +34,7 @@ it('groups metrics in rung order, switches categories, and opens a full ranking'
   expect(screen.getAllByRole('heading',{level:2}).map(e=>e.textContent)).toEqual(['Total goals','Attacker goals','Middle goals','Defender goals','Goalie goals','Winning shots']);
   const categories=screen.getByRole('navigation',{name:'Leaderboard categories'});
   fireEvent.click(within(categories).getByRole('link',{name:'Games'}));
-  expect(screen.getAllByRole('heading',{level:2}).map(e=>e.textContent)).toEqual(['Solo wins','Team wins','Time at the table','Comeback wins','Match points saved','Longest scoring run']);
+  expect(screen.getAllByRole('heading',{level:2}).map(e=>e.textContent)).toEqual(['Solo wins','Team wins','Losses','Time at the table','Comeback wins','Match points saved']);
   fireEvent.click(screen.getByRole('link',{name:'View solo wins rankings'}));
   expect(screen.getByRole('region',{name:'Solo wins rankings'})).toBeTruthy();
   expect(document.activeElement).toBe(screen.getByRole('heading',{name:'Solo wins'}));

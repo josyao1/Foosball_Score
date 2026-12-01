@@ -22,10 +22,10 @@ export const LEADER_METRICS = [
   {id:'winningShots', group:'Goals', label:'Winning shots', note:'Personally scored the final goal in a win. Own goals and unknown scorers are excluded.'},
   {id:'wins', group:'Games', label:'Solo wins', note:'Wins while playing alone, including 1v1 and the solo side of 1v2.'},
   {id:'games', group:'Games', label:'Team wins', note:'Wins while playing with a teammate, including 2v2 and the team side of 2v1. Both teammates receive a win.'},
+  {id:'losses', group:'Games', label:'Losses', note:'Losses across solo and team games. Both players on a losing team receive a loss. Draws are excluded.'},
   {id:'time', group:'Games', label:'Time at the table', note:'Active playing time through the last goal, excluding pauses and time spent waiting to finish.'},
   {id:'comebacks', group:'Games', label:'Comeback wins', note:'Wins after trailing by at least three goals. Both teammates receive credit.'},
   {id:'saves', group:'Games', label:'Match points saved', note:'Personally scored while the opponent was one goal from winning. Gifted own goals are excluded.'},
-  {id:'run', group:'Games', label:'Longest scoring run', note:'Most consecutive goals personally scored in one game. A goal by anyone else breaks the run.'},
   {id:'dunks', group:'Specials', label:'Dunks', note:'Personally scored dunks, including dunk + bank goals.'},
   {id:'banks', group:'Specials', label:'Banks', note:'Personally scored banks, including dunk + bank goals.'},
   {id:'ownGoals', group:'Specials', label:'Own goals', note:'Own goals charged to the player who scored them, not the opponent who received the point. Unknown team scorers are excluded.'},
@@ -61,12 +61,12 @@ export function buildLeaderboards(games:Game[], rivalries:Rivalry[], registry:Pl
     const h=gameHighlights(game), win=winner(game);
     const scores={a:0,b:0};
     const rungs=new Map<string,Set<Rung>>();
-    let lastScorer:string|null=null, run=0;
     for(const side of ['a','b'] as const) for(const player of sidePlayers(rivalry,side)) {
       const v=values.get(player.id)!;
       const solo=sidePlayers(rivalry,side).length===1;
       v.time+=h.totalMs;
       if(win===side){if(solo)v.wins++;else v.games++;if(h.largestDeficit[side]>=3)v.comebacks++;}
+      else if(win)v.losses++;
     }
     for(const [index,goal] of h.goals.entries()) {
       const ownGoal=goal.flags.includes('own_goal');
@@ -80,11 +80,9 @@ export function buildLeaderboards(games:Game[], rivalries:Rivalry[], registry:Pl
         if(goal.flags.includes('bank'))v.banks++;
         if(matchPointSide(scores)===otherSide(goal.actor_side))v.saves++;
         if(index===h.goals.length-1 && win===goal.actor_side)v.winningShots++;
-        run=lastScorer===id ? run+1 : 1;
-        lastScorer=id;v.run=Math.max(v.run,run);
         if(!rungs.has(id))rungs.set(id,new Set());
         rungs.get(id)!.add(goal.rung);
-      } else {lastScorer=null;run=0;}
+      }
       scores[creditedSide(goal)]++;
     }
     for(const [id,scored] of rungs)if(scored.size===RUNGS.length)values.get(id)!.wholeTable++;
