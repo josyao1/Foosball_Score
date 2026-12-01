@@ -49,7 +49,7 @@ export function Divisions() {
             <PlayerJersey name={player.name} appearance={kit} decorative/>
             <span className="division-player"><strong>{player.name}{mine && <small>You</small>}</strong>
               <span>{played?`${played} ${played===1?'game':'games'}`:player.name.trim().toLowerCase()==='andrew'?'(hes not allowed to)':'Yet to play'}{draws?` · ${draws} ${draws===1?'draw':'draws'}`:''}</span>
-              <span className="division-own-rate" title={`${ownWins} wins and ${ownLosses} losses against their own division`}>Own division · {ownWins+ownLosses?`${Math.round(ownWins/(ownWins+ownLosses)*100)}% wins`:'—'}</span>
+              <span className="division-own-rate" title={`${ownWins} wins and ${ownLosses} losses against their own division`}>{ownWins+ownLosses?`${Math.round(ownWins/(ownWins+ownLosses)*100)}%`:'—'} against own division</span>
               {rate!==null && <span className="division-player-bar" aria-hidden="true"><span style={{width:`${rate}%`}}/></span>}
             </span>
             <span className="division-player-record"><strong>{played?`${wins}W–${losses}L`:'—'}</strong></span>
@@ -69,7 +69,7 @@ export function Divisions() {
         </Link>
       </li>)}</ol> : <p className="division-note">No Division 2 losses against Division 1 yet.</p>}
     </section>
-    <p className="division-note">Main records are against the other division; “Own division” shows wins within their division. Team games are excluded; win percentages exclude draws.</p>
+    <p className="division-note">Main records are against the other division; percentages show wins against their own division. Team games are excluded; win percentages exclude draws.</p>
     {selected && <Dialog title={`${selected.player.name} · Cross-division matches`} className="division-matches-dialog" closeOnBackdrop onClose={()=>setSelectedId(null)}>
       <p className="division-matches-summary">vs Division {playerDivision(selected.player)==='d1'?2:1} · {selected.wins}W–{selected.losses}L{selected.draws?` · ${selected.draws} ${selected.draws===1?'draw':'draws'}`:''}</p>
       {selected.matches.length ? <ol className="division-matches-list">{selected.matches.map(match=><li key={match.game.id}>
