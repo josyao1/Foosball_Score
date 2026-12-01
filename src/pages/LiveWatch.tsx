@@ -72,8 +72,14 @@ export function LiveWatch() {
           {shot?.rod===rod&&<small className="watch-rung-tag">{rod.rung}</small>}
         </span>)}
         {shot ? <svg key={burst!.goal.id} className={'watch-shot-overlay watch-shot-'+shot.kind} viewBox="0 0 1000 160" preserveAspectRatio="none" aria-hidden="true">
-          <path d={shot.path} pathLength="1" className="watch-shot-trail"/>
-          <circle r="12" className="watch-shot-ball"><animateMotion path={shot.path} dur="1.15s" fill="freeze"/></circle>
+          {shot.incomingPath && <path d={shot.incomingPath} pathLength="1" className="watch-shot-incoming"/>}
+          <path d={shot.returnPath??shot.path} pathLength="1" className="watch-shot-trail"/>
+          {shot.incomingPath && <circle cx={shot.rod.x*10} cy="80" r="19" className="watch-shot-impact"/>}
+          <circle r="12" className="watch-shot-ball">
+            {shot.impactFraction!==null
+              ? <animateMotion path={shot.path} dur="1.15s" calcMode="linear" keyTimes="0;0.58;1" keyPoints={`0;${shot.impactFraction};1`} fill="freeze"/>
+              : <animateMotion path={shot.path} dur="1.15s" fill="freeze"/>}
+          </circle>
         </svg> : <span className="watch-table-ball"/>}
         {shot && <span className={'watch-shot-caption watch-shot-caption-'+shot.kind}>{shot.rod.rung} · {GOAL_LABELS[shot.kind]}</span>}
       </div>

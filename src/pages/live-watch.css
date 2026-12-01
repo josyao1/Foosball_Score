@@ -71,6 +71,29 @@ html[data-design] .watch-arena-header h1 {
 }
 .watch-shot-ball { fill:var(--watch-shot-ink);stroke:var(--watch-shot-contrast);stroke-width:5;filter:drop-shadow(0 0 4px var(--watch-shot-contrast)); }
 .watch-shot-bank .watch-shot-trail,.watch-shot-combo .watch-shot-trail { stroke-dasharray:1; }
+/* Dunk: approach first, contact pulse, then a much faster reverse kick.
+   The incoming leg is subtle; the returning goal trail uses the credited team's color. */
+.watch-shot-incoming {
+  fill:none;stroke:var(--watch-shot-ink);stroke-width:4;stroke-linecap:round;
+  opacity:.45;stroke-dasharray:1;stroke-dashoffset:1;
+  filter:drop-shadow(0 0 2px var(--watch-shot-contrast));
+  animation:watch-shot-draw .60s linear forwards;
+}
+.watch-shot-dunk .watch-shot-trail,.watch-shot-combo .watch-shot-trail {
+  animation-duration:.52s;
+  animation-delay:.6s;
+  animation-timing-function:cubic-bezier(.2,.85,.3,1);
+}
+.watch-shot-impact {
+  fill:none;stroke:var(--orange);stroke-width:7;opacity:0;
+  transform-box:fill-box;transform-origin:center;
+  animation:watch-rebound-impact .42s ease-out .55s both;
+}
+@keyframes watch-rebound-impact {
+  0%{opacity:0;transform:scale(.45);}
+  35%{opacity:1;transform:scale(1);}
+  100%{opacity:0;transform:scale(1.8);}
+}
 /* Own goals still get their special warning flash, but the ball's color identifies who gained the point. */
 .watch-shot-own .watch-shot-trail,.watch-shot-own .watch-shot-ball { filter:drop-shadow(0 0 3px var(--danger)); }
 .watch-shot-caption {
@@ -85,7 +108,7 @@ html[data-design] .watch-arena-header h1 {
   content:"";position:absolute;z-index:3;inset:0;border-top:4px solid var(--orange);
   animation:watch-wall-flash .52s ease-out 2;pointer-events:none;
 }
-.watch-table-dunk .watch-table-center-ring,.watch-table-combo .watch-table-center-ring { animation:watch-dunk-ring .6s ease-out 2; }
+/* Dunk impact now highlights its real recorded rod instead of the center ring. */
 .watch-table-own .watch-table-goal { animation:watch-own-goal-flash .6s ease-in-out 2; }
 .watch-table-rod:nth-of-type(even) i { background:var(--panel); }
 .watch-scoreboard {

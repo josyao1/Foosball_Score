@@ -19,14 +19,29 @@ export function spectatorShot(goal:Goal) {
   const rod=TABLE_RODS.find(rod=>rod.side===goal.actor_side && rod.rung===goal.rung)!;
   const from=rod.x*10,to=credited==='a'?995:5,mid=Math.round((from+to)/2);
   const bankX=Math.round(from+(to-from)*.58);
-  const path=kind==='bank'
-    ? `M ${from} 80 Q ${bankX} -38 ${bankX} 7 Q ${to} 20 ${to} 80`
-    :kind==='dunk'
-    ? `M ${from} 80 Q ${mid} -65 ${to} 80`
+  // A dunk is a return: the ball travels toward the recorded rod, gets
+  // kicked straight back, and then flies into the credited team's goal.
+  // This is a stylized illustration; actual ball positions are not recorded.
+  const rebound=kind==='dunk'||kind==='combo';
+  const incomingX=Math.max(20,Math.min(980,from+(credited==='a'?170:-170)));
+  const incomingPath=rebound?`M ${incomingX} 80 L ${from} 80`:null;
+  const returnPath=kind==='dunk'
+    ? `M ${from} 80 L ${to} 80`
     :kind==='combo'
-    ? `M ${from} 80 Q ${mid} -65 ${bankX} 7 Q ${to} 10 ${to} 80`
+    ? `M ${from} 80 L ${bankX} 8 L ${to} 80`
+    :null;
+  const path=rebound
+    ? `M ${incomingX} 80 L ${from} 80 ${kind==='combo'?`L ${bankX} 8 `:''}L ${to} 80`
+    :kind==='bank'
+    ? `M ${from} 80 Q ${bankX} -38 ${bankX} 7 Q ${to} 20 ${to} 80`
     :kind==='own'
     ? `M ${from} 80 Q ${mid} 150 ${to} 80`
     :`M ${from} 80 Q ${mid} 80 ${to} 80`;
-  return {kind,credited,rod,path,bankX};
+  const incomingLength=Math.abs(incomingX-from);
+  const returnLength=kind==='combo'
+    ? Math.hypot(bankX-from,72)+Math.hypot(to-bankX,72)
+    :Math.abs(to-from);
+  // SVG keyPoints lets the incoming approach take longer than the fast return.
+  const impactFraction=rebound?Number((incomingLength/(incomingLength+returnLength)).toFixed(4)):null;
+  return {kind,credited,rod,path,bankX,incomingPath,returnPath,impactFraction};
 }

@@ -22,3 +22,40 @@ it('gives bank, dunk, combo and own goal distinct routes and flags',()=>{
   expect(own.credited).toBe('b');
   expect(own.path).toContain('5 80');
 });
+
+it('dunk rebounds visibly from the attacker rod toward the goal for both teams',()=>{
+  const black=spectatorShot(goal('a','attacker',['dunk']));
+  const white=spectatorShot(goal('b','attacker',['dunk']));
+  expect(black).toMatchObject({
+    incomingPath:'M 930 80 L 760 80',
+    returnPath:'M 760 80 L 995 80',
+    path:'M 930 80 L 760 80 L 995 80',
+    kind:'dunk'
+  });
+  expect(white).toMatchObject({
+    incomingPath:'M 70 80 L 240 80',
+    returnPath:'M 240 80 L 5 80',
+    path:'M 70 80 L 240 80 L 5 80'
+  });
+  for(const shot of [black,white]){
+    expect(shot.impactFraction).toBeGreaterThan(0);
+    expect(shot.impactFraction).toBeLessThan(1);
+  }
+});
+it('dunk plus bank rebounds off the rod and hits the wall on its way to goal',()=>{
+  for(const side of ['a','b'] as const) {
+    const shot=spectatorShot(goal(side,'attacker',['bank','dunk']));
+    expect(shot.kind).toBe('combo');
+    expect(shot.incomingPath).not.toBeNull();
+    expect(shot.returnPath).toContain(`L ${shot.bankX} 8 L ${side==='a'?995:5} 80`);
+    expect(shot.path).toContain(shot.returnPath!.replace('M ','L ').replace(/^L \d+ 80 /,''));
+  }
+});
+it('ordinary goals and bank-only goals retain their original trajectories',()=>{
+  for(const flags of [[],['bank'],['own_goal']] as Goal['flags'][]) {
+    const shot=spectatorShot(goal('a','attacker',flags));
+    expect(shot.incomingPath).toBeNull();
+    expect(shot.returnPath).toBeNull();
+    expect(shot.impactFraction).toBeNull();
+  }
+});

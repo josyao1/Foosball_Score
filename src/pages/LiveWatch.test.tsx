@@ -46,3 +46,17 @@ it('colors an own-goal trajectory for the team receiving the point',()=>{
   expect(document.querySelector('.watch-table-plan.watch-point-a.watch-table-own')).toBeTruthy();
   expect(screen.getByText('OWN GOAL!')).toBeTruthy();
 });
+
+it('renders separate approach, impact and rebound legs for a new dunk',()=>{
+  const {rerender}=render(route);
+  activeGame={...game,goals:[...game.goals,{
+    id:'dunk',actor_side:'a',rung:'attacker',flags:['dunk'],
+    elapsed_ms:40000,occurred_at:'2026-12-01T20:00:40Z'
+  }]};
+  rerender(<MemoryRouter initialEntries={['/game/g/watch']}><Routes><Route path="/game/:id/watch" element={<LiveWatch/>}/></Routes></MemoryRouter>);
+  const table=screen.getByRole('img',{name:'attacker rung Dunk animation'});
+  expect(table.querySelector('.watch-shot-incoming')?.getAttribute('d')).toBe('M 930 80 L 760 80');
+  expect(table.querySelector('.watch-shot-trail')?.getAttribute('d')).toBe('M 760 80 L 995 80');
+  expect(table.querySelector('.watch-shot-impact')).toBeTruthy();
+  expect(table.querySelector('animateMotion')?.getAttribute('keyTimes')).toBe('0;0.58;1');
+});
