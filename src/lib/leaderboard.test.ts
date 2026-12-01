@@ -71,7 +71,7 @@ it('counts personal match-point saves, comeback wins and whole-table games',()=>
   expect(value(boards,'winningShots')).toBe(1);
 });
 
-it('separates solo wins from games played with a teammate across all formats',()=>{
+it('separates solo and team wins, excluding losses and draws across all formats',()=>{
   const uneven={...r,id:'uneven',player_a:'Josh and Brooks',player_b:'Andrew'};
   const doubles:Rivalry={...r,id:'doubles',player_a:'Josh and Brooks',player_b:'Andrew and Chris',members:{
     a:[{id:'josh',name:'Josh',created_at:''},{id:'brooks',name:'Brooks',created_at:''}],
@@ -85,7 +85,7 @@ it('separates solo wins from games played with a teammate across all formats',()
     {...game('ab','draw'),rivalry_id:'doubles'},
   ],[r,uneven,doubles],[],'week',now);
   expect(['josh','brooks','andrew','chris'].map(id=>value(boards,'wins',id))).toEqual([1,0,1,0]);
-  expect(['josh','brooks','andrew','chris'].map(id=>value(boards,'games',id))).toEqual([4,4,2,2]);
+  expect(['josh','brooks','andrew','chris'].map(id=>value(boards,'games',id))).toEqual([2,2,0,0]);
 });
 
 it('counts career mastery tiers in the window without restarting thresholds',()=>{

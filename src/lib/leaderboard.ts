@@ -21,7 +21,7 @@ export const LEADER_METRICS = [
   {id:'goalie', group:'Goals', label:'Goalie goals', note:'Personally scored from the goalie rung.'},
   {id:'winningShots', group:'Goals', label:'Winning shots', note:'Personally scored the final goal in a win. Own goals and unknown scorers are excluded.'},
   {id:'wins', group:'Games', label:'Solo wins', note:'Wins while playing alone, including 1v1 and the solo side of 1v2.'},
-  {id:'games', group:'Games', label:'Team games', note:'Completed games played with a teammate, including 2v2 and the team side of 2v1. Wins and losses both count.'},
+  {id:'games', group:'Games', label:'Team wins', note:'Wins while playing with a teammate, including 2v2 and the team side of 2v1. Both teammates receive a win.'},
   {id:'time', group:'Games', label:'Time at the table', note:'Active playing time through the last goal, excluding pauses and time spent waiting to finish.'},
   {id:'comebacks', group:'Games', label:'Comeback wins', note:'Wins after trailing by at least three goals. Both teammates receive credit.'},
   {id:'saves', group:'Games', label:'Match points saved', note:'Personally scored while the opponent was one goal from winning. Gifted own goals are excluded.'},
@@ -65,9 +65,8 @@ export function buildLeaderboards(games:Game[], rivalries:Rivalry[], registry:Pl
     for(const side of ['a','b'] as const) for(const player of sidePlayers(rivalry,side)) {
       const v=values.get(player.id)!;
       const solo=sidePlayers(rivalry,side).length===1;
-      if(!solo)v.games++;
       v.time+=h.totalMs;
-      if(win===side){if(solo)v.wins++;if(h.largestDeficit[side]>=3)v.comebacks++;}
+      if(win===side){if(solo)v.wins++;else v.games++;if(h.largestDeficit[side]>=3)v.comebacks++;}
     }
     for(const [index,goal] of h.goals.entries()) {
       const ownGoal=goal.flags.includes('own_goal');
