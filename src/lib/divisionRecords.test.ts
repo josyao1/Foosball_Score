@@ -8,6 +8,18 @@ function game(id:string,sides:string,rivalry_id='cross'):Game {
     goals:[...sides].map((side,i)=>({id:`${id}-${i}`,actor_side:side==='a'?'a':'b',rung:'attacker',flags:[],elapsed_ms:i*1000,occurred_at:''}))};
 }
 const now=Date.parse('2026-11-30T20:00:00Z');
+it('tracks own-division wins separately without altering cross-division totals or match histories',()=>{
+  const rivals=[rivalry,{...rivalry,id:'own-d1',player_b:'chris'},{...rivalry,id:'own-d2',player_a:'max',player_b:'frank'}];
+  const games=[game('cross','aaab'),game('win','aa','own-d1'),game('loss','bb','own-d1'),game('draw','ab','own-d1'),
+    game('d2-win','bbb','own-d2'),{...game('live','a','own-d1'),ended_at:null},
+    {...game('deleted','a','own-d1'),deleted_at:'2026-11-29T21:00:00Z'}];
+  const result=divisionRecords(games,rivals,[],now);
+  expect(result.totals).toEqual({d1:1,d2:0,draws:0,games:1});
+  expect(result.d1.find(row=>row.player.name==='josh')).toMatchObject({ownWins:1,ownLosses:1,wins:1});
+  expect(result.d2.find(row=>row.player.name==='frank')).toMatchObject({ownWins:1,ownLosses:0});
+  expect(result.d2.find(row=>row.player.name==='max')).toMatchObject({ownWins:0,ownLosses:1});
+  expect(result.d1.find(row=>row.player.name==='josh')!.matches.map(m=>m.game.id)).toEqual(['cross']);
+});
 it('ranks the three closest D2 losses by margin then higher score, excluding wins and draws',()=>{
   const games=[game('wide','a'.repeat(10)+'b'.repeat(3)),game('close','a'.repeat(10)+'b'.repeat(8)),
     game('overtime','a'.repeat(13)+'b'.repeat(11)),game('closest','a'.repeat(10)+'b'.repeat(9)),

@@ -41,7 +41,7 @@ export function Divisions() {
     <div className="division-rosters">
       {(['d1','d2'] as const).map((division,index)=><section className={`division-roster division-roster-${division}`} key={division} aria-label={`Division ${index+1} roster`}>
         <header><div><h2>Division {index+1}</h2><span>{records[division].length} players</span></div><small>vs Division {index===0?2:1}</small></header>
-        <ul>{records[division].map(({player,wins,losses,draws})=>{
+        <ul>{records[division].map(({player,wins,losses,draws,ownWins,ownLosses})=>{
           const played=wins+losses+draws,rate=wins+losses?Math.round(wins/(wins+losses)*100):null;
           const kit=playerAppearance(player),mine=matchesProfile(player,profile);
           return <li key={player.id} className={mine?'is-mine':undefined} style={{'--division-player-color':kit.color} as CSSProperties}>
@@ -49,6 +49,7 @@ export function Divisions() {
             <PlayerJersey name={player.name} appearance={kit} decorative/>
             <span className="division-player"><strong>{player.name}{mine && <small>You</small>}</strong>
               <span>{played?`${played} ${played===1?'game':'games'}`:player.name.trim().toLowerCase()==='andrew'?'(hes not allowed to)':'Yet to play'}{draws?` · ${draws} ${draws===1?'draw':'draws'}`:''}</span>
+              <span className="division-own-rate" title={`${ownWins} wins and ${ownLosses} losses against their own division`}>Own division · {ownWins+ownLosses?`${Math.round(ownWins/(ownWins+ownLosses)*100)}% wins`:'—'}</span>
               {rate!==null && <span className="division-player-bar" aria-hidden="true"><span style={{width:`${rate}%`}}/></span>}
             </span>
             <span className="division-player-record"><strong>{played?`${wins}W–${losses}L`:'—'}</strong><span>{rate===null?'':`${rate}% wins`}</span></span>
@@ -68,7 +69,7 @@ export function Divisions() {
         </Link>
       </li>)}</ol> : <p className="division-note">No Division 2 losses against Division 1 yet.</p>}
     </section>
-    <p className="division-note">Records are against the other division only. Team games are excluded; win percentages exclude draws.</p>
+    <p className="division-note">Main records are against the other division; “Own division” shows wins within their division. Team games are excluded; win percentages exclude draws.</p>
     {selected && <Dialog title={`${selected.player.name} · Cross-division matches`} className="division-matches-dialog" closeOnBackdrop onClose={()=>setSelectedId(null)}>
       <p className="division-matches-summary">vs Division {playerDivision(selected.player)==='d1'?2:1} · {selected.wins}W–{selected.losses}L{selected.draws?` · ${selected.draws} ${selected.draws===1?'draw':'draws'}`:''}</p>
       {selected.matches.length ? <ol className="division-matches-list">{selected.matches.map(match=><li key={match.game.id}>
