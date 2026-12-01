@@ -54,7 +54,9 @@ it('attributes teammate goals from the recorded lineup and excludes gifts and un
   expect(value(boards,'dunks','brooks')).toBe(1);expect(value(boards,'banks','brooks')).toBe(1);
   expect(value(boards,'ownGoals','brooks')).toBe(1);expect(value(boards,'ownGoals','andrew')).toBe(0);
   expect(boards.winningShots.every(row=>row.value===0 && row.rank===1)).toBe(true);
-  expect(value(boards,'wins')).toBe(1);expect(value(boards,'wins','brooks')).toBe(1);
+  expect(value(boards,'wins')).toBe(0);expect(value(boards,'wins','brooks')).toBe(0);
+  expect(value(boards,'games')).toBe(1);expect(value(boards,'games','brooks')).toBe(1);
+  expect(value(boards,'games','andrew')).toBe(0);
   expect(value(boards,'run','brooks')).toBe(2);
   expect(value(boards,'time')).toBe(6000);
 });
@@ -67,6 +69,23 @@ it('counts personal match-point saves, comeback wins and whole-table games',()=>
   expect(value(boards,'comebacks')).toBe(1);
   expect(value(boards,'wholeTable')).toBe(1);
   expect(value(boards,'winningShots')).toBe(1);
+});
+
+it('separates solo wins from games played with a teammate across all formats',()=>{
+  const uneven={...r,id:'uneven',player_a:'Josh and Brooks',player_b:'Andrew'};
+  const doubles:Rivalry={...r,id:'doubles',player_a:'Josh and Brooks',player_b:'Andrew and Chris',members:{
+    a:[{id:'josh',name:'Josh',created_at:''},{id:'brooks',name:'Brooks',created_at:''}],
+    b:[{id:'andrew',name:'Andrew',created_at:''},{id:'chris',name:'Chris',created_at:''}],
+  }};
+  const boards=buildLeaderboards([
+    game('aaaaaaaaaa','solo-win'),
+    {...game('bbbbbbbbbb','solo-v-team'),rivalry_id:'uneven'},
+    {...game('aaaaaaaaaa','team-v-solo'),rivalry_id:'uneven'},
+    {...game('aaaaaaaaaa','doubles'),rivalry_id:'doubles'},
+    {...game('ab','draw'),rivalry_id:'doubles'},
+  ],[r,uneven,doubles],[],'week',now);
+  expect(['josh','brooks','andrew','chris'].map(id=>value(boards,'wins',id))).toEqual([1,0,1,0]);
+  expect(['josh','brooks','andrew','chris'].map(id=>value(boards,'games',id))).toEqual([4,4,2,2]);
 });
 
 it('counts career mastery tiers in the window without restarting thresholds',()=>{
