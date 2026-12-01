@@ -42,7 +42,7 @@ it('colors an own-goal trajectory for the team receiving the point',()=>{
     id:'own',actor_side:'b',rung:'goalie',flags:['own_goal'],
     elapsed_ms:32000,occurred_at:'2026-12-01T20:00:32Z'
   }]};
-  rerender(route);
+  rerender(<MemoryRouter initialEntries={['/game/g/watch']}><Routes><Route path="/game/:id/watch" element={<LiveWatch/>}/></Routes></MemoryRouter>);
   expect(document.querySelector('.watch-table-plan.watch-point-a.watch-table-own')).toBeTruthy();
   expect(screen.getByText('OWN GOAL!')).toBeTruthy();
 });

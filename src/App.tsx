@@ -33,7 +33,7 @@ export function App() {
   const { pathname, search } = useLocation();
   const isScorigami = !!useMatch("/scorigami");
   const isHallOfFame = !!useMatch("/hall-of-fame");
-  const isPlayers = pathname === "/players" || pathname.startsWith("/players/");
+  const isPlayers = pathname.toLowerCase() === "/players" || pathname.toLowerCase().startsWith("/players/");
   const store = useStore(),
     [clear, setClear] = useState(false);
   return (

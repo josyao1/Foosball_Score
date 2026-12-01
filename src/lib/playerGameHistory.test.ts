@@ -12,10 +12,10 @@ describe('playerGameHistory',()=>{
   it('returns every finished game newest first with correct solo/team classification',()=>{
     const entries=playerGameHistory([
       game('first','solo','2026-01-01'),game('second','team','2026-02-01','b'),
-      game('unfinished','solo','2026-03-01'),{...game('deleted','solo','2026-04-01'),deleted_at:'2026-04-02'},
+      {...game('unfinished','solo','2026-03-01'),ended_at:null},{...game('deleted','solo','2026-04-01'),deleted_at:'2026-04-02'},
     ],[solo,team],'j');
-    expect(entries.map(x=>x.game.id)).toEqual(['second','first','unfinished']);
-    expect(entries.map(x=>x.team)).toEqual([true,false,false]);
+    expect(entries.map(x=>x.game.id)).toEqual(['second','first']);
+    expect(entries.map(x=>x.team)).toEqual([true,false]);
     expect(entries[0]).toMatchObject({opponent:'Brooks and Cy',teammates:['Ada'],own:0,against:1,result:'L'});
   });
   it('ignores live and deleted games and does not match a teammate by partial name',()=>{
