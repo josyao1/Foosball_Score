@@ -13,6 +13,7 @@ afterEach(cleanup);
 it('shows a read-only live score with recorded goal details and no scoring buttons',()=>{
   render(<MemoryRouter initialEntries={['/game/g/watch']}><Routes><Route path="/game/:id/watch" element={<LiveWatch/>}/></Routes></MemoryRouter>);
   expect(screen.getByRole('group',{name:'Score: Josh 1, Brooks 0'})).toBeTruthy();
+  expect(document.querySelectorAll('.watch-table-rod')).toHaveLength(8);
   expect(screen.getByRole('region',{name:'Latest goals'})).toBeTruthy();
   expect(screen.getByText('Spectator view · Read only')).toBeTruthy();
   expect(screen.queryByRole('button',{name:/add goal|undo goal|finish game/i})).toBeNull();

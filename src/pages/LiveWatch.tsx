@@ -60,9 +60,17 @@ export function LiveWatch() {
     <section className="watch-arena" aria-label="Spectator scoreboard">
       <header className="watch-arena-header">
         <span className={'watch-broadcast-status'+(ended?' is-final':'')}><Radio size={14} aria-hidden="true"/>{ended?'Final score':game.paused_at?'Game paused':'Live from the table'}</span>
-        <span className="watch-arena-tag">TABLETALK <b>LIVE</b></span>
+        <span className="watch-arena-tag">TABLETALK <b>{ended?'FINAL':'LIVE'}</b></span>
       </header>
-      <div className="watch-arena-title"><span>Match center</span><h1>{ended?'Final result':'Game on.'}</h1><p>First to 10 · Win by two</p></div>
+      <div className="watch-arena-title"><span>Tabletalk match center</span><h1>{ended?'Full time':'At the table'}</h1><p>First to 10 · Win by two</p></div>
+      <div className="watch-table-plan" aria-hidden="true">
+        <span className="watch-table-goal watch-table-goal-a"/>
+        <span className="watch-table-goal watch-table-goal-b"/>
+        <span className="watch-table-midline"/>
+        <span className="watch-table-center-ring"/>
+        {([3,2,5,3,3,5,2,3] as const).map((count,index)=><span key={index} className={'watch-table-rod watch-table-rod-'+index}>{Array.from({length:count},(_,i)=><i key={i}/>)}</span>)}
+        <span className="watch-table-ball"/>
+      </div>
       <div className="watch-scoreboard" role="group" aria-label={'Score: '+rivalry.player_a+' '+scores.a+', '+rivalry.player_b+' '+scores.b}>
         {SIDES.map(side=><div className={'watch-team watch-team-'+side+(burst?.side===side?' is-scoring':'')} key={side}>
           <div className="watch-team-identity">
@@ -74,7 +82,7 @@ export function LiveWatch() {
             <strong key={burst?.side===side?burst.id:side}>{scores[side]}</strong>
             {point===side && !ended && <span className="watch-match-point">Match point</span>}
           </div>
-          <div className="watch-goal-progress" aria-label={scores[side]+' goals for '+playerName(rivalry,side)}>
+          <div className="watch-goal-progress" aria-label={scores[side]+' goals for '+playerName(rivalry,side)} title="Goal counter">
             {Array.from({length:10},(_,i)=><i key={i} className={i<scores[side]?'filled':''}/>)}
           </div>
         </div>)}
