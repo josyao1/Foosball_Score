@@ -33,7 +33,9 @@ function laneEntries(game: Game, rivalry: Rivalry) {
   });
 }
 
-export function GoalLaneTimeline({ game, rivalry, onEdit, onRemove }: {
+export function GoalLaneTimeline({ game, rivalry, onEdit, onRemove, latestFirst = false, confirmedId }: {
+  latestFirst?: boolean;
+  confirmedId?: string;
   game: Game;
   rivalry: Rivalry;
   onEdit?: (goal: Goal) => void;
@@ -41,11 +43,13 @@ export function GoalLaneTimeline({ game, rivalry, onEdit, onRemove }: {
 }) {
   const players = useContext(PlayerAppearanceContext);
   const entries = laneEntries(game, rivalry);
+  if (latestFirst) entries.reverse();
+  const title = latestFirst ? 'Goal feed' : 'Goal timeline';
   const longScore = entries.some(entry => entry.a >= 100 || entry.b >= 100);
-  return <section className="panel goal-lanes-panel" aria-label="Goal timeline">
+  return <section className="panel goal-lanes-panel" aria-label={title}>
     <div className={`goal-lanes-content${longScore ? ' goal-lanes-long-score' : ''}`}>
       <header className="goal-lanes-heading">
-        <h2>Goal timeline</h2>
+        <div><h2>{title}</h2>{latestFirst && <p>Latest goal first.</p>}</div>
         <span>{entries.length} {entries.length === 1 ? 'goal' : 'goals'}</span>
       </header>
       <div className="goal-lanes-teams">
@@ -58,7 +62,7 @@ export function GoalLaneTimeline({ game, rivalry, onEdit, onRemove }: {
         </div>)}
         <span className="goal-lanes-score-label">Score</span>
       </div>
-      {!entries.length ? <div className="empty-inline">No goals yet.</div> : <ol className="goal-lanes-list" aria-label="Goals in order" role="list">
+      {!entries.length ? <div className="empty-inline">No goals yet.</div> : <ol className="goal-lanes-list" aria-label={latestFirst ? 'Goals, latest first' : 'Goals in order'} role="list">
         {entries.map(({ goal, side, actor, landmark, a, b, run }) => {
           const own = goal.flags.includes('own_goal');
           const team = sidePlayers(rivalry, goal.actor_side).length > 1;
@@ -70,7 +74,7 @@ export function GoalLaneTimeline({ game, rivalry, onEdit, onRemove }: {
             player.id === actor.id || player.name.toLowerCase() === actor.name.trim().toLowerCase()) ?? actor) : null;
           const primary = own ? 'Own goal' : team && actor ? actor.name : kind === 'regular' ? rung : GOAL_LABELS[kind];
           const secondary = own ? `By ${actorName}` : team && actor ? `${rung}${kind !== 'regular' ? ` · ${GOAL_LABELS[kind]}` : ''}` : kind !== 'regular' ? rung : null;
-          return <li key={goal.id} className="goal-lane-row" data-scoring-side={side}>
+          return <li key={goal.id} className={`goal-lane-row${goal.id === confirmedId ? ' goal-feed-confirmed' : ''}`} data-scoring-side={side}>
             <div className={`goal-lane-event${jersey ? ' goal-lane-event-tinted' : ''}`} data-side={side}
               style={jersey ? { '--scorer-color': jersey.color, '--scorer-trim': jersey.trim } as CSSProperties : undefined}>
               <div className="goal-lane-event-title"><GoalBall flags={goal.flags} size={20}/><strong className={!own && team && actor ? 'timeline-individual-scorer' : undefined}>{primary}</strong></div>

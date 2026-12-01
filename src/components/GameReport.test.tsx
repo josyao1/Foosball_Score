@@ -16,8 +16,7 @@ it.each([false,true])('shows the saved individual scorer before and after a swap
  const rows=screen.getAllByRole('listitem');
  const names=rows.map(row=>row.querySelector('.timeline-individual-scorer')?.textContent);
  expect(names).toEqual(compact?['Josh','Brooks']:['Brooks','Josh']);
- if(compact) for (const row of rows) expect(row.querySelector('.timeline-player strong')?.textContent?.trim()).toBe('Josh and Brooks');
- else for(const row of rows) expect(row.querySelector('.goal-lane-event')?.getAttribute('data-side')).toBe('a');
+ for(const row of rows) expect(row.querySelector('.goal-lane-event')?.getAttribute('data-side')).toBe('a');
  expect(within(rows[compact?0:1]).getByText('2').className).toContain('timeline-score-changed');
 });
 it('names the own-goal actor while crediting the opponent',()=>{
@@ -60,10 +59,10 @@ it('marks a completed run once and detects a lead change through a tie',()=>{
  expect(rows[8].querySelector('.goal-lane-score')?.getAttribute('aria-label')).toBe('Josh and Brooks 5, Andrew 4');
 });
 
-it('keeps corrections attached to the original goal in either lane',()=>{
+it.each([false,true])('keeps corrections attached to the original goal in either lane (live feed: %s)',compact=>{
  const edit=vi.fn(),remove=vi.fn();
  const own=goal('1',before,['own_goal']);
- render(<Timeline rivalry={rivalry} game={{...game,goals:[own]}} onEdit={edit} onRemove={remove}/>);
+ render(<Timeline rivalry={rivalry} game={{...game,goals:[own]}} compact={compact} onEdit={edit} onRemove={remove}/>);
  fireEvent.click(screen.getByRole('button',{name:'Goal actions at 0:01'}));
  fireEvent.click(screen.getByRole('button',{name:'Edit goal at 0:01'}));
  expect(edit).toHaveBeenCalledWith(own);
@@ -76,6 +75,20 @@ it('shows an empty result timeline without invented events',()=>{
  render(<Timeline rivalry={rivalry} game={{...game,goals:[]}}/>);
  expect(screen.getByText('No goals yet.')).toBeTruthy();
  expect(screen.queryAllByRole('listitem')).toHaveLength(0);
+});
+
+it('uses the same lanes live, with newest first, chronological scores and confirmation on the new goal',()=>{
+ const goals=['a','b','b','b'].map((side,i)=>({...goal(String(i+1),before),actor_side:side as 'a'|'b'}));
+ const view=render(<Timeline rivalry={rivalry} game={{...game,goals}} compact confirmedId="4"/>);
+ const rows=within(screen.getByRole('list',{name:'Goals, latest first'})).getAllByRole('listitem');
+ expect(rows.map(row=>row.querySelector('.goal-lane-score')?.getAttribute('aria-label'))).toEqual([
+   'Josh and Brooks 1, Andrew 3','Josh and Brooks 1, Andrew 2','Josh and Brooks 1, Andrew 1','Josh and Brooks 1, Andrew 0',
+ ]);
+ expect(rows[0].classList.contains('goal-feed-confirmed')).toBe(true);
+ expect(screen.getAllByText('3 unanswered')).toHaveLength(1);
+ expect(screen.getByRole('heading',{name:'Goal feed'})).toBeTruthy();
+ view.rerender(<Timeline rivalry={rivalry} game={{...game,ended_at:'2026-11-30',goals}}/>);
+ expect(screen.getByRole('list',{name:'Goals in order'}).firstElementChild?.querySelector('.goal-lane-score')?.getAttribute('aria-label')).toBe('Josh and Brooks 1, Andrew 0');
 });
 
 it('uses the recorded scorer’s saved jersey colors after a swap, leaving unknown and own goals neutral',()=>{

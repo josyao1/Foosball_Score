@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { buildLeaderboards, filterLeaderboards } from './leaderboard';
+import { buildLeaderboards, filterLeaderboards, leaderPeriodStart } from './leaderboard';
 import { playerDivision } from './divisions';
 import type { Game, Rivalry } from './types';
 
@@ -8,9 +8,30 @@ const r: Rivalry = {id:'r',player_a:'Josh',player_b:'Brooks',created_at:'2026-01
 const game = (seq:string, id='g', days=0):Game => ({id,rivalry_id:'r',revision:1,started_at:new Date(now-days*86400000-600000).toISOString(),ended_at:new Date(now-days*86400000).toISOString(),goals:[...seq].map((side,i)=>({id:`${id}-${i}`,actor_side:side as 'a'|'b',rung:'attacker',flags:[],elapsed_ms:(i+1)*1000,occurred_at:new Date(now).toISOString()}))});
 const value = (boards:ReturnType<typeof buildLeaderboards>, metric:keyof ReturnType<typeof buildLeaderboards>, id='josh') => boards[metric].find(row=>row.player.id===id)?.value ?? 0;
 
+it.each([
+  ['2026-11-30T07:59:59Z','2026-11-23T08:00:00Z','2026-11-01T07:00:00Z'],
+  ['2026-11-30T08:00:00Z','2026-11-30T08:00:00Z','2026-11-01T07:00:00Z'],
+  ['2026-12-01T08:00:00Z','2026-11-30T08:00:00Z','2026-12-01T08:00:00Z'],
+  ['2027-01-01T08:00:00Z','2026-12-28T08:00:00Z','2027-01-01T08:00:00Z'],
+  ['2026-03-09T06:59:59Z','2026-03-02T08:00:00Z','2026-03-01T08:00:00Z'],
+  ['2026-03-09T07:00:00Z','2026-03-09T07:00:00Z','2026-03-01T08:00:00Z'],
+  ['2028-02-29T20:00:00Z','2028-02-28T08:00:00Z','2028-02-01T08:00:00Z'],
+])('uses Pacific calendar boundaries at %s', (at,week,month)=>{
+  const time=Date.parse(at);
+  expect(leaderPeriodStart('week',time)).toBe(Date.parse(week));
+  expect(leaderPeriodStart('month',time)).toBe(Date.parse(month));
+  for(const period of ['week','month'] as const) {
+    const start=leaderPeriodStart(period,time);
+    const games=[{...game('aa','before'),ended_at:new Date(start-1).toISOString()},
+      {...game('aaa','at'),ended_at:new Date(start).toISOString()}];
+    expect(value(buildLeaderboards(games,[r],[],period,time),'goals')).toBe(3);
+    expect(value(buildLeaderboards(games,[r],[],'all',time),'goals')).toBe(5);
+  }
+});
+
 it('uses completion windows, ignores live/deleted/future games and deleted rivalries',()=>{
   const games=[game('aa','recent'),game('aaa','boundary',7),game('aaaa','old',8),{...game('aaaaa','live'),ended_at:null},{...game('aaaaa','deleted'),deleted_at:'yes'},game('aaaaa','future',-1)];
-  expect(value(buildLeaderboards(games,[r],[],'week',now),'goals')).toBe(5);
+  expect(value(buildLeaderboards(games,[r],[],'week',now),'goals')).toBe(2);
   expect(value(buildLeaderboards(games,[r],[],'month',now),'goals')).toBe(9);
   expect(buildLeaderboards(games,[{...r,deleted_at:'yes'}],[],'all',now).goals).toEqual([]);
 });

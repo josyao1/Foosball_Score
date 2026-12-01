@@ -48,8 +48,8 @@ it('groups metrics in rung order, switches categories, and opens a full ranking'
 it('filters actual results and highlights the selected player without changing ranking order',()=>{
   const now=Date.parse('2026-11-30T20:00:00Z');vi.spyOn(Date,'now').mockReturnValue(now);
   const make=(id:string,side:'a'|'b',count:number,days:number):Game=>({id,rivalry_id:'r',revision:1,started_at:new Date(now-days*86400000-60000).toISOString(),ended_at:new Date(now-days*86400000).toISOString(),goals:Array.from({length:count},(_,i)=>({id:`${id}-${i}`,actor_side:side,rung:'attacker',flags:[],elapsed_ms:i*1000,occurred_at:new Date(now).toISOString()}))});
-  fixtures.games=[make('old','b',10,10),make('recent','a',3,1)];
-  selectProfile('josh');open('?metric=goals');
+  fixtures.games=[make('old','b',10,10),make('recent','a',3,0)];
+  selectProfile('josh');open('?metric=goals&period=all');
   const list=screen.getByRole('list');
   expect(within(list).getAllByRole('listitem').map(li=>li.querySelector('.leader-player-name')?.textContent)).toEqual(['Brooks','JoshYou']);
   expect(screen.getByText('Your position: #2 · 3')).toBeTruthy();
@@ -61,15 +61,16 @@ it('filters actual results and highlights the selected player without changing r
 
 it('handles unknown filter values and an empty period without fake leaders',()=>{
   open('?period=bad&group=bad&metric=bad');
-  expect((screen.getByRole('combobox',{name:'Leaderboard period'}) as HTMLSelectElement).value).toBe('all');
+  expect((screen.getByRole('combobox',{name:'Leaderboard period'}) as HTMLSelectElement).value).toBe('week');
   expect(screen.getByRole('link',{name:'Goals'}).getAttribute('aria-current')).toBe('page');
   expect(screen.getAllByText('No entries yet')).toHaveLength(6);
 });
 
-it('defaults to the selected division and preserves an explicit filter through category and detail navigation',()=>{
+it('defaults to this week and all league, preserving an explicit division through category and detail navigation',()=>{
   selectProfile('josh');open();
   const filter=screen.getByRole('combobox',{name:'Leaderboard division'}) as HTMLSelectElement;
-  expect(filter.value).toBe('d1');
+  expect(filter.value).toBe('all');
+  expect((screen.getByRole('combobox',{name:'Leaderboard period'}) as HTMLSelectElement).value).toBe('week');
   fireEvent.change(filter,{target:{value:'d2'}});
   fireEvent.click(screen.getByRole('link',{name:'Specials'}));
   expect(filter.value).toBe('d2');
@@ -78,22 +79,22 @@ it('defaults to the selected division and preserves an explicit filter through c
   expect(screen.getByText('Your profile is in the other division.')).toBeTruthy();
   fireEvent.change(filter,{target:{value:'all'}});
   act(()=>{selectProfile('brooks');});
-  expect(filter.value).toBe('d1');
+  expect(filter.value).toBe('all');
   act(()=>{selectProfile(null);});
   expect(filter.value).toBe('all');
 });
 
-it('starts D2 players in D2 and allows all-league comparison',()=>{
+it('starts D2 players in all league and allows division comparison',()=>{
   const original=fixtures.rivalries;
   fixtures.rivalries=[{...original[0],player_a:'Max'}];
   try {
     selectProfile('max');open();
     const filter=screen.getByRole('combobox',{name:'Leaderboard division'}) as HTMLSelectElement;
+    expect(filter.value).toBe('all');
+    fireEvent.change(filter,{target:{value:'d2'}});
     expect(filter.value).toBe('d2');
-    fireEvent.change(filter,{target:{value:'all'}});
-    expect(filter.value).toBe('all');
     fireEvent.click(screen.getByRole('link',{name:'Games'}));
-    expect(filter.value).toBe('all');
+    expect(filter.value).toBe('d2');
   } finally {fixtures.rivalries=original;}
 });
 

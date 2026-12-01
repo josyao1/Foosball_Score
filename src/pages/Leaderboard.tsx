@@ -37,13 +37,13 @@ export function Leaderboard() {
   const previousMetric=useRef<string|null>(null);
   const metric=LEADER_METRICS.find(m=>m.id===params.get('metric'));
   const group:LeaderGroup=metric?.group ?? LEADER_GROUPS.find(g=>g===params.get('group')) ?? 'Goals';
-  const period:LeaderPeriod=params.get('period')==='week' ? 'week' : params.get('period')==='month' ? 'month' : 'all';
+  const period:LeaderPeriod=params.get('period')==='all' ? 'all' : params.get('period')==='month' ? 'month' : 'week';
   const selectedPlayer=useMemo(()=>allPlayers(rivalries,players).find(p=>matchesProfile(p,profile)),[rivalries,players,profile]);
   const previousProfile=useRef(profile);
   const explicitDivision=params.get('division');
   const division:DivisionFilter=previousProfile.current===profile && (explicitDivision==='all'||explicitDivision==='d1'||explicitDivision==='d2')
-    ? explicitDivision : selectedPlayer ? playerDivision(selectedPlayer) : 'all';
-  // The minute tick expires rolling windows, but incoming games need a fresh
+    ? explicitDivision : 'all';
+  // The minute tick refreshes calendar boundaries, but incoming games need a fresh
   // cutoff immediately rather than being treated as future-dated until that tick.
   const allBoards=useMemo(()=>buildLeaderboards(games,rivalries,players??[],period,Math.max(now,Date.now())),[games,rivalries,players,period,now]);
   const boards=useMemo(()=>filterLeaderboards(allBoards,division),[allBoards,division]);
@@ -83,7 +83,7 @@ export function Leaderboard() {
         <LeaderFilter label="Leaderboard division" value={division} options={[["all","All league"],["d1","D1"],["d2","D2"]]} onChange={value=>{
           const next=new URLSearchParams(params);next.set('division',value);setParams(next);
         }}/>
-        <LeaderFilter label="Leaderboard period" value={period} options={[["all","All time"],["month","1 month"],["week","1 week"]]} onChange={value=>{
+        <LeaderFilter label="Leaderboard period" value={period} options={[["week","This week"],["month","This month"],["all","All time"]]} onChange={value=>{
           const next=new URLSearchParams(params);next.set('period',value);setParams(next);
         }}/>
       </div>
@@ -93,7 +93,7 @@ export function Leaderboard() {
       {LEADER_GROUPS.map(category=>{const CategoryIcon=icons[category];return <Link key={category} to={href(category)} aria-current={category===group?'page':undefined}><CategoryIcon size={16} aria-hidden="true"/>{category}</Link>;})}
       <TabUnderline selection={group}/>
     </nav>
-    <p className="leader-scope">{period==='all'?'All completed games':`Completed in the last ${period==='week'?7:30} days`} · All game formats</p>
+    <p className="leader-scope">{period==='all'?'All completed games':period==='week'?'Since Monday · Pacific time':'Since the 1st · Pacific time'} · All game formats</p>
     {metric ? <section className="leader-detail" aria-label={`${metric.label} rankings`}>
       <Link className="leader-back" to={href(group)}><ArrowLeft size={16} aria-hidden="true"/>All {group.toLowerCase()} leaders</Link>
       <header className="leader-detail-heading"><Icon size={22} aria-hidden="true"/><h2 ref={heading} tabIndex={-1}>{metric.label}</h2></header>

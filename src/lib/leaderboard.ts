@@ -5,10 +5,14 @@ import { creditedSide, matchPointSide, playingTimeLabel, winner } from './stats'
 import { RUNGS, otherSide } from './types';
 import type { Game, Player, Rivalry, Rung } from './types';
 import { playerDivision, type DivisionFilter } from './divisions';
+import { leagueWeek, pacificDay, pacificMidnight } from './weeklyFeature';
 
 export const LEADER_GROUPS = ['Goals', 'Games', 'Specials', 'Achievements'] as const;
 export type LeaderGroup = typeof LEADER_GROUPS[number];
 export type LeaderPeriod = 'all' | 'month' | 'week';
+export const leaderPeriodStart = (period:LeaderPeriod, now:number) => period==='all' ? -Infinity
+  : period==='week' ? leagueWeek(now).start
+  : pacificMidnight(pacificDay(now).slice(0,7)+'-01');
 export const LEADER_METRICS = [
   {id:'goals', group:'Goals', label:'Total goals', note:'Personally scored goals. Own goals and older team goals without a recorded scorer are excluded.'},
   {id:'attacker', group:'Goals', label:'Attacker goals', note:'Personally scored from the attacker rung.'},
@@ -48,7 +52,7 @@ export function buildLeaderboards(games:Game[], rivalries:Rivalry[], registry:Pl
   const activeRivalries = rivalries.filter(r=>!r.deleted_at && hasDistinctSides(r));
   const byRivalry = new Map(activeRivalries.map(r=>[r.id,r]));
   const completed = games.filter(g=>!g.deleted_at && g.ended_at && Date.parse(g.ended_at)<=now && byRivalry.has(g.rivalry_id));
-  const cutoff = period==='all' ? -Infinity : now-(period==='week'?7:30)*86400000;
+  const cutoff = leaderPeriodStart(period,now);
   const inPeriod = (g:Game) => Date.parse(g.ended_at!)>=cutoff;
   const people = allPlayers(activeRivalries,registry);
   const values = new Map(people.map(player=>[player.id,Object.fromEntries(LEADER_METRICS.map(m=>[m.id,0])) as Record<LeaderMetric,number>]));

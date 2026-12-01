@@ -2,6 +2,7 @@
 .goal-lanes-content { max-inline-size: 760px; margin-inline: auto; --lane-score-width: 72px; --lane-gap: 8px; --score-paper: color-mix(in srgb, var(--panel-light) 22%, var(--panel)); --sheet-rule: color-mix(in srgb, var(--line) 28%, transparent); }
 .goal-lanes-content.goal-lanes-long-score { --lane-score-width: 96px; }
 .goal-lanes-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-block-end: 20px; }
+.goal-lanes-heading p { margin:4px 0 0; color:var(--muted); font-size:12px; }
 .goal-lanes-heading h2 { margin: 0; font-size: 24px; }
 .goal-lanes-heading > span { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .goal-lanes-teams, .goal-lane-row { display: grid; grid-template-columns: minmax(0, 1fr) var(--lane-score-width) minmax(0, 1fr); column-gap: var(--lane-gap); }
