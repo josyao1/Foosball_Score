@@ -1,6 +1,6 @@
 import { creditedSide } from './stats';
 import type { Goal, Rung, Side } from './types';
-import { goalKind } from '../components/GoalBall';
+import { goalKind, GOAL_LABELS } from '../components/GoalBall';
 
 export const TABLE_RODS:ReadonlyArray<{side:Side;rung:Rung;count:number;x:number}> = [
   {side:'a',rung:'goalie',count:3,x:14},
@@ -15,7 +15,7 @@ export const TABLE_RODS:ReadonlyArray<{side:Side;rung:Rung;count:number;x:number
 
 /** Decorative, not a replay of the actual ball trajectory. */
 export function spectatorShot(goal:Goal) {
-  const kind=goalKind(goal.flags),credited=creditedSide(goal);
+  const kind=goalKind(goal.flags) as keyof typeof GOAL_LABELS,credited=creditedSide(goal);
   const rod=TABLE_RODS.find(rod=>rod.side===goal.actor_side && rod.rung===goal.rung)!;
   const from=rod.x*10,to=credited==='a'?995:5,mid=Math.round((from+to)/2);
   const bankX=Math.round(from+(to-from)*.58);

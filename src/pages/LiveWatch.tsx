@@ -85,7 +85,7 @@ export function LiveWatch() {
             <strong className="watch-team-name">{playerName(rivalry,side)}</strong>
           </div>
           <div className="watch-score-value">
-            <strong key={burst?.side===side?burst.id:side}>{scores[side]}</strong>
+            <strong key={burst?.side===side?burst.goal.id:side}>{scores[side]}</strong>
             {point===side && !ended && <span className="watch-match-point">Match point</span>}
           </div>
           <div className="watch-goal-progress" aria-label={scores[side]+' goals for '+playerName(rivalry,side)} title="Goal counter">
