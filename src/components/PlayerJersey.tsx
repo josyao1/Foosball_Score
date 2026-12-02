@@ -7,10 +7,10 @@ export function PlayerJersey({name, decorative = false, appearance, showHeadshot
   const saved=usePlayerAppearance(name);
   const kit=appearance??saved;
   const frankHeadshot=showHeadshot && name.trim().toLowerCase()==='frank';
-  return <svg className="player-jersey" viewBox={frankHeadshot ? '0 -43 100 151' : '0 0 100 108'} role={decorative ? undefined : 'img'}
+  return <svg className="player-jersey" viewBox={frankHeadshot ? '0 -53 100 161' : '0 0 100 108'} role={decorative ? undefined : 'img'}
     aria-hidden={decorative || undefined} focusable="false"
     aria-label={decorative ? undefined : `${name}: ${kit.letters} jersey`}>
-    {frankHeadshot && <image href="/frank-head.webp" x="11" y="-44" width="78" height="78" preserveAspectRatio="xMidYMid meet"/>}
+    {frankHeadshot && <image href="/frank-head.webp" x="11" y="-53" width="78" height="78" preserveAspectRatio="xMidYMid meet"/>}
     <path fill={kit.color} stroke={kit.color} strokeWidth="2" strokeLinejoin="round"
       d="M33 8L20 14 4 36 20 48 27 39 24 98Q50 104 76 98L73 39 80 48 96 36 80 14 67 8Q50 17 33 8Z"/>
     <path d="M34 9Q50 32 66 9" fill="none" stroke={kit.trim} strokeWidth="4"/>
