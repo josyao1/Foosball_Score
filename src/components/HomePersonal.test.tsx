@@ -59,6 +59,17 @@ it('totals personal goals and playing time for this week, excluding own goals an
  expect(within(screen.getByText('Time played').parentElement!).getByText('15 min')).toBeTruthy();
 });
 
+
+it('includes historic split-team credit in career milestones instead of skipping it',()=>{
+ selectProfile('j');
+ // Josh gets all 99 solo goals and half of the 4 legacy team goals with no lineup.
+ state.games=[game('solo-career','s',0,99),game('legacy-team','t',4,0,'2026-11-10T19:00:00Z')];
+ render(<MemoryRouter><HomePersonal weekStart={weekStart} now={now}/></MemoryRouter>);
+ expect(screen.getByText('101 recorded career goals')).toBeTruthy();
+ expect(screen.getByText('99 goals to 200')).toBeTruthy();
+ expect(screen.getByRole('progressbar',{name:'Progress toward 200 career goals'}).getAttribute('aria-valuenow')).toBe('101');
+});
+
 it('opens the weekly breakdown by default while showing the combined record and latest result',()=>{
  selectProfile('j');state.games=[game('win','s',8,10),game('loss','t',3,10),game('draw','s',3,3)];
  render(<MemoryRouter><HomePersonal weekStart={weekStart} now={now}/></MemoryRouter>);
