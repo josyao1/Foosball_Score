@@ -50,7 +50,7 @@
 .home-breakdown-clip { min-height:0;overflow:hidden; }
 @media(prefers-reduced-motion:reduce) { .home-personal-breakdown > button > svg,.home-breakdown-panel { transition:none; } }
 /* One lightly ruled scorecard, rather than four isolated number blocks. */
-.home-personal-records { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin:0 0 14px;padding:0 12px;border-block:1px solid var(--line);background:linear-gradient(105deg,color-mix(in srgb,var(--personal-color) 4%,var(--panel)),color-mix(in srgb,var(--personal-color) 1%,var(--panel))); }
+.home-personal-records { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin:0 0 10px;padding:0 12px;border-block:1px solid var(--line);background:linear-gradient(105deg,color-mix(in srgb,var(--personal-color) 4%,var(--panel)),color-mix(in srgb,var(--personal-color) 1%,var(--panel))); }
 .home-personal-records > div { display:grid;align-content:start;gap:5px;min-width:0;padding:12px 0; }
 .home-personal-records span { font-size:12px;color:var(--muted); }
 .home-personal-records strong { font-size:19px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums; }
@@ -63,7 +63,7 @@
 .home-week-total > span { display:flex;align-items:center;flex-wrap:wrap;gap:5px; }
 .home-week-total svg { color:color-mix(in srgb,var(--personal-color) 60%,var(--muted)); }
 .home-week-total:last-child { border-left:1px solid color-mix(in srgb,var(--line) 55%,transparent);padding-left:12px; }
-.home-personal-latest { position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;min-height:44px;border-top:1px solid var(--line);padding:12px 0;box-sizing:border-box; }
+.home-personal-latest { position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;min-height:44px;border-top:1px solid var(--line);padding:8px 0;box-sizing:border-box; }
 .home-personal-latest > div { display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 12px;min-width:0; }
 .home-personal-latest strong { font-size:15px; }
 .home-personal-latest span { font-size:12px;color:var(--muted);overflow-wrap:anywhere; }
@@ -96,7 +96,7 @@
 }
 
 .home-personal-grid { display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:24px; }
-.home-personal-milestone { padding:12px 0 16px;display:grid;gap:5px; }
+.home-personal-milestone { padding:8px 0 10px;display:grid;gap:5px; }
 .home-personal-milestone strong { font-size:14px;overflow-wrap:anywhere; }
 .home-milestone-track { height:3px;background:var(--line);max-width:230px;margin-top:5px; }
 .home-milestone-track i { display:block;height:100%;background:var(--personal-color); }

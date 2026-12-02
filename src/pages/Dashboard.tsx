@@ -7,7 +7,7 @@ import { score } from '../lib/stats';
 import { useProfile } from '../lib/profile';
 import { HomePersonal } from '../components/HomePersonal';
 import { HomeWeeklyGame } from '../components/HomeWeeklyGame';
-import { HomePersonalBests } from '../components/HomePersonalBests';
+import { HomeTrends } from '../components/HomeTrends';
 import { HomeLeagueOverview } from '../components/HomeLeagueOverview';
 import { allPlayers, matchesProfile } from '../lib/participants';
 import { leaderPeriodStart } from '../lib/leaderboard';
@@ -35,7 +35,7 @@ export function Dashboard() {
     </header>
     <div className={`home-personal-grid${hasPlayer?' has-player':''}`}>
       <HomePersonal weekStart={leaderPeriodStart('week',now)} now={now}/>
-      <HomePersonalBests now={now}/>
+      <HomeTrends now={now}/>
     </div>
     <div className="home-league-section">
     <HomeLeagueOverview games={games} rivalries={rivalries} now={now}/>
