@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight, ChevronDown, UserRound, Target, Timer } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { useProfile, openProfilePicker } from '../lib/profile';
-import { allPlayers, goalCredit, goalPlayer, matchesProfile, sidePlayers } from '../lib/participants';
+import { allPlayers, goalCredit, matchesProfile, sidePlayers } from '../lib/participants';
 import { playingTime, playingTimeLabel, score, winner } from '../lib/stats';
 import { otherSide, type Game, type Rivalry } from '../lib/types';
 import { PlayerJersey } from './PlayerJersey';
@@ -36,10 +36,14 @@ export function HomePersonal({ weekStart, now }: { weekStart: number; now: numbe
   </section>;
   const results = personalResults(games, rivalries, selected, now);
   const weekly = results.filter(r => Date.parse(r.game.ended_at!) >= weekStart);
-  const goals = Math.floor(weekly.reduce((total, { game, rivalry, side }) => total + game.goals.reduce((count, goal) =>
-    count + (goal.actor_side === side && !goal.flags.includes('own_goal') ? goalCredit(goal, rivalry, player.id) : 0), 0), 0));
+  // Career and weekly totals must use the same attribution rules as player passports,
+  // including fractional credit for historic team goals without a saved lineup.
+  const creditedGoals = (entries: typeof results) => Math.floor(entries.reduce((total, { game, rivalry, side }) =>
+    total + game.goals.reduce((count, goal) =>
+      count + (goal.actor_side === side && !goal.flags.includes('own_goal') ? goalCredit(goal, rivalry, player.id) : 0), 0), 0));
+  const goals = creditedGoals(weekly);
   const timePlayed = playingTime(weekly.map(r => r.game));
-  const careerGoals=results.reduce((total,{game,rivalry,side})=>total+game.goals.filter(g=>g.actor_side===side && !g.flags.includes('own_goal') && goalPlayer(g,rivalry)===player.id).length,0);
+  const careerGoals = creditedGoals(results);
   const nextHundred=(Math.floor(careerGoals/100)+1)*100;
   const latest = results[0], finalScore = latest ? score(latest.game.goals) : null;
   const wins = weekly.filter(r => r.result === 'W').length, losses = weekly.filter(r => r.result === 'L').length, draws = weekly.filter(r => r.result === 'D').length;
