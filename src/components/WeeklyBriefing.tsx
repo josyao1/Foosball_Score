@@ -12,7 +12,7 @@ import type { Rivalry } from '../lib/types';
 import './weekly-briefing.css';
 
 type Feature = ReturnType<typeof useWeeklyFeature>;
-function BriefingTeams({rivalry,result}:{rivalry:Rivalry;result?:{a:number;b:number}}) {
+export function BriefingTeams({rivalry,result}:{rivalry:Rivalry;result?:{a:number;b:number}}) {
   return <div className={`briefing-teams${result ? ' has-result' : ''}`}>
     {(['a','b'] as const).map(side => <div className={`briefing-team briefing-team-${side}`} key={side}>
       <span className="briefing-jerseys">{sidePlayers(rivalry,side).map(player => <PlayerJersey key={player.id} name={player.name} decorative/>)}</span>

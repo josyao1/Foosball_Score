@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, ChevronDown, UserRound } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, UserRound, Target, Timer } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { useProfile, openProfilePicker } from '../lib/profile';
-import { allPlayers, goalCredit, matchesProfile, sidePlayers } from '../lib/participants';
+import { allPlayers, goalCredit, goalPlayer, matchesProfile, sidePlayers } from '../lib/participants';
 import { playingTime, playingTimeLabel, score, winner } from '../lib/stats';
 import { otherSide, type Game, type Rivalry } from '../lib/types';
 import { PlayerJersey } from './PlayerJersey';
@@ -31,7 +31,7 @@ export function HomePersonal({ weekStart, now }: { weekStart: number; now: numbe
   const [expanded, setExpanded] = useState(true);
   if (!player) return <section className="home-personal home-profile-prompt" aria-label="Your home">
     <UserRound size={26} aria-hidden="true"/>
-    <div><h2>Make yourself at home.</h2><p>Pick your jersey for your weekly record and latest result.</p></div>
+    <div><h2>Your stats</h2><p>Select your player for your weekly record, milestones and rankings.</p></div>
     <button className="button secondary" onClick={openProfilePicker}>Choose your player <ArrowUpRight size={16}/></button>
   </section>;
   const results = personalResults(games, rivalries, selected, now);
@@ -39,11 +39,13 @@ export function HomePersonal({ weekStart, now }: { weekStart: number; now: numbe
   const goals = Math.floor(weekly.reduce((total, { game, rivalry, side }) => total + game.goals.reduce((count, goal) =>
     count + (goal.actor_side === side && !goal.flags.includes('own_goal') ? goalCredit(goal, rivalry, player.id) : 0), 0), 0));
   const timePlayed = playingTime(weekly.map(r => r.game));
+  const careerGoals=results.reduce((total,{game,rivalry,side})=>total+game.goals.filter(g=>g.actor_side===side && !g.flags.includes('own_goal') && goalPlayer(g,rivalry)===player.id).length,0);
+  const nextHundred=(Math.floor(careerGoals/100)+1)*100;
   const latest = results[0], finalScore = latest ? score(latest.game.goals) : null;
   const wins = weekly.filter(r => r.result === 'W').length, losses = weekly.filter(r => r.result === 'L').length, draws = weekly.filter(r => r.result === 'D').length;
-  return <section className="home-personal home-personal-tinted" aria-label="Your home" style={{'--personal-color':kit.color,'--personal-trim':kit.trim} as CSSProperties}>
+  return <section className="home-personal home-personal-tinted" aria-label="Your home" style={{'--personal-color':kit.color} as CSSProperties}>
     <div className="home-personal-head">
-    <div className="home-personal-identity"><PlayerJersey name={player.name} decorative/><div><h2>{player.name}</h2><span>This week at the table</span></div></div>
+    <div className="home-personal-identity"><PlayerJersey name={player.name} decorative/><div><h2>{player.name}</h2><span>Your week · since Monday</span></div></div>
     <div className="home-personal-summary" aria-label="Weekly record"><strong>{weekly.length ? `${wins}W–${losses}L${draws ? `–${draws}D` : ''}` : '—'}</strong><small>{weekly.length} {weekly.length === 1 ? 'game' : 'games'}</small></div>
     </div>
     <div className="home-personal-breakdown">
@@ -52,13 +54,21 @@ export function HomePersonal({ weekStart, now }: { weekStart: number; now: numbe
     <div className="home-personal-records">{[false, true].map(team => {
       const entries = weekly.filter(r => r.team === team);
       const wins = entries.filter(r => r.result === 'W').length, losses = entries.filter(r => r.result === 'L').length, draws = entries.filter(r => r.result === 'D').length;
-      return <div key={String(team)}><span>{team ? 'Team games' : 'Singles'}</span><strong>{entries.length ? `${wins}W–${losses}L` : '—'}</strong><small>{entries.length} {entries.length === 1 ? 'game' : 'games'}{draws ? ` · ${draws} ${draws === 1 ? 'draw' : 'draws'}` : ''}</small></div>;
+      return <div className="home-week-record" key={String(team)}><span>{team ? 'Team games' : 'Singles'}</span><strong>{entries.length ? `${wins}W–${losses}L` : '—'}</strong><small>{entries.length} {entries.length === 1 ? 'game' : 'games'}{draws ? ` · ${draws} ${draws === 1 ? 'draw' : 'draws'}` : ''}</small><div className="home-week-record-bar" aria-hidden="true"><i style={{width:`${entries.length ? wins/entries.length*100 : 0}%`}}/><i className="is-loss" style={{width:`${entries.length ? losses/entries.length*100 : 0}%`}}/></div></div>;
     })}
-      <div><span>Goals scored</span><strong>{goals}</strong></div>
-      <div><span>Time played</span><strong>{playingTimeLabel(timePlayed)}</strong></div>
+      <div className="home-week-total"><span><Target size={13} aria-hidden="true"/>Goals scored</span><strong>{goals}</strong></div>
+      <div className="home-week-total"><span><Timer size={13} aria-hidden="true"/>Time played</span><strong>{playingTimeLabel(timePlayed)}</strong></div>
     </div></div></div></div>
     {latest && finalScore ? <Link className="home-personal-latest" to={`/game/${latest.game.id}`}>
       <div><small>Your latest result</small>{' '}<strong>{latest.result === 'W' ? 'Won' : latest.result === 'L' ? 'Lost' : 'Drew'} {finalScore[latest.side]}–{finalScore[otherSide(latest.side)]}</strong>{' '}<span>vs {sidePlayers(latest.rivalry, otherSide(latest.side)).map(p => p.name).join(' and ')}</span></div><ArrowUpRight size={18}/>
     </Link> : <div className="home-personal-latest"><p>Your first result goes here.</p></div>}
+    {careerGoals>0 && <div className="home-personal-milestone"><strong>{nextHundred-careerGoals} goals to {nextHundred.toLocaleString()}</strong><small>{careerGoals.toLocaleString()} recorded career goals</small>
+      <div className="home-milestone-track" role="progressbar" aria-label={`Progress toward ${nextHundred} career goals`} aria-valuemin={nextHundred-100} aria-valuemax={nextHundred} aria-valuenow={careerGoals}><i style={{width:`${careerGoals%100}%`}}/></div>
+    </div>}
+    <nav className="home-personal-shortcuts" aria-label="Your shortcuts">
+      <Link to="/players">My profile <ArrowUpRight size={14}/></Link>
+      <Link to={`/players/${encodeURIComponent(player.id)}/games`}>My games <ArrowUpRight size={14}/></Link>
+      <Link to="/leaderboard?period=week&division=all">My ranks <ArrowUpRight size={14}/></Link>
+    </nav>
   </section>;
 }

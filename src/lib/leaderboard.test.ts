@@ -53,7 +53,7 @@ it('attributes teammate goals from the recorded lineup and excludes gifts and un
   expect(value(boards,'goals')).toBe(2);expect(value(boards,'goals','brooks')).toBe(2);
   expect(value(boards,'dunks','brooks')).toBe(1);expect(value(boards,'banks','brooks')).toBe(1);
   expect(value(boards,'ownGoals','brooks')).toBe(1);expect(value(boards,'ownGoals','andrew')).toBe(0);
-  expect(boards.winningShots.every(row=>row.value===0 && row.rank===1)).toBe(true);
+  expect(boards.goalsPerMinute.every(row=>row.value===0 && row.rank===1)).toBe(true);
   expect(value(boards,'wins')).toBe(0);expect(value(boards,'wins','brooks')).toBe(0);
   expect(value(boards,'games')).toBe(1);expect(value(boards,'games','brooks')).toBe(1);
   expect(value(boards,'games','andrew')).toBe(0);
@@ -68,7 +68,6 @@ it('counts personal match-point saves, comeback wins and whole-table games',()=>
   expect(value(boards,'saves')).toBe(9);
   expect(value(boards,'comebacks')).toBe(1);
   expect(value(boards,'wholeTable')).toBe(1);
-  expect(value(boards,'winningShots')).toBe(1);
 });
 
 it('separates solo and team wins, excluding losses and draws across all formats',()=>{
@@ -117,4 +116,56 @@ it('ranks zero totals together after positive totals within each division and pe
     ['Josh',1,1],['Brooks',2,0],['Chris',2,0],['Max',2,0],
   ]);
   expect(filterLeaderboards(boards,'d2').goals.map(row=>[row.player.name,row.rank,row.value])).toEqual([['Max',1,0]]);
+});
+
+function timedGame(seq:string, id:string, minutes:number, endedAt='2026-11-30T19:00:00Z'):Game {
+  const g=game(seq,id);
+  g.ended_at=endedAt;
+  // Deliberately different wall-clock time: rates must use active elapsed time.
+  g.started_at=new Date(Date.parse(endedAt)-3600000).toISOString();
+  g.goals.forEach((goal,i)=>goal.elapsed_ms=(i+1)/g.goals.length*minutes*60000);
+  return g;
+}
+
+it('weights efficiency by total solo playing time, including games with no personal goals',()=>{
+  const games=[timedGame('aaaaaaaa','fast',2),timedGame('aa','slow',8),timedGame('bbbb','zero',5)];
+  expect(value(buildLeaderboards(games,[r],[],'all',now),'goalsPerMinute')).toBe(0.67); // 10 goals / 15 minutes
+});
+
+it('excludes all teammate goals AND minutes, whether attribution is absent, partial or complete',()=>{
+  const team={...r,id:'team',player_a:'Josh and Brooks',player_b:'Andrew'};
+  const solo=timedGame('aaaa','solo',2);
+  const legacy={...timedGame('aaaabbbb','legacy',20),rivalry_id:'team'};
+  const tracked={...timedGame('aaaabbbb','tracked',20),rivalry_id:'team'};
+  const partial={...timedGame('aaaabbbb','partial',20),rivalry_id:'team'};
+  const lineup={a:{defense:'josh',attack:'brooks'},b:{defense:'andrew',attack:'andrew'}};
+  tracked.goals.forEach(g=>g.lineup=lineup);
+  partial.goals[0].lineup=lineup;
+  const boards=buildLeaderboards([solo,legacy,tracked,partial],[r,team],[],'all',now);
+  expect(value(boards,'goalsPerMinute','josh')).toBe(2);
+  expect(value(boards,'goalsPerMinute','brooks')).toBe(0);
+  expect(value(boards,'goalsPerMinute','andrew')).toBe(0.2); // solo side of 1v2: 12 / 60
+});
+
+it('excludes own goals and zero-time games from efficiency without changing other goal totals',()=>{
+  const own=timedGame('aab','own',2);
+  own.goals[0].flags=['own_goal'];own.goals[2].flags=['own_goal'];
+  const zero=timedGame('aaaaaaaaaa','zero',0);
+  const boards=buildLeaderboards([own,zero],[r],[],'all',now);
+  expect(value(boards,'goalsPerMinute')).toBe(0.5);
+  expect(value(boards,'goalsPerMinute','brooks')).toBe(0);
+  expect(value(boards,'goals')).toBe(11);
+});
+
+it('uses calendar periods for both efficiency numerator and denominator and rejects ineligible games',()=>{
+  const at=Date.parse('2026-12-02T20:00:00Z');
+  const current=timedGame('aaaa','dec',2,'2026-12-01T20:00:00Z');
+  const monday=timedGame('aaaaaa','mon',6,'2026-11-30T20:00:00Z');
+  const old=timedGame('aaaaaaaaaa','old',2,'2026-11-01T20:00:00Z');
+  const excluded=[{...current,id:'live',ended_at:null},{...current,id:'deleted',deleted_at:'yes'},
+    {...current,id:'orphan',rivalry_id:'missing'},{...current,id:'future',ended_at:'2026-12-03T20:00:00Z'}];
+  const games=[current,monday,old,...excluded];
+  expect(value(buildLeaderboards(games,[r],[],'week',at),'goalsPerMinute')).toBe(1.25);
+  expect(value(buildLeaderboards(games,[r],[],'month',at),'goalsPerMinute')).toBe(2);
+  expect(value(buildLeaderboards(games,[r],[],'all',at),'goalsPerMinute')).toBe(2);
 });

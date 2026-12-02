@@ -19,7 +19,7 @@ export const LEADER_METRICS = [
   {id:'middle', group:'Goals', label:'Middle goals', note:'Personally scored from the middle rung.'},
   {id:'defender', group:'Goals', label:'Defender goals', note:'Personally scored from the defender rung.'},
   {id:'goalie', group:'Goals', label:'Goalie goals', note:'Personally scored from the goalie rung.'},
-  {id:'winningShots', group:'Goals', label:'Winning shots', note:'Personally scored the final goal in a win. Own goals and unknown scorers are excluded.'},
+  {id:'goalsPerMinute', group:'Goals', label:'Goals per minute', note:'Personal goals divided by total active minutes in games played alone, including the solo side of 1v2. All teammate games are excluded from both goals and time. Time runs through the final goal and excludes pauses. Own goals and games without positive recorded time are excluded. Rates are rounded to two decimals; equal rates share a rank.'},
   {id:'wins', group:'Games', label:'Solo wins', note:'Wins while playing alone, including 1v1 and the solo side of 1v2.'},
   {id:'games', group:'Games', label:'Team wins', note:'Wins while playing with a teammate, including 2v2 and the team side of 2v1. Both teammates receive a win.'},
   {id:'losses', group:'Games', label:'Losses', note:'Losses across solo and team games. Both players on a losing team receive a loss. Draws are excluded.'},
@@ -36,7 +36,7 @@ export const LEADER_METRICS = [
 export type LeaderMetric = typeof LEADER_METRICS[number]['id'];
 export interface LeaderRow { player:Player; value:number; rank:number }
 export type Leaderboards = Record<LeaderMetric, LeaderRow[]>;
-export const leaderValue = (metric:LeaderMetric, value:number) => metric === 'time' ? playingTimeLabel(value) : value.toLocaleString();
+export const leaderValue = (metric:LeaderMetric, value:number) => metric === 'time' ? playingTimeLabel(value) : metric === 'goalsPerMinute' ? value.toFixed(2) : value.toLocaleString();
 
 /** Divisions select players, not opponents: retain their full game histories. */
 export function filterLeaderboards(boards:Leaderboards, division:DivisionFilter):Leaderboards {
@@ -56,6 +56,7 @@ export function buildLeaderboards(games:Game[], rivalries:Rivalry[], registry:Pl
   const inPeriod = (g:Game) => Date.parse(g.ended_at!)>=cutoff;
   const people = allPlayers(activeRivalries,registry);
   const values = new Map(people.map(player=>[player.id,Object.fromEntries(LEADER_METRICS.map(m=>[m.id,0])) as Record<LeaderMetric,number>]));
+  const efficiency = new Map(people.map(player => [player.id, { goals: 0, ms: 0 }]));
   for(const game of completed.filter(inPeriod)) {
     const rivalry=byRivalry.get(game.rivalry_id)!;
     const h=gameHighlights(game), win=winner(game);
@@ -68,7 +69,16 @@ export function buildLeaderboards(games:Game[], rivalries:Rivalry[], registry:Pl
       if(win===side){if(solo)v.wins++;else v.games++;if(h.largestDeficit[side]>=3)v.comebacks++;}
       else if(win)v.losses++;
     }
-    for(const [index,goal] of h.goals.entries()) {
+    // Solo-side games only: never use fractional or historical team attribution.
+    // Weight by total active time, including solo games with zero personal goals.
+    if(Number.isFinite(h.totalMs) && h.totalMs>0) for(const side of ['a','b'] as const) {
+      const members=sidePlayers(rivalry,side);
+      if(members.length!==1)continue;
+      const tally=efficiency.get(members[0].id)!;
+      tally.ms+=h.totalMs;
+      tally.goals+=h.goals.filter(g=>g.actor_side===side && !g.flags.includes('own_goal')).length;
+    }
+    for(const goal of h.goals) {
       const ownGoal=goal.flags.includes('own_goal');
       const id=goalPlayer(goal,rivalry);
       // Validate historical lineup IDs against the scorer's actual side.
@@ -79,13 +89,15 @@ export function buildLeaderboards(games:Game[], rivalries:Rivalry[], registry:Pl
         if(goal.flags.includes('dunk'))v.dunks++;
         if(goal.flags.includes('bank'))v.banks++;
         if(matchPointSide(scores)===otherSide(goal.actor_side))v.saves++;
-        if(index===h.goals.length-1 && win===goal.actor_side)v.winningShots++;
         if(!rungs.has(id))rungs.set(id,new Set());
         rungs.get(id)!.add(goal.rung);
       }
       scores[creditedSide(goal)]++;
     }
     for(const [id,scored] of rungs)if(scored.size===RUNGS.length)values.get(id)!.wholeTable++;
+  }
+  for(const [id,tally] of efficiency) {
+    values.get(id)!.goalsPerMinute=tally.ms>0 ? Math.round(tally.goals*60000/tally.ms*100)/100 : 0;
   }
   // Build career histories before applying a time window, preserving existing award rules.
   for(const passport of playerPassports(completed,activeRivalries,registry)) {

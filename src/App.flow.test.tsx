@@ -134,7 +134,7 @@ it('clears an ineligible shared pick so restoring old game data cannot revive it
 it('creates, resumes, scores, finishes early, corrects, removes, and deletes a rivalry through the app', async () => {
   seed({rivalries:[],games:[],players:[{id:'ada',name:'Ada',created_at:''},{id:'bea',name:'Bea',created_at:''}]});
   openApp();
-  fireEvent.click(await screen.findByRole('button', { name: 'Find or create' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'New game' }));
   let dialog = await screen.findByRole('dialog');
   fireEvent.click(within(dialog).getByRole('checkbox',{name:'Ada on Black'}));
   fireEvent.click(within(dialog).getByRole('checkbox',{name:'Bea on White'}));
@@ -264,7 +264,7 @@ it('keeps rivalry creation open and its names fixed while saving', async () => {
   vi.spyOn(LocalRepository.prototype, 'createTeamRivalry').mockImplementation(() => new Promise(r => { resolve = r; }));
   seed({rivalries:[],games:[],players:[{id:'ada',name:'Ada',created_at:''},{id:'bea',name:'Bea',created_at:''}]});
   openApp();
-  fireEvent.click(await screen.findByRole('button', { name: 'Find or create' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'New game' }));
   const dialog = await screen.findByRole('dialog');
   fireEvent.click(within(dialog).getByRole('checkbox',{name:'Ada on Black'}));
   fireEvent.click(within(dialog).getByRole('checkbox',{name:'Bea on White'}));
@@ -314,7 +314,7 @@ it('rejects an old edit after another tab changes that goal', async () => {
 
 it('prevents selecting the same player on both sides', async () => {
   seed({rivalries:[],games:[],players:[{id:'ada',name:'Ada',created_at:''},{id:'bea',name:'Bea',created_at:''}]});
-  openApp();fireEvent.click(await screen.findByRole('button',{name:'Find or create'}));
+  openApp();fireEvent.click(await screen.findByRole('button',{name:'New game'}));
   const dialog=await screen.findByRole('dialog');
   fireEvent.click(within(dialog).getByRole('checkbox',{name:'Ada on Black'}));
   expect((within(dialog).getByRole('checkbox',{name:'Ada on White'}) as HTMLInputElement).disabled).toBe(true);
@@ -601,7 +601,7 @@ it('records team goals against individual positions and preserves attribution af
 
 it('adds a player inside rivalry creation without losing selected sides or leaving the popup',async()=>{
  seed({rivalries:[],games:[],players:[{id:'ada',name:'Ada',created_at:''},{id:'bea',name:'Bea',created_at:''}]});
- openApp();fireEvent.click(await screen.findByRole('button',{name:'Find or create'}));
+ openApp();fireEvent.click(await screen.findByRole('button',{name:'New game'}));
  const dialog=await screen.findByRole('dialog');
  fireEvent.click(within(dialog).getByRole('checkbox',{name:'Ada on Black'}));
  fireEvent.click(within(dialog).getByRole('button',{name:'Add player'}));
@@ -622,7 +622,7 @@ it.each([false, true])('opens a reversed team rivalry directly (created concurre
   seed({players, rivalries:concurrent ? [] : [existing], games:[]});
   const create=vi.spyOn(LocalRepository.prototype,'createTeamRivalry');
   openApp();
-  fireEvent.click(await screen.findByRole('button',{name:'Find or create'}));
+  fireEvent.click(await screen.findByRole('button',{name:'New game'}));
   const picker = within(await screen.findByRole('dialog',{name:'Find or create rivalry'}));
   fireEvent.click(picker.getByRole('checkbox',{name:'Cy on Black'}));
   fireEvent.click(picker.getByRole('checkbox',{name:'Bea on White'}));
@@ -785,7 +785,7 @@ it('shows saved games inside a deleted rivalry and returns a duplicate creation 
  seed({rivalries:[rivalry],games:[{...baseGame,ended_at:'2026-01-01T00:01:00Z',goals:[goal]}]});
  const repo=new LocalRepository(localStorage);await repo.load();await repo.deleteRivalry(rivalry.id,{g:1});
  openApp();
- fireEvent.click(await screen.findByRole('button',{name:'Find or create'}));
+ fireEvent.click(await screen.findByRole('button',{name:'New game'}));
  const dialog=await screen.findByRole('dialog');
  fireEvent.click(within(dialog).getByRole('checkbox',{name:'Bea on Black'}));
  fireEvent.click(within(dialog).getByRole('checkbox',{name:'Ada on White'}));
@@ -864,7 +864,7 @@ it('places Home beside the player picker and keeps five main navigation tabs', a
   expect(home.getAttribute('aria-current')).toBe('page');
 });
 
-it('saves the weekly feature day for everyone through Backlog', async () => {
+it('preserves shared weekly settings and presents the weekly game inline on Home', async () => {
   vi.spyOn(Date,'now').mockReturnValue(Date.parse('2026-11-25T20:00:00Z'));
   const ended=new Date(Date.now()-3000000).toISOString();
   const finished={...baseGame,started_at:new Date(Date.now()-3600000).toISOString(),ended_at:ended,
@@ -879,8 +879,10 @@ it('saves the weekly feature day for everyone through Backlog', async () => {
   expect(stored().weekly_settings).toMatchObject({weekday:3,rivalry_id:'r',revision:1});
   fireEvent.click(screen.getAllByRole('link',{name:'Home'})[0]);
   await screen.findByRole('heading',{name:'Home'});
-  const popup=await screen.findByRole('dialog',{name:'This week at the table'});
-  expect(within(popup).getByText('Wednesday matchup')).toBeTruthy();
+  const weekly=await screen.findByRole('region',{name:'Game of the week'});
+  expect(within(weekly).getByRole('link',{name:'View game'}).getAttribute('href')).toBe('/game/g');
+  expect(screen.queryByRole('dialog',{name:'This week at the table'})).toBeNull();
+  expect(screen.queryByRole('link',{name:'Open matchup'})).toBeNull();
 });
 
 it('selects a player from the personal Home prompt and replaces it with their summary', async () => {

@@ -6,27 +6,39 @@ import { useWeeklyFeature } from '../lib/useWeeklyFeature';
 import { score } from '../lib/stats';
 import { useProfile } from '../lib/profile';
 import { HomePersonal } from '../components/HomePersonal';
-import { WeeklyFeature } from '../components/WeeklyFeature';
+import { HomeWeeklyGame } from '../components/HomeWeeklyGame';
+import { HomePersonalBests } from '../components/HomePersonalBests';
+import { HomeLeagueOverview } from '../components/HomeLeagueOverview';
+import { allPlayers, matchesProfile } from '../lib/participants';
+import { leaderPeriodStart } from '../lib/leaderboard';
 import { gameHistory } from '../components/RecentGames';
 import { HomeActivity } from '../components/HomeActivity';
 import { NewRivalry } from './Home';
 import './dashboard.css';
 
 export function Dashboard() {
-  const { games, rivalries } = useStore();
+  const { games, rivalries, players } = useStore();
   const feature = useWeeklyFeature();
   const profile = useProfile();
+  const hasPlayer=allPlayers(rivalries,players).some(p=>matchesProfile(p,profile));
+  const now=Math.max(feature.now,Date.now());
   const bestRank = useMemo(() => feature.best ? gameHistory(games.filter(g => g.ended_at && Date.parse(g.ended_at) <= feature.now),rivalries)
     .find(entry => entry.game.id === feature.best?.game.id)?.rank : undefined,[games,rivalries,feature.best,feature.now]);
   const [creating, setCreating] = useState(false);
-  const live = games.filter(g => !g.ended_at && !g.deleted_at && Date.parse(g.started_at) <= feature.now).flatMap(game => {
+  const live = games.filter(g => !g.ended_at && !g.deleted_at && Date.parse(g.started_at) <= now).flatMap(game => {
     const rivalry = rivalries.find(r => r.id === game.rivalry_id && !r.deleted_at);
     return rivalry ? [{game, rivalry}] : [];
   });
   return <div className="league-home">
     <header className="league-home-heading"><div><h1>Home</h1><span>{new Intl.DateTimeFormat('en-US', {timeZone:'America/Los_Angeles',weekday:'long',month:'long',day:'numeric'}).format(feature.now)}</span></div>
-      <button className="button primary" onClick={() => setCreating(true)}><Swords size={17}/>Find or create</button>
+      <button className="button primary" onClick={() => setCreating(true)}><Swords size={17}/>New game</button>
     </header>
+    <div className={`home-personal-grid${hasPlayer?' has-player':''}`}>
+      <HomePersonal weekStart={leaderPeriodStart('week',now)} now={now}/>
+      <HomePersonalBests now={now}/>
+    </div>
+    <div className="home-league-section">
+    <HomeLeagueOverview games={games} rivalries={rivalries} now={now}/>
     {live.length > 0 && <section className="home-live" aria-label="Live games">{live.map(({game,rivalry}) => {const s=score(game.goals);return <div className="home-live-card" key={game.id}>
       <Link className="home-live-watch" to={'/game/' + game.id + '/watch'} aria-label={'Watch live: ' + rivalry.player_a + ' vs ' + rivalry.player_b}>
         <Radio className="home-live-radio" size={18} aria-hidden="true"/>
@@ -35,10 +47,10 @@ export function Dashboard() {
       </Link>
       <Link className="home-live-score-link" to={'/game/' + game.id}>Score game</Link>
     </div>;})}</section>}
-    <HomePersonal weekStart={feature.week.start} now={feature.now}/>
     <div className={`home-briefing-grid${feature.settings.enabled ? ' has-weekly' : ''}`}>
-      <WeeklyFeature feature={feature} pausePopup={creating} briefing profile={profile} rank={bestRank}/>
-      <HomeActivity games={games} rivalries={rivalries} now={feature.now}/>
+      <HomeWeeklyGame feature={feature} rank={bestRank}/>
+      <HomeActivity games={games} rivalries={rivalries} now={now}/>
+    </div>
     </div>
     {!games.length && <p className="home-first-game">Start a rivalry to score your first game. Results and achievements will appear here.</p>}
     {creating && <NewRivalry onClose={() => setCreating(false)}/>}

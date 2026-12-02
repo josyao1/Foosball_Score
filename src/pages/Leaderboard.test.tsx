@@ -69,7 +69,7 @@ it('keeps filter text and chevrons inline despite the shared vertical form-label
 
 it('groups metrics in rung order, switches categories, and opens a full ranking',()=>{
   open();
-  expect(screen.getAllByRole('heading',{level:2}).map(e=>e.textContent)).toEqual(['Total goals','Attacker goals','Middle goals','Defender goals','Goalie goals','Winning shots']);
+  expect(screen.getAllByRole('heading',{level:2}).map(e=>e.textContent)).toEqual(['Total goals','Attacker goals','Middle goals','Defender goals','Goalie goals','Goals per minute']);
   const categories=screen.getByRole('navigation',{name:'Leaderboard categories'});
   fireEvent.click(within(categories).getByRole('link',{name:'Games'}));
   expect(screen.getAllByRole('heading',{level:2}).map(e=>e.textContent)).toEqual(['Solo wins','Team wins','Losses','Time at the table','Comeback wins','Match points saved']);
