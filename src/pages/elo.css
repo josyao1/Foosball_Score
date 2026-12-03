@@ -94,3 +94,8 @@
 .elo-impact-controls button { display:grid;place-items:center;width:44px;height:44px;background:transparent;color:var(--text);border:0;cursor:pointer; }
 .elo-impact-controls button:disabled { opacity:.3;cursor:default; }
 .elo-impact-controls button:focus-visible { outline:2px solid var(--text);outline-offset:-2px; }
+
+.elo-changes-heading { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin-top:20px;margin-bottom:8px; }
+.elo-changes-heading h3 { margin:0; }
+.elo-changes-filter { flex-shrink:0; }
+.elo-changes-filter button { padding:8px; }

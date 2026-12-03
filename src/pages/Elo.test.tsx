@@ -95,3 +95,32 @@ it('links weekly impact games and switches them with the rating format',()=>{
  expect(section.queryAllByRole('link')).toHaveLength(0);
  expect(section.getByText('No rating-changing games this week.')).toBeTruthy();
 });
+
+it('defaults to the viewed player’s games before limiting history and resets on reopening',()=>{
+ const original=[...fixture.rivalries];
+ try {
+  fixture.rivalries.push({id:'cb',player_a:'Chris',player_b:'Brooks',created_at:''});
+  const personal=fixture.games[0];
+  fixture.games=[personal,...Array.from({length:9},(_,i)=>({...personal,id:`indirect-${i}`,rivalry_id:'cb',started_at:`2026-12-02T10:${String(i).padStart(2,'0')}:00Z`,ended_at:`2026-12-02T10:${String(i).padStart(2,'0')}:59Z`}))];
+  render(<MemoryRouter><Elo/></MemoryRouter>);
+  const open=()=>fireEvent.click(within(screen.getByRole('table')).getByRole('button',{name:/josh/i}));
+  open();
+  let dialog=within(screen.getByRole('dialog',{name:'Josh · Elo'}));
+  const history=()=>within(screen.getByRole('dialog').querySelector('.elo-changes')!);
+  expect(dialog.getByRole('button',{name:'Own games'}).getAttribute('aria-pressed')).toBe('true');
+  expect(history().getAllByRole('link').map(a=>a.getAttribute('href'))).toEqual(['/game/solo']);
+  expect(history().queryByText(/opponent result/)).toBeNull();
+  fireEvent.click(dialog.getByRole('button',{name:'All games'}));
+  expect(history().getAllByRole('link')).toHaveLength(8);
+  expect(history().getAllByRole('link')[0].getAttribute('href')).toBe('/game/indirect-8');
+  expect(history().getAllByText(/opponent result/)).toHaveLength(8);
+  fireEvent.click(dialog.getByRole('button',{name:'Own games'}));
+  expect(history().getAllByRole('link')).toHaveLength(1);
+  fireEvent.click(dialog.getByRole('button',{name:'All games'}));
+  fireEvent.click(dialog.getByRole('button',{name:'Close dialog'}));
+  open();
+  dialog=within(screen.getByRole('dialog',{name:'Josh · Elo'}));
+  expect(dialog.getByRole('button',{name:'Own games'}).getAttribute('aria-pressed')).toBe('true');
+  expect(history().getAllByRole('link')[0].getAttribute('href')).toBe('/game/solo');
+ } finally {fixture.rivalries.splice(0,fixture.rivalries.length,...original);}
+});
