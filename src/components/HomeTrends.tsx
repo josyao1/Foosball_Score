@@ -47,18 +47,18 @@ function Change({ value, unit, digits }: { value: number | null; unit: string; d
   const rounded = Number(value.toFixed(digits));
   return <span className="home-trend-change">{rounded === 0 ? 'Unchanged' : `${rounded > 0 ? '↑' : '↓'} ${Math.abs(rounded).toFixed(digits)} ${unit}`}<small>vs previous five</small></span>;
 }
-export function HomeTrends({ now }: { now: number }) {
+export function HomeTrends({ now, playerId, title = "Your recent trends" }: { now: number; playerId?: string; title?: string }) {
   const { games, rivalries, players } = useStore(), profile = useProfile();
-  const player = allPlayers(rivalries, players).find(p => matchesProfile(p, profile));
+  const player = allPlayers(rivalries, players).find(p => matchesProfile(p, playerId ?? profile));
   const kit = usePlayerAppearance(player?.name ?? '');
   const trends = useMemo(() => personalTrends(games, rivalries, player?.id ?? null, now), [games, rivalries, player?.id, now]);
   if (!player) return null;
   const { current, previous, comparable } = trends;
   const changes = TREND_RUNGS.map(rung => ({ rung, change: current.goals && previous.goals ? current.rungs[rung] / current.goals * 100 - previous.rungs[rung] / previous.goals * 100 : 0 }));
   const mixComparison = comparable && current.goals > 0 && previous.goals > 0;
-  return <section className="home-trends" aria-label="Your recent trends" style={{ '--trend-color': kit.color } as CSSProperties}>
-    <div className="home-trends-heading"><div><h2>Your recent trends</h2><span>{current.count ? `Last ${current.count} solo ${current.count === 1 ? 'game' : 'games'}` : 'Solo games'}</span></div>
-      <Link to={`/players/${encodeURIComponent(player.id)}/games`} aria-label="View your game history"><ArrowUpRight size={18}/></Link>
+  return <section className="home-trends" aria-label={title} style={{ '--trend-color': kit.color } as CSSProperties}>
+    <div className="home-trends-heading"><div><h2>{title}</h2><span>{current.count ? `Last ${current.count} solo ${current.count === 1 ? 'game' : 'games'}` : 'Solo games'}</span></div>
+      <Link to={`/players/${encodeURIComponent(player.id)}/games`} aria-label={playerId ? `View ${player.name} game history` : "View your game history"}><ArrowUpRight size={18}/></Link>
     </div>
     {current.count ? <div className="home-trends-body">
       <div className="home-trend-row">
@@ -66,7 +66,7 @@ export function HomeTrends({ now }: { now: number }) {
         <div className="home-trend-chart"><TrendComparison values={trends.rolling.map(point => point.pace)} previous={trends.paceDelta === null ? null : previous.pace} current={current.pace} digits={2} label="Goals per minute"/>{trends.rolling.length > 1 && <small>5-game average</small>}</div>
       </div>
       <div className="home-trend-row">
-        <div className="home-trend-copy"><span>Goal share</span><strong>{current.share === null ? '—' : `${Math.round(current.share)}%`}</strong>{trends.shareDelta !== null && <span className="home-trend-change">Previously {Math.round(previous.share!)}%<small>in the previous five</small></span>}<small>Your share of the score</small></div>
+        <div className="home-trend-copy"><span>Goal share</span><strong>{current.share === null ? '—' : `${Math.round(current.share)}%`}</strong>{trends.shareDelta !== null && <span className="home-trend-change">Previously {Math.round(previous.share!)}%<small>in the previous five</small></span>}<small>{playerId ? "Share of the score" : "Your share of the score"}</small></div>
         <div className="home-trend-chart"><TrendComparison values={trends.rolling.map(point => point.share)} previous={trends.shareDelta === null ? null : previous.share} current={current.share} reference={50} digits={0} label="Goal share percent"/><small>Dotted line · 50%</small></div>
       </div>
       <div className="home-trend-mix">

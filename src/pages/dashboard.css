@@ -51,16 +51,18 @@
 @media(prefers-reduced-motion:reduce) { .home-personal-breakdown > button > svg,.home-breakdown-panel { transition:none; } }
 /* One lightly ruled scorecard, rather than four isolated number blocks. */
 .home-personal-records { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin:0 0 10px;padding:0 12px;border-block:1px solid var(--line);background:linear-gradient(105deg,color-mix(in srgb,var(--personal-color) 4%,var(--panel)),color-mix(in srgb,var(--personal-color) 1%,var(--panel))); }
-.home-personal-records > div { display:grid;align-content:start;gap:5px;min-width:0;padding:12px 0; }
+.home-personal-records > div { display:grid;align-content:center;text-align:center;justify-items:center;gap:5px;min-width:0;padding:12px 0; }
 .home-personal-records span { font-size:12px;color:var(--muted); }
 .home-personal-records strong { font-size:19px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums; }
-.home-personal-records .home-week-record { grid-column:1/-1;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent); }
-.home-week-record > strong { text-align:right; }
+.home-personal-records .home-week-record { grid-column:auto;grid-template-columns:minmax(0,1fr);align-items:center;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent); }
+.home-week-record > strong { text-align:center; }
 .home-week-record > small { font-size:11px; }
-.home-week-record-bar { display:flex;width:88px;height:3px;justify-self:end;background:var(--line);overflow:hidden; }
+.home-week-record-bar { display:flex;width:88px;height:3px;justify-self:center;background:var(--line);overflow:hidden; }
 .home-week-record-bar i { display:block;background:var(--personal-color);height:100%; }
 .home-week-record-bar .is-loss { background:color-mix(in srgb,var(--personal-color) 16%,var(--panel)); }
 .home-week-total > span { display:flex;align-items:center;flex-wrap:wrap;gap:5px; }
+.home-personal-records .home-week-total { align-content:center;text-align:center; }
+.home-week-total > span { justify-content:center; }
 .home-week-total svg { color:color-mix(in srgb,var(--personal-color) 60%,var(--muted)); }
 .home-week-total:last-child { border-left:1px solid color-mix(in srgb,var(--line) 55%,transparent);padding-left:12px; }
 .home-personal-latest { position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;min-height:44px;border-top:1px solid var(--line);padding:8px 0;box-sizing:border-box; }
@@ -85,8 +87,8 @@
   .home-personal-records > div { padding:0 12px; }
   .home-personal-records > div + div { border-left:1px solid color-mix(in srgb,var(--line) 55%,transparent); }
   .home-personal-records .home-week-record { grid-column:auto;grid-template-columns:minmax(0,1fr);border-bottom:0; }
-  .home-week-record > strong { text-align:left; }
-  .home-week-record-bar { justify-self:start;width:100%;max-width:88px;margin-top:3px; }
+  .home-week-record > strong { text-align:center; }
+  .home-week-record-bar { justify-self:center;width:100%;max-width:88px;margin-top:3px; }
 }
 @media(max-width:700px) {
   .home-personal h2 { font-size:22px; }
@@ -98,6 +100,26 @@
 .home-personal-grid { display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:24px; }
 .home-personal-milestone { padding:8px 0 10px;display:grid;gap:5px; }
 .home-personal-milestone strong { font-size:14px;overflow-wrap:anywhere; }
+.home-personal-progress { display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center;gap:20px;padding:8px 0; }
+.home-personal-progress > * { min-width:0; }
+.home-weekly-elo { display:grid;gap:5px;padding:8px 0 8px 20px;border-left:1px solid var(--line);min-height:44px; }
+.home-weekly-elo:only-child { grid-column:1/-1;border-left:0;padding-left:0; }
+.home-weekly-elo > span { display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;color:var(--muted); }
+.home-weekly-elo svg { flex-shrink:0; }
+.home-weekly-elo > strong { font:600 28px/1.1 var(--heading-font);font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
+.home-weekly-elo[data-direction="up"] > strong { color:#376342; }
+.home-weekly-elo[data-direction="down"] > strong { color:#a04036; }
+.home-weekly-elo > small { font-size:11px;line-height:1.4; }
+.home-weekly-elo:focus-visible { outline:2px solid var(--text);outline-offset:3px; }
+@container personal (max-width:400px) {
+ .home-personal-progress { gap:12px; }
+ .home-weekly-elo { padding-left:12px; }
+ .home-weekly-elo > strong { font-size:26px; }
+}
+@container personal (max-width:280px) {
+ .home-personal-progress { grid-template-columns:minmax(0,1fr);gap:4px; }
+ .home-weekly-elo { border-left:0;border-top:1px solid var(--line);padding:10px 0; }
+}
 .home-milestone-track { height:3px;background:var(--line);max-width:230px;margin-top:5px; }
 .home-milestone-track i { display:block;height:100%;background:var(--personal-color); }
 .home-personal-shortcuts { align-self:auto;display:flex;flex-wrap:wrap;gap:0 20px;border-top:1px solid var(--line); }
@@ -120,19 +142,6 @@
 .home-best-opponents .player-jersey { width:16px;height:20px; }
 .home-best-art { color:color-mix(in srgb,var(--best-color) 72%,var(--muted));min-width:0;padding-top:4px; }
 .home-best-arrow { position:absolute;top:12px;right:0;color:var(--muted); }
-.home-best-goal-trail { display:grid;grid-template-columns:repeat(4,19px);justify-content:center;gap:5px;transform:rotate(-7deg); }
-.home-best-goal-trail > span { font-size:10px;align-self:center; }
-.home-best-goal-trail .goal-ball-regular .ball-surface { fill:color-mix(in srgb,var(--best-color) 12%,var(--panel)); }
-.home-best-goal-trail .goal-ball-regular .ball-panels { fill:var(--best-color); }
-.home-best-recovery svg { display:block;width:100%;overflow:visible;fill:currentColor; }
-.home-best-baseline { fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:3 4; }
-.home-best-recovery-line { fill:none;stroke:currentColor;stroke-width:2.5;stroke-linejoin:round; }
-.home-best-recovery > span { display:block;text-align:center;font-size:10px;font-variant-numeric:tabular-nums; }
-.home-best-stopwatch { display:block;width:58px;height:64px;margin:auto;fill:currentColor; }
-.home-best-stopwatch path { fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round; }
-.home-best-stopwatch .home-best-watch-case,.home-best-stopwatch .home-best-watch-hand { stroke-width:3; }
-.home-best-watch-face { fill:color-mix(in srgb,var(--best-color) 5%,var(--panel));stroke:currentColor;stroke-width:2; }
-.home-best-stopwatch text { font:700 9px var(--heading-font);letter-spacing:1px; }
 .home-best-row:focus-visible,.home-personal-shortcuts a:focus-visible { outline:2px solid var(--text);outline-offset:3px; }
 a.home-best-row:hover .home-best-copy > strong { color:var(--best-color); }
 @container bests (max-width:320px) {
@@ -159,7 +168,7 @@ a.home-best-row:hover .home-best-copy > strong { color:var(--best-color); }
 .home-league-totals > div { min-width:0;display:grid;grid-template-columns:20px minmax(0,1fr);column-gap:9px;row-gap:5px;align-items:center; }
 .home-league-totals svg { color:var(--muted); }
 .home-league-totals strong { font:600 27px/1.2 var(--heading-font);font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
-.home-league-totals span { grid-column:2;font-size:12px;color:var(--muted); }
+.home-league-totals > div > span { grid-column:2;font-size:12px;color:var(--muted); }
 .home-weekly-game { min-width:0; }
 .home-weekly-game > h2 { font:600 23px/1.2 var(--heading-font);margin:0 0 16px;min-height:44px;display:flex;align-items:center; }
 .home-weekly-game .briefing-teams { padding:18px 14px; }
@@ -173,7 +182,7 @@ a.home-best-row:hover .home-best-copy > strong { color:var(--best-color); }
   .home-league-period { margin-left:auto; }
   .home-league-totals > div { grid-template-columns:minmax(0,1fr);gap:5px; }
   .home-league-totals svg { display:none; }
-  .home-league-totals span { grid-column:1; }
+  .home-league-totals > div > span { grid-column:1; }
   .home-league-totals strong { font-size:25px; }
 }
 
@@ -182,3 +191,5 @@ a.home-best-row:hover .home-best-copy > strong { color:var(--best-color); }
   .home-live-watch > span { min-width:calc(100% - 38px); }
   .home-live-watch b { margin-left:auto; }
 }
+
+.home-personal-records .home-week-record:nth-child(2) { border-left:1px solid color-mix(in srgb,var(--line) 55%,transparent); }

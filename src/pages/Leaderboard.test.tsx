@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Leaderboard } from './Leaderboard';
 import { selectProfile } from '../lib/profile';
@@ -12,15 +12,16 @@ vi.mock('../lib/store',()=>({useStore:()=>fixtures}));
 afterEach(()=>{cleanup();selectProfile(null);vi.restoreAllMocks();fixtures.games=[];});
 const open=(query='')=>render(<MemoryRouter initialEntries={[`/leaderboard${query}`]}><Leaderboard/></MemoryRouter>);
 
-it('opens Divisions from the category tabs without misleading period or division filters',()=>{
-  open();
-  fireEvent.click(screen.getByRole('link',{name:'Divisions'}));
-  expect(screen.getByRole('region',{name:'Division head-to-head'})).toBeTruthy();
-  expect(screen.getByRole('link',{name:'Divisions'}).getAttribute('aria-current')).toBe('page');
+it('keeps Divisions out of stat categories and redirects its old link',()=>{
+  const view=open();
+  expect(screen.queryByRole('link',{name:'Divisions'})).toBeNull();
+  view.unmount();
+  render(<MemoryRouter initialEntries={['/leaderboard?group=Divisions']}><Routes>
+    <Route path="/leaderboard" element={<Leaderboard/>}/>
+    <Route path="/divisions" element={<h1>Divisions</h1>}/>
+  </Routes></MemoryRouter>);
+  expect(screen.getByRole('heading',{name:'Divisions',level:1})).toBeTruthy();
   expect(screen.queryByRole('combobox')).toBeNull();
-  expect(screen.getByText('Across the divide · All-time 1v1 games')).toBeTruthy();
-  fireEvent.click(screen.getByRole('link',{name:'Goals'}));
-  expect(screen.getByRole('combobox',{name:'Leaderboard period'})).toBeTruthy();
 });
 
 it.each([2,4])('gives %i tied leaders one shared top section and starts runners below the tie',count=>{

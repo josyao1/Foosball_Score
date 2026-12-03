@@ -5,7 +5,7 @@
 .division-matchup { padding:24px 28px;background:var(--panel);border:1px solid var(--line);border-radius:6px; }
 .division-scoreline { display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:20px;align-items:center;text-align:center; }
 .division-scoreline > div { display:flex;flex-direction:column;gap:4px;min-width:0; }
-.division-scoreline span,.division-scoreline small { color:var(--muted);font-size:13px; }
+.division-scoreline > div > span,.division-scoreline > span,.division-scoreline small { color:var(--muted);font-size:13px; }
 .division-scoreline strong { font:700 clamp(44px,7vw,76px)/1.15 var(--heading-font,Georgia,serif);overflow-wrap:anywhere; }
 .division-scoreline > div:first-child strong { color:#987020; }
 .division-scoreline > div:last-child strong { color:#427d79; }

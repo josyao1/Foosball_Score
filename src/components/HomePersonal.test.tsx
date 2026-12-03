@@ -14,8 +14,8 @@ function game(id:string,rivalry_id:string,a:number,b:number,ended_at='2026-11-17
 }
 const state={rivalries:[solo,team],players:[josh,brooks,max],games:[] as Game[]};
 vi.mock('../lib/store',()=>({useStore:()=>state}));
-beforeEach(()=>{localStorage.clear();selectProfile(null);state.games=[];});
-afterEach(()=>{cleanup();selectProfile(null);vi.restoreAllMocks();});
+beforeEach(()=>{vi.useFakeTimers();vi.setSystemTime(now);localStorage.clear();selectProfile(null);state.games=[];});
+afterEach(()=>{cleanup();selectProfile(null);vi.useRealTimers();vi.restoreAllMocks();});
 it('offers the shared profile chooser when no valid player is selected',()=>{
  selectProfile('unknown-player');
  const open=vi.fn();window.addEventListener(OPEN_PROFILE_EVENT,open);
@@ -87,4 +87,22 @@ it('opens the weekly breakdown by default while showing the combined record and 
  expect(toggle.getAttribute('aria-expanded')).toBe('true');
  expect(panel.hasAttribute('inert')).toBe(false);
  expect(screen.getByRole('link',{name:/Your latest result/})).toBeTruthy();
+});
+
+it('shows weekly Elo movement for the selected player and links to the rankings',()=>{
+ selectProfile('j');state.games=[game('win','s',8,10)];
+ render(<MemoryRouter><HomePersonal weekStart={weekStart} now={now}/></MemoryRouter>);
+ const movement=screen.getByRole('link',{name:/Elo this week/});
+ expect(movement.getAttribute('href')).toBe('/elo');
+ expect(movement.querySelector('strong')!.textContent).toMatch(/^\+/);
+ act(()=>selectProfile('b'));
+ expect(movement.querySelector('strong')!.textContent).toMatch(/^−/);
+ act(()=>{vi.setSystemTime(new Date('2026-11-23T08:00:00Z'));vi.advanceTimersByTime(60000);});
+ expect(movement.querySelector('strong')!.textContent).toBe('0.0');
+});
+
+it('does not invent an Elo change for a player without a completed 1v1',()=>{
+ selectProfile('m');state.games=[game('team-only','t',10,8)];
+ render(<MemoryRouter><HomePersonal weekStart={weekStart} now={now}/></MemoryRouter>);
+ expect(screen.getByRole('link',{name:/Elo this week/}).textContent).toContain('Play a 1v1 to join');
 });

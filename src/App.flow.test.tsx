@@ -279,7 +279,10 @@ it('prompts at win by two, skips 10–9, and keeps scoring live when asked', asy
   const goals: Goal[] = Array.from({ length: 18 }, (_, index) => ({ ...goal, id: `goal-${index}`, actor_side: index % 2 ? 'b' : 'a', elapsed_ms: (index + 1) * 1000, occurred_at: new Date(Date.parse(baseGame.started_at) + (index + 1) * 1000).toISOString() }));
   seed({ rivalries: [rivalry], games: [{ ...baseGame, goals }] });
   openApp('/game/g');
-  fireEvent.click(await screen.findByRole('button', { name: 'Ada attacker goal' }));
+  const firstGoal = await screen.findByRole('button', { name: 'Ada attacker goal' });
+  // The table mounts before the initial repository refresh has finished.
+  await waitFor(() => expect((firstGoal as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(firstGoal);
   await confirm('Add goal for Ada');
   expect(score(stored().games[0].goals)).toEqual({ a: 10, b: 9 });
   expect(screen.queryByText(/has the winning score/)).toBeNull();
@@ -846,20 +849,21 @@ it('swaps only the chosen fullscreen team and snapshots the new scorer',async()=
  await waitFor(()=>expect((table.getByRole('button',{name:'Josh and Brooks goalie goal'}) as HTMLButtonElement).disabled).toBe(false));
 });
 
-it('places Home beside the player picker and keeps five main navigation tabs', async () => {
+it('provides grouped navigation with Home and standalone Divisions', async () => {
   seed({rivalries:[rivalry],games:[]});
   openApp();
   await screen.findByRole('heading',{name:'Home'});
   expect(screen.getByRole('region',{name:'Your home'})).toBeTruthy();
   expect(screen.queryByRole('region',{name:'Explore the league'})).toBeNull();
-  const home=screen.getByRole('link',{name:'Home'});
+  const navigation=within(screen.getByRole('navigation',{name:'Main navigation'}));
+  const home=navigation.getByRole('link',{name:'Home'});
   expect(home.getAttribute('aria-current')).toBe('page');
-  expect(home.closest('.header-tools')).toBeTruthy();
-  expect(within(screen.getByRole('navigation',{name:'Main navigation'})).getAllByRole('link').map(link => link.getAttribute('aria-label') ?? link.textContent)).toEqual(['Rivalries','Scorigami','Hall of Fame','Players','Leaderboard']);
+  expect(home.closest('.shell-sidebar')).toBeTruthy();
+  expect(within(screen.getByRole('navigation',{name:'Main navigation'})).getAllByRole('link').map(link => link.getAttribute('aria-label') ?? link.textContent)).toEqual(['Home','My profile','Rivalries','Leaderboard','Divisions','Players','Elo','Game history','Hall of Fame','Scorigami']);
   fireEvent.click(within(screen.getByRole('navigation',{name:'Main navigation'})).getByRole('link',{name:'Rivalries'}));
   await screen.findByRole('heading',{name:'Rivalries'});
   expect(screen.queryByRole('region',{name:'Explore the league'})).toBeNull();
-  fireEvent.click(screen.getByRole('link',{name:'Home'}));
+  fireEvent.click(navigation.getByRole('link',{name:'Home'}));
   await screen.findByRole('heading',{name:'Home'});
   expect(home.getAttribute('aria-current')).toBe('page');
 });
@@ -910,4 +914,29 @@ it('opens every finished game from the recent-games See all link', async () => {
   expect(history.getAllByRole('link').map(link=>link.getAttribute('href'))).toEqual([6,5,4,3,2,1,0].map(i=>`/game/history-${i}`));
   fireEvent.click(history.getAllByRole('link')[6]);
   expect(await screen.findByRole('heading',{name:'Game result'})).toBeTruthy();
+});
+
+it('animates page changes without replaying for query changes and honors reduced motion', async () => {
+  const cancel=vi.fn(),animate=vi.fn(()=>({cancel}));
+  const originalAnimate=Object.getOwnPropertyDescriptor(HTMLElement.prototype,'animate');
+  Object.defineProperty(HTMLElement.prototype,'animate',{configurable:true,value:animate});
+  let reduced=false;
+  vi.stubGlobal('matchMedia',vi.fn(()=>({matches:reduced,addEventListener:vi.fn(),removeEventListener:vi.fn()})));
+  function Destinations(){const navigate=useNavigate();return <><button onClick={()=>navigate('/divisions')}>Test divisions</button><button onClick={()=>navigate('/divisions?test=1')}>Test query</button><button onClick={()=>navigate('/players')}>Test players</button></>;}
+  try {
+    const view=render(<MemoryRouter><StoreProvider><Destinations/><App/></StoreProvider></MemoryRouter>);
+    await screen.findByRole('heading',{name:'Home'});
+    const initial=animate.mock.calls.length;
+    fireEvent.click(screen.getByRole('button',{name:'Test divisions'}));
+    expect(animate.mock.calls.length).toBe(initial+1);expect(cancel).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button',{name:'Test query'}));
+    expect(animate.mock.calls.length).toBe(initial+1);
+    reduced=true;fireEvent.click(screen.getByRole('button',{name:'Test players'}));
+    expect(animate.mock.calls.length).toBe(initial+1);
+    view.unmount();
+  } finally {
+    if(originalAnimate)Object.defineProperty(HTMLElement.prototype,'animate',originalAnimate);
+    else Reflect.deleteProperty(HTMLElement.prototype,'animate');
+    vi.unstubAllGlobals();
+  }
 });

@@ -13,6 +13,17 @@ export function allPlayers(rivalries:Rivalry[],registry:Player[]=[]):Player[]{
   for(const r of rivalries)for(const side of ['a','b'] as const)for(const p of sidePlayers(r,side))if(!people.has(p.id))people.set(p.id,p);
   return [...people.values()];
 }
+/** Keep familiar solo opponents first without hiding new or team-only players. */
+export function rivalryPickerPlayers(rivalries:Rivalry[],games:Game[],registry:Player[]=[],now=Date.now()):Player[]{
+  const singles=new Map(rivalries.filter(r=>!r.deleted_at&&hasDistinctSides(r)&&sidePlayers(r,'a').length===1&&sidePlayers(r,'b').length===1).map(r=>[r.id,r]));
+  const played=new Set<string>();
+  for(const game of games){
+    const rivalry=singles.get(game.rivalry_id);
+    if(!rivalry||game.deleted_at||!game.ended_at||!(Date.parse(game.ended_at)<=now))continue;
+    for(const side of ['a','b'] as const)played.add(sidePlayers(rivalry,side)[0].id);
+  }
+  return allPlayers(rivalries,registry).sort((a,b)=>Number(played.has(b.id))-Number(played.has(a.id)));
+}
 export function validateRoster(a:Player[],b:Player[]){
   if(!a.length||!b.length||a.length>2||b.length>2)throw new Error('Choose one or two players on each side.');
   const ids=[...a,...b].map(p=>p.id);

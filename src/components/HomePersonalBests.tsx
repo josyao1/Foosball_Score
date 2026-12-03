@@ -13,8 +13,10 @@ import { personalResults } from './HomePersonal';
 import { PlayerJersey } from './PlayerJersey';
 import { GoalBall } from './GoalBall';
 
+import './record-visual.css';
+
 type BestKind = 'run' | 'comeback' | 'quickest';
-function RecordVisual({ kind, game, side }: { kind: BestKind; game: Game; side: Side }) {
+export function RecordVisual({ kind, game, side }: { kind: BestKind; game: Game; side: Side }) {
   const h = gameHighlights(game);
   if (kind === 'run') {
     let best: Goal[] = [], current: Goal[] = [];

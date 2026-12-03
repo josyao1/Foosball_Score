@@ -1,3 +1,4 @@
+import { GameEloImpact } from "../components/GameEloImpact";
 import { SlackNotificationChoice } from '../components/SlackNotificationChoice';
 import { GameResult } from '../components/GameResult';
 import { GameColors, useLocalGameColors } from '../lib/GameColors';
@@ -205,7 +206,7 @@ export function GamePage() {
         </span>
         </div>
       </div>
-      {!live ? <GameResult key={game.id} game={game} rivalry={r} animate={lastLiveId === game.id}/>
+      {!live ? <><GameResult key={game.id} game={game} rivalry={r} animate={lastLiveId === game.id}/><GameEloImpact gameId={game.id}/></>
         : <section ref={panel} className={`live-score-panel scorer-layout-${design.scorerLayout} ${live ? "is-live" : ""}`}>
         {<TableScorer key={game.id} game={game} rivalry={r} scores={s} disabled={scoringDisabled}
           centralClock

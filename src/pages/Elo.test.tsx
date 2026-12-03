@@ -1,0 +1,97 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { StrictMode } from 'react';
+import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { Elo } from './Elo';
+import { eloRatings, eloNumber } from '../lib/elo';
+import { GameEloImpact } from '../components/GameEloImpact';
+import type { Game, Rivalry } from '../lib/types';
+const fixture=vi.hoisted(()=>({players:[],rivalries:[{id:'solo',player_a:'Josh',player_b:'Chris',created_at:''},{id:'team',player_a:'Josh and Brooks',player_b:'Chris',created_at:''}] as Rivalry[],games:[] as Game[]}));
+vi.mock('../lib/store',()=>({useStore:()=>fixture}));
+const oldShow=Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype,'showModal');
+const oldClose=Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype,'close');
+beforeAll(()=>{
+ Object.defineProperty(HTMLDialogElement.prototype,'showModal',{configurable:true,value:function(this:HTMLDialogElement){this.open=true;}});
+ Object.defineProperty(HTMLDialogElement.prototype,'close',{configurable:true,value:function(this:HTMLDialogElement){this.open=false;this.dispatchEvent(new Event('close'));}});
+});
+afterAll(()=>{for(const [key,value] of [['showModal',oldShow],['close',oldClose]] as const){if(value)Object.defineProperty(HTMLDialogElement.prototype,key,value);else Reflect.deleteProperty(HTMLDialogElement.prototype,key);}});
+beforeEach(()=>{
+ vi.useFakeTimers();vi.setSystemTime(new Date('2026-12-02T20:00:00Z'));
+ fixture.games=[['solo',10,8],['team',6,10]].map(([id,a,b],i)=>({id:String(id),rivalry_id:String(id),revision:1,started_at:`2026-12-01T20:0${i}:00Z`,ended_at:`2026-12-01T20:0${i}:59Z`,goals:[...Array(Number(a)).fill('a'),...Array(Number(b)).fill('b')].map((side,n)=>({id:String(n),actor_side:side,rung:'attacker',flags:[],elapsed_ms:(n+1)*1000,occurred_at:''}))}));
+});
+afterEach(()=>{cleanup();vi.useRealTimers();vi.restoreAllMocks();});
+it('switches independent rankings, shows game counts, and opens a rating history',()=>{
+ render(<MemoryRouter><Elo/></MemoryRouter>);
+ fireEvent.click(screen.getByRole('button',{name:'Solo · 1v1'}));
+ const table=within(screen.getByRole('table'));
+ const soloRating=eloNumber(eloRatings(fixture.games,fixture.rivalries,[],'solo',Date.now()).rows.find(r=>r.player.id==='josh')!.rating);
+ expect(table.getByText(soloRating)).toBeTruthy();
+ expect(table.getByText('1W–0L · 1 game')).toBeTruthy();
+ expect(table.getByRole('columnheader',{name:'1v1'})).toBeTruthy();
+ expect(table.getByRole('columnheader',{name:'2v2'})).toBeTruthy();
+ expect(table.queryByRole('button',{name:/brooks/i})).toBeNull();
+ fireEvent.click(table.getByRole('button',{name:/josh/i}));
+ const dialog=within(screen.getByRole('dialog',{name:'Josh · Elo'}));
+ expect(dialog.getByRole('link',{name:new RegExp('1500.0 →')}).getAttribute('href')).toBe('/game/solo');
+ fireEvent.click(dialog.getByRole('button',{name:'Close dialog'}));
+ expect(screen.queryByRole('dialog')).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'Team'}));
+ expect(table.queryByText(soloRating)).toBeNull();
+ expect(table.queryByText('Not rated yet')).toBeNull();
+});
+it('shows each participant’s before and after rating for a finished team game',()=>{
+ render(<MemoryRouter><GameEloImpact gameId="team"/></MemoryRouter>);
+ const region=within(screen.getByRole('region',{name:'Elo changes'}));
+ expect(region.getByRole('link',{name:'All-games rating ↗'}).getAttribute('href')).toBe('/elo');
+ for(const name of ['Josh','Brooks','Chris'])expect(region.getByRole('link',{name:new RegExp(name)}).textContent).toContain('→');
+ expect(region.getAllByRole('link')).toHaveLength(4);
+});
+it('refreshes weekly changes at the next Pacific Monday without resetting Elo',()=>{
+ render(<MemoryRouter><Elo/></MemoryRouter>);
+ expect(screen.getByText('Climbing')).toBeTruthy();
+ act(()=>{vi.setSystemTime(new Date('2026-12-07T08:00:00Z'));vi.advanceTimersByTime(60000);});
+ expect(screen.getByText('No gains this week.')).toBeTruthy();
+ expect(screen.getByText('No drops this week.')).toBeTruthy();
+ expect(within(screen.getByRole('table')).queryByText(/provisional/)).toBeNull();
+});
+it('shows an empty league safely and ignores unknown mode parameters',()=>{
+ fixture.games=[];render(<MemoryRouter initialEntries={['/elo?mode=bogus']}><Elo/></MemoryRouter>);
+ expect(screen.getByRole('button',{name:'All games'}).getAttribute('aria-pressed')).toBe('true');
+ expect(within(screen.getByRole('table')).queryAllByRole('button')).toHaveLength(0);
+ expect(screen.getByText(/Complete a 1v1/)).toBeTruthy();
+});
+it('shows a newly finished game immediately, before the minute timer fires',()=>{
+ const finished={...fixture.games[0],ended_at:'2026-12-02T20:00:05Z'};
+ fixture.games=[{...finished,ended_at:null}];
+ const view=render(<MemoryRouter><GameEloImpact gameId="solo"/></MemoryRouter>);
+ expect(screen.queryByRole('region',{name:'Elo changes'})).toBeNull();
+ vi.setSystemTime(new Date('2026-12-02T20:00:06Z'));
+ fixture.games=[finished];
+ view.rerender(<MemoryRouter><GameEloImpact gameId="solo"/></MemoryRouter>);
+ expect(screen.getByRole('region',{name:'Elo changes'})).toBeTruthy();
+});
+it('shows indirect weekly movement in the ranking cell, even with no new personal game',()=>{
+ const original=[...fixture.rivalries];
+ try {
+  fixture.rivalries.push({id:'cb',player_a:'Chris',player_b:'Brooks',created_at:''});
+  const sunday={...fixture.games[0],started_at:'2026-11-29T20:00:00Z',ended_at:'2026-11-29T20:01:00Z'};
+  const monday={...fixture.games[0],id:'cb',rivalry_id:'cb',started_at:'2026-11-30T20:00:00Z',ended_at:'2026-11-30T20:01:00Z'};
+  fixture.games=[sunday,monday];render(<MemoryRouter><Elo/></MemoryRouter>);
+  const row=within(screen.getByRole('table')).getByRole('button',{name:/josh/i}).closest('tr')!;
+  expect(row.lastElementChild!.textContent).toMatch(/^\+/);
+  expect(screen.getByText('Opponent results')).toBeTruthy();
+ } finally {fixture.rivalries.splice(0,fixture.rivalries.length,...original);}
+});
+it('links weekly impact games and switches them with the rating format',()=>{
+ render(<StrictMode><MemoryRouter><Elo/></MemoryRouter></StrictMode>);
+ const section=within(screen.getByRole('region',{name:'Biggest swings this week'}));
+ expect(section.getAllByRole('link')).toHaveLength(2);
+ expect(section.getAllByRole('link').map(link=>link.getAttribute('href')).sort()).toEqual(['/game/solo','/game/team']);
+ fireEvent.click(screen.getByRole('button',{name:'Solo · 1v1'}));
+ expect(section.getAllByRole('link')).toHaveLength(1);
+ expect(section.getByRole('link').getAttribute('href')).toBe('/game/solo');
+ act(()=>{vi.setSystemTime(new Date('2026-12-07T08:00:00Z'));vi.advanceTimersByTime(60000);});
+ expect(section.queryAllByRole('link')).toHaveLength(0);
+ expect(section.getByText('No rating-changing games this week.')).toBeTruthy();
+});

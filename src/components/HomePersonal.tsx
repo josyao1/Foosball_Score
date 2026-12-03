@@ -8,6 +8,19 @@ import { otherSide, type Game, type Rivalry } from '../lib/types';
 import { PlayerJersey } from './PlayerJersey';
 import { useId, useState, type CSSProperties } from 'react';
 import { usePlayerAppearance } from '../lib/PlayerAppearanceContext';
+import { useElo } from '../lib/useElo';
+import { eloDelta } from '../lib/elo';
+
+function HomeWeeklyElo({ playerId }: { playerId: string }) {
+  const { rows } = useElo();
+  const row = rows.find(entry => entry.player.id === playerId);
+  const direction = !row || Math.abs(row.weekDelta) < .05 ? 'flat' : row.weekDelta > 0 ? 'up' : 'down';
+  return <Link className="home-weekly-elo" to="/elo" data-direction={direction}>
+    <span>Elo this week <ArrowUpRight size={14} aria-hidden="true"/></span>
+    <strong>{row ? eloDelta(row.weekDelta) : '—'}</strong>
+    <small>{row ? 'Since Monday · Pacific' : 'Play a 1v1 to join'}</small>
+  </Link>;
+}
 
 export function personalResults(games: Game[], rivalries: Rivalry[], profile: string | null, now: number) {
   const parents = new Map(rivalries.filter(r => !r.deleted_at).map(r => [r.id, r]));
@@ -66,11 +79,14 @@ export function HomePersonal({ weekStart, now }: { weekStart: number; now: numbe
     {latest && finalScore ? <Link className="home-personal-latest" to={`/game/${latest.game.id}`}>
       <div><small>Your latest result</small>{' '}<strong>{latest.result === 'W' ? 'Won' : latest.result === 'L' ? 'Lost' : 'Drew'} {finalScore[latest.side]}–{finalScore[otherSide(latest.side)]}</strong>{' '}<span>vs {sidePlayers(latest.rivalry, otherSide(latest.side)).map(p => p.name).join(' and ')}</span></div><ArrowUpRight size={18}/>
     </Link> : <div className="home-personal-latest"><p>Your first result goes here.</p></div>}
+    <div className="home-personal-progress">
     {careerGoals>0 && <div className="home-personal-milestone"><strong>{nextHundred-careerGoals} goals to {nextHundred.toLocaleString()}</strong><small>{careerGoals.toLocaleString()} recorded career goals</small>
       <div className="home-milestone-track" role="progressbar" aria-label={`Progress toward ${nextHundred} career goals`} aria-valuemin={nextHundred-100} aria-valuemax={nextHundred} aria-valuenow={careerGoals}><i style={{width:`${careerGoals%100}%`}}/></div>
     </div>}
+    <HomeWeeklyElo playerId={player.id}/>
+    </div>
     <nav className="home-personal-shortcuts" aria-label="Your shortcuts">
-      <Link to="/players">My profile <ArrowUpRight size={14}/></Link>
+      <Link to="/profile">My profile <ArrowUpRight size={14}/></Link>
       <Link to={`/players/${encodeURIComponent(player.id)}/games`}>My games <ArrowUpRight size={14}/></Link>
       <Link to="/leaderboard?period=week&division=all">My ranks <ArrowUpRight size={14}/></Link>
     </nav>

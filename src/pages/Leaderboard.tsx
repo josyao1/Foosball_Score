@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, Award, Activity, ChevronDown, Sparkles, Target, Users } from 'lucide-react';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, ArrowUpRight, Award, Activity, ChevronDown, Sparkles, Target } from 'lucide-react';
 import { PlayerJersey } from '../components/PlayerJersey';
 import { TabUnderline } from '../components/TabUnderline';
 import { useStore } from '../lib/store';
@@ -10,7 +10,6 @@ import { playerDivision, type DivisionFilter } from '../lib/divisions';
 import { playerAppearance } from '../lib/playerAppearance';
 import { buildLeaderboards, filterLeaderboards, LEADER_GROUPS, LEADER_METRICS, leaderValue } from '../lib/leaderboard';
 import type { LeaderGroup, LeaderPeriod, LeaderRow } from '../lib/leaderboard';
-import { Divisions } from './Divisions';
 import './leaderboard.css';
 
 const icons = {Goals:Target, Games:Activity, Specials:Sparkles, Achievements:Award};
@@ -78,25 +77,24 @@ export function Leaderboard() {
   const Icon=icons[group];
   const rows=metric ? boards[metric.id] : [];
   const mine=rows.find(row=>matchesProfile(row.player,profile));
+  if (showDivisions) return <Navigate to="/divisions" replace/>;
   return <section className="leader-page">
     <header className="leader-heading">
       <h1>Leaderboard</h1>
-      {!showDivisions && <div className="leader-filters">
+      <div className="leader-filters">
         <LeaderFilter label="Leaderboard division" value={division} options={[["all","All league"],["d1","D1"],["d2","D2"]]} onChange={value=>{
           const next=new URLSearchParams(params);next.set('division',value);setParams(next);
         }}/>
         <LeaderFilter label="Leaderboard period" value={period} options={[["week","This week"],["month","This month"],["all","All time"]]} onChange={value=>{
           const next=new URLSearchParams(params);next.set('period',value);setParams(next);
         }}/>
-      </div>}
+      </div>
       <p>The people setting the pace.</p>
     </header>
     <nav className="leader-groups tab-underline-row" aria-label="Leaderboard categories">
-      {LEADER_GROUPS.map(category=>{const CategoryIcon=icons[category];return <Link key={category} to={href(category)} aria-current={!showDivisions && category===group?'page':undefined}><CategoryIcon size={16} aria-hidden="true"/>{category}</Link>;})}
-      <Link to={`/leaderboard?group=Divisions&period=${period}`} aria-current={showDivisions?'page':undefined}><Users size={16} aria-hidden="true"/>Divisions</Link>
-      <TabUnderline selection={showDivisions?'Divisions':group}/>
+      {LEADER_GROUPS.map(category=>{const CategoryIcon=icons[category];return <Link key={category} to={href(category)} aria-current={category===group?'page':undefined}><CategoryIcon size={16} aria-hidden="true"/>{category}</Link>;})}
+      <TabUnderline selection={group}/>
     </nav>
-    {showDivisions ? <Divisions/> : <>
     <p className="leader-scope">{period==='all'?'All completed games':period==='week'?'Since Monday · Pacific time':'Since the 1st · Pacific time'} · All game formats</p>
     {metric ? <section className="leader-detail" aria-label={`${metric.label} rankings`}>
       <Link className="leader-back" to={href(group)}><ArrowLeft size={16} aria-hidden="true"/>All {group.toLowerCase()} leaders</Link>
@@ -141,6 +139,5 @@ export function Leaderboard() {
         </Link>;
       })}
     </div>}
-    </>}
   </section>;
 }

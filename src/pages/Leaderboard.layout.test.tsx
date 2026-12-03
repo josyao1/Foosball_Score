@@ -7,7 +7,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { App } from '../App';
 
 vi.mock('../lib/store',()=>({useStore:()=>({games:[],rivalries:[],players:[],cloud:true,loading:false,error:null})}));
-const files=['src/pages/dashboard.css','src/pages/leaderboard.css','src/styles.css','src/game-scoreboards.css','src/designs.css','src/sides.css','src/live-scoring.css'];
+const files=['src/pages/dashboard.css','src/pages/leaderboard.css','src/styles.css','src/game-scoreboards.css','src/designs.css','src/sides.css','src/live-scoring.css','src/components/app-navigation.css'];
 const source=files.map(path=>readFileSync(path,'utf8')).join('\n');
 let sheet:HTMLStyleElement|undefined;
 afterEach(()=>{cleanup();sheet?.remove();vi.restoreAllMocks();delete document.documentElement.dataset.design;});
@@ -19,7 +19,7 @@ function applyWidth(width:number) {
   css.walkAtRules(rule=>{
     if(rule.name==='media') {
       const matches=rule.params.split(',').some(query=>{
-        if(/forced-colors|prefers-reduced-motion/.test(query))return false;
+        if(/print|forced-colors|prefers-reduced-motion/.test(query))return false;
         return [...query.matchAll(/(min|max)-width\s*:\s*(\d+)px/g)].every(([,mode,n])=>mode==='max'?width<=Number(n):width>=Number(n));
       });
       if(matches)rule.replaceWith(...rule.nodes!);else rule.remove();
@@ -45,10 +45,28 @@ it.each([320,375,390,600,700,701,1024,1280,1440])('keeps filters, cards and navi
   if(width<=600) {
     expect(css('.leader-heading').marginTop).toBe('0px');
     expect(css('.leader-scope').display).toBe('none');
-    expect(css('.header-tools').gridColumn).toBe('2');
-    expect(css('.header-tools').gridRow).toBe('1');
-    expect(css('.profile-picker').maxWidth).toBe(width<=380?'90px':'116px');
+    expect(css('.profile-picker').maxWidth).toBe(width<=380?'116px':'145px');
   }
-  expect(screen.getByRole('navigation',{name:'Main navigation'}).querySelectorAll('a')).toHaveLength(5);
-  expect(screen.getByRole('link',{name:'Home'}).closest('.header-tools')).toBeTruthy();
+  expect(container.querySelectorAll('.shell-sidebar nav a')).toHaveLength(10);
+  expect(css('.shell-sidebar').display).toBe(width<1024?'none':'flex');
+  expect(css('.shell-bottom-nav').display).toBe(width<1024?'grid':'none');
+  const nav=screen.getByRole('navigation',{name:width<1024?'Mobile navigation':'Main navigation'});
+  expect(nav.querySelector('[aria-current="page"]')?.getAttribute('href')).toBe('/leaderboard');
+});
+it('budgets every sidebar item within a 640px laptop viewport without shrinking phone touch targets',()=>{
+ vi.spyOn(window,'scrollTo').mockImplementation(()=>{});
+ applyWidth(1280);
+ const {container}=render(<MemoryRouter initialEntries={['/leaderboard']}><App/></MemoryRouter>);
+ const px=(value:string)=>Number.parseFloat(value)||0;
+ const style=(selector:string)=>getComputedStyle(container.querySelector(selector)!);
+ const links=container.querySelectorAll('.shell-sidebar nav a');
+ expect(links).toHaveLength(10);
+ expect(style('.shell-sidebar .shell-nav a').minHeight).toBe('36px');
+ const groups=container.querySelectorAll('.shell-sidebar .shell-nav-group');
+ const groupStyle=style('.shell-sidebar .shell-nav-group'),labelStyle=style('.shell-group-label');
+ const brandStyle=style('.shell-sidebar-brand'),bottomStyle=style('.shell-sidebar-bottom'),sidebarStyle=style('.shell-sidebar');
+ const rowHeight=px(style('.shell-sidebar .shell-nav a').minHeight);
+ const total=links.length*rowHeight+groups.length*(px(groupStyle.marginTop)+px(labelStyle.lineHeight)+px(labelStyle.paddingBottom))+6*px(groupStyle.gap)+8
+  +px(brandStyle.minHeight)+px(brandStyle.marginBottom)+px(bottomStyle.paddingTop)+2*px(style('.shell-sidebar-bottom button').minHeight)+px(bottomStyle.gap)+px(sidebarStyle.paddingBottom)+4;
+ expect(total).toBeLessThan(640);
 });

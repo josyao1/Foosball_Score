@@ -1,0 +1,101 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { AppNavigation } from './AppNavigation';
+import type { Game, Rivalry } from '../lib/types';
+const state=vi.hoisted(()=>({rivalries:[] as Rivalry[],players:[],games:[] as Game[]}));
+vi.mock('../lib/store', () => ({ useStore: () => state }));
+vi.mock('./ProfilePicker', () => ({ ProfilePicker: () => <button>Choose player</button> }));
+vi.mock('../pages/Home', () => ({ NewRivalry: () => <div>Start a game</div> }));
+const originalShow = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'showModal');
+const originalClose = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'close');
+beforeAll(() => {
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value: function(this:HTMLDialogElement) { this.open = true; } });
+  Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, value: function(this:HTMLDialogElement) { this.open = false; this.dispatchEvent(new Event('close')); } });
+});
+afterAll(() => {
+  for (const [key, descriptor] of [['showModal', originalShow], ['close', originalClose]] as const) {
+    if (descriptor) Object.defineProperty(HTMLDialogElement.prototype, key, descriptor);
+    else Reflect.deleteProperty(HTMLDialogElement.prototype, key);
+  }
+});
+let desktop = false;
+let resize: (() => void) | undefined;
+beforeEach(() => {
+  state.rivalries=[];state.games=[];
+  desktop = false;
+  resize = undefined;
+  vi.stubGlobal('matchMedia', () => ({ get matches() { return desktop; }, addEventListener: (_:string, listener:()=>void) => { resize = listener; }, removeEventListener: () => { resize = undefined; } }));
+});
+
+it('shows a live header score, links to watch, and disappears when the game finishes',()=>{
+ state.rivalries=[{id:'r',player_a:'Josh',player_b:'Brooks',created_at:''}];
+ const game:Game={id:'live',rivalry_id:'r',revision:1,started_at:'2026-01-01T00:00:00Z',ended_at:null,goals:[]};
+ state.games=[game];
+ const view=open('/elo');
+ expect(screen.getByRole('link',{name:'Watch live: Josh vs Brooks, 0–0'}).getAttribute('href')).toBe('/game/live/watch');
+ state.games=[{...game,goals:[{id:'g',actor_side:'a',rung:'attacker',flags:[],elapsed_ms:1000,occurred_at:''}]}];
+ view.rerender(<MemoryRouter><AppNavigation><h1>Page content</h1></AppNavigation></MemoryRouter>);
+ expect(screen.getByRole('link',{name:'Watch live: Josh vs Brooks, 1–0'})).toBeTruthy();
+ state.games=[{...game,ended_at:'2026-01-01T00:01:00Z'}];
+ view.rerender(<MemoryRouter><AppNavigation><h1>Page content</h1></AppNavigation></MemoryRouter>);
+ expect(screen.queryByRole('link',{name:/Watch live:/})).toBeNull();
+});
+
+it('excludes deleted, orphaned and future games from the live header',()=>{
+ state.rivalries=[{id:'r',player_a:'Josh',player_b:'Brooks',created_at:''},{id:'deleted-r',player_a:'A',player_b:'B',created_at:'',deleted_at:'2026-01-01'}];
+ const game:Game={id:'live',rivalry_id:'r',revision:1,started_at:'2026-01-01T00:00:00Z',ended_at:null,goals:[]};
+ state.games=[{...game,deleted_at:'2026-01-01'},{...game,id:'orphan',rivalry_id:'missing'},{...game,id:'future',started_at:'2099-01-01T00:00:00Z'},{...game,id:'deleted-parent',rivalry_id:'deleted-r'}];
+ open();
+ expect(screen.queryByRole('link',{name:/Watch live:/})).toBeNull();
+});
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+function open(path = '/') {
+  return render(<MemoryRouter initialEntries={[path]}><AppNavigation><Routes><Route path="*" element={<h1>Page content</h1>}/></Routes></AppNavigation></MemoryRouter>);
+}
+it('opens the complete phone menu and closes it after navigating to Divisions', () => {
+  open();
+  fireEvent.click(screen.getByRole('button', { name: 'Open navigation menu' }));
+  const sheet = within(screen.getByRole('dialog', { name: 'Navigation' }));
+  expect(sheet.queryByRole('link', { name: 'Backlog' })).toBeNull();
+  expect(sheet.getAllByRole('link')).toHaveLength(10);
+  fireEvent.click(sheet.getByRole('link', { name: 'Divisions' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('link', { name: 'Divisions' }).getAttribute('aria-current')).toBe('page');
+  expect(screen.getByRole('button', { name: 'Open navigation menu' }).classList.contains('is-active')).toBe(true);
+});
+it('can close the phone menu and closes it when switching to desktop', () => {
+  open();
+  const menu = screen.getByRole('button', { name: 'Open navigation menu' });
+  fireEvent.click(menu);
+  fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  fireEvent.click(menu);
+  desktop = true;
+  act(() => resize?.());
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+it('collapses and expands the sidebar while keeping accessible destination names', () => {
+  const { container } = open();
+  fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
+  expect(container.querySelector('.shell-compact')).toBeTruthy();
+  expect(within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('link', { name: 'Hall of Fame' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
+  expect(container.querySelector('.shell-compact')).toBeNull();
+});
+it.each(['/game/abc', '/game/abc/watch'])('keeps game history active on %s', path => {
+  open(path);
+  const nav = screen.getByRole('navigation', { name: 'Main navigation' });
+  expect(within(nav).getByRole('link', { name: 'Game history' }).getAttribute('aria-current')).toBe('page');
+  expect(nav.querySelectorAll('[aria-current]')).toHaveLength(1);
+});
+it('groups game history with historical pages and distinguishes division/player icons',()=>{
+ open();
+ const nav=screen.getByRole('navigation',{name:'Main navigation'});
+ const games=within(nav).getByRole('link',{name:'Game history'});
+ expect(games.closest('.shell-nav-group')?.querySelector('.shell-group-label')?.textContent).toBe('History');
+ const divisions=within(nav).getByRole('link',{name:'Divisions'}).querySelector('svg')!;
+ const players=within(nav).getByRole('link',{name:'Players'}).querySelector('svg')!;
+ expect(divisions.getAttribute('class')).not.toBe(players.getAttribute('class'));
+});

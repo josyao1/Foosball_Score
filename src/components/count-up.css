@@ -1,0 +1,4 @@
+/* Reserve the final label's width throughout counting, including formatted time. */
+.count-up { display:inline-grid;font-variant-numeric:tabular-nums;vertical-align:baseline; }
+.count-up::after { content:attr(data-value);visibility:hidden;grid-area:1 / 1; }
+.count-up > span { grid-area:1 / 1; }

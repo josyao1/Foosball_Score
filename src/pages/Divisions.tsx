@@ -2,6 +2,7 @@ import { useMemo, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { PlayerJersey } from '../components/PlayerJersey';
+import { CountUp } from '../components/CountUp';
 import { Dialog } from '../components/Dialog';
 import { useStore } from '../lib/store';
 import { useProfile } from '../lib/profile';
@@ -12,7 +13,7 @@ import { playerDivision } from '../lib/divisions';
 import { gameDate, gameTime } from '../lib/time';
 import './divisions.css';
 
-export function Divisions() {
+export function Divisions({ standalone = false }: { standalone?: boolean }) {
   const {games,rivalries,players}=useStore();
   const profile=useProfile();
   const [selectedId,setSelectedId]=useState<string|null>(null);
@@ -27,12 +28,12 @@ export function Divisions() {
   const share=decided?Math.round(totals[ahead]/decided*100):0;
   const selected=[...records.d1,...records.d2].find(row=>row.player.id===selectedId);
   return <section className="divisions-page">
-    <header className="divisions-heading"><h2>Divisions</h2><p>Across the divide · All-time 1v1 games</p></header>
+    <header className="divisions-heading">{standalone ? <h1>Divisions</h1> : <h2>Divisions</h2>}<p>Across the divide · All-time 1v1 games</p></header>
     <section className="division-matchup" aria-label="Division head-to-head">
       <div className="division-scoreline">
-        <div><span>Division 1</span><strong>{totals.d1}</strong><small>wins</small></div>
+        <div><span>Division 1</span><strong><CountUp value={totals.d1}/></strong><small>wins</small></div>
         <span className="division-score-divider" aria-hidden="true">–</span>
-        <div><span>Division 2</span><strong>{totals.d2}</strong><small>wins</small></div>
+        <div><span>Division 2</span><strong><CountUp value={totals.d2}/></strong><small>wins</small></div>
       </div>
       {decided>0 && <div className="division-balance" aria-hidden="true"><span style={{width:`${totals.d1/decided*100}%`}}/></div>}
       <p className="division-verdict">{!decided?'The first cross-division win is still to come.':totals.d1===totals.d2?'The divisions are level.':`Division ${ahead==='d1'?1:2} has won ${share}% of decided games.`}</p>
@@ -49,10 +50,10 @@ export function Divisions() {
             <PlayerJersey name={player.name} appearance={kit} decorative/>
             <span className="division-player"><strong>{player.name}{mine && <small>You</small>}</strong>
               <span>{played?`${played} ${played===1?'game':'games'}`:player.name.trim().toLowerCase()==='andrew'?'(hes not allowed to)':'Yet to play'}{draws?` · ${draws} ${draws===1?'draw':'draws'}`:''}</span>
-              <span className="division-own-rate" title={`${ownWins} wins and ${ownLosses} losses against their own division`}>{ownWins+ownLosses?`${Math.round(ownWins/(ownWins+ownLosses)*100)}%`:'—'} against own division</span>
+              <span className="division-own-rate" title={`${ownWins} wins and ${ownLosses} losses against their own division`}>{ownWins+ownLosses?<><CountUp value={Math.round(ownWins/(ownWins+ownLosses)*100)}/>%</>:'—'} against own division</span>
               {rate!==null && <span className="division-player-bar" aria-hidden="true"><span style={{width:`${rate}%`}}/></span>}
             </span>
-            <span className="division-player-record"><strong>{played?`${wins}W–${losses}L`:'—'}</strong></span>
+            <span className="division-player-record"><strong>{played?<><CountUp value={wins}/>W–<CountUp value={losses}/>L</>:'—'}</strong></span>
             </button>
           </li>;
         })}</ul>

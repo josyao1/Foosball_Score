@@ -1,4 +1,4 @@
-import { allPlayers, orderRivalries, rosterKey, sidePlayers } from '../lib/participants';
+import { rivalryPickerPlayers, orderRivalries, rosterKey, sidePlayers } from '../lib/participants';
 import { PlayerJersey } from '../components/PlayerJersey';
 import { LeagueTotals } from '../components/LeagueTotals';
 import { GameAchievementMarker } from "../components/GameAchievements";
@@ -26,7 +26,7 @@ export function NewRivalry({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState('');
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState('');
-  const players = allPlayers(store.rivalries, store.players);
+  const players = rivalryPickerPlayers(store.rivalries, store.games, store.players);
   const sides = ['Black', 'White'] as const;
   const [archivedExisting,setArchivedExisting]=useState<Rivalry|null>(null);
   const matchup = rosterKey(

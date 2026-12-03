@@ -1,0 +1,13 @@
+.home-best-goal-trail { display:grid;grid-template-columns:repeat(4,19px);justify-content:center;gap:5px;transform:rotate(-7deg); }
+.home-best-goal-trail > span { font-size:10px;align-self:center; }
+.home-best-goal-trail .goal-ball-regular .ball-surface { fill:color-mix(in srgb,var(--best-color) 12%,var(--panel)); }
+.home-best-goal-trail .goal-ball-regular .ball-panels { fill:var(--best-color); }
+.home-best-recovery svg { display:block;width:100%;overflow:visible;fill:currentColor; }
+.home-best-baseline { fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:3 4; }
+.home-best-recovery-line { fill:none;stroke:currentColor;stroke-width:2.5;stroke-linejoin:round; }
+.home-best-recovery > span { display:block;text-align:center;font-size:10px;font-variant-numeric:tabular-nums; }
+.home-best-stopwatch { display:block;width:58px;height:64px;margin:auto;fill:currentColor; }
+.home-best-stopwatch path { fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round; }
+.home-best-stopwatch .home-best-watch-case,.home-best-stopwatch .home-best-watch-hand { stroke-width:3; }
+.home-best-watch-face { fill:color-mix(in srgb,var(--best-color) 5%,var(--panel));stroke:currentColor;stroke-width:2; }
+.home-best-stopwatch text { font:700 9px var(--heading-font);letter-spacing:1px; }

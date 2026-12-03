@@ -1,11 +1,23 @@
 import { expect,it } from 'vitest';
-import { defaultLineup, goalPlayer, sidePlayers, validateRoster, orderRivalries } from './participants';
+import { defaultLineup, goalPlayer, sidePlayers, validateRoster, orderRivalries, rivalryPickerPlayers } from './participants';
 import { playerPassports } from './players';
 import { scorePlayerStats } from './scorigami';
 import type { Game, Rivalry, Player } from './types';
 const j:Player={id:'j',name:'Josh',created_at:''}, b:Player={id:'b',name:'Brooks',created_at:''}, a:Player={id:'a',name:'Andrew',created_at:''};
 const r:Rivalry={id:'r',player_a:'Josh and Brooks',player_b:'Andrew',created_at:'2026-01-01',members:{a:[j,b],b:[a]}};
 const game=(id:string,n=5):Game=>({id,rivalry_id:'r',revision:1,started_at:'2026-01-01T00:00:00Z',ended_at:'2026-01-01T00:01:00Z',goals:Array.from({length:n},(_,i)=>({id:`${id}-${i}`,actor_side:'a',rung:'goalie',flags:[],elapsed_ms:(i+1)*1000,occurred_at:'2026-01-01T00:00:10Z'}))});
+it('puts players with completed 1v1s first in the rivalry picker while preserving order within each group',()=>{
+ const emos:Player={id:'e',name:'Emos',created_at:''},alex:Player={id:'x',name:'Alex',created_at:''};
+ const roster=[emos,j,alex,b,a];
+ const singles={...r,id:'singles',members:{a:[j],b:[b]}};
+ const unplayed={...r,id:'unplayed',members:{a:[emos],b:[alex]}};
+ const archived={...unplayed,id:'archived',deleted_at:'2026-01-02'};
+ const games=[game('team'),{...game('solo'),rivalry_id:'singles'},{...game('live'),rivalry_id:'unplayed',ended_at:null},{...game('deleted'),rivalry_id:'unplayed',deleted_at:'2026-01-02'},{...game('future'),rivalry_id:'unplayed',ended_at:'2026-03-01'},{...game('archived'),rivalry_id:'archived'}];
+ const now=Date.parse('2026-02-01');
+ expect(rivalryPickerPlayers([r,singles,unplayed,archived],games,roster,now).map(p=>p.id)).toEqual(['j','b','e','x','a']);
+ expect(rivalryPickerPlayers([r,singles,unplayed], [...games,{...game('first-solo'),rivalry_id:'unplayed'}],roster,now).map(p=>p.id)).toEqual(['e','j','x','b','a']);
+ expect(roster.map(p=>p.id)).toEqual(['e','j','x','b','a']);
+});
 it('maps confirmed legacy team to individuals but does not split arbitrary names',()=>{
  expect(sidePlayers({...r,members:undefined},'a').map(p=>p.name)).toEqual(['Josh','Brooks']);
  expect(sidePlayers({...r,members:undefined,player_a:'Rock and Roll'},'a')).toHaveLength(1);
