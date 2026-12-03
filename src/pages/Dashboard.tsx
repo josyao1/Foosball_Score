@@ -8,7 +8,6 @@ import { useProfile } from '../lib/profile';
 import { HomePersonal } from '../components/HomePersonal';
 import { HomeWeeklyGame } from '../components/HomeWeeklyGame';
 import { HomeTrends } from '../components/HomeTrends';
-import { HomeLeagueOverview } from '../components/HomeLeagueOverview';
 import { allPlayers, matchesProfile } from '../lib/participants';
 import { leaderPeriodStart } from '../lib/leaderboard';
 import { gameHistory } from '../components/RecentGames';
@@ -38,7 +37,6 @@ export function Dashboard() {
       <HomeTrends now={now}/>
     </div>
     <div className="home-league-section">
-    <HomeLeagueOverview games={games} rivalries={rivalries} now={now}/>
     {live.length > 0 && <section className="home-live" aria-label="Live games">{live.map(({game,rivalry}) => {const s=score(game.goals);return <div className="home-live-card" key={game.id}>
       <Link className="home-live-watch" to={'/game/' + game.id + '/watch'} aria-label={'Watch live: ' + rivalry.player_a + ' vs ' + rivalry.player_b}>
         <Radio className="home-live-radio" size={18} aria-hidden="true"/>

@@ -25,5 +25,16 @@ it.each([288,343,398,700,960,1200])('keeps the stats layout compact at %ipx cont
  expect(style('.league-match-bottom').gridTemplateColumns).toBe(width<=650?'minmax(0,1fr)':'1fr 1fr');
  expect(style('.league-stats-period select').minHeight).toBe('44px');
  expect(style('.league-goal-wheel').flexShrink).toBe('0');
+ expect(style('.league-stats-heading').flexWrap).toBe('wrap');
+ if(width<=650){
+  expect(style('.league-total-strip').gridTemplateColumns).toBe('repeat(6,minmax(0,1fr))');
+  expect(style('.league-total-strip > div:nth-child(3)').gridColumn).toBe('span 2');
+  expect(style('.league-total-strip > div:nth-child(3)').display).toBe('block');
+  expect(style('.league-total-strip dt').justifyContent).toBe('center');
+  expect(style('.league-type-body').flexDirection).toBe('column');
+  expect(style('.league-type-legend').width).toBe('100%');
+  expect(style('.league-type-legend').maxWidth).toBe('none');
+  expect(style('.league-pitch-markings').display).toBe('none');
+ }
  expect(view.container.querySelectorAll('.league-columns button')).toHaveLength(15);
 });

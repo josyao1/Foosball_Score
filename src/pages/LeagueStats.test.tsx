@@ -14,6 +14,7 @@ it('defaults to all time, updates all charts with calendar periods and exposes e
  render(<MemoryRouter><LeagueStats/></MemoryRouter>);
  const select=screen.getByRole('combobox',{name:'League stats period'}) as HTMLSelectElement;
  const total=()=>within(screen.getByLabelText('League totals')).getByText('Games').parentElement!.textContent;
+ expect(screen.queryByText('The whole table, in numbers.')).toBeNull();
  expect(select.value).toBe('all');expect(total()).toContain('3');
  fireEvent.change(select,{target:{value:'week'}});expect(total()).toContain('2');
  expect(screen.queryByText('Since Monday')).toBeNull();
