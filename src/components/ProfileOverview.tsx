@@ -10,6 +10,20 @@ import { PlayerJersey } from './PlayerJersey';
 import { RecordVisual } from './HomePersonalBests';
 
 type Model=NonNullable<ReturnType<typeof fullPlayerProfile>>;
+export function ProfileArchrival({model}:{model:Model}) {
+  const rival=model.chemistry?.singles.filter(pair=>pair.wins+pair.losses>0).slice().sort((a,b)=>
+    Math.abs(a.wins-a.losses)/(a.wins+a.losses)-Math.abs(b.wins-b.losses)/(b.wins+b.losses)
+    || b.played-a.played || a.person.name.localeCompare(b.person.name)
+  )[0];
+  if(!rival)return <div className="profile-archrival-empty"><span>Archrival · 1v1</span><small>No decided 1v1 games yet</small></div>;
+  const latest=rival.recent.at(-1)!;
+  return <Link className="profile-archrival" to={`/rivalry/${latest.game.rivalry_id}`} aria-label={`View 1v1 archrival ${rival.person.name}`}>
+    <PlayerJersey name={rival.person.name} appearance={playerAppearance(rival.person)} decorative/>
+    <span className="profile-archrival-person"><small>Archrival · 1v1</small><strong>{rival.person.name}</strong><small>{rival.played} {rival.played===1?'game':'games'} · closest matchup</small></span>
+    <span className="profile-archrival-record"><strong>{rival.wins}W–{rival.losses}L</strong>{rival.draws>0&&<small>{rival.draws} drawn</small>}</span>
+    <ArrowUpRight size={15} aria-hidden="true"/>
+  </Link>;
+}
 export function ProfileBestGames({model,rivalries}:{model:Model;rivalries:Rivalry[]}) {
   const p=model.passport,parents=new Map(rivalries.map(r=>[r.id,r]));
   const records=[

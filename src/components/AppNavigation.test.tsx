@@ -59,7 +59,8 @@ it('opens the complete phone menu and closes it after navigating to Divisions', 
   fireEvent.click(screen.getByRole('button', { name: 'Open navigation menu' }));
   const sheet = within(screen.getByRole('dialog', { name: 'Navigation' }));
   expect(sheet.queryByRole('link', { name: 'Backlog' })).toBeNull();
-  expect(sheet.getAllByRole('link')).toHaveLength(10);
+  expect(sheet.getAllByRole('link')).toHaveLength(11);
+  expect(sheet.getByRole('link',{name:'League stats'}).getAttribute('href')).toBe('/league-stats');
   fireEvent.click(sheet.getByRole('link', { name: 'Divisions' }));
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('link', { name: 'Divisions' }).getAttribute('aria-current')).toBe('page');

@@ -22,7 +22,7 @@ import { ProfileMatchups, DivisionWinRing } from '../components/ProfileMatchups'
 import { sidePlayers } from '../lib/participants';
 import { Achievements } from '../components/Achievements';
 import { MasteryBadges } from '../components/MasteryBadges';
-import { ProfileBestGames, ProfileRecentGames } from '../components/ProfileOverview';
+import { ProfileArchrival, ProfileBestGames, ProfileRecentGames } from '../components/ProfileOverview';
 import { TabUnderline } from '../components/TabUnderline';
 import '../players.css';
 import './player-profile.css';
@@ -68,7 +68,7 @@ export function PlayerProfile() {
     {tab === 'Overview' && <div className="profile-overview-grid">
       <section className="profile-panel profile-playing"><header><h2>At the table</h2><span>All time</span></header><div className="profile-format-records">{[{label:'Playing solo', record:solo, together:false}, {label:'With a teammate', record:team, together:true}].map(({label, record:r, together}) => {
         return <div key={label}><h3>{label}</h3><strong>{r.wins}W–{r.losses}L</strong><span>{r.played} games{r.draws ? ` · ${r.draws} drawn` : ''}</span><div className="profile-record-track" aria-hidden="true"><i style={{ width: `${r.rate ?? 0}%` }}/></div><small>{r.rate === null ? 'No decided games yet' : `${r.rate}% wins`}</small><div className="profile-format-form" aria-label={`Recent ${label.toLowerCase()} results, latest first`}>{entries.filter(entry=>(entry.teammates.length>0)===together).slice(0,5).map(entry=><Link key={entry.game.id} to={`/game/${entry.game.id}`} data-result={entry.result} aria-label={`${entry.result==='W'?'Won':entry.result==='L'?'Lost':'Drew'} ${entry.own}–${entry.against} vs ${entry.opponent}`}>{entry.result}</Link>)}</div></div>;
-      })}</div><p className="profile-caption">Solo includes playing alone against a pair. Win rates exclude draws.</p><Link className="profile-panel-link" to={historyUrl}>All games <ArrowUpRight size={15}/></Link></section>
+      })}</div><ProfileArchrival model={model}/><Link className="profile-panel-link" to={historyUrl}>All games <ArrowUpRight size={15}/></Link></section>
       <section className="profile-panel profile-milestone"><header><h2>Next milestones</h2><Award size={19}/></header><div className="profile-milestone-hero"><div className="profile-next-goal"><strong>{careerTarget - p.goals}</strong><span>goals to <b>{careerTarget.toLocaleString()}</b><small>{p.goals.toLocaleString()} scored so far</small></span></div><div className="profile-record-track" role="progressbar" aria-label="Progress toward next 100 career goals" aria-valuemin={0} aria-valuemax={100} aria-valuenow={p.goals % 100}><i style={{width:`${p.goals % 100}%`}}/></div></div><ul className="profile-mastery-next">{nextMastery.map(({badge,progress,next}) => <li key={badge.id}><Link to={sectionUrl('Achievements')}><span>{badge.label}<small><em className="profile-next-tier" data-tier={TIERS[progress.earned.length]}>{TIERS[progress.earned.length]}</em> {progress.count} / {next}</small><span className="profile-mastery-meter" aria-hidden="true"><i style={{width:`${progress.count/next!*100}%`}}/></span></span><b>{next! - progress.count}<small> to go</small></b></Link></li>)}</ul></section>
       <ProfileRecentGames model={model} rivalries={rivalries}/>
       <ProfileBestGames model={model} rivalries={rivalries}/>

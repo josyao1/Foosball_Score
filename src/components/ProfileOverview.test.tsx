@@ -2,7 +2,7 @@
 import {cleanup,render,screen,within} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {afterEach,expect,it} from 'vitest';
-import {ProfileBestGames,ProfileRecentGames} from './ProfileOverview';
+import {ProfileArchrival,ProfileBestGames,ProfileRecentGames} from './ProfileOverview';
 import {ProfileEfficiency} from './ProfileInsights';
 import {fullPlayerProfile} from '../lib/playerProfile';
 import type {Game,Rivalry} from '../lib/types';
@@ -10,6 +10,22 @@ const rivals:Rivalry[]=[{id:'solo',player_a:'Josh',player_b:'Brooks',created_at:
 const game=(id:string,rivalry_id:string,sequence:string):Game=>({id,rivalry_id,revision:1,started_at:'2026-12-01T19:00:00Z',ended_at:'2026-12-01T19:05:00Z',goals:[...sequence].map((side,i)=>({id:String(i),actor_side:side as 'a'|'b',rung:'attacker',flags:[],elapsed_ms:(i+1)/sequence.length*300000,occurred_at:''}))});
 const now=Date.parse('2026-12-02T20:00:00Z');
 afterEach(cleanup);
+it('chooses the most evenly matched strict 1v1 opponent, then the larger history for ties',()=>{
+ const opponents:Rivalry[]=[...rivals,{id:'andrew',player_a:'Josh',player_b:'Andrew',created_at:''},{id:'chris',player_a:'Chris',player_b:'Josh',created_at:''}];
+ const games=[...Array.from({length:6},(_,i)=>game(`b${i}`,'solo','aaaaaaaaaab')),game('a1','andrew','aaaaaaaaaab'),game('a2','andrew','abbbbbbbbbb'),...Array.from({length:4},(_,i)=>game(`c${i}`,'chris',i%2?'aaaaaaaaaab':'abbbbbbbbbb')),...Array.from({length:10},(_,i)=>game(`t${i}`,'team',i%2?'aaaaaaaaaab':'abbbbbbbbbb'))];
+ const model=fullPlayerProfile(games,opponents,[],'josh',now)!;
+ render(<MemoryRouter><ProfileArchrival model={model}/></MemoryRouter>);
+ const rival=screen.getByRole('link',{name:'View 1v1 archrival Chris'});
+ expect(rival.getAttribute('href')).toBe('/rivalry/chris');
+ expect(rival.textContent).toContain('2W–2L');
+ expect(rival.textContent).toContain('4 games · closest matchup');
+});
+it('does not invent an archrival from draws or team-only games',()=>{
+ const model=fullPlayerProfile([game('draw','solo','ab'),game('team','team','aaab')],rivals,[],'josh',now)!;
+ render(<MemoryRouter><ProfileArchrival model={model}/></MemoryRouter>);
+ expect(screen.getByText('No decided 1v1 games yet')).toBeTruthy();
+ expect(screen.queryByRole('link')).toBeNull();
+});
 it('illustrates true solo records and links results while keeping team records out of personal bests',()=>{
  const model=fullPlayerProfile([game('comeback','solo','bbbbbaaaaaaaaaa'),game('team','team','aaaaaaaaaaaaaaaaaaaa')],rivals,[],'josh',now)!;
  const view=render(<MemoryRouter><ProfileBestGames model={model} rivalries={rivals}/><ProfileRecentGames model={model} rivalries={rivals}/></MemoryRouter>);

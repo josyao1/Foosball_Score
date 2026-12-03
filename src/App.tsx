@@ -1,5 +1,6 @@
 import { EntryMotion } from "./components/EntryMotion";
 import { Elo } from "./pages/Elo";
+import { LeagueStats } from "./pages/LeagueStats";
 import { AppNavigation } from "./components/AppNavigation";
 import { PlayerProfile } from "./pages/PlayerProfile";
 import { Divisions } from "./pages/Divisions";
@@ -100,6 +101,7 @@ export function App() {
             <Route path="/players/:playerId" element={<PlayerProfile />} />
             <Route path="/players/:playerId/games" element={<PlayerGameHistory />} />
             <Route path="/elo" element={<Elo />} />
+            <Route path="/league-stats" element={<LeagueStats />} />
             <Route path="/leaderboard" element={<Leaderboard />} />
             <Route path="/divisions" element={<Divisions standalone />} />
             <Route path="/rivalry/:id" element={<RivalryPage />} />

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CountUp } from './CountUp';
-import { Activity, Swords, Target, Timer } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Activity, ArrowUpRight, Swords, Target, Timer } from 'lucide-react';
 import type { Game, Rivalry } from '../lib/types';
 import { hasDistinctSides } from '../lib/participants';
 import { leaderPeriodStart } from '../lib/leaderboard';
@@ -25,5 +26,6 @@ export function HomeLeagueOverview({games,rivalries,now}:{games:Game[];rivalries
       <div><Swords size={18} aria-hidden="true"/><strong><CountUp value={totals.rivalries} replayKey={period}/></strong><span>League rivalries</span></div>
       <div><Timer size={18} aria-hidden="true"/><strong><CountUp value={totals.time} replayKey={period} format={playingTimeLabel}/></strong><span>Total table time</span></div>
     </div>
+    <Link className="home-league-explore" to="/league-stats">Explore league stats <ArrowUpRight size={14}/></Link>
   </section>;
 }

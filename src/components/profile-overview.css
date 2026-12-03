@@ -1,9 +1,15 @@
 .profile-playing { display:flex;flex-direction:column; }
 .profile-playing .profile-panel-link { margin-top:auto; }
-.profile-playing .profile-caption { margin-bottom:14px; }
+.profile-archrival { display:grid;grid-template-columns:32px minmax(0,1fr) auto 15px;align-items:center;gap:10px;padding:16px 0; }
+.profile-archrival > .player-jersey { width:32px;height:42px; }
+.profile-archrival-person,.profile-archrival-record { display:grid;gap:4px;min-width:0; }
+.profile-archrival-person > strong { font-size:15px;overflow-wrap:anywhere; }
+.profile-archrival small,.profile-archrival-empty { font-size:10px;color:var(--muted); }
+.profile-archrival-record { text-align:right;white-space:nowrap; }
+.profile-archrival-record > strong { font-size:14px; }
+.profile-archrival-empty { display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:16px 0; }
 .profile-format-records { gap:16px; }
 .profile-format-records > div { position:relative;padding:14px 12px 12px;border-top:2px solid var(--profile-ink);border-bottom:1px solid var(--line);background:linear-gradient(145deg,color-mix(in srgb,var(--profile-ink) 6%,var(--panel)),var(--panel));gap:8px; }
-.profile-format-records > div::after { content:'';position:absolute;right:8px;top:36px;width:34px;height:34px;border:1px solid color-mix(in srgb,var(--profile-ink) 10%,transparent);border-radius:50%;pointer-events:none; }
 .profile-format-records > div > strong { font:600 29px/1.2 var(--heading-font);position:relative;z-index:1; }
 .profile-format-form { display:flex;gap:5px;margin-top:3px;flex-wrap:wrap; }
 .profile-format-form a { display:grid;place-items:center;width:22px;height:24px;font-size:10px;font-weight:650;border-radius:2px;background:var(--line);color:var(--text); }

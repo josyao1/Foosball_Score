@@ -453,6 +453,9 @@ it('saves the result and immediately opens one fresh rematch', async()=>{
  openApp('/game/g');
  fireEvent.click(within(await winningPopup()).getByRole('button',{name:'Finish & rematch'}));
  await waitFor(()=>expect(stored().games).toHaveLength(2));
+ // Inspect the short-lived reset animation before the slower full-page role queries.
+ await waitFor(()=>expect(Array.from(document.querySelectorAll('.gs-rematch-old')).map(node=>node.textContent)).toEqual(['10','8']));
+ expect(Array.from(document.querySelectorAll('.gs-rematch-new')).map(node=>node.textContent)).toEqual(['0','0']);
  await waitFor(()=>expect(screen.queryByRole('dialog')).toBeNull());
  expect(await screen.findByRole('heading',{name:'Live game'})).toBeTruthy();
  expect(screen.getAllByRole('button',{name:'Full screen'})).toHaveLength(1);
@@ -461,8 +464,6 @@ it('saves the result and immediately opens one fresh rematch', async()=>{
  expect(old.goals).toHaveLength(18);
  expect(next).toMatchObject({rivalry_id:'r',ended_at:null,revision:1,goals:[]});
  expect(Date.parse(next.started_at)).toBeGreaterThanOrEqual(Date.parse(old.ended_at!));
- expect(Array.from(document.querySelectorAll('.gs-rematch-old')).map(node=>node.textContent)).toEqual(['10','8']);
- expect(Array.from(document.querySelectorAll('.gs-rematch-new')).map(node=>node.textContent)).toEqual(['0','0']);
  expect((screen.getByRole('button',{name:'Ada attacker goal'}) as HTMLButtonElement).disabled).toBe(false);
  expect((screen.getByRole('button',{name:'Finish game'}) as HTMLButtonElement).disabled).toBe(true);
 });
@@ -859,7 +860,7 @@ it('provides grouped navigation with Home and standalone Divisions', async () =>
   const home=navigation.getByRole('link',{name:'Home'});
   expect(home.getAttribute('aria-current')).toBe('page');
   expect(home.closest('.shell-sidebar')).toBeTruthy();
-  expect(within(screen.getByRole('navigation',{name:'Main navigation'})).getAllByRole('link').map(link => link.getAttribute('aria-label') ?? link.textContent)).toEqual(['Home','My profile','Rivalries','Leaderboard','Divisions','Players','Elo','Game history','Hall of Fame','Scorigami']);
+  expect(within(screen.getByRole('navigation',{name:'Main navigation'})).getAllByRole('link').map(link => link.getAttribute('aria-label') ?? link.textContent)).toEqual(['Home','My profile','Rivalries','Leaderboard','Divisions','Players','Elo','League stats','Game history','Hall of Fame','Scorigami']);
   fireEvent.click(within(screen.getByRole('navigation',{name:'Main navigation'})).getByRole('link',{name:'Rivalries'}));
   await screen.findByRole('heading',{name:'Rivalries'});
   expect(screen.queryByRole('region',{name:'Explore the league'})).toBeNull();
