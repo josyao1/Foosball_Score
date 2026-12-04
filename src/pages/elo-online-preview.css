@@ -1,0 +1,42 @@
+.elo-online-preview { max-width:1050px;margin-inline:auto; }
+.elo-preview-back { font-size:12px;color:var(--text);border:1px solid var(--line);border-radius:5px;padding:12px 16px;text-decoration:none;white-space:nowrap; }
+.elo-preview-back:hover { background:var(--panel); }
+.elo-preview-intro { color:var(--muted);font-size:13px;line-height:1.65;max-width:760px;margin:0 0 24px; }
+.elo-preview-modes { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:0 0 20px; }
+.elo-preview-modes > span { font-size:12px;color:var(--muted); }
+.elo-online-preview .elo-standings > header > div > p { color:var(--muted);font-size:12px;line-height:1.4;margin:7px 0 0; }
+.elo-online-preview .elo-standings th:first-child,.elo-online-preview .elo-standings td:first-child { width:15%; }
+.elo-online-preview .elo-standings th:nth-child(2) { width:32%; }
+.elo-online-preview .elo-standings td:nth-child(n+3),.elo-online-preview .elo-standings th:nth-child(n+3) { text-align:right; }
+.elo-online-preview .elo-standings td:last-child,.elo-online-preview .elo-standings th:last-child { padding-right:24px; }
+.elo-online-preview .elo-standings th { font-weight:450; }
+.elo-preview-player { display:flex;align-items:center;gap:10px;text-align:left;min-width:0; }
+.elo-preview-player .player-jersey { width:30px;flex-shrink:0; }
+.elo-preview-player > span { min-width:0;overflow-wrap:anywhere; }
+.elo-preview-player b { display:block;font-weight:600;font-size:13px; }
+.elo-preview-player small { display:block;color:var(--muted);font-size:10px;margin-top:5px;line-height:1.4; }
+.elo-online-preview .elo-preview-number { font-variant-numeric:tabular-nums;font-size:15px; }
+.elo-online-preview .elo-preview-frozen { font-size:19px;font-weight:700; }
+.elo-online-preview .elo-preview-rank { font-weight:650;font-size:15px; }
+.elo-preview-up { color:#376342;font-weight:600; }
+.elo-preview-down { color:#a04036;font-weight:600; }
+.elo-preview-same { color:var(--muted); }
+.elo-preview-details { padding:24px 0 60px;max-width:800px; }
+.elo-preview-details h2 { font:600 22px/1.25 var(--heading-font);margin:0 0 14px; }
+.elo-preview-details p { font-size:12px;line-height:1.75;color:var(--muted);margin:0 0 12px; }
+.elo-preview-details strong { color:var(--text); }
+.elo-preview-details .elo-preview-disclaimer { border-top:1px solid var(--line);padding-top:12px; }
+@container elo (max-width:580px) {
+ .elo-preview-modes { display:block; }
+ .elo-preview-modes .elo-modes { margin-top:8px; }
+ .elo-online-preview .elo-standings th:first-child,.elo-online-preview .elo-standings td:first-child { width:15%; }
+ .elo-online-preview .elo-standings th:nth-child(2) { width:35%; }
+ .elo-online-preview .elo-standings th:last-child,.elo-online-preview .elo-standings td:last-child { display:none; }
+ .elo-online-preview .elo-standings th:nth-child(3),.elo-online-preview .elo-standings td:nth-child(3) { width:24%; }
+ .elo-online-preview .elo-standings th:nth-child(4),.elo-online-preview .elo-standings td:nth-child(4) { width:26%; }
+ .elo-online-preview .elo-standings th,.elo-online-preview .elo-standings td { padding:11px 6px; }
+ .elo-preview-player .player-jersey { width:24px; }
+ .elo-preview-player small { display:none; }
+ .elo-online-preview .elo-preview-number { font-size:12px; }
+ .elo-online-preview .elo-preview-frozen { font-size:15px; }
+}
