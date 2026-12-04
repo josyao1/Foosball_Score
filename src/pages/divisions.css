@@ -32,6 +32,9 @@
 .division-player strong small { font-size:10px;font-weight:400;color:var(--muted); }
 .division-player > span,.division-player-record > span { display:block;font-size:11px;color:var(--muted);margin-top:4px; }
 .division-player > .division-own-rate { overflow-wrap:anywhere;line-height:1.4; }
+.division-player > .division-promotion-progress { color:#427d79;font-weight:650;line-height:1.4;font-variant-numeric:tabular-nums; }
+.division-promotion-note { margin:22px 0 0;padding:12px 0 0;border-top:1px solid var(--line);color:var(--muted);font-size:12px;line-height:1.6; }
+
 .division-player-record { text-align:right;font-variant-numeric:tabular-nums; }
 .division-player-record strong { font-size:16px;white-space:nowrap; }
 .division-player > .division-player-bar { display:block;height:3px;background:var(--line);max-width:130px;overflow:hidden;border-radius:2px;margin-top:7px; }
