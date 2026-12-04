@@ -3,6 +3,7 @@ import { Changelog } from "./pages/Changelog";
 import { LeagueHistory } from "./pages/LeagueHistory";
 import { Compare } from "./pages/Compare";
 import { Elo } from "./pages/Elo";
+import { EloOnlinePreview } from "./pages/EloOnlinePreview";
 import { LeagueStats } from "./pages/LeagueStats";
 import { AppNavigation } from "./components/AppNavigation";
 import { PlayerProfile } from "./pages/PlayerProfile";
@@ -107,6 +108,7 @@ export function App() {
             <Route path="/players/:playerId/games" element={<PlayerGameHistory />} />
             <Route path="/compare" element={<Compare />} />
             <Route path="/elo" element={<Elo />} />
+            <Route path="/elo/online-preview" element={<EloOnlinePreview />} />
             <Route path="/league-stats" element={<LeagueStats />} />
             <Route path="/leaderboard" element={<Leaderboard />} />
             <Route path="/divisions" element={<Divisions standalone />} />
