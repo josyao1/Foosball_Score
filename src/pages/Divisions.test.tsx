@@ -54,6 +54,7 @@ it('links a near upset to its game with the Division 2 player and score first',(
   try {
     render(<MemoryRouter><Divisions/></MemoryRouter>);
     const watch=within(screen.getByRole('region',{name:'Closest games'}));
+    expect(screen.queryByText('Division 2’s closest calls against Division 1, chasing an upset.')).toBeNull();
     expect(watch.getByRole('link').getAttribute('href')).toBe('/game/near-upset');
     expect(watch.getByText('8–10')).toBeTruthy();
     expect(watch.getByText('Lost by 2 goals')).toBeTruthy();
