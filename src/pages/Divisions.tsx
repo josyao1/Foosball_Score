@@ -63,7 +63,7 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
     </div>
     <p className="division-promotion-note">Beat 4 unique Division 1 players for promotion. Andrew counts as 3.</p>
     <section className="division-upset-watch" aria-labelledby="upset-watch-title">
-      <header><h2 id="upset-watch-title">Closest upset watch</h2><p>Division 2’s closest losses against Division 1.</p></header>
+      <header><h2 id="upset-watch-title">Closest games</h2><p>Division 2’s closest calls against Division 1, chasing an upset.</p></header>
       {records.upsetWatch.length ? <ol>{records.upsetWatch.map(entry=><li key={entry.game.id}>
         <Link to={`/game/${entry.game.id}`}>
           <PlayerJersey name={entry.challenger.name} appearance={playerAppearance(entry.challenger)} decorative/>
