@@ -1,0 +1,63 @@
+html[data-design] dialog.roster-dialog:not(.player-create-dialog) { width:min(620px,calc(100% - 24px));padding:22px 22px 12px;overflow-y:auto; }
+.roster-dialog:not(.player-create-dialog) .dialog-head { margin-bottom:18px; }
+.bench-sides { display:grid;grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr);gap:6px;margin:3px 3px 15px; }
+.bench-side { grid-row:1;min-width:0;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:0 8px 5px;text-align:center; }
+.bench-side.is-target { outline:2px solid var(--text);outline-offset:2px; }
+.bench-side[data-side="black"] { grid-column:1; }.bench-side[data-side="white"] { grid-column:3; }
+.bench-versus { grid-column:2;grid-row:1;align-self:center;justify-self:center;font:italic 13px Georgia,serif;color:var(--muted); }
+.bench-side-heading { display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:38px;border:0;background:transparent;color:var(--text);font:inherit;font-size:12px;font-weight:600; }
+.bench-kit-dot { width:9px;height:9px;border:1px solid var(--line);border-radius:50%;background:#171717; }.bench-kit-dot.white { background:#fff; }
+.bench-selected { display:flex;justify-content:center;align-items:stretch;gap:8px;min-height:78px; }
+.bench-member,.bench-empty { flex:1;min-width:0;max-width:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;position:relative;padding:5px 2px;border:0;background:transparent;color:var(--text);font:inherit;font-size:12px; }
+.bench-member > span { overflow-wrap:anywhere;max-width:100%; }
+.bench-member .player-jersey { width:40px; }
+.bench-member .bench-remove { position:absolute;right:0;top:0;box-sizing:content-box;padding:3px;border-radius:50%;background:var(--text);color:var(--panel); }
+.bench-empty { border:1px dashed var(--line);border-radius:6px;color:var(--muted);margin-bottom:3px; }
+.bench-caption { font-size:12px;color:var(--muted);margin:0 0 5px; }
+.bench-players { display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-bottom:2px; }
+.bench-player { display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--text);font:inherit;font-size:12px;padding:7px 2px; }
+.bench-player > span { max-width:100%;overflow-wrap:anywhere; }
+.bench-player .player-jersey { width:46px; }
+.bench-player small { display:flex;align-items:center;gap:3px;font-size:10px;color:var(--muted);min-height:14px; }
+.bench-player small:empty { display:none; }
+.bench-player.is-selected { border-color:var(--line); }
+.bench-side[data-side="black"],.bench-player.is-selected[data-side="black"] { background:color-mix(in srgb,#171717 10%,var(--panel)); }
+.bench-side[data-side="white"],.bench-player.is-selected[data-side="white"] { background:color-mix(in srgb,#fff 72%,var(--panel)); }
+.bench-more { margin:0 0 8px; }
+.bench-more summary { display:flex;align-items:center;gap:5px;width:fit-content;min-height:36px;padding:4px 6px;color:var(--muted);font-size:12px;cursor:pointer;list-style:none; }
+.bench-more summary::-webkit-details-marker { display:none; }.bench-more[open] summary svg { transform:rotate(90deg); }
+.bench-more summary:focus-visible { outline:2px solid var(--text);outline-offset:2px; }
+@media(hover:hover) { .bench-player:not(.is-selected):hover { background:var(--bg); }.bench-member:hover .bench-remove { transform:scale(1.12); } }
+.rivalry-bench button { cursor:pointer; }.rivalry-bench button:disabled { opacity:.5;cursor:default; }.rivalry-bench button:focus-visible { outline:2px solid var(--text);outline-offset:2px; }
+@media(max-width:540px) {
+ html[data-design] dialog.roster-dialog:not(.player-create-dialog) { padding:16px 16px 10px;max-height:calc(100dvh - 24px); }
+ .roster-dialog:not(.player-create-dialog) .dialog-head h2 { font-size:24px; }
+ .bench-players { grid-template-columns:repeat(4,minmax(0,1fr));gap:4px; }
+ .bench-sides { grid-template-columns:minmax(0,1fr) 26px minmax(0,1fr); }.bench-side { padding-inline:5px; }.bench-selected { gap:3px; }
+ .bench-player .player-jersey { width:40px; }.bench-player { padding-block:5px; }
+ .bench-side-heading { min-height:34px; }
+ .bench-member .player-jersey { width:34px; }
+ .roster-dialog .roster-footer { position:sticky;bottom:-10px;background:var(--panel);padding:8px 0 0;z-index:2; }
+ .roster-dialog .roster-footer .button { padding-inline:12px;font-size:13px; }
+}
+
+/* Choose the format first; player slots then fill in numbered order. */
+.rivalry-formats { display:grid;gap:10px; }
+.rivalry-format { display:flex;align-items:center;gap:16px;width:100%;min-height:82px;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);cursor:pointer; }
+.rivalry-format strong { flex:1;text-align:left;font:600 26px/1.1 var(--font-serif,Georgia,serif); }
+.format-shirts { display:flex;align-items:center;justify-content:center;gap:3px;min-width:126px; }
+.format-shirts i { font:italic 13px Georgia,serif;color:var(--muted);padding:0 5px; }
+.format-shirts .format-black { fill:#272420;stroke:#272420; }
+.format-shirts .format-white { fill:#fffaf3;stroke:#ab9580; }
+.rivalry-format:focus-visible,.bench-back:focus-visible { outline:2px solid var(--text);outline-offset:3px; }
+.bench-step { display:flex;align-items:center;justify-content:space-between;margin:-6px 0 10px;color:var(--muted);font-size:12px; }
+.bench-back { display:flex;align-items:center;gap:6px;min-height:36px;padding:4px 0;border:0;background:transparent;color:var(--text);font:inherit;cursor:pointer; }
+.bench-back:disabled { opacity:.5;cursor:default; }
+.bench-side { padding-bottom:8px; }
+.bench-side-heading { min-height:34px; }
+.bench-empty { min-height:68px; }
+.bench-more { margin:0; }
+.bench-more summary { min-height:28px;padding:1px 2px; }
+.bench-more .bench-players { margin-bottom:3px; }
+@media(hover:hover) { .rivalry-format:hover { border-color:var(--text); }.bench-back:hover { text-decoration:underline;text-underline-offset:4px; } }
+@media(max-width:540px) { .rivalry-format { min-height:76px;padding:12px;gap:10px; }.bench-back { min-height:44px; }.bench-more summary { min-height:32px; } }

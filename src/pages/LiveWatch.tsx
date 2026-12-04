@@ -1,3 +1,4 @@
+import { useSpectatorCount } from '../lib/useSpectatorCount';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, CircleDot, Radio, Timer } from 'lucide-react';
@@ -23,6 +24,7 @@ export function LiveWatch() {
   const seen=useRef<{gameId:string;goalIds:Set<string>}|null>(null);
   const game=games.find(g=>g.id===id && !g.deleted_at);
   const rivalry=rivalries.find(r=>r.id===game?.rivalry_id && !r.deleted_at);
+  useSpectatorCount(game && rivalry && !game.ended_at ? game.id : undefined, 'spectator');
   const goals=useMemo(()=>orderedGoals(game?.goals??[]),[game?.goals]);
   const goalIds=goals.map(g=>g.id).join('|');
   useEffect(()=>{

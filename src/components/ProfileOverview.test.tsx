@@ -20,6 +20,17 @@ it('chooses the most evenly matched strict 1v1 opponent, then the larger history
  expect(rival.textContent).toContain('2W–2L');
  expect(rival.textContent).toContain('4 games · closest matchup');
 });
+it('prefers a long nearly even rivalry over a tiny perfect tie without rewarding lopsided volume',()=>{
+ const opponents:Rivalry[]=[...rivals,{id:'chris',player_a:'Josh',player_b:'Chris',created_at:''},{id:'andrew',player_a:'Josh',player_b:'Andrew',created_at:''}];
+ const games=[...Array.from({length:45},(_,i)=>game(`b${i}`,'solo',i<22?'aaaaaaaaaab':'abbbbbbbbbb')),
+  ...Array.from({length:4},(_,i)=>game(`c${i}`,'chris',i<2?'aaaaaaaaaab':'abbbbbbbbbb')),
+  ...Array.from({length:100},(_,i)=>game(`a${i}`,'andrew',i<80?'aaaaaaaaaab':'abbbbbbbbbb'))];
+ const model=fullPlayerProfile(games,opponents,[],'josh',now)!;
+ render(<MemoryRouter><ProfileArchrival model={model}/></MemoryRouter>);
+ const rival=screen.getByRole('link',{name:'View 1v1 archrival Brooks'});
+ expect(rival.textContent).toContain('22W–23L');
+ expect(rival.textContent).toContain('45 games');
+});
 it('does not invent an archrival from draws or team-only games',()=>{
  const model=fullPlayerProfile([game('draw','solo','ab'),game('team','team','aaab')],rivals,[],'josh',now)!;
  render(<MemoryRouter><ProfileArchrival model={model}/></MemoryRouter>);

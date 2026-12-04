@@ -1,3 +1,4 @@
+import { SpectatorCount } from './SpectatorCount';
 import { useGameColor } from '../lib/GameColors';
 import type { ReactNode } from 'react';
 import { RungButton } from './RungControls';
@@ -7,8 +8,8 @@ import { matchPointSide } from '../lib/stats';
 import { RUNGS, playerName, otherSide } from '../lib/types';
 import type { Lineup, Rivalry, Rung, Side } from '../lib/types';
 
-export function LiveScoringLayout({rivalry, lineup, scores, disabled, onGoal, pulse, clock, whitePositions, blackPositions, rematchFrom, near}:
-  {rivalry: Rivalry; lineup?: Lineup | null; scores: Record<Side, number>;
+export function LiveScoringLayout({spectatorCount = 0, rivalry, lineup, scores, disabled, onGoal, pulse, clock, whitePositions, blackPositions, rematchFrom, near}:
+  {spectatorCount?: number; rivalry: Rivalry; lineup?: Lineup | null; scores: Record<Side, number>;
    disabled: boolean; onGoal: (side: Side, rung: Rung) => void;
    pulse?: {id: string; side: Side}; clock?: ReactNode; whitePositions?: ReactNode; blackPositions?: ReactNode; rematchFrom?: Record<Side, number>; near: Side}) {
   const color = useGameColor();
@@ -25,6 +26,7 @@ export function LiveScoringLayout({rivalry, lineup, scores, disabled, onGoal, pu
     <RungButton key={rung} {...{rivalry, lineup, side, rung, disabled, onGoal}}/>
   )}</div>;
   return <div className="live-layout-table">
+    <SpectatorCount count={spectatorCount}/>
     <div className="live-table-name">{kit(far)}{playerName(rivalry, far)}</div>
     {sidePositions(far)}
     {pad(far, [...RUNGS].reverse())}

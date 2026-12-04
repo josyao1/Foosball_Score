@@ -1,3 +1,4 @@
+import { useSpectatorCount } from '../lib/useSpectatorCount';
 import { GameEloImpact } from "../components/GameEloImpact";
 import { SlackNotificationChoice } from '../components/SlackNotificationChoice';
 import { GameResult } from '../components/GameResult';
@@ -76,6 +77,7 @@ export function GamePage() {
   const [lastLiveId, setLastLiveId] = useState<string | null>(null);
   const game = store.games.find((g) => g.id === id),
     r = store.rivalries.find((r) => r.id === game?.rivalry_id);
+  const spectatorCount = useSpectatorCount(game && r && !game.ended_at && !game.deleted_at && !r.deleted_at ? game.id : undefined, 'scorer');
   const panel = useRef<HTMLElement>(null);
   const startedGame = kickoff && game && !game.ended_at ? game.id : null;
   useEffect(() => {
@@ -208,7 +210,7 @@ export function GamePage() {
       </div>
       {!live ? <><GameResult key={game.id} game={game} rivalry={r} animate={lastLiveId === game.id}/><GameEloImpact gameId={game.id}/></>
         : <section ref={panel} className={`live-score-panel scorer-layout-${design.scorerLayout} ${live ? "is-live" : ""}`}>
-        {<TableScorer key={game.id} game={game} rivalry={r} scores={s} disabled={scoringDisabled}
+        {<TableScorer spectatorCount={spectatorCount} key={game.id} game={game} rivalry={r} scores={s} disabled={scoringDisabled}
           centralClock
           colorControl={<button type="button" className="table-tool live-color-flip" aria-pressed={colorsFlipped}
             onClick={flipColors} title="Swap black and white for this game on this device">
@@ -219,7 +221,7 @@ export function GamePage() {
           promptPaused={Boolean(draft || winningGame || confirm || removing)}
           busy={store.busy} onSave={store.saveGame} pauseControl={pauseControl}
           onGoal={(side, rung) => beginGoal(side, rung, true)}>{gameClock}</TableScorer>}
-        {<LiveScoringLayout rivalry={r} lineup={game.lineup} scores={s}
+        {<LiveScoringLayout spectatorCount={spectatorCount} rivalry={r} lineup={game.lineup} scores={s}
             near={scoringNear}
             rematchFrom={rematch?.gameId === game.id && !game.goals.length ? rematch.previous : undefined}
             clock={gameClock}

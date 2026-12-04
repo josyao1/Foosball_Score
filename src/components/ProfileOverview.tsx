@@ -11,9 +11,14 @@ import { RecordVisual } from './HomePersonalBests';
 
 type Model=NonNullable<ReturnType<typeof fullPlayerProfile>>;
 export function ProfileArchrival({model}:{model:Model}) {
-  const rival=model.chemistry?.singles.filter(pair=>pair.wins+pair.losses>0).slice().sort((a,b)=>
-    Math.abs(a.wins-a.losses)/(a.wins+a.losses)-Math.abs(b.wins-b.losses)/(b.wins+b.losses)
-    || b.played-a.played || a.person.name.localeCompare(b.person.name)
+  const candidates=model.chemistry?.singles.filter(pair=>pair.wins+pair.losses>0) ?? [];
+  const distance=(pair:typeof candidates[number])=>Math.abs(pair.wins/(pair.wins+pair.losses)-0.5);
+  const closest=Math.min(...candidates.map(distance));
+  // Treat win rates within five percentage points of the closest matchup as
+  // similarly balanced, then prefer the rivalry backed by more decided games.
+  const rival=candidates.filter(pair=>distance(pair)<=closest+0.05+Number.EPSILON).sort((a,b)=>
+    (b.wins+b.losses)-(a.wins+a.losses) || distance(a)-distance(b)
+    || a.person.name.localeCompare(b.person.name)
   )[0];
   if(!rival)return <div className="profile-archrival-empty"><span>Archrival · 1v1</span><small>No decided 1v1 games yet</small></div>;
   const latest=rival.recent.at(-1)!;

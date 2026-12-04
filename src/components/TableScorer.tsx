@@ -1,3 +1,4 @@
+import { SpectatorCount } from './SpectatorCount';
 import { useGameColor } from '../lib/GameColors';
 import type { ReactNode } from 'react';
 import { Dialog } from './Dialog';
@@ -15,6 +16,7 @@ import { RungButton } from './RungControls';
 import './table-scorer.css';
 
 type Props = {
+  spectatorCount?: number;
   children: ReactNode;
   centralClock?: boolean;
   flipControl?: ReactNode;
@@ -31,7 +33,7 @@ type Props = {
 };
 const farRungs = [...RUNGS].reverse();
 
-export function TableScorer({game, rivalry, scores, disabled, onGoal, children, promptPaused, busy, onSave, pauseControl, centralClock = false, flipControl, colorControl}: Props) {
+export function TableScorer({spectatorCount = 0, game, rivalry, scores, disabled, onGoal, children, promptPaused, busy, onSave, pauseControl, centralClock = false, flipControl, colorControl}: Props) {
   const color = useGameColor();
   const profile = useProfile();
   const [swapError, setSwapError] = useState('');
@@ -128,6 +130,8 @@ export function TableScorer({game, rivalry, scores, disabled, onGoal, children, 
   function pads(side: Side, isFar: boolean) {
     return <div className="table-end" role="group"
       aria-label={`${isFar ? 'Far' : 'Near'} side: ${playerName(rivalry, side)}`}>
+      <div className="table-end-heading">
+        {isFar && <SpectatorCount count={spectatorCount}/>}
       <header><span><i className={`table-kit kit-${color(side)}`} aria-hidden="true"/>{color(side)==='a'?'Black':'White'} · {playerName(rivalry,side)}</span>
         {sidePlayers(rivalry,side).length===2 && <button type="button" className="table-tool table-swap"
           disabled={busy || swapping || Boolean(game.paused_at)} onClick={()=>void swap(side)}
@@ -135,6 +139,7 @@ export function TableScorer({game, rivalry, scores, disabled, onGoal, children, 
           <ArrowLeftRight size={15}/><span>Swap rungs</span>
         </button>}
       </header>
+      </div>
       <div className="table-pads">{(isFar ? farRungs : RUNGS).map(rung =>
         <RungButton key={rung} rivalry={rivalry} lineup={game.lineup} side={side} rung={rung}
           disabled={disabled || swapping} onGoal={onGoal}/>

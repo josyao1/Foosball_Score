@@ -1,5 +1,5 @@
 import { rivalryPickerPlayers, orderRivalries, rosterKey, sidePlayers } from '../lib/participants';
-import { PlayerJersey } from '../components/PlayerJersey';
+import { RivalryBench, RIVALRY_CAPACITIES, type RivalryFormat, type RivalryRosters } from '../components/RivalryBench';
 import { LeagueTotals } from '../components/LeagueTotals';
 import { GameAchievementMarker } from "../components/GameAchievements";
 import { useProfile } from "../lib/profile";
@@ -7,8 +7,10 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Plus,
+  ArrowLeft,
+  ArrowRight,
+  Shirt,
   Swords,
-  Check,
   ChevronRight,
 } from "lucide-react";
 import { gameTime } from "../lib/time";
@@ -22,12 +24,13 @@ import { Dialog } from "../components/Dialog";
 export function NewRivalry({ onClose }: { onClose: () => void }) {
   const store = useStore();
   const navigate = useNavigate();
-  const [rosters, setRosters] = useState<{Black: string[]; White: string[]}>({Black: [], White: []});
+  const players = rivalryPickerPlayers(store.rivalries, store.games, store.players);
+  const [format,setFormat]=useState<RivalryFormat|null>(null);
+  const [rosters, setRosters] = useState<RivalryRosters>({Black:[],White:[]});
   const [error, setError] = useState('');
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState('');
-  const players = rivalryPickerPlayers(store.rivalries, store.games, store.players);
-  const sides = ['Black', 'White'] as const;
+
   const [archivedExisting,setArchivedExisting]=useState<Rivalry|null>(null);
   const matchup = rosterKey(
     players.filter(player => rosters.Black.includes(player.id)),
@@ -37,18 +40,11 @@ export function NewRivalry({ onClose }: { onClose: () => void }) {
     rosterKey(sidePlayers(rivalry, 'a'), sidePlayers(rivalry, 'b')) === matchup
   );
 
-  function togglePlayer(side: typeof sides[number], id: string) {
-    setError('');
-    setArchivedExisting(null);
-    setRosters(previous => {
-      const members = previous[side];
-      const next = members.includes(id) ? members.filter(member => member !== id) : [...members, id];
-      return {...previous, [side]: next};
-    });
-  }
+  const complete=Boolean(format && rosters.Black.length===RIVALRY_CAPACITIES[format].Black && rosters.White.length===RIVALRY_CAPACITIES[format].White);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
+    if(store.busy || (!adding && !complete))return;
     setError('');
     try {
       if (adding) {
@@ -82,46 +78,34 @@ export function NewRivalry({ onClose }: { onClose: () => void }) {
     <div className="dialog-actions"><button className="button secondary" onClick={()=>setArchivedExisting(null)}>Change players</button>
     <span className="muted">Manage it at /backlog</span></div>
   </Dialog>;
-  return <Dialog className={`roster-dialog${adding ? ' player-create-dialog' : ''}`} title={adding ? 'Add player' : 'Find or create rivalry'} onClose={onClose} dismissible={!store.busy}>
+  return <Dialog className={`roster-dialog${adding ? ' player-create-dialog' : ''}`} title={adding ? 'Add player' : format ? 'Find or create rivalry' : 'New game'} onClose={onClose} dismissible={!store.busy}>
     <form onSubmit={submit}>
-      {!adding && <p className="roster-help">Choose sides to open an existing rivalry or create a new one.</p>}
-      {!adding && (players.length > 0 ? <div className="roster-scroll">
-        <table className="roster-table" aria-label="Choose players for each side">
-          <thead><tr><th scope="col">Player</th>{sides.map(side =>
-            <th scope="col" key={side}>{side} <small>{rosters[side].length}/2</small></th>
-          )}</tr></thead>
-          <tbody>{players.map(player => <tr key={player.id}>
-            <th scope="row"><span className="roster-person"><PlayerJersey name={player.name} decorative/><span>{player.name}</span></span></th>
-            {sides.map(side => {
-              const checked = rosters[side].includes(player.id);
-              const other = side === 'Black' ? rosters.White : rosters.Black;
-              return <td key={side}>
-                <label className="roster-choice" data-side={side}>
-                  <input type="checkbox" aria-label={`${player.name} on ${side}`} checked={checked}
-                    disabled={store.busy || other.includes(player.id) || (!checked && rosters[side].length >= 2)}
-                    onChange={() => togglePlayer(side, player.id)} />
-                  <span aria-hidden="true">{checked ? <Check size={14}/> : <Plus size={12}/>}</span>
-                </label>
-              </td>;
-            })}
-          </tr>)}</tbody>
-        </table>
-      </div> : <p className="roster-empty">Add players to choose sides.</p>)}
+      {!adding && !format && <div className="rivalry-formats" role="group" aria-label="Game format">
+        {(['1v1','1v2','2v2'] as const).map(option=><button type="button" key={option} className="rivalry-format" aria-label={option}
+          onClick={()=>{setFormat(option);setRosters({Black:[],White:[]});setError('');}}>
+          <span className="format-shirts" aria-hidden="true">{Array.from({length:RIVALRY_CAPACITIES[option].Black},(_,i)=><Shirt key={i} className="format-black" size={24}/>)}<i>vs</i>{Array.from({length:RIVALRY_CAPACITIES[option].White},(_,i)=><Shirt key={i} className="format-white" size={24}/>)}</span>
+          <strong>{option}</strong><ArrowRight size={18} aria-hidden="true"/>
+        </button>)}
+      </div>}
+      {!adding && format && <div className="bench-step"><button type="button" className="bench-back" disabled={store.busy} aria-label="Back to game formats"
+        onClick={()=>{setFormat(null);setError('');}}><ArrowLeft size={15} aria-hidden="true"/>Back</button><span>{format}</span></div>}
+      {!adding && format && (players.length > 0 ? <RivalryBench format={format} players={players} rosters={rosters} busy={store.busy}
+        onChange={next=>{setRosters(next);setError('');setArchivedExisting(null);}}/>
+        : <p className="roster-empty">Add players to choose sides.</p>)}
       {adding && <label className="roster-new-player">Player name
         <input autoFocus required maxLength={40} autoComplete="off" value={newName} disabled={store.busy}
           onChange={event => setNewName(event.target.value)} />
       </label>}
       {error && <p role="alert" className="form-error">{error}</p>}
-      {!adding && rosters.Black.length > 0 && rosters.White.length > 0 && <p className="roster-match-status" role="status">{existing ? <><Check size={15} aria-hidden="true"/>Rivalry found</> : 'New matchup'}</p>}
-      <div className="roster-footer">
+      {(adding || format) && <div className="roster-footer">
         {adding ? <button type="button" className="text-button" disabled={store.busy}
           onClick={() => {setAdding(false); setError('');}}>Cancel</button> :
           <button type="button" className="text-button" disabled={store.busy}
             onClick={() => {setError(''); setNewName(''); setAdding(true);}}><Plus size={15}/>Add player</button>}
-        <button className="button primary" disabled={store.busy || (!adding && (!rosters.Black.length || !rosters.White.length))}>
-          {store.busy ? 'Saving…' : adding ? 'Save player' : existing ? 'Open rivalry' : 'Create rivalry'}
+        <button className="button primary" disabled={store.busy || (!adding && !complete)}>
+          {store.busy ? 'Saving…' : adding ? 'Save player' : 'Open rivalry'}
         </button>
-      </div>
+      </div>}
     </form>
   </Dialog>;
 }
