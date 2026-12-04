@@ -10,6 +10,17 @@ export type ChangelogEntry = {
 };
 export const changelog: ChangelogEntry[] = [
   {
+    id: 'league-history', date: '2026-12-04',
+    title: 'The moments that made the league',
+    bullets: [
+      'League History brings milestones, player debuts, first 1v1 victories, new scorelines, and broken records into one timeline.',
+      'Explore rivalry milestones and the first Division 2 win over Division 1, with category and player filters and links to the games behind each moment.',
+      'Past moments are filled in automatically from completed games, and the archive grows as the league plays.',
+    ],
+    links: [{ label: 'Explore league history', to: '/league-history' }],
+    commits: [],
+  },
+  {
     id: 'compare-and-rating-insights', date: '2026-12-03',
     title: 'Go head to head with Compare',
     bullets: [

@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ScrollText, ArrowLeftRight, House, UserRound, TrendingUp, ChartPie, Layers, Swords, History, ChartNoAxesColumnIncreasing, Users, Trophy, Grid2X2, Menu, PanelLeftClose, PanelLeftOpen, type LucideIcon } from 'lucide-react';
+import { Flag, ScrollText, ArrowLeftRight, House, UserRound, TrendingUp, ChartPie, Layers, Swords, History, ChartNoAxesColumnIncreasing, Users, Trophy, Grid2X2, Menu, PanelLeftClose, PanelLeftOpen, type LucideIcon } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { ProfilePicker } from './ProfilePicker';
 import { HeaderLiveGame } from './HeaderLiveGame';
@@ -26,6 +26,7 @@ const groups: { label: string; items: Destination[] }[] = [
   ] },
   { label: 'History', items: [
     { label: 'Game history', path: '/games', icon: History },
+    { label: 'League history', path: '/league-history', icon: Flag },
     { label: 'Hall of Fame', path: '/hall-of-fame', icon: Trophy },
     { label: 'Scorigami', path: '/scorigami', icon: Grid2X2 },
     { label: 'Changelog', path: '/changelog', icon: ScrollText },

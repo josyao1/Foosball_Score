@@ -1,5 +1,6 @@
 import { EntryMotion } from "./components/EntryMotion";
 import { Changelog } from "./pages/Changelog";
+import { LeagueHistory } from "./pages/LeagueHistory";
 import { Compare } from "./pages/Compare";
 import { Elo } from "./pages/Elo";
 import { LeagueStats } from "./pages/LeagueStats";
@@ -93,6 +94,7 @@ export function App() {
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/games" element={<GameHistory />} />
+            <Route path="/league-history" element={<LeagueHistory />} />
             <Route path="/rivalries" element={<Home />} />
             <Route path="/rivalries/all" element={<Rivalries />} />
             <Route path="/changelog" element={<Changelog />} />

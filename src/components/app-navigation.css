@@ -98,7 +98,7 @@ html[data-design="forest"] .shell-content > .app-footer { max-width:1024px; }
  .shell-sidebar .shell-brand img { width:26px;height:26px; }
  .shell-sidebar-brand { min-height:58px;margin-bottom:8px;flex-shrink:0; }
  .shell-sidebar .shell-nav { gap:2px; }
- .shell-sidebar .shell-nav a { min-height:30px;padding:5px 10px;gap:9px;line-height:20px;font-size:12px; }
+ .shell-sidebar .shell-nav a { min-height:28px;padding:4px 10px;gap:9px;line-height:20px;font-size:12px; }
  .shell-sidebar .shell-nav-group { gap:1px;margin-top:4px; }
  .shell-sidebar .shell-group-label { font-size:10px;line-height:14px;padding:0 10px 3px; }
  .shell-sidebar .shell-nav a[aria-current="page"]::before { top:10px;bottom:10px; }
