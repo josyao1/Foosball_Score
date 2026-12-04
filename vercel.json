@@ -1,5 +1,8 @@
 {
   "rewrites": [
-    { "source": "/((?!assets/|favicon.svg).*)", "destination": "/index.html" }
+    {
+      "source": "/((?!api/|downloads/|assets/|favicon.svg).*)",
+      "destination": "/index.html"
+    }
   ]
 }

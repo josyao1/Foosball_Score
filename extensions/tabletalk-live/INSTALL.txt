@@ -1,0 +1,39 @@
+TABLETALK LIVE — 1.0.0
+
+INSTALL
+1. Unzip tabletalk-live.zip.
+2. Move the tabletalk-live folder somewhere permanent (for example Documents).
+   Keep this folder after installation. Chrome loads the extension from it.
+3. In Chrome, enter chrome://extensions in the address bar.
+4. Turn on Developer mode (top right), and leave it on.
+5. Click Load unpacked and select the tabletalk-live folder containing manifest.json.
+6. Click Chrome's puzzle-piece Extensions button, then pin Tabletalk Live.
+
+HOW IT WORKS
+The foosball icon stays quiet until a game is live. A green LIVE badge appears,
+and clicking it opens the spectator scoreboard in a new tab.
+
+No live game: clicking opens Home.
+Multiple live games: clicking opens Home, where you can choose a game.
+Paused game: stays marked LIVE; hovering the icon says Paused.
+Connection unavailable: the badge clears and hovering explains the issue.
+
+Checks are scheduled every 30 seconds while Chrome is running. Chrome can delay
+checks when the computer is sleeping or busy. Clicking always checks again.
+The foosball website does not need to be open. No sounds or popup notifications.
+
+PERMISSIONS AND PRIVACY
+- Alarms: periodically check whether a game is live.
+- foosball-score.vercel.app: read the live-game status feed.
+No access to unrelated websites, browsing history, cookies, or Slack.
+No account or API key to enter. No analytics or tracking code in this extension.
+Requests go to the same site that hosts Tabletalk and may appear in its normal
+hosting access logs. The extension does not change games or scores.
+
+UPDATES
+Unpacked extensions do not auto-update. To update, replace the contents of the
+same folder with the new ZIP contents, then click Reload for Tabletalk Live on
+chrome://extensions. Do not delete the installed folder or move it afterward.
+
+REMOVE
+Open chrome://extensions and click Remove under Tabletalk Live.
