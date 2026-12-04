@@ -8,7 +8,7 @@ import { useStore } from '../lib/store';
 import { useProfile } from '../lib/profile';
 import { matchesProfile } from '../lib/participants';
 import { playerAppearance } from '../lib/playerAppearance';
-import { divisionRecords } from '../lib/divisionRecords';
+import { DIVISION_PROMOTION_TARGET, divisionRecords } from '../lib/divisionRecords';
 import { playerDivision } from '../lib/divisions';
 import { gameDate, gameTime } from '../lib/time';
 import './divisions.css';
@@ -42,7 +42,7 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
     <div className="division-rosters">
       {(['d1','d2'] as const).map((division,index)=><section className={`division-roster division-roster-${division}`} key={division} aria-label={`Division ${index+1} roster`}>
         <header><div><h2>Division {index+1}</h2><span>{records[division].length} players</span></div><small>vs Division {index===0?2:1}</small></header>
-        <ul>{records[division].map(({player,wins,losses,draws,ownWins,ownLosses})=>{
+        <ul>{records[division].map(({player,wins,losses,draws,ownWins,ownLosses,promotionProgress})=>{
           const played=wins+losses+draws,rate=wins+losses?Math.round(wins/(wins+losses)*100):null;
           const kit=playerAppearance(player),mine=matchesProfile(player,profile);
           return <li key={player.id} className={mine?'is-mine':undefined} style={{'--division-player-color':kit.color} as CSSProperties}>
@@ -51,6 +51,7 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
             <span className="division-player"><strong>{player.name}{mine && <small>You</small>}</strong>
               <span>{played?`${played} ${played===1?'game':'games'}`:player.name.trim().toLowerCase()==='andrew'?'(hes not allowed to)':'Yet to play'}{draws?` · ${draws} ${draws===1?'draw':'draws'}`:''}</span>
               <span className="division-own-rate" title={`${ownWins} wins and ${ownLosses} losses against their own division`}>{ownWins+ownLosses?<><CountUp value={Math.round(ownWins/(ownWins+ownLosses)*100)}/>%</>:'—'} against own division</span>
+              {division==='d2' && <span className="division-promotion-progress" title="Unique Division 1 opponents beaten. Andrew counts as 3.">{promotionProgress}/{DIVISION_PROMOTION_TARGET} beaten</span>}
               {rate!==null && <span className="division-player-bar" aria-hidden="true"><span style={{width:`${rate}%`}}/></span>}
             </span>
             <span className="division-player-record"><strong>{played?<><CountUp value={wins}/>W–<CountUp value={losses}/>L</>:'—'}</strong></span>
@@ -60,6 +61,7 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
         {!records[division].length && <p className="division-roster-empty">No players in this division yet.</p>}
       </section>)}
     </div>
+    <p className="division-promotion-note">Beat 4 unique Division 1 players for promotion. Andrew counts as 3.</p>
     <section className="division-upset-watch" aria-labelledby="upset-watch-title">
       <header><h2 id="upset-watch-title">Closest upset watch</h2><p>Division 2’s closest losses against Division 1.</p></header>
       {records.upsetWatch.length ? <ol>{records.upsetWatch.map(entry=><li key={entry.game.id}>
