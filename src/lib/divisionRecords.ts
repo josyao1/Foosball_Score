@@ -4,12 +4,13 @@ import { score, winner } from './stats';
 import type { Game, Player, Rivalry } from './types';
 
 export interface DivisionMatch { game:Game; opponent:Player; playerScore:number; opponentScore:number; result:'Win'|'Loss'|'Draw' }
-export interface DivisionRecord { player:Player; wins:number; losses:number; draws:number; ownWins:number; ownLosses:number; matches:DivisionMatch[] }
+export const DIVISION_PROMOTION_TARGET = 4;
+export interface DivisionRecord { player:Player; wins:number; losses:number; draws:number; ownWins:number; ownLosses:number; promotionProgress:number; matches:DivisionMatch[] }
 export interface UpsetWatchGame { game:Game; challenger:Player; opponent:Player; challengerScore:number; opponentScore:number; margin:number }
 export function divisionRecords(games:Game[], rivalries:Rivalry[], registry:Player[]=[], now=Date.now()) {
   const active=rivalries.filter(r=>!r.deleted_at && hasDistinctSides(r));
   const people=allPlayers(active,registry);
-  const records=new Map<string,DivisionRecord>(people.map(player=>[player.id,{player,wins:0,losses:0,draws:0,ownWins:0,ownLosses:0,matches:[]}]));
+  const records=new Map<string,DivisionRecord>(people.map(player=>[player.id,{player,wins:0,losses:0,draws:0,ownWins:0,ownLosses:0,promotionProgress:0,matches:[]}]));
   const opponents=new Map(active.flatMap(r=>{
     const a=sidePlayers(r,'a'),b=sidePlayers(r,'b');
     return a.length===1 && b.length===1
@@ -44,7 +45,16 @@ export function divisionRecords(games:Game[], rivalries:Rivalry[], registry:Play
       else record.losses++;
     }
   }
-  for(const record of records.values())record.matches.sort((a,b)=>Date.parse(b.game.started_at)-Date.parse(a.game.started_at) || a.game.id.localeCompare(b.game.id));
+  for(const record of records.values()) {
+    record.matches.sort((a,b)=>Date.parse(b.game.started_at)-Date.parse(a.game.started_at) || a.game.id.localeCompare(b.game.id));
+    if(playerDivision(record.player)!=='d2')continue;
+    // Promotion is based on distinct D1 opponents defeated, not total wins.
+    // Andrew is a special three-credit opponent; repeat wins never stack.
+    const beaten=new Map(record.matches.filter(match=>match.result==='Win' && playerDivision(match.opponent)==='d1')
+      .map(match=>[match.opponent.id,match.opponent]));
+    record.promotionProgress=Math.min(DIVISION_PROMOTION_TARGET,[...beaten.values()].reduce((credits,opponent)=>
+      credits+(opponent.name.trim().toLowerCase()==='andrew'?3:1),0));
+  }
   const roster=(division:Division)=>[...records.values()].filter(row=>playerDivision(row.player)===division)
     .sort((a,b)=>(division==='d2' ? b.losses-a.losses || b.wins-a.wins : b.wins-a.wins || a.losses-b.losses) || a.player.name.localeCompare(b.player.name));
   const upsetWatch=nearMisses.sort((a,b)=>a.margin-b.margin || b.challengerScore-a.challengerScore || Date.parse(b.game.ended_at!)-Date.parse(a.game.ended_at!) || a.game.id.localeCompare(b.game.id)).slice(0,3);
