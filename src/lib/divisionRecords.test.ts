@@ -60,3 +60,47 @@ it('handles reversed sides, own goals and registered players without games',()=>
   expect(result.d1[0]).toMatchObject({player:{name:'josh'},wins:1,losses:0});
   expect(result.d2.find(row=>row.player.id==='frank')).toMatchObject({wins:0,losses:0,draws:0});
 });
+
+
+it('counts only unique Division 1 players beaten toward promotion, even across repeated wins',()=>{
+  const rivals=[
+    rivalry,
+    {...rivalry,id:'chris-match',player_a:'chris'},
+    {...rivalry,id:'brooks-match',player_a:'brooks'},
+    {...rivalry,id:'kevin-match',player_a:'kevin'},
+    {...rivalry,id:'andrew-match',player_a:'andrew'}
+  ];
+  const wins=[game('josh-1','b'),game('josh-2','bb'),game('chris','b','chris-match'),game('brooks','b','brooks-match')];
+  const progress=(games:Game[])=>divisionRecords(games,rivals,[],now).d2.find(r=>r.player.name==='max')!.promotionProgress;
+  expect(progress([game('lost','a'),game('draw','ab')])).toBe(0);
+  expect(progress(wins.slice(0,2))).toBe(1);
+  expect(progress(wins)).toBe(3);
+  expect(progress([...wins,game('kevin','b','kevin-match')])).toBe(4);
+  expect(progress([...wins,game('kevin','b','kevin-match'),game('andrew','b','andrew-match')])).toBe(4);
+});
+
+it('gives Andrew three promotion credits once, including when the D2 player is on side A',()=>{
+  const againstAndrew={...rivalry,id:'against-andrew',player_a:'max',player_b:'andrew'};
+  const rivals=[rivalry,againstAndrew];
+  const wins=[game('andrew-first','a','against-andrew'),game('andrew-again','a','against-andrew')];
+  const row=(games:Game[])=>divisionRecords(games,rivals,[],now).d2.find(r=>r.player.name==='max')!;
+  expect(row(wins).promotionProgress).toBe(3);
+  expect(row([...wins,game('josh-win','b')]).promotionProgress).toBe(4);
+  expect(row([...wins,game('josh-win','b')]).wins).toBe(3);
+});
+
+it('recomputes promotion only from valid completed singles wins, excluding deleted/future/teams',()=>{
+  const rivals=[rivalry,{...rivalry,id:'team',player_a:'josh and brooks'},
+    {...rivalry,id:'same',player_a:'frank'},
+    {...rivalry,id:'deleted-rivalry',deleted_at:'2026-11-29T21:00:00Z'}];
+  const games=[
+    game('valid','b'),
+    {...game('live','b'),ended_at:null},
+    {...game('deleted','b'),deleted_at:'2026-11-29T21:00:00Z'},
+    {...game('future','b'),ended_at:'2026-12-01T20:00:00Z'},
+    game('team','b','team'),game('own','b','same'),game('orphan','b','deleted-rivalry')
+  ];
+  const read=(all:Game[])=>divisionRecords(all,rivals,[],now).d2.find(r=>r.player.name==='max')!.promotionProgress;
+  expect(read(games)).toBe(1);
+  expect(read(games.filter(g=>g.id!=='valid'))).toBe(0);
+});
