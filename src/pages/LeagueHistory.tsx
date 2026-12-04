@@ -27,15 +27,14 @@ function Moment({moment,primary=false}:{moment:HistoryMoment;primary?:boolean}){
 }
 export function LeagueHistory(){
  const {games,rivalries}=useStore();
- const [category,setCategory]=useState<'all'|HistoryCategory>('all'),[person,setPerson]=useState('all'),[limit,setLimit]=useState(24);
+ const [category,setCategory]=useState<'all'|HistoryCategory>('all'),[limit,setLimit]=useState(24);
  const entries=useMemo(()=>leagueHistory(games,rivalries),[games,rivalries]);
- const people=useMemo(()=>[...new Map(entries.flatMap(e=>e.players).map(p=>[p.id,p])).values()].sort((a,b)=>a.name.localeCompare(b.name)),[entries]);
- const filtered=useMemo(()=>entries.map(e=>({...e,moments:e.moments.filter(m=>(category==='all'||category===m.category)&&(person==='all'||m.playerIds.includes(person))).sort((a,b)=>priority(a)-priority(b))})).filter(e=>e.moments.length),[entries,category,person]);
+ const filtered=useMemo(()=>entries.map(e=>({...e,moments:e.moments.filter(m=>(category==='all'||category===m.category)).sort((a,b)=>priority(a)-priority(b))})).filter(e=>e.moments.length),[entries,category]);
  const shown=filtered.slice(0,limit),moments=filtered.reduce((n,e)=>n+e.moments.length,0);
- const reset=()=>{setCategory('all');setPerson('all');setLimit(24);};
+ const reset=()=>{setCategory('all');setLimit(24);};
  return <section className="league-archive" aria-labelledby="archive-title">
   <header className="archive-heading"><div><span className="archive-eyebrow">THE LEAGUE ARCHIVE</span><h1 id="archive-title">League history</h1></div><div className="archive-heading-note"><Flag size={18}/><span>{entries.length?<>Since {date(entries.at(-1)!.at,{month:'short',day:'numeric',year:'numeric'})}</>:'The story starts at the table'}</span></div></header>
-  <div className="archive-filters"><div className="archive-categories" role="group" aria-label="Moment category">{categories.map(c=><button key={c.id} aria-pressed={category===c.id} onClick={()=>{setCategory(c.id);setLimit(24);}}>{c.label}</button>)}</div><label className="archive-player-filter"><span>Player</span><select aria-label="History player" value={person} onChange={e=>{setPerson(e.target.value);setLimit(24);}}><option value="all">Everyone</option>{people.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label></div>
+  <div className="archive-filters"><div className="archive-categories" role="group" aria-label="Moment category">{categories.map(c=><button key={c.id} aria-pressed={category===c.id} onClick={()=>{setCategory(c.id);setLimit(24);}}>{c.label}</button>)}</div></div>
   <div className="archive-index"><span aria-live="polite">{moments} moment{moments===1?'':'s'}</span><span>Newest first <ArrowDown size={12}/></span></div>
   {!shown.length?<div className="archive-empty"><Flag size={30}/><h2>{entries.length?'No moments match these filters':'The first chapter is still to come'}</h2>{entries.length?<button onClick={reset}>Show all history</button>:<Link to="/rivalries">Find a rivalry <ArrowUpRight size={15}/></Link>}</div>:<ol className="archive-timeline" role="list">{shown.map((entry,i)=>{
     const lead=entry.moments[0],major=priority(lead)<=3,newMonth=i===0||month(entry.at)!==month(shown[i-1].at);

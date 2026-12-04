@@ -14,7 +14,7 @@ export const changelog: ChangelogEntry[] = [
     title: 'The moments that made the league',
     bullets: [
       'League History brings milestones, player debuts, first 1v1 victories, new scorelines, and broken records into one timeline.',
-      'Explore rivalry milestones and the first Division 2 win over Division 1, with category and player filters and links to the games behind each moment.',
+      'Explore rivalry milestones and the first Division 2 win over Division 1, with category filters and links to the games behind each moment.',
       'Past moments are filled in automatically from completed games, and the archive grows as the league plays.',
     ],
     links: [{ label: 'Explore league history', to: '/league-history' }],
