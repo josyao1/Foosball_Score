@@ -14,6 +14,7 @@ export type EloRow={player:Player;rating:number;rank:number|null;played:number;w
 export const eloNumber=(n:number)=>n.toFixed(1);
 export const eloDelta=(n:number)=>`${Math.abs(n)<.05?'':n>0?'+':'−'}${Math.abs(n).toFixed(1)}`;
 export const formatRecord=(r:FormatRecord)=>r.played?`${r.wins}W–${r.losses}L${r.draws?` · ${r.draws}D`:''}`:'—';
+export const eloMarginWeight=(margin:number,draw=false)=>draw?1:1+Math.min(1,Math.max(0,margin-2)/8);
 const emptyRecord=():FormatRecord=>({played:0,wins:0,losses:0,draws:0});
 const addResult=(record:FormatRecord,outcome:number)=>{record.played++;if(outcome===1)record.wins++;else if(outcome===0)record.losses++;else record.draws++;};
 /** Elo-scale schedule-adjusted ratings. Fit all results jointly after each finish.
@@ -43,7 +44,7 @@ export function eloRatings(games:Game[],rivalries:Rivalry[],players:Player[]=[],
   let values=roster.map(()=>0);
   for(const record of eligible){
     const {game,rivalry,a,b,format,outcome,margin}=record;
-    const multiplier=outcome===.5?1:1+Math.min(1,Math.max(0,margin-2)/8);
+    const multiplier=eloMarginWeight(margin,outcome===.5);
     const members=[...a.map(p=>({index:index.get(p.id)!,coefficient:1/a.length})),...b.map(p=>({index:index.get(p.id)!,coefficient:-1/b.length}))];
     const offset=ELO_RULES.handicap*(a.length-b.length)/RATING_SCALE;
     const expected=probability(offset+members.reduce((sum,m)=>sum+values[m.index]*m.coefficient,0));
@@ -67,7 +68,7 @@ export function eloRatings(games:Game[],rivalries:Rivalry[],players:Player[]=[],
   }
   const table=rows.filter(row=>row.records.singles.played>0).sort((a,b)=>Number(b.played>0)-Number(a.played>0)||Number(b.rating.toFixed(1))-Number(a.rating.toFixed(1))||a.player.name.localeCompare(b.player.name)||a.player.id.localeCompare(b.player.id));
   table.forEach((row,i)=>{row.rank=row.played?(i>0&&eloNumber(table[i-1].rating)===eloNumber(row.rating)?table[i-1].rank:i+1):null;});
-  return {rows:table,impacts,gameCount:eligible.length,weekStart:cutoff,
+  return {fit:{evidence,values,roster},rows:table,impacts,gameCount:eligible.length,weekStart:cutoff,
     risers:table.filter(r=>r.weekDelta>=.05).sort((a,b)=>b.weekDelta-a.weekDelta).slice(0,3),
     fallers:table.filter(r=>r.weekDelta<=-.05).sort((a,b)=>a.weekDelta-b.weekDelta).slice(0,3)};
 }

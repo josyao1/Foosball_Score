@@ -1,4 +1,6 @@
 import { EntryMotion } from "./components/EntryMotion";
+import { Changelog } from "./pages/Changelog";
+import { Compare } from "./pages/Compare";
 import { Elo } from "./pages/Elo";
 import { LeagueStats } from "./pages/LeagueStats";
 import { AppNavigation } from "./components/AppNavigation";
@@ -93,6 +95,7 @@ export function App() {
             <Route path="/games" element={<GameHistory />} />
             <Route path="/rivalries" element={<Home />} />
             <Route path="/rivalries/all" element={<Rivalries />} />
+            <Route path="/changelog" element={<Changelog />} />
             <Route path="/scorigami" element={<Scorigami />} />
             <Route path="/hall-of-fame" element={<HallOfFame />} />
             <Route path="/backlog" element={<Backlog />} />
@@ -100,6 +103,7 @@ export function App() {
             <Route path="/profile" element={<PlayerProfile />} />
             <Route path="/players/:playerId" element={<PlayerProfile />} />
             <Route path="/players/:playerId/games" element={<PlayerGameHistory />} />
+            <Route path="/compare" element={<Compare />} />
             <Route path="/elo" element={<Elo />} />
             <Route path="/league-stats" element={<LeagueStats />} />
             <Route path="/leaderboard" element={<Leaderboard />} />

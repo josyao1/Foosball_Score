@@ -99,3 +99,31 @@
 .elo-changes-heading h3 { margin:0; }
 .elo-changes-filter { flex-shrink:0; }
 .elo-changes-filter button { padding:8px; }
+
+.game-elo-person { min-width:0;border-bottom:1px solid var(--line);padding-bottom:10px; }
+.game-elo-players .game-elo-person > a { display:flex;gap:10px;align-items:center; }
+.game-elo-person > a > strong { margin-left:auto; }
+.elo-why { font-size:12px;margin:6px 0 0; }
+.elo-why summary { color:var(--muted);cursor:pointer;min-height:34px;align-content:center; }
+.elo-why summary:focus-visible { outline:2px solid var(--text);outline-offset:2px; }
+.elo-why-content { padding:14px;background:color-mix(in srgb,var(--text) 4%,var(--panel));border-radius:5px; }
+.elo-expectation { display:grid;grid-template-columns:1fr auto;gap:6px 12px; }
+.elo-expectation > strong { font-size:19px; }
+.elo-expectation > div { grid-column:1/-1;height:5px;background:var(--line);border-radius:5px;overflow:hidden; }
+.elo-expectation i { display:block;height:100%;background:var(--elo-color,var(--text)); }
+.elo-expectation > small { grid-column:1/-1;font-size:11px;color:var(--muted);line-height:1.5; }
+.elo-why-factors { margin:14px 0;display:grid;gap:8px; }
+.elo-why-factors > div { display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 12px; }
+.elo-why-factors dd { margin:0;font-weight:600; }
+.elo-why-note,.game-elo-impact .elo-why-note { margin:10px 0 0;font-size:11px;line-height:1.6;color:var(--muted); }
+.elo-history-match { display:flex;align-items:center;gap:8px;min-width:0;flex:1; }
+.elo-history-match > span:last-child { min-width:0;overflow-wrap:anywhere; }
+.elo-history-match b { font-size:13px; }
+.elo-history-jerseys { display:flex;flex-shrink:0; }
+.elo-history-jerseys .player-jersey { width:26px;height:32px; }
+.elo-changes .elo-history-entry > a { padding-bottom:3px; }
+.elo-history-entry { padding-bottom:8px; }
+@media(max-width:420px) { .elo-history-jerseys .player-jersey { width:21px;height:26px; }.elo-why-content { padding:10px; } }
+.game-elo-players .game-elo-person > a { padding:14px 0 4px;min-width:0; }
+.game-elo-impact .elo-expectation > strong { margin:0;font-size:19px; }
+.elo-why-verdict { margin:0 0 14px;font-weight:650;line-height:1.5; }

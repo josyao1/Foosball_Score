@@ -124,3 +124,14 @@ it('defaults to the viewed player’s games before limiting history and resets o
   expect(history().getAllByRole('link')[0].getAttribute('href')).toBe('/game/solo');
  } finally {fixture.rivalries.splice(0,fixture.rivalries.length,...original);}
 });
+it('explains actual historical factors under the post-game change without inventing additive bonuses',()=>{
+ render(<MemoryRouter><GameEloImpact gameId="team"/></MemoryRouter>);
+ const region=within(screen.getByRole('region',{name:'Elo changes'}));
+ const details=screen.getByRole('region',{name:'Elo changes'}).querySelector('details')!;
+ fireEvent.click(details.querySelector('summary')!);
+ expect(details.open).toBe(true);
+ expect(within(details).getByText('25% format weight')).toBeTruthy();
+ expect(within(details).getByText('1.25× margin weight')).toBeTruthy();
+ expect(within(details).getByText(/100-point advantage/)).toBeTruthy();
+ expect(region.getAllByText(/aren’t separate point bonuses/)).toHaveLength(3);
+});

@@ -59,7 +59,8 @@ it('opens the complete phone menu and closes it after navigating to Divisions', 
   fireEvent.click(screen.getByRole('button', { name: 'Open navigation menu' }));
   const sheet = within(screen.getByRole('dialog', { name: 'Navigation' }));
   expect(sheet.queryByRole('link', { name: 'Backlog' })).toBeNull();
-  expect(sheet.getAllByRole('link')).toHaveLength(11);
+  expect(sheet.getAllByRole('link')).toHaveLength(13);
+  expect(sheet.getAllByRole('link').at(-1)?.getAttribute('href')).toBe('/changelog');
   expect(sheet.getByRole('link',{name:'League stats'}).getAttribute('href')).toBe('/league-stats');
   fireEvent.click(sheet.getByRole('link', { name: 'Divisions' }));
   expect(screen.queryByRole('dialog')).toBeNull();
@@ -96,6 +97,7 @@ it('groups game history with historical pages and distinguishes division/player 
  const nav=screen.getByRole('navigation',{name:'Main navigation'});
  const games=within(nav).getByRole('link',{name:'Game history'});
  expect(games.closest('.shell-nav-group')?.querySelector('.shell-group-label')?.textContent).toBe('History');
+ expect(games.closest('.shell-nav-group')?.querySelector('a:last-child')?.getAttribute('href')).toBe('/changelog');
  const divisions=within(nav).getByRole('link',{name:'Divisions'}).querySelector('svg')!;
  const players=within(nav).getByRole('link',{name:'Players'}).querySelector('svg')!;
  expect(divisions.getAttribute('class')).not.toBe(players.getAttribute('class'));

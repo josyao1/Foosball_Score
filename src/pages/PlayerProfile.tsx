@@ -52,7 +52,7 @@ export function PlayerProfile() {
     return { badge, progress, next, ratio: next ? progress.count / next : 1 };
   }).filter(item => item.next).sort((a,b) => b.ratio - a.ratio).slice(0,3);
   return <section className="profile-page" style={{ '--profile-color': kit.color, '--passport-jersey': kit.color, '--passport-trim': kit.trim } as CSSProperties}>
-    <div className="profile-breadcrumb"><Link to="/players">Players</Link><span>/</span><span>{p.name}</span></div>
+    <div className="profile-breadcrumb"><Link to="/players">Players</Link><span>/</span><span>{p.name}</span><Link style={{marginLeft:"auto"}} to={`/compare?a=${encodeURIComponent(player.id)}`}>Compare <ArrowUpRight size={14}/></Link></div>
     <header className="profile-hero">
       <div className="profile-portrait"><PlayerJersey name={p.name} appearance={kit} showHeadshot/></div>
       <div className="profile-identity"><span>Division {playerDivision(player) === 'd1' ? '1' : '2'}{kit.subtitle ? ` · ${kit.subtitle}` : ''}</span><h1>{p.name}</h1>{availability?.status === 'out' ? <PlayerAvailabilityInline draft={availability}/> : <p>{p.firstPlayed ? `At the table since ${gameDate(p.firstPlayed)}` : 'Ready for a first game'}</p>}</div>

@@ -1,0 +1,144 @@
+/** Curated release notes, newest first. See docs/changelog.md before adding entries.
+ * Historical dates are Pacific commit dates from the production branch. */
+export type ChangelogEntry = {
+  id: string;
+  date: string;
+  title: string;
+  bullets: string[];
+  links?: { label: string; to: string }[];
+  commits: string[];
+};
+export const changelog: ChangelogEntry[] = [
+  {
+    id: 'compare-and-rating-insights', date: '2026-12-03',
+    title: 'Go head to head with Compare',
+    bullets: [
+      'Compare two players side by side: head-to-head results, scoring styles, division records, and performance against common opponents.',
+      'Switch between totals and per-game stats, with solo and team views and weekly, monthly, or all-time filters.',
+      'Preview the Elo stakes of a matchup and explore the factors behind rating changes. Find major releases in the new Changelog under History.',
+    ],
+    links: [{ label: 'Compare players', to: '/compare' }, { label: 'Explore Elo', to: '/elo' }],
+    commits: [],
+  },
+  {
+    id: 'live-awareness-and-match-setup', date: '2026-12-03',
+    title: 'Stay connected to the table',
+    bullets: [
+      'The Tabletalk Live Chrome extension shows a quiet LIVE badge when a game is underway. Click it to watch.',
+      'Start a matchup by choosing 1v1, 1v2, or 2v2, then tap player jerseys to fill the teams in order.',
+      'Live games now show their spectator count.',
+    ],
+    links: [{ label: 'Download Chrome extension', to: '/downloads/tabletalk-live.zip' }, { label: 'Find a rivalry', to: '/rivalries' }],
+    commits: ['054738a', 'd5e4073'],
+  },
+  {
+    id: 'league-stats', date: '2026-12-02', title: 'The league, in detail',
+    bullets: [
+      'League Stats brings together scoring totals, rung breakdowns, special goals, and activity by day and time.',
+      'Explore all time, this week, or this month, then browse the goal wall: one ball for every goal, with a jersey for each recorded scorer.',
+    ],
+    links: [{ label: 'Explore league stats', to: '/league-stats' }], commits: ['1f67e03'],
+  },
+  {
+    id: 'elo-and-player-profiles', date: '2026-12-02', title: 'Elo rankings and full player profiles',
+    bullets: [
+      'Overall, solo, and team ratings account for opponent strength, game format, and winning margin.',
+      'Follow weekly movers, the biggest rating swings, and each player’s rating history.',
+      'Dedicated profiles bring together form, matchups, achievements, personal bests, and scoring efficiency. A new sidebar makes room for every page.',
+    ],
+    links: [{ label: 'See the rankings', to: '/elo' }, { label: 'My profile', to: '/profile' }], commits: ['c0ebe80', 'cd886de'],
+  },
+  {
+    id: 'personal-home', date: '2026-12-02', title: 'A Home page built around you',
+    bullets: [
+      'Your weekly record, latest result, career milestones, and Elo movement now have a home together.',
+      'Recent trends track scoring pace, goal share, and where your goals come from.',
+      'Solo goals per minute joins the leaderboard, measuring scoring output against actual playing time.',
+    ],
+    links: [{ label: 'Go to Home', to: '/' }], commits: ['84e5e2b', '5e757e0', 'c0ebe80'],
+  },
+  {
+    id: 'live-spectating', date: '2026-12-01', title: 'Watch games as they happen',
+    bullets: [
+      'A dedicated spectator view follows the live score without exposing scoring controls.',
+      'Goal animations reflect the scoring rung and special shot type, with a live goal feed alongside the action.',
+    ], commits: ['76273dd', '8fd5a9e', '9f449e2', '57269d0'],
+  },
+  {
+    id: 'leaderboards-and-divisions', date: '2026-11-30', title: 'Leaderboards and division matchups',
+    bullets: [
+      'Compare weekly, monthly, and all-time leaders across solo wins, team wins, goals, and more.',
+      'Explore records across divisions, performance against your own division, and the closest upset attempts.',
+      'Open a division record to see the games behind it.',
+    ],
+    links: [{ label: 'Leaderboard', to: '/leaderboard' }, { label: 'Divisions', to: '/divisions' }], commits: ['94785f3', '96e7f0e', 'd0ee24e', 'b169e99'],
+  },
+  {
+    id: 'slack-results', date: '2026-11-19', title: 'Final scores arrive in Slack',
+    bullets: [
+      'Completed games automatically post their result, playing time, and a link back to the match in the league’s Slack channel.',
+    ], commits: ['ec5831d', '91b55e0', '436968f'],
+  },
+  {
+    id: 'home-and-game-history', date: '2026-11-17', title: 'Your week, and every game before it',
+    bullets: [
+      'The first personal Home dashboard brings your activity and featured weekly matchups together.',
+      'A dedicated game-history page makes past results easier to find and revisit.',
+    ],
+    links: [{ label: 'Browse game history', to: '/games' }], commits: ['64914f1', '9485ba5'],
+  },
+  {
+    id: 'chemistry-and-match-tickets', date: '2026-11-12', title: 'Partner chemistry and match tickets',
+    bullets: [
+      'Compare your results and scoring contributions with different partners and opponents.',
+      'Share a match ticket with the final score and its standout moments.',
+      'Personalize your player appearance with editable jersey settings.',
+    ],
+    links: [{ label: 'Explore players', to: '/players' }], commits: ['48694cc'],
+  },
+  {
+    id: 'table-scoring-and-jerseys', date: '2026-11-10', title: 'A new look at the table',
+    bullets: [
+      'Fullscreen table scoring puts both sides and all four rungs within reach.',
+      'College-colored jerseys give players a recognizable identity across the app.',
+      'Pause a game without adding the break to its playing time.',
+    ], commits: ['49309a6', 'cf43ad6', 'f307252'],
+  },
+  {
+    id: 'individual-team-scoring', date: '2026-11-04', title: 'Individual credit in team games',
+    bullets: [
+      'Team positions identify the player behind each goal, bringing individual scoring into team matches.',
+      'Create players in the roster and earn achievements for team play.',
+    ], commits: ['9ab2672'],
+  },
+  {
+    id: 'player-passports', date: '2026-11-03', title: 'Player passports and achievements',
+    bullets: [
+      'Player passports introduce personal statistics, mastery levels, and a collection of earned achievements.',
+      'Choose a persistent profile and see newly earned achievements after a game.',
+    ],
+    links: [{ label: 'Meet the players', to: '/players' }], commits: ['88400c5'],
+  },
+  {
+    id: 'scorigami-and-hall-of-fame', date: '2026-11-02', title: 'Score discoveries and memorable games',
+    bullets: [
+      'Scorigami maps the league’s recorded scorelines and opens the games behind each result.',
+      'The Hall of Fame celebrates standout matches with a ranked collection of memorable games.',
+    ],
+    links: [{ label: 'Scorigami', to: '/scorigami' }, { label: 'Hall of Fame', to: '/hall-of-fame' }], commits: ['3048731', '9a72f7c'],
+  },
+  {
+    id: 'momentum-replay', date: '2026-10-28', title: 'Replay the momentum',
+    bullets: [
+      'Revisit a game goal by goal with momentum playback and scoring breakdowns.',
+      'See how each rung and special goal contributed to the result.',
+    ], commits: ['948dd65'],
+  },
+  {
+    id: 'launch', date: '2026-10-26', title: 'Welcome to Tabletalk',
+    bullets: [
+      'Shared rivalry tracking, live scoring, and saved game results arrive for the IXL foosball league.',
+      'Goal breakdowns and rivalry records capture the story beyond the final score.',
+    ], commits: ['8461187', '87897e2', '9a30d82', '4ef56bb'],
+  },
+];
