@@ -7,7 +7,9 @@ import type { Data, Game, Rivalry, Player, PlayerSettings, BacklogData, Scouting
 import { validateScoutingOverride } from './scouting';
 import { DEFAULT_WEEKLY_SETTINGS, validateWeeklySettings, weeklyFeature, type WeeklySettings } from './weeklyFeature';
 export interface SaveGameOptions { notifySlack?: boolean }
+import {eligible,prepareGame,validateTournament,type Tournament} from './tournaments'
 export interface Repository {
+  saveTournament?(t:Tournament):Promise<void>;
   updateRecordChoice(choice: RecordChoice): Promise<void>;
   updateWeeklySettings(settings: import('./weeklyFeature').WeeklySettings): Promise<void>;
   load(options?: {fresh?:boolean}): Promise<Data>;
@@ -83,7 +85,7 @@ export class LocalRepository implements Repository {
     const choices=d.record_choices??[];
     if ((choices.find(c=>c.id===choice.id)?.revision??0)!==choice.revision) throw new Error('This record choice changed on another device. Refresh and try again.');
     const active=new Set(d.rivalries.filter(r=>!r.deleted_at).map(r=>r.id));
-    const record=scorigamiRecords(scorigami(d.games.filter(g=>active.has(g.rivalry_id))).completed).find(r=>r.id===choice.id);
+    const record=scorigamiRecords(scorigami(d.games.filter(g=>eligible(g)&&active.has(g.rivalry_id))).completed).find(r=>r.id===choice.id);
     if(!record || (choice.game_id ? record.value!==choice.record_value || !record.matches.some(m=>m.game.id===choice.game_id) : choice.record_value!==null)) throw new Error('Choose a game that currently shares this record.');
     this.write({...d,record_choices:[...choices.filter(c=>c.id!==choice.id),{...choice,revision:choice.revision+1}]});
   }
@@ -92,7 +94,7 @@ export class LocalRepository implements Repository {
     const d = this.read();
     if ((d.weekly_settings ?? DEFAULT_WEEKLY_SETTINGS).revision !== settings.revision) throw new Error('The weekly feature changed on another device. Reload settings and try again.');
     if (settings.rivalry_id && !d.rivalries.some(r => r.id === settings.rivalry_id && !r.deleted_at)) throw new Error('This rivalry is no longer available.');
-    if (settings.game_id && !weeklyFeature(d.games, d.rivalries, settings).weekGames.some(e => e.game.id === settings.game_id)) throw new Error('Choose a qualifying game from this week.');
+    if (settings.game_id && !weeklyFeature(d.games.filter(eligible), d.rivalries, settings).weekGames.some(e => e.game.id === settings.game_id)) throw new Error('Choose a qualifying game from this week.');
     this.write({...d, weekly_settings: {...settings, revision: settings.revision + 1}});
   }
   async createPlayer(name:string):Promise<Player> {
@@ -165,13 +167,19 @@ export class LocalRepository implements Repository {
     this.write({ ...d, rivalries: [...d.rivalries, r] });
     return r;
   }
-  async saveGame(g: Game) {
+  async saveTournament(t:Tournament){
+    const d=this.read();validateTournament(t,d)
+    this.write({...d,tournaments:[...(d.tournaments??[]).filter(x=>x.id!==t.id),{...t,revision:t.revision+1}]})
+  }
+  async saveGame(g: Game,options?:SaveGameOptions) {
     const d = this.read(),
       old = d.games.find((x) => x.id === g.id);
     if ((old?.revision ?? 0) !== g.revision)
       throw new Error(
         "This game changed on another device or tab. Review the latest score and try again.",
       );
+    if(old?.tournament&&!g.tournament)throw Error('Open this game from its bracket.')
+    if(g.tournament)g=prepareGame(g,d,options?.notifySlack===true)
     if (old?.paused_at) throw new Error("Game is paused. Resume before editing or scoring.");
     if (old?.deleted_at) throw new Error("This game is in the backlog. Restore it before editing.");
     if (!d.rivalries.some((r) => r.id === g.rivalry_id && !r.deleted_at))
@@ -238,7 +246,7 @@ export class LocalRepository implements Repository {
   }
   async deleteGame(g:Game) {
     const d=this.read(),old=this.checkedGame(d,g,false);
-    if(!old.ended_at)throw new Error('Only finished games can be moved to the backlog individually.');
+    if(old.tournament)throw Error('This game belongs to a tournament.');if(!old.ended_at)throw new Error('Only finished games can be moved to the backlog individually.');
     this.write({...d,games:d.games.map(x=>x.id===g.id?{...x,deleted_at:new Date().toISOString(),revision:x.revision+1}:x)});
   }
   async restoreGame(g:Game) {
@@ -259,6 +267,7 @@ export class LocalRepository implements Repository {
     if(games.length!==Object.keys(expected).length||games.some(g=>expected[g.id]!==g.revision))throw new Error('This rivalry changed. Close the dialog and review its games.');
   }
   async deleteRivalry(id:string,expected:Record<string,number>) {
+    if(this.read().games.some(g=>g.rivalry_id===id&&g.tournament))throw Error('This rivalry has tournament history.')
     const d=this.read();this.checkedRivalry(d,id,expected,false);
     this.write({...d,rivalries:d.rivalries.map(r=>r.id===id?{...r,deleted_at:new Date().toISOString()}:r),games:d.games.map(g=>g.rivalry_id===id?{...g,revision:g.revision+1}:g)});
   }
@@ -270,7 +279,7 @@ export class LocalRepository implements Repository {
     const d=this.read();this.checkedRivalry(d,r.id,expected,true,r.deleted_at);
     this.write({...d,rivalries:d.rivalries.filter(x=>x.id!==r.id),games:d.games.filter(g=>g.rivalry_id!==r.id)});
   }
-  async clear() {
-    this.write({ rivalries: [], games: [] });
+  async clear(seed?:Data) {
+    this.write(seed??{ rivalries: [], games: [] });
   }
 }

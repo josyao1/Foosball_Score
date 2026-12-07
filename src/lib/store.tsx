@@ -3,7 +3,7 @@ import { useProfile, selectProfile } from './profile';
 import { defaultLineup, rosterKey, sidePlayers } from './participants';
 import {
   createContext,
-  useCallback,
+  useCallback,useMemo,
   useContext,
   useEffect,
   useRef,
@@ -15,6 +15,11 @@ import {refreshDelay} from './refreshSchedule';
 import { LocalRepository, STORAGE_KEY } from "./storage";
 import type { Repository, SaveGameOptions } from "./storage";
 import { cloudConfigured, createCloudRepository } from "./supabase";
+import {eligible,type Tournament} from './tournaments'
+function previewSeed(): Data|undefined{
+ if(import.meta.env.VITE_TOURNAMENT_SANDBOX!=='yes')return
+ return {games:[],rivalries:[],players:['Andrew','Josh','Drew','Frank'].map(name=>({name,id:crypto.randomUUID(),created_at:new Date().toISOString()}))}
+}
 function useDataStore() {
   const [data, setData] = useState<Data>({ rivalries: [], games: [] }),
     [loading, setLoading] = useState(true),
@@ -28,7 +33,7 @@ function useDataStore() {
     if (!repo.current)
       repo.current = cloudConfigured
         ? createCloudRepository()
-        : new LocalRepository(localStorage);
+        : new LocalRepository(localStorage,previewSeed());
     return repo.current;
   }, []);
   const pendingRead=useRef<Promise<void>|null>(null),lastAttempt=useRef(0),failures=useRef(0),currentData=useRef(data);
@@ -96,6 +101,9 @@ function useDataStore() {
   }
   return {
     ...data,
+    allGames:data.games,
+    games:useMemo(()=>data.games.filter(eligible),[data.games]),
+    saveTournament:(t:Tournament)=>backlogMutation(async r=>{if(!r.saveTournament)throw Error('Tournament storage unavailable');await r.saveTournament(t)}),
     loadBacklog,
     restoreGame: (g:Game) => backlogMutation(r => r.restoreGame(g)),
     purgeGame: (g:Game) => backlogMutation(r => r.purgeGame(g)),
@@ -129,7 +137,9 @@ function useDataStore() {
         (d, r) => ({ ...d, rivalries: [...d.rivalries, r] }),
       ),
     saveGame: (g: Game, options?: SaveGameOptions) =>
-      mutate(
+      g.tournament&&cloudConfigured
+        ? mutate(async r=>{const saved=await r.saveGame(g,options);return {saved,snapshot:await r.load({fresh:true})}},(_old,result)=>result.snapshot).then(result=>result.saved)
+        : mutate(
         (r) => {
           const rivalry=data.rivalries.find(r=>r.id===g.rivalry_id);
           return r.saveGame(g.revision===0&&rivalry&&!g.lineup?{...g,lineup:defaultLineup(rivalry)}:g, options);
@@ -140,7 +150,7 @@ function useDataStore() {
         }),
       ),
     setGamePaused: (g: Game, paused: boolean) => mutate(r=>r.setGamePaused(g,paused),(d,s)=>({...d,games:d.games.map(x=>x.id===s.id?s:x)})),
-    discardGame: (g: Game) =>
+    discardGame: (g: Game) => g.tournament&&cloudConfigured?backlogMutation(r=>r.discardGame(g)).then(()=>undefined):
       mutate(
         (r) => r.discardGame(g),
         (d) => ({ ...d, games: d.games.filter((x) => x.id !== g.id) }),
@@ -150,9 +160,11 @@ function useDataStore() {
     clearDemo: () =>
       mutate(
         async (r) => {
-          if (r instanceof LocalRepository) await r.clear();
+          const seed=previewSeed()??{rivalries:[],games:[]};
+          if (r instanceof LocalRepository) await r.clear(seed);
+          return seed;
         },
-        () => ({ rivalries: [], games: [] }),
+        (_old,next) => next,
       ),
   };
 }

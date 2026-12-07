@@ -10,7 +10,7 @@ import { GoalBall, GOAL_LABELS, goalKind } from '../components/GoalBall';
 import { Timeline } from '../components/GameReport';
 import { TABLE_RODS, spectatorShot } from '../lib/spectatorShot';
 import { sidePlayers } from '../lib/participants';
-import { clock, creditedSide, duration, matchPointSide, orderedGoals, score } from '../lib/stats';
+import { clock, creditedSide, duration, matchPointSide, orderedGoals, gameScore } from '../lib/stats';
 import { playerName } from '../lib/types';
 import type { Goal, Side } from '../lib/types';
 import { useStore } from '../lib/store';
@@ -21,7 +21,7 @@ const SIDES:Side[]=['a','b'];
 
 export function LiveWatch() {
   const {id} = useParams();
-  const {games,rivalries,players=[]} = useStore();
+  const store=useStore(),{rivalries,players=[]}=store,games=store.allGames??store.games;
   const [now,setNow] = useState(Date.now());
   const [burst,setBurst] = useState<Burst|null>(null);
   const seen=useRef<{gameId:string;goalIds:Set<string>}|null>(null);
@@ -50,7 +50,7 @@ export function LiveWatch() {
 
   if(!game || !rivalry) return <div className="empty-state"><h1>Game not found</h1><Link className="button secondary" to="/">Back to home</Link></div>;
 
-  const scores=score(game.goals),point=matchPointSide(scores);
+  const scores=gameScore(game),point=matchPointSide(scores);
   const shot=burst?spectatorShot(burst.goal):null;
   const ended=Boolean(game.ended_at);
   const elapsed=clock(duration(game,now));
@@ -116,7 +116,7 @@ export function LiveWatch() {
         <span className="watch-ball-mark" aria-hidden="true"><GoalBall size={28}/></span>
         <span><CircleDot size={15} aria-hidden="true"/><b>{goals.length}</b><small>{goals.length===1?'Goal recorded':'Goals recorded'}</small></span>
       </footer>
-      {!ended&&<LiveEloStakes key={game.id} rivalry={rivalry} scores={scores}/>}
+      {!ended&&!game.tournament?.start.a&&!game.tournament?.start.b&&<LiveEloStakes key={game.id} rivalry={rivalry} scores={scores}/>}
     </section>} timeline={<Timeline game={game} rivalry={rivalry} compact confirmedId={burst?.goal.id}/>}/>
   </div></GameCommentsProvider>;
 }

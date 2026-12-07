@@ -61,6 +61,7 @@ export function GameHistoryList({entries,annotations}: {entries:ReturnType<typeo
           <span className={`recent-result-team${won==='b'?' is-winner':''}`}><span className="recent-result-jerseys" aria-hidden="true">{sidePlayers(rivalry,'b').map(player=><PlayerJersey key={player.id} name={player.name} decorative/>)}</span><span>{rivalry.player_b}</span></span>
         </div>
         <span className="recent-result-meta">
+          {game.tournament&&<small>Tournament</small>}
           {rank && <span className={`recent-rank-stamp${rank > 10 ? ' recent-rank-stamp-subtle' : ''}`} data-rank={rank} role="img" aria-label={`Hall of Fame #${rank}`} title={`Current all-time Hall of Fame rank: #${rank}`}><span>Hall of Fame</span><b>#{rank}</b></span>}
           <span className="recent-result-duration" aria-label={`Game time ${clock(playingTime([game]))}`}><Timer size={13}/>{clock(playingTime([game]))}</span>
         </span>

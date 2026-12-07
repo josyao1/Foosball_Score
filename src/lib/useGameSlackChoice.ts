@@ -1,11 +1,12 @@
 import {useState} from 'react';
 const key=(gameId:string)=>`tabletalk.notify-slack:${gameId}`;
 function read(gameId:string){
- let send=true;
- try{send=sessionStorage.getItem(key(gameId))!=='off';}catch{/* Keep the normal default if storage is unavailable. */}
+ const sandbox=import.meta.env.VITE_TOURNAMENT_SANDBOX==='yes'
+ let send=!sandbox;
+ try{const value=sessionStorage.getItem(key(gameId));send=value===null?!sandbox:value==='on';}catch{/* Keep the normal default if storage is unavailable. */}
  return {gameId,send};
 }
-/** Each game starts checked; a scorer reload retains an explicit opt-out. */
+/** Live defaults on, sandbox defaults off. Reloads retain the per-game choice. */
 export function useGameSlackChoice(gameId:string){
  const [choice,setChoice]=useState(()=>read(gameId));
  if(choice.gameId!==gameId)setChoice(read(gameId));

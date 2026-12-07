@@ -4,7 +4,7 @@ import { SlackNotificationChoice } from './SlackNotificationChoice';
 import { Dialog } from './Dialog';
 import { useStore } from '../lib/store';
 import { removeGoal } from '../lib/mutations';
-import { orderedGoals, score } from '../lib/stats';
+import { orderedGoals, gameScore } from '../lib/stats';
 import { playerName } from '../lib/types';
 import type { Game, Rivalry } from '../lib/types';
 import './winning-game.css';
@@ -23,11 +23,11 @@ export function WinningGameDialog({snapshot,rivalry,onClose,onRematch,notifySlac
  const mounted = useRef(false);
  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
  const nextGame = useRef<Game|null>(null);
- const current = store.games.find(game => game.id === snapshot.id);
+ const current = (store.allGames??store.games).find(game => game.id === snapshot.id);
  const saved = !!current?.ended_at;
  const stale = !current || (!saved && current.revision !== snapshot.revision);
  const shown = saved ? current! : snapshot;
- const scores = score(shown.goals);
+ const scores = gameScore(shown);
  const leader = scores.a > scores.b ? 'a' : 'b';
  const busy = pending !== null || store.busy;
 
@@ -37,7 +37,7 @@ export function WinningGameDialog({snapshot,rivalry,onClose,onRematch,notifySlac
   setPending(action);
   setError('');
   try {
-   let game = latestStore.current.games.find(g => g.id === snapshot.id);
+   let game = (latestStore.current.allGames??latestStore.current.games).find(g => g.id === snapshot.id);
    if (!game) throw new Error('This game was removed. Close this popup to refresh.');
    if (!game.ended_at && game.revision !== snapshot.revision)
     throw new Error('The score changed on another device. Review the latest score first.');
@@ -56,7 +56,7 @@ export function WinningGameDialog({snapshot,rivalry,onClose,onRematch,notifySlac
    if (action === 'finish') { onClose(game); return; }
    // Finishing and creating are separate guarded saves. If creation fails, the
    // result remains saved and this dialog offers a retry without finishing twice.
-   const active = latestStore.current.games.find(g => g.rivalry_id === snapshot.rivalry_id && g.id !== snapshot.id && !g.ended_at);
+   const active = (latestStore.current.allGames??latestStore.current.games).find(g => g.rivalry_id === snapshot.rivalry_id && g.id !== snapshot.id && !g.ended_at);
    if (active) { onRematch(active,false); return; }
    if (!nextGame.current) nextGame.current = {
     id:crypto.randomUUID(),rivalry_id:snapshot.rivalry_id,started_at:new Date().toISOString(),ended_at:null,revision:0,goals:[],
@@ -87,7 +87,7 @@ export function WinningGameDialog({snapshot,rivalry,onClose,onRematch,notifySlac
     <button type="button" autoFocus className="button secondary" disabled={busy} onClick={() => onClose(snapshot)}><Play size={17} aria-hidden="true"/>{stale ? 'Review score' : 'Keep playing'}</button>
    </>}
    <button type="button" className="button secondary" disabled={busy || stale} onClick={() => saved ? onClose(shown) : void act('finish')}><Flag size={17} aria-hidden="true"/>{pending === 'finish' ? 'Saving…' : saved ? 'View result' : 'Finish game'}</button>
-   <button type="button" className="button primary" disabled={busy || stale} onClick={() => void act('rematch')}><RotateCcw size={17} aria-hidden="true"/>{pending === 'rematch' ? 'Starting…' : saved ? 'Start rematch' : 'Finish & rematch'}</button>
+   {!snapshot.tournament&&<button type="button" className="button primary" disabled={busy || stale} onClick={() => void act('rematch')}><RotateCcw size={17} aria-hidden="true"/>{pending === 'rematch' ? 'Starting…' : saved ? 'Start rematch' : 'Finish & rematch'}</button>}
   </div>
  </Dialog>;
 }

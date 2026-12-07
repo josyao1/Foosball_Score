@@ -12,7 +12,7 @@ import './goal-lane-timeline.css';
 
 function laneEntries(game: Game, rivalry: Rivalry) {
   const goals = orderedGoals(game.goals);
-  const score = { a: 0, b: 0 };
+  const score = {...(game.tournament?.start??{a:0,b:0})};
   let lastLeader: Side | null = null;
   let runStart = 0;
   return goals.map((goal, index) => {

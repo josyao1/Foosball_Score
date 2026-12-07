@@ -124,6 +124,7 @@ export function GameCard({
   return (
     <Link className="game-card" to={`/game/${game.id}`}>
       <div className="game-card-date">
+        {game.tournament&&<small>Tournament</small>}
         <span>
           {index !== undefined
             ? `Game ${String(index).padStart(2, "0")}`

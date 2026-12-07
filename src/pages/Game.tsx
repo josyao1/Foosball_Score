@@ -40,7 +40,7 @@ import {
   duration,
   isWinningScore,
   orderedGoals,
-  score,
+  gameScore,
   winner,
 } from "../lib/stats";
 import { playerName } from "../lib/types";
@@ -52,6 +52,7 @@ import { GoalDialog } from "../components/GoalDialog";
 import { ManageGoals } from "../components/ManageGoals";
 import { ConfirmDialog } from "../components/Dialog";
 import { Momentum, RungStats, Timeline } from "../components/GameReport";
+import {eligible} from '../lib/tournaments'
 export function GamePage() {
   const design=useDesign();
   const location = useLocation();
@@ -82,7 +83,7 @@ export function GamePage() {
   const [confirmation, setConfirmation] = useState<{gameId: string; goal: Goal} | null>(null);
   const [rematch, setRematch] = useState<{gameId: string; previous: Record<Side, number>} | null>(null);
   const [lastLiveId, setLastLiveId] = useState<string | null>(null);
-  const game = store.games.find((g) => g.id === id),
+  const game = (store.allGames??store.games).find((g) => g.id === id),
     r = store.rivalries.find((r) => r.id === game?.rivalry_id);
   const preferredNear:Side = r && sidePlayers(r,'b').some(person=>matchesProfile(person,profile)) ? 'b' : 'a';
   const orientationContext = JSON.stringify([id,profile,preferredNear]);
@@ -128,7 +129,7 @@ export function GamePage() {
     setDismissedWin(null);
   }, [id]);
   useEffect(() => {
-    if (!game || game.ended_at || game.paused_at || !isWinningScore(score(game.goals)) ||
+    if (!game || game.ended_at || game.paused_at || !isWinningScore(gameScore(game)) ||
       draft || confirm || removing || winningGame || store.busy ||
       dismissedWin === `${game.id}:${game.revision}`) return;
     setWinningGame(game);
@@ -144,7 +145,7 @@ export function GamePage() {
     );
   const highlight = selectedMoment(game, recordKey);
   const live = !game.ended_at,
-    s = score(game.goals),
+    s = gameScore(game),
     w = winner(game),
     won = isWinningScore(s),
     last = orderedGoals(game.goals).at(-1);
@@ -179,7 +180,7 @@ export function GamePage() {
     setConfirm(kind);
   }
   const cg = confirmationGame ?? game,
-    cs = score(cg.goals),
+    cs = gameScore(cg),
     clast = orderedGoals(cg.goals).at(-1);
 
   const pauseControl = <div className="pause-action"><button type="button" className={`table-tool game-pause${game.paused_at ? ' is-paused' : ''}`}
@@ -196,6 +197,10 @@ export function GamePage() {
 
   return (
     <GameCommentsProvider key={game.id} game={game} rivalry={r} players={store.players??[]}><GameColors.Provider value={live && colorsFlipped}>
+      {game.tournament&&<aside className="cup-banner"><Link to={'/tournaments/'+game.tournament.id}>← Return to bracket · Game {game.tournament.number}</Link>
+      {!eligible(game)&&<div>Started {game.tournament.start.a}–{game.tournament.start.b} · Tournament only · No league stats or Elo</div>}
+      {live&&<SlackNotificationChoice checked={notifySlack} onChange={setNotifySlack}/>}
+      {!store.cloud&&game.tournament.notice&&<details open><summary>Slack preview · Nothing sent</summary><p style={{whiteSpace:'pre-line'}}>{game.tournament.notice}</p></details>}</aside>}
       <Link className="back-link" to={`/rivalry/${r.id}`}>
         <ArrowLeft size={16} />
         {r.player_a} vs {r.player_b}
@@ -225,7 +230,7 @@ export function GamePage() {
         </span>
         </div>
       </div>
-      {!live ? <><GameResult key={game.id} game={game} rivalry={r} animate={lastLiveId === game.id}/><GameEloImpact gameId={game.id}/></>
+      {!live ? <><GameResult key={game.id} game={game} rivalry={r} animate={lastLiveId === game.id}/>{eligible(game)&&<GameEloImpact gameId={game.id}/>}</>
         : <section ref={panel} className={`live-score-panel scorer-layout-${design.scorerLayout} is-live`}>
         <TableScorer spectatorCount={spectatorCount} key={game.id} game={game} rivalry={r} scores={s} disabled={scoringDisabled}
           centralClock near={scoringNear}
@@ -270,7 +275,7 @@ export function GamePage() {
                 Finish game
               </button>
             </div>
-            <ManageGoals key={game.id} game={game} rivalry={r} disabled={store.busy}
+            <ManageGoals key={"manage-"+game.id} game={game} rivalry={r} disabled={store.busy}
               onEdit={goal=>{setOpeningRevision(game.revision);setEditing(true);setDraft(goal);}}
               onRemove={goal=>{setOpeningRevision(game.revision);setRemoving(goal);}}/>
             <CommentsDisclosure/>
@@ -353,17 +358,17 @@ export function GamePage() {
           </details>
           <GameComments archive/>
           <div className="report-footer">
-            <Link to={`/rivalry/${r.id}`} className="button primary">
-              Back to rivalry
+            <Link to={game.tournament?'/tournaments/'+game.tournament.id:`/rivalry/${r.id}`} className="button primary">
+              {game.tournament?'Return to bracket':'Back to rivalry'}
             </Link>
             <span className="muted">
-              Corrections update the rivalry’s stats automatically.
+              {eligible(game)?'Corrections update the rivalry’s stats automatically.':'Only the bracket records this result.'}
             </span>
           </div>
         </>
       )}
-      {!live && <div className="danger-actions"><button className="text-button muted" disabled={store.busy} onClick={()=>openConfirm('delete')}><Trash2 size={15}/>Delete game</button></div>}
-      {confirm==='delete'&&<ConfirmDialog title="Delete game?" description={`Delete this game (${score(cg.goals).a}–${score(cg.goals).b})? It’ll move to the backlog and stop counting toward stats until restored.`} confirm="Delete game" danger onClose={()=>setConfirm(null)} onConfirm={async()=>{await store.deleteGame(cg);navigate(`/rivalry/${r.id}`)}}/>}
+      {!live && !game.tournament && <div className="danger-actions"><button className="text-button muted" disabled={store.busy} onClick={()=>openConfirm('delete')}><Trash2 size={15}/>Delete game</button></div>}
+      {confirm==='delete'&&<ConfirmDialog title="Delete game?" description={`Delete this game (${gameScore(cg).a}–${gameScore(cg).b})? It’ll move to the backlog and stop counting toward stats until restored.`} confirm="Delete game" danger onClose={()=>setConfirm(null)} onConfirm={async()=>{await store.deleteGame(cg);navigate(`/rivalry/${r.id}`)}}/>}
       {winningGame && winningGame.id === id && <WinningGameDialog
         autoFinishSeconds={autoFinishSeconds}
         notifySlack={notifySlack}
@@ -394,7 +399,7 @@ export function GamePage() {
       {confirm === "finish" && (
         <ConfirmDialog
           title={cs.a === cs.b ? "Finish as a draw?" : "Finish game?"}
-          description={`${r.player_a} ${cs.a} – ${cs.b} ${r.player_b}. ${isWinningScore(cs) ? "The winning score has been reached." : "This is an early finish."} The result will count toward this rivalry.`}
+          description={`${r.player_a} ${cs.a} – ${cs.b} ${r.player_b}. ${isWinningScore(cs) ? "The winning score has been reached." : "This is an early finish."} ${eligible(game)?'The result will count toward this rivalry.':'Tournament only. No league stats or Elo.'}`}
           confirm="Save result"
           content={pending => <SlackNotificationChoice checked={notifySlack} onChange={setNotifySlack} disabled={pending}/>}
           onClose={() => setConfirm(null)}
@@ -430,7 +435,7 @@ export function GamePage() {
           onClose={() => setConfirm(null)}
           onConfirm={async () => {
             await store.discardGame(cg);
-            navigate(`/rivalry/${r.id}`);
+            navigate(cg.tournament?'/tournaments/'+cg.tournament.id:`/rivalry/${r.id}`);
           }}
         />
       )}

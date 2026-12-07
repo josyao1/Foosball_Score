@@ -46,7 +46,7 @@ function MomentumView({ game, rivalry, highlight, watchMoment }: Props) {
   const current = momentum[visibleCount];
   const x = (ms: number) => LEFT + (ms / chartTotal) * (RIGHT - LEFT);
   const y = (lead: number) => CENTER - (lead / limit) * (CENTER - TOP);
-  const steps = momentum.slice(0, visibleCount + 1).map((p, i) => i ? `H${x(p.elapsed)}V${y(p.lead)}` : `M${LEFT},${CENTER}`).join(' ') + ` H${x(playhead)}`;
+  const steps = momentum.slice(0, visibleCount + 1).map((p, i) => i ? `H${x(p.elapsed)}V${y(p.lead)}` : `M${LEFT},${y(p.lead)}`).join(' ') + ` H${x(playhead)}`;
   const area = `${steps} V${CENTER} H${LEFT} Z`;
   const selectedIndex = replaying ? visibleCount - 1 : Math.max(0, selectedId ? goals.findIndex(g => g.id === selectedId) : highlight?.end ?? goals.length - 1);
   const goal = goals[selectedIndex];

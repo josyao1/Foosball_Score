@@ -1,7 +1,7 @@
 import type { MatchStory } from './matchStory';
 import { sidePlayers } from './participants';
 import { playerAppearance } from './playerAppearance';
-import { gameStats, clock, score } from './stats';
+import { gameStats, clock, gameScore } from './stats';
 import { gameDate, gameTime } from './time';
 import type { Game, Player, Rivalry } from './types';
 
@@ -27,7 +27,7 @@ function jersey(player:Player,x:number,y:number){
 }
 /** Self-contained artwork: no remote images, fonts, or game-data requests during export. */
 export function matchTicketSvg(game:Game,rivalry:Rivalry,players:Player[],story:MatchStory,rank:number|null){
- const final=score(game.goals),momentum=gameStats(game).momentum;
+ const final=gameScore(game),momentum=gameStats(game).momentum;
  const total=Math.max(1,momentum.at(-1)!.elapsed),maxLead=Math.max(2,...momentum.map(p=>Math.abs(p.lead)));
  const x=(ms:number)=>110+ms/total*890,y=(lead:number)=>635-lead/maxLead*85;
  let path=`M${x(0)} ${y(0)}`;

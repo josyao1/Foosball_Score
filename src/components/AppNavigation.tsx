@@ -16,6 +16,7 @@ const groups: { label: string; items: Destination[] }[] = [
   { label: 'Matchups', items: [
     { label: 'Rivalries', path: '/rivalries', icon: Swords },
     { label: 'Compare', path: '/compare', icon: ArrowLeftRight },
+    { label: 'Tournaments', path: '/tournaments', icon: Trophy },
     { label: 'Game history', path: '/games', icon: History },
   ] },
   { label: 'Standings', items: [
@@ -74,7 +75,7 @@ export function AppNavigation({ children }: { children: ReactNode }) {
         <div className="shell-phone-brand"><Brand/></div>
         <a className="shell-league-mark" href="https://www.ixl.com/" aria-label="IXL League"><svg viewBox="0 0 116 38" aria-hidden="true"><path d="M1 1h15v36H1zM22 1h16l10 11L58 1h16L56 19l18 18H58L48 26 38 37H22l18-18zM79 1h15v25h18v11H79z" fill="currentColor"/></svg><span>League</span></a>
         <HeaderLiveGame/>
-        <ProfilePicker rivalries={rivalries} players={players} showPrompt={pathname !== '/'}/>
+        <ProfilePicker rivalries={rivalries} players={players} showPrompt={pathname !== '/' && !pathname.startsWith('/tournaments') && import.meta.env.VITE_TOURNAMENT_SANDBOX!=='yes'}/>
       </header>
       {children}
     </div>

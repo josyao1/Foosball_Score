@@ -1,0 +1,133 @@
+import { it, expect } from "vitest";
+import {
+  bracket,
+  eligible,
+  prepareGame,
+  ticket,
+  type Tournament,
+  type Match,
+} from "./tournaments";
+import type { Game, Side } from "./types";
+import { gameScore } from "./stats";
+function draw(n: number, double = false): Tournament {
+  return {
+    id: "cup",
+    revision: 1,
+    created: "",
+    name: "Week",
+    entries: Array.from({ length: n }, (_, i) => ({
+      id: String(i + 1),
+      name: "P" + (i + 1),
+      penalty: 0,
+      rating: 1500,
+    })),
+    double,
+    best: 1,
+    rounds: {},
+    forfeits: {},
+  };
+}
+function result(t: Tournament, m: Match, side: Side): Game {
+  const now = "2026-12-07T12:00:00Z";
+  const player = (id: string) => ({ id, name: id, created_at: now });
+  return {
+    id: m.id + "-" + m.games.length,
+    revision: 1,
+    rivalry_id: "r",
+    started_at: now,
+    ended_at: now,
+    tournament: ticket(t, m, {
+      id: "r",
+      player_a: m.a!,
+      player_b: m.b!,
+      created_at: now,
+      members: { a: [player(m.a!)], b: [player(m.b!)] },
+    }),
+    goals: [
+      {
+        id: "g",
+        actor_side: side,
+        rung: "goalie",
+        flags: [],
+        elapsed_ms: 0,
+        occurred_at: now,
+      },
+    ],
+  };
+}
+it("finishes 2,100 deterministic draws including byes, simultaneous ready rounds and resets", () => {
+  let seed = 7123;
+  const random = () =>
+    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  for (let n = 2; n <= 16; n++)
+    for (const double of [false, true])
+      for (let run = 0; run < 70; run++) {
+        const t = draw(n, double),
+          games: Game[] = [],
+          losses = new Map<string, number>();
+        let state = bracket(t, games);
+        while (!state.champion) {
+          const ready = state.matches.filter((m) => m.ready),
+            m = ready[Math.floor(random() * ready.length)];
+          if (!m || games.length >= 2 * n) throw Error("Stalled draw " + n);
+          const side = random() < 0.5 ? "a" : "b",
+            loser = side === "a" ? m.b! : m.a!;
+          if (m.a === m.b) throw Error("Self matchup");
+          losses.set(loser, (losses.get(loser) ?? 0) + 1);
+          games.push(result(t, m, side));
+          state = bracket(t, games);
+        }
+        expect(games.length).toBe(
+          double
+            ? 2 * n - 2 + Number(state.matches.at(-1)!.round === "Final reset")
+            : n - 1,
+        );
+        for (const e of t.entries)
+          if (e.id !== state.champion && losses.get(e.id) !== (double ? 2 : 1))
+            throw Error("Incorrect elimination");
+        expect(state.matches.some((m) => m.ready)).toBe(false);
+      }
+}, 30000);
+it("keeps ordinary rivalry games separate and stops BO3 at two wins", () => {
+  const t = draw(4);
+  t.rounds.Semifinals = 3;
+  const m = bracket(t, []).matches[0];
+  expect([m.a, m.b]).toEqual(["1", "4"]);
+  const g = result(t, m, "a"),
+    ordinary = { ...g, tournament: undefined };
+  expect(bracket(t, [ordinary]).matches[0].wins).toEqual([0, 0]);
+  const next = bracket(t, [g]).matches[0];
+  expect(next.ready).toBe(true);
+  const second = result(t, next, "a");
+  expect(bracket(t, [g, second]).matches[0].winner).toBe("1");
+  const d = { games: [g,{...second,ended_at:null}], rivalries: [], tournaments: [t] };
+  expect(
+    prepareGame({ ...second, revision: 0 }, d, true).tournament?.notice,
+  ).toContain("P4 is eliminated");
+  expect(
+    prepareGame({ ...second, revision: 0 }, d, false).tournament?.notice,
+  ).toBeUndefined();
+});
+it("applies relative starts without fake goals, excludes only unequal starts and respects forfeits", () => {
+  const t = draw(2);
+  t.entries[0].penalty = 2;
+  const m = bracket(t, []).matches[0],
+    g = result(t, m, "a");
+  expect(gameScore(g)).toEqual({ a: 1, b: 2 });
+  expect(g.goals).toHaveLength(1);
+  expect(eligible(g)).toBe(false);
+  expect(bracket(t, [g]).champion).toBe("2");
+  t.entries[1].penalty = 2;
+  expect(eligible(result(t, m, "a"))).toBe(true);
+  t.forfeits[m.id] = "2";
+  expect(bracket(t, []).champion).toBe("1");
+});
+it("blocks corrections invalidating an already played final", () => {
+  const t = draw(4),
+    [x, y] = bracket(t, []).matches;
+  const games = [result(t, x, "a"), result(t, y, "b")];
+  const final = result(t, bracket(t, games).matches[2], "a");
+  expect(() => bracket(t, [result(t, x, "b"), games[1], final])).toThrow(
+    /conflicts/,
+  );
+});

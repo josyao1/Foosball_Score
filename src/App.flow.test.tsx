@@ -967,7 +967,7 @@ it('provides grouped navigation with Home and standalone Divisions', async () =>
   const home=navigation.getByRole('link',{name:'Home'});
   expect(home.getAttribute('aria-current')).toBe('page');
   expect(home.closest('.shell-sidebar')).toBeTruthy();
-  expect(within(screen.getByRole('navigation',{name:'Main navigation'})).getAllByRole('link').map(link => link.getAttribute('aria-label') ?? link.textContent)).toEqual(['Home','My profile','Rivalries','Compare','Game history','Elo','Leaderboard','Divisions','Players','League stats','Record book','Hall of Fame','League history','Changelog']);
+  expect(within(screen.getByRole('navigation',{name:'Main navigation'})).getAllByRole('link').map(link => link.getAttribute('aria-label') ?? link.textContent)).toEqual(['Home','My profile','Rivalries','Compare','Tournaments','Game history','Elo','Leaderboard','Divisions','Players','League stats','Record book','Hall of Fame','League history','Changelog']);
   fireEvent.click(within(screen.getByRole('navigation',{name:'Main navigation'})).getByRole('link',{name:'Rivalries'}));
   await screen.findByRole('heading',{name:'Rivalries'});
   expect(screen.queryByRole('region',{name:'Explore the league'})).toBeNull();

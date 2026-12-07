@@ -59,7 +59,7 @@ it('opens the complete phone menu and closes it after navigating to Divisions', 
   fireEvent.click(screen.getByRole('button', { name: 'Open navigation menu' }));
   const sheet = within(screen.getByRole('dialog', { name: 'Navigation' }));
   expect(sheet.queryByRole('link', { name: 'Backlog' })).toBeNull();
-  expect(sheet.getAllByRole('link')).toHaveLength(14);
+  expect(sheet.getAllByRole('link')).toHaveLength(15);
   expect(sheet.getAllByRole('link').at(-1)?.getAttribute('href')).toBe('/changelog');
   expect(sheet.getByRole('link',{name:'League stats'}).getAttribute('href')).toBe('/league-stats');
   fireEvent.click(sheet.getByRole('link', { name: 'Divisions' }));
@@ -97,7 +97,7 @@ it('groups game history with matchups, keeps changelog last in the archive, and 
  const nav=screen.getByRole('navigation',{name:'Main navigation'});
  const games=within(nav).getByRole('link',{name:'Game history'});
  expect(games.closest('.shell-nav-group')?.querySelector('.shell-group-label')?.textContent).toBe('Matchups');
- expect(games.previousElementSibling?.getAttribute('href')).toBe('/compare');
+ expect(games.previousElementSibling?.getAttribute('href')).toBe('/tournaments');
  const archive=within(nav).getByRole('link',{name:'League stats'}).closest('.shell-nav-group');
  expect(archive?.querySelector('.shell-group-label')?.textContent).toBe('Archive');
  expect(archive?.querySelector('a:last-child')?.getAttribute('href')).toBe('/changelog');

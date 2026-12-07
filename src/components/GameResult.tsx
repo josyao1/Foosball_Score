@@ -1,7 +1,7 @@
 import { milestoneText } from '../lib/goalMilestones';
 import { useGameMilestones } from './GameAchievements';
 import { Timer, Trophy } from 'lucide-react';
-import { clock, duration, score, winner } from '../lib/stats';
+import { clock, duration, gameScore, winner } from '../lib/stats';
 import { sidePlayers } from '../lib/participants';
 import { playerName, type Game, type Rivalry, type Side } from '../lib/types';
 import { PlayerJersey } from './PlayerJersey';
@@ -13,7 +13,7 @@ export function GameResult({ game, rivalry, animate }: {
   game: Game; rivalry: Rivalry; animate: boolean;
 }) {
   const milestones=useGameMilestones(game.id);
-  const scores = score(game.goals), win = winner(game);
+  const scores = gameScore(game), win = winner(game);
   const team = (side: Side) => <div className="result-team">
     <div className="result-jerseys">{sidePlayers(rivalry, side).map(person => <PlayerJersey key={person.id} name={person.name} decorative/>)}</div>
     <strong>{playerName(rivalry, side)}</strong>

@@ -19,6 +19,7 @@ export interface Goal {
   occurred_at: string;
 }
 export interface Game {
+  tournament?: import("./tournaments").Ticket;
   paused_at?: string | null;
   paused_ms?: number;
   deleted_at?: string | null;
@@ -39,6 +40,7 @@ export interface Rivalry {
   created_at: string;
 }
 export interface Data {
+  tournaments?: import("./tournaments").Tournament[];
   record_choices?: import('./scorigamiDiscoveries').RecordChoice[];
   weekly_settings?: import('./weeklyFeature').WeeklySettings;
   players?: Player[];

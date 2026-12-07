@@ -6,7 +6,7 @@ import { playerName, type Game, type Goal, type Rivalry } from '../lib/types';
 import './manage-goals.css';
 
 export function ManageGoals({game,rivalry,disabled,onEdit,onRemove}:{game:Game;rivalry:Rivalry;disabled:boolean;onEdit:(goal:Goal)=>void;onRemove:(goal:Goal)=>void}){
- const tally={a:0,b:0};
+ const tally={...(game.tournament?.start??{a:0,b:0})};
  const rows=orderedGoals(game.goals).map((goal,index)=>{
   tally[creditedSide(goal)]++;
   const actor=sidePlayers(rivalry,goal.actor_side).find(p=>p.id===goalPlayer(goal,rivalry));

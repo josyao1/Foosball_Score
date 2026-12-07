@@ -20,8 +20,9 @@ export function score(goals: Goal[]) {
     { a: 0, b: 0 },
   );
 }
+export function gameScore(game:Game){const s=score(game.goals),start=game.tournament?.start;return {a:s.a+(start?.a??0),b:s.b+(start?.b??0)}}
 export function winner(game: Game): Side | null {
-  const s = score(game.goals);
+  const s = gameScore(game);
   return s.a === s.b ? null : s.a > s.b ? "a" : "b";
 }
 export const isWinningScore = (s: Record<Side, number>) =>
@@ -57,8 +58,8 @@ export function gameStats(game: Game) {
     banks = { a: 0, b: 0 },
     ownGoals = { a: 0, b: 0 },
     maxLead = { a: 0, b: 0 },
-    s = { a: 0, b: 0 };
-  const momentum = [{ elapsed: 0, a: 0, b: 0, lead: 0 }];
+    s = {...(game.tournament?.start??{a:0,b:0})};
+  const momentum = [{ elapsed: 0, ...s, lead: s.a-s.b }];
   for (const g of orderedGoals(game.goals)) {
     s[creditedSide(g)]++;
     if (g.flags.includes("own_goal")) ownGoals[g.actor_side]++;

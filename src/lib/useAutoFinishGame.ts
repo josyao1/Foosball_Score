@@ -1,5 +1,5 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
-import {isWinningScore,score} from './stats';
+import {isWinningScore,gameScore} from './stats';
 import type {Game} from './types';
 
 type Finish = (game:Game,options:{notifySlack:boolean})=>Promise<unknown>;
@@ -10,7 +10,7 @@ export function useAutoFinishGame(game:Game|undefined,blocked:boolean,notifySlac
  useLayoutEffect(()=>{latest.current={game,blocked,notifySlack,finish};});
  const inFlight=useRef(false),completed=useRef(''),retryAt=useRef(0);
  const [seconds,setSeconds]=useState<number|null>(null);
- const scores=game?score(game.goals):{a:0,b:0};
+ const scores=game?gameScore(game):{a:0,b:0};
  const eligible=!!game&&!game.ended_at&&!game.deleted_at&&!game.paused_at&&isWinningScore(scores);
  const signature=eligible?JSON.stringify([game!.id,game!.started_at,scores.a,scores.b]):'';
  useEffect(()=>{
@@ -34,7 +34,7 @@ export function useAutoFinishGame(game:Game|undefined,blocked:boolean,notifySlac
    if(now<deadline||now<retryAt.current||inFlight.current||completed.current===signature||current.blocked)return;
    const g=current.game;
    if(!g||g.id!==id||g.ended_at||g.deleted_at||g.paused_at)return;
-   const s=score(g.goals);
+   const s=gameScore(g);
    if(!isWinningScore(s)||JSON.stringify([g.id,g.started_at,s.a,s.b])!==signature)return;
    // Waiting for confirmation is not playing time. Never end before a recorded goal.
    const end=Math.max(Date.parse(g.started_at)+(g.paused_ms??0)+Math.max(0,...g.goals.map(goal=>goal.elapsed_ms)),...g.goals.map(goal=>Date.parse(goal.occurred_at)));

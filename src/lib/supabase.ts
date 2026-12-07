@@ -1,3 +1,4 @@
+import {prepareGame,validateTournament} from './tournaments'
 import { validateAvailability } from './playerAvailability';
 import { createClient } from "@supabase/supabase-js";
 import type { Game, BacklogData } from "./types";
@@ -35,6 +36,10 @@ export function createCloudRepository(): Repository {
   },cache,url ?? 'unconfigured');
   return {
     load: options => options?.fresh ? sync.reload() : sync.load(),
+    async saveTournament(t){
+      validateTournament(t,await sync.reload())
+      const {error}=await client.rpc('foos_tournament_update',{p_doc:t});fail(error)
+    },
     async updateRecordChoice(choice) {
       const {data,error}=await client.from('foos_record_choices').update({game_id:choice.game_id,record_value:choice.record_value,revision:choice.revision+1})
         .eq('id',choice.id).eq('revision',choice.revision).select('revision').maybeSingle();
@@ -100,6 +105,11 @@ export function createCloudRepository(): Repository {
       return data;
     },
     async saveGame(game: Game, options?: SaveGameOptions) {
+      if(game.tournament){
+        const d=await sync.reload(),saved=prepareGame(game,d,options?.notifySlack===true)
+        const {data,error}=await client.rpc('foos_tournament_game',{p_game:saved,p_version:d.tournaments!.find(t=>t.id===game.tournament!.id)!.revision,p_notify:options?.notifySlack===true})
+        fail(error);return {...saved,revision:data as number}
+      }
       const { data, error } = await client.rpc(options?.notifySlack === false ? "foos_save_game_v3" : "foos_save_game_v2", {
         ...(options?.notifySlack === false ? {p_notify_slack:false} : {}),
         p_id: game.id,

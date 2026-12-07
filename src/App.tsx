@@ -43,6 +43,7 @@ function ScrollToTop() {
   }, [pathname]);
   return null;
 }
+import {Tournaments} from './pages/Tournaments'
 export function App() {
   const { search } = useLocation();
   const store = useStore(),
@@ -61,7 +62,7 @@ export function App() {
         {!store.cloud && (
           <div className="demo-banner">
             <span>
-              <span className="demo-badge">Local</span>Changes stay in this browser.
+              <span className="demo-badge">Local</span>{import.meta.env.VITE_TOURNAMENT_SANDBOX==='yes'?'Test league · Saved in this browser only. Slack posts are simulated.':'Changes stay in this browser.'}
             </span>
             <button className="text-button" onClick={() => setClear(true)}>
               Start fresh
@@ -79,6 +80,7 @@ export function App() {
         ) : (
           <Routes>
             <Route path="/" element={<Dashboard />} />
+            <Route path="/tournaments/:id?" element={<Tournaments/>}/>
             <Route path="/games" element={<GameHistory />} />
             <Route path="/league-history" element={<LeagueHistory />} />
             <Route path="/rivalries" element={<Home />} />
