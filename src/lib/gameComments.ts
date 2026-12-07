@@ -3,12 +3,13 @@ export type CommentCursor={createdAt:string;id:string};
 export type GameComment={
  id:string;gameId:string;ownerId:string;authorPlayerId:string;authorName:string;
  authorAppearance:PlayerAppearance|null;body:string|null;replyToId:string|null;
+ kind?:'text'|'emoji';emojiId?:string|null;
  createdAt:string;editedAt:string|null;deletedAt:string|null;revision:number;changeSeq:number;
  context:{phase:'live'|'postgame';scoreA:number;scoreB:number;elapsedMs:number;gameRevision:number;lastGoalId:string|null};
 };
-export type CommentPage={items:GameComment[];earlier:CommentCursor|null;watermark:number;total:number};
-export type CommentChanges={items:GameComment[];nextSequence:number;hasMore:boolean;total:number};
-export type SendComment={id:string;gameId:string;authorPlayerId:string;body:string;replyToId:string|null};
+export type CommentPage={items:GameComment[];earlier:CommentCursor|null;watermark:number;total:number;serverNow?:string};
+export type CommentChanges={items:GameComment[];nextSequence:number;hasMore:boolean;total:number;serverNow?:string};
+export type SendComment={id:string;gameId:string;authorPlayerId:string;body:string;replyToId:string|null;kind?:'text'|'emoji';emojiId?:string|null};
 export type CommentContext=(gameId:string,playerId?:string)=>{game?:Game;player?:Player;rivalry?:Rivalry};
 export interface CommentsRepository {
  local:boolean;ownerId():Promise<string>;

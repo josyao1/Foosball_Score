@@ -8,7 +8,10 @@ import { GoalBall } from '../components/GoalBall';
 import { GameColors, useLocalGameColors } from '../lib/GameColors';
 import { MatchTicketActions } from '../components/MatchTicketActions';
 import { TeamPositions } from '../components/TeamPositions';
-import { sidePlayers } from '../lib/participants';
+import { useProfile } from '../lib/profile';
+import {useAutoFinishGame} from '../lib/useAutoFinishGame';
+import {useGameSlackChoice} from '../lib/useGameSlackChoice';
+import { matchesProfile, sidePlayers } from '../lib/participants';
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigationType, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -70,18 +73,27 @@ export function GamePage() {
     [removing, setRemoving] = useState<Goal | null>(null),
     [winningGame,setWinningGame] = useState<Game|null>(null),
     [dismissedWin,setDismissedWin] = useState<string|null>(null);
-  const [slackChoice,setSlackChoice] = useState<{gameId:string;send:boolean}|null>(null);
-  const notifySlack = slackChoice && slackChoice.gameId === id ? slackChoice.send : true;
-  const setNotifySlack = (send:boolean) => setSlackChoice({gameId:id!,send});
+  const [notifySlack,setNotifySlack] = useGameSlackChoice(id??'');
   const [tableDraft, setTableDraft] = useState(false);
   const [colorsFlipped, flipColors] = useLocalGameColors(id ?? '');
-  const [scoringNear, setScoringNear] = useState<Side>('a');
+  const profile = useProfile();
+  const [orientation, setOrientation] = useState<{context:string;near:Side}|null>(null);
   const [pauseError, setPauseError] = useState('');
   const [confirmation, setConfirmation] = useState<{gameId: string; goal: Goal} | null>(null);
   const [rematch, setRematch] = useState<{gameId: string; previous: Record<Side, number>} | null>(null);
   const [lastLiveId, setLastLiveId] = useState<string | null>(null);
   const game = store.games.find((g) => g.id === id),
     r = store.rivalries.find((r) => r.id === game?.rivalry_id);
+  const preferredNear:Side = r && sidePlayers(r,'b').some(person=>matchesProfile(person,profile)) ? 'b' : 'a';
+  const orientationContext = JSON.stringify([id,profile,preferredNear]);
+  // A new game/profile gets its own default; score updates never undo a manual flip.
+  if (orientation && orientation.context !== orientationContext) setOrientation(null);
+  const scoringNear = orientation?.context === orientationContext ? orientation.near : preferredNear;
+  const flipScoringSides = () => setOrientation({context:orientationContext,near:scoringNear === 'a' ? 'b' : 'a'});
+  const autoFinishSeconds = useAutoFinishGame(game,store.busy||Boolean(draft||removing||confirm==='undo'||confirm==='discard'||confirm==='delete'),notifySlack,async (finished,options)=>{
+    await store.saveGame(finished,options);
+    setWinningGame(null);setConfirm(null);
+  });
   const spectatorCount = useSpectatorCount(game && r && !game.ended_at && !game.deleted_at && !r.deleted_at ? game.id : undefined, 'scorer');
   const panel = useRef<HTMLElement>(null);
   const startedGame = kickoff && game && !game.ended_at ? game.id : null;
@@ -214,33 +226,30 @@ export function GamePage() {
         </div>
       </div>
       {!live ? <><GameResult key={game.id} game={game} rivalry={r} animate={lastLiveId === game.id}/><GameEloImpact gameId={game.id}/></>
-        : <section ref={panel} className={`live-score-panel scorer-layout-${design.scorerLayout} ${live ? "is-live" : ""}`}>
-        {<TableScorer spectatorCount={spectatorCount} key={game.id} game={game} rivalry={r} scores={s} disabled={scoringDisabled}
-          centralClock
+        : <section ref={panel} className={`live-score-panel scorer-layout-${design.scorerLayout} is-live`}>
+        <TableScorer spectatorCount={spectatorCount} key={game.id} game={game} rivalry={r} scores={s} disabled={scoringDisabled}
+          centralClock near={scoringNear}
           colorControl={<button type="button" className="table-tool live-color-flip" aria-pressed={colorsFlipped}
             onClick={flipColors} title="Swap black and white for this game on this device">
             <Contrast size={15} aria-hidden="true"/><span>Flip colors</span></button>}
           flipControl={<button type="button" className="table-tool live-table-flip"
-            onClick={()=>setScoringNear(side=>side === 'a' ? 'b' : 'a')} title="Switch the top and bottom teams">
+            onClick={flipScoringSides} title="Switch the top and bottom teams">
             <ArrowDownUp size={15} aria-hidden="true"/>Flip sides</button>}
           promptPaused={Boolean(draft || winningGame || confirm || removing)}
           busy={store.busy} onSave={store.saveGame} pauseControl={pauseControl}
-          onGoal={(side, rung) => beginGoal(side, rung, true)}>{gameClock}</TableScorer>}
-        {<LiveScoringLayout spectatorCount={spectatorCount} rivalry={r} lineup={game.lineup} scores={s}
+          onGoal={(side, rung) => beginGoal(side, rung, true)}>{gameClock}</TableScorer>
+        <LiveScoringLayout spectatorCount={spectatorCount} rivalry={r} lineup={game.lineup} scores={s}
             near={scoringNear}
             rematchFrom={rematch?.gameId === game.id && !game.goals.length ? rematch.previous : undefined}
             clock={gameClock}
             whitePositions={<TeamPositions onlySide="b" defenseFirst={scoringNear === 'b'} game={game} rivalry={r} busy={store.busy || Boolean(game.paused_at)} onSave={store.saveGame}/>}
             blackPositions={<TeamPositions onlySide="a" defenseFirst={scoringNear === 'a'} game={game} rivalry={r} busy={store.busy || Boolean(game.paused_at)} onSave={store.saveGame}/>}
             disabled={scoringDisabled} onGoal={beginGoal}
-            pulse={confirmedGoal && {id: confirmedGoal.id, side: creditedSide(confirmedGoal)}}/>}
-        {live && (
-          <>
+            pulse={confirmedGoal && {id: confirmedGoal.id, side: creditedSide(confirmedGoal)}}/>
             {won && (
               <div className="winning-notice" role="status">
                 <Trophy size={16} />
-                {w ? playerName(r, w) : ""} has the winning score. Ready to
-                finish?
+                {w ? playerName(r, w) : ""} has the winning score. {autoFinishSeconds !== null && (autoFinishSeconds > 0 ? `Auto-finishing in ${autoFinishSeconds}s.` : "Finishing when ready…")}
               </div>
             )}
             <div className="scoring-actions">
@@ -265,8 +274,6 @@ export function GamePage() {
               onEdit={goal=>{setOpeningRevision(game.revision);setEditing(true);setDraft(goal);}}
               onRemove={goal=>{setOpeningRevision(game.revision);setRemoving(goal);}}/>
             <CommentsDisclosure/>
-          </>
-        )}
       </section>}
       {live ? (
         <div className="live-bottom live-feed-layout">
@@ -358,6 +365,7 @@ export function GamePage() {
       {!live && <div className="danger-actions"><button className="text-button muted" disabled={store.busy} onClick={()=>openConfirm('delete')}><Trash2 size={15}/>Delete game</button></div>}
       {confirm==='delete'&&<ConfirmDialog title="Delete game?" description={`Delete this game (${score(cg.goals).a}–${score(cg.goals).b})? It’ll move to the backlog and stop counting toward stats until restored.`} confirm="Delete game" danger onClose={()=>setConfirm(null)} onConfirm={async()=>{await store.deleteGame(cg);navigate(`/rivalry/${r.id}`)}}/>}
       {winningGame && winningGame.id === id && <WinningGameDialog
+        autoFinishSeconds={autoFinishSeconds}
         notifySlack={notifySlack}
         onNotifySlackChange={setNotifySlack}
         snapshot={winningGame}

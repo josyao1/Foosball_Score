@@ -38,7 +38,7 @@ it('still flips when device storage is blocked',()=>{
 it('uses the same color mapping in fullscreen without changing the scoring side',()=>{
  Object.defineProperty(HTMLDialogElement.prototype,'showModal',{configurable:true,value:function(this:HTMLDialogElement){this.open=true;}});
  const game:Game={id:'g',rivalry_id:'r',started_at:new Date().toISOString(),ended_at:null,revision:1,goals:[]};
- render(<GameColors.Provider value={true}><TableScorer game={game} rivalry={r} scores={{a:3,b:1}} disabled={false} onGoal={onGoal} promptPaused busy={false} onSave={vi.fn()} pauseControl={null}>0:30</TableScorer></GameColors.Provider>);
+ render(<GameColors.Provider value={true}><TableScorer near="a" game={game} rivalry={r} scores={{a:3,b:1}} disabled={false} onGoal={onGoal} promptPaused busy={false} onSave={vi.fn()} pauseControl={null}>0:30</TableScorer></GameColors.Provider>);
  fireEvent.click(screen.getByRole('button',{name:'Full screen'}));
  const modal=within(screen.getByRole('dialog',{name:'Full screen scoring'}));
  const pad=modal.getByRole('button',{name:'Josh attacker goal'});

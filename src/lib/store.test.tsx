@@ -61,3 +61,14 @@ it('retains the last known state when both a write and its recovery read fail', 
   expect(result.current.games).toEqual([game]);
   expect(result.current.error).toBe('Offline');
 });
+
+it('distinguishes a refresh failure from an unconfirmed save while keeping loaded scores',async()=>{
+ repository.load.mockResolvedValueOnce({rivalries:[],games:[game]});
+ const {result}=renderHook(useStore,{wrapper});await act(async()=>{});
+ repository.load.mockRejectedValue(new Error('statement timeout'));
+ await act(async()=>{await result.current.refresh();});
+ expect(result.current.errorKind).toBe('refresh');expect(result.current.hasLoaded).toBe(true);expect(result.current.games).toEqual([game]);
+ repository.saveGame.mockRejectedValue(new Error('save timeout'));
+ await act(async()=>{await expect(result.current.saveGame(game)).rejects.toThrow();});
+ expect(result.current.errorKind).toBe('save');
+});

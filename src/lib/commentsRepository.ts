@@ -1,4 +1,5 @@
 import {createClient} from '@supabase/supabase-js';
+import {emojiBody} from './commentEmojis';
 import {duration,orderedGoals,score} from './stats';
 import {commentOrder,commentToken,ownerFingerprint,validateCommentBody,type CommentContext,type CommentsRepository,type GameComment,type SendComment} from './gameComments';
 
@@ -18,16 +19,17 @@ export function createLocalCommentsRepository(storage:Storage,owner:string,conte
   if(!row)throw new Error('Comment not found.');active(row.gameId);
   if(row.ownerId!==owner)throw new Error('Only the posting browser can change this comment.');
   if(row.revision!==revision||row.deletedAt)throw new Error('This comment changed. Refresh and try again.');
+  if(row.kind==='emoji'&&body!==null)throw new Error('Emoji messages can only be removed.');
   row.revision++;row.changeSeq=Math.max(0,...data.rows.filter(r=>r.gameId===row.gameId).map(r=>r.changeSeq))+1;
-  row.body=body;if(body===null)row.deletedAt=new Date().toISOString();else row.editedAt=new Date().toISOString();write(data);return row;
+  row.body=body;if(body===null){row.deletedAt=new Date().toISOString();row.emojiId=null;}else row.editedAt=new Date().toISOString();write(data);return row;
  };
  return {
   local:true,ownerId:async()=>owner,
-  async load(id,before){const rows=rowsFor(id),items=rows.filter(r=>!before||commentOrder(r,before)<0).slice(-50);return {items,earlier:items.length&&rows.some(r=>commentOrder(r,items[0])<0)?{id:items[0].id,createdAt:items[0].createdAt}:null,watermark:Math.max(0,...rows.map(r=>r.changeSeq)),total:rows.filter(r=>!r.deletedAt).length};},
-  async changes(id,seq){const rows=rowsFor(id),changes=rows.filter(r=>r.changeSeq>seq).sort((a,b)=>a.changeSeq-b.changeSeq);return {items:changes.slice(0,100),nextSequence:changes.slice(0,100).at(-1)?.changeSeq??seq,hasMore:changes.length>100,total:rows.filter(r=>!r.deletedAt).length};},
+  async load(id,before){const rows=rowsFor(id),items=rows.filter(r=>!before||commentOrder(r,before)<0).slice(-50);return {serverNow:new Date().toISOString(),items,earlier:items.length&&rows.some(r=>commentOrder(r,items[0])<0)?{id:items[0].id,createdAt:items[0].createdAt}:null,watermark:Math.max(0,...rows.map(r=>r.changeSeq)),total:rows.filter(r=>!r.deletedAt).length};},
+  async changes(id,seq){const rows=rowsFor(id),changes=rows.filter(r=>r.changeSeq>seq).sort((a,b)=>a.changeSeq-b.changeSeq);return {serverNow:new Date().toISOString(),items:changes.slice(0,100),nextSequence:changes.slice(0,100).at(-1)?.changeSeq??seq,hasMore:changes.length>100,total:rows.filter(r=>!r.deletedAt).length};},
   async references(id,ids){return rowsFor(id).filter(r=>ids.slice(0,50).includes(r.id));},
   async send(input:SendComment){
-   const {game,player}=active(input.gameId,input.authorPlayerId),body=validateCommentBody(input.body),data=read();
+   const {game,player}=active(input.gameId,input.authorPlayerId),body=input.kind==='emoji'?emojiBody(input.emojiId??''):validateCommentBody(input.body),data=read();
    const original=JSON.stringify({...input,body}),old=data.rows.find(r=>r.id===input.id);
    if(old){if(old.ownerId===owner&&data.originals[input.id]===original)return old;throw new Error('This message ID is already used.');}
    if(!player)throw new Error('Choose a profile to comment.');
@@ -50,7 +52,7 @@ export function createCloudCommentsRepository():CommentsRepository {
   load:(gameId,before)=>rpc('foos_load_comments',{p_game_id:gameId,p_before:before??null}),
   changes:(gameId,sequence)=>rpc('foos_comment_changes',{p_game_id:gameId,p_after:sequence}),
   references:(gameId,ids)=>rpc('foos_get_comment_references',{p_game_id:gameId,p_ids:ids.slice(0,50)}),
-  send:input=>rpc('foos_send_comment',{p_token:commentToken(),p_input:{...input,body:validateCommentBody(input.body)}}),
+  send:input=>rpc('foos_send_comment',{p_token:commentToken(),p_input:{...input,body:input.kind==='emoji'?emojiBody(input.emojiId??''):validateCommentBody(input.body)}}),
   edit:(id,revision,body)=>rpc('foos_change_comment',{p_token:commentToken(),p_id:id,p_revision:revision,p_body:validateCommentBody(body)}),
   remove:(id,revision)=>rpc('foos_change_comment',{p_token:commentToken(),p_id:id,p_revision:revision,p_body:null}),
   subscribe(id,changed,status){const channel=client.channel(`comments:${id}`).on('postgres_changes',{event:'*',schema:'public',table:'foos_game_comments',filter:`game_id=eq.${id}`},changed).subscribe(state=>status(state==='SUBSCRIBED'?'connected':'reconnecting'));return ()=>{void client.removeChannel(channel);};},

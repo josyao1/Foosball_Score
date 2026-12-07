@@ -23,7 +23,7 @@ it.each([false,true])('moves teammate names between their actual pads (reduced m
     const lineup=defaultLineup(rivalry);
     const game:Game={id:'g',rivalry_id:'r',started_at:new Date().toISOString(),ended_at:null,revision:1,lineup,goals:[]};
     const onGoal=vi.fn();
-    const props={rivalry,scores:{a:0,b:0},disabled:false,onGoal,promptPaused:true,busy:false,onSave:vi.fn(),pauseControl:null};
+    const props={near:'a' as const,rivalry,scores:{a:0,b:0},disabled:false,onGoal,promptPaused:true,busy:false,onSave:vi.fn(),pauseControl:null};
     const {rerender}=render(<TableScorer {...props} game={game}>0:00</TableScorer>);
     fireEvent.click(screen.getByRole('button',{name:'Full screen'}));
     expect(animate).not.toHaveBeenCalled();

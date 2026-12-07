@@ -1,3 +1,4 @@
+import { SyncNotice } from "./components/SyncNotice";
 import { EntryMotion } from "./components/EntryMotion";
 import { Changelog } from "./pages/Changelog";
 import { LeagueHistory } from "./pages/LeagueHistory";
@@ -9,7 +10,7 @@ import { PlayerProfile } from "./pages/PlayerProfile";
 import { Divisions } from "./pages/Divisions";
 import { useEffect, useState } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { ArrowUpRight, RefreshCw, Wifi, AlertCircle } from "lucide-react";
+import { ArrowUpRight, RefreshCw, Wifi } from "lucide-react";
 import { useStore } from "./lib/store";
 import { SiteDesign } from "./components/SiteDesign";
 import { Rivalries } from "./pages/Rivalries";
@@ -68,23 +69,8 @@ export function App() {
             </button>
           </div>
         )}
-        {store.error && (
-          <div className="error-banner" role="alert">
-            <AlertCircle size={18} />
-            <div>
-              <strong>Couldn’t sync your table</strong>
-              <p>{store.error}</p>
-            </div>
-            <button
-              className="button secondary"
-              onClick={() => void store.refresh()}
-              disabled={store.busy}
-            >
-              <RefreshCw size={15} />
-              Retry
-            </button>
-          </div>
-        )}
+        <SyncNotice error={store.error} kind={store.errorKind} hasLoaded={store.hasLoaded}
+          refreshing={store.refreshing} busy={store.busy} onRetry={()=>void store.refresh()}/>
         {store.loading ? (
           <div className="empty-state">
             <RefreshCw className="loading-spinner" />

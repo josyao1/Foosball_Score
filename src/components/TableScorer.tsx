@@ -8,9 +8,8 @@ import { useScreenWakeLock } from '../lib/useScreenWakeLock';
 import { MatchPointNumber } from "./MatchPointNumber";
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeftRight, Maximize, Minimize } from 'lucide-react';
-import { defaultLineup, matchesProfile, sidePlayers } from '../lib/participants';
+import { defaultLineup, sidePlayers } from '../lib/participants';
 import { duration, matchPointSide } from '../lib/stats';
-import { useProfile } from '../lib/profile';
 import { RUNGS, otherSide, playerName } from '../lib/types';
 import type { Game, Rivalry, Rung, Side } from '../lib/types';
 import { RungButton } from './RungControls';
@@ -18,6 +17,7 @@ import './table-scorer.css';
 
 type Props = {
   spectatorCount?: number;
+  near: Side;
   children: ReactNode;
   centralClock?: boolean;
   flipControl?: ReactNode;
@@ -34,9 +34,8 @@ type Props = {
 };
 const farRungs = [...RUNGS].reverse();
 
-export function TableScorer({spectatorCount = 0, game, rivalry, scores, disabled, onGoal, children, promptPaused, busy, onSave, pauseControl, centralClock = false, flipControl, colorControl}: Props) {
+export function TableScorer({near, spectatorCount = 0, game, rivalry, scores, disabled, onGoal, children, promptPaused, busy, onSave, pauseControl, centralClock = false, flipControl, colorControl}: Props) {
   const color = useGameColor();
-  const profile = useProfile();
   const [swapError, setSwapError] = useState('');
   const [swapping, setSwapping] = useState(false);
   const swapLock = useRef(false);
@@ -53,7 +52,6 @@ export function TableScorer({spectatorCount = 0, game, rivalry, scores, disabled
   const [requested, setRequested] = useState(false);
   const needsWake = lock.status === 'off' || lock.status === 'released' || lock.status === 'unavailable';
   const showPrompt = !dismissed && !promptPaused && (needsWake || (requested && lock.status === 'requesting'));
-  const [near, setNear] = useState<Side>('a');
   const [active, setActive] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const board = useRef<HTMLDivElement>(null);
@@ -96,7 +94,6 @@ export function TableScorer({spectatorCount = 0, game, rivalry, scores, disabled
     const modal = dialog.current;
     const surface = board.current;
     if (!modal || !surface || modal.open) return;
-    setNear(sidePlayers(rivalry, 'b').some(person => matchesProfile(person, profile)) ? 'b' : 'a');
     setDismissed(false);
     setRequested(false);
     modal.showModal();
@@ -164,7 +161,7 @@ export function TableScorer({spectatorCount = 0, game, rivalry, scores, disabled
         {active && <>
           {pads(far, true)}
           <div className="table-midfield">
-            <div className="table-pause-controls">{pauseControl}{colorControl}</div>
+            <div className="table-pause-controls">{pauseControl}{flipControl}{colorControl}</div>
             <div className="table-score-center"><div className="table-score" role="status" aria-label="Current score">
               {[near, far].map(side => <span key={side} className="table-team-score">
                 <span className={`table-kit kit-${color(side)}`} aria-label={color(side) === 'a' ? 'Black' : 'White'}/>

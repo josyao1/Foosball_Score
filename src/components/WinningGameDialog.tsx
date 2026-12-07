@@ -9,7 +9,8 @@ import { playerName } from '../lib/types';
 import type { Game, Rivalry } from '../lib/types';
 import './winning-game.css';
 
-export function WinningGameDialog({snapshot,rivalry,onClose,onRematch,notifySlack,onNotifySlackChange}: {
+export function WinningGameDialog({snapshot,rivalry,onClose,onRematch,notifySlack,onNotifySlackChange,autoFinishSeconds}: {
+ autoFinishSeconds?:number|null;
  notifySlack:boolean; onNotifySlackChange:(checked:boolean)=>void;
  snapshot:Game; rivalry:Rivalry; onClose:(game:Game)=>void; onRematch:(game:Game, created:boolean)=>void;
 }) {
@@ -76,6 +77,7 @@ export function WinningGameDialog({snapshot,rivalry,onClose,onRematch,notifySlac
    <div><span>{rivalry.player_b}</span><strong>{scores.b}</strong></div>
   </div>
   <p className="winning-game-copy">{saved ? 'Result saved. Ready for another?' : `${playerName(rivalry,leader)} has the winning score.`}</p>
+  {!saved && !stale && autoFinishSeconds != null && <p className="muted">{autoFinishSeconds > 0 ? `Auto-finishing in ${autoFinishSeconds}s if the score stays final.` : "Finishing when ready…"}</p>}
   {stale && <p className="form-error" role="status">This game changed. Close this popup to review the latest score.</p>}
   {error && <p className="form-error" role="alert">{error}</p>}
   {!saved && <SlackNotificationChoice checked={notifySlack} onChange={onNotifySlackChange} disabled={busy || stale}/>}

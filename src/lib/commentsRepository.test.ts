@@ -7,6 +7,18 @@ const player:Player={id:'p',name:'josh',created_at:game.started_at};
 const rivalry:Rivalry={id:'r',player_a:'josh',player_b:'brooks',created_at:game.started_at};
 const context=()=>({game,player,rivalry});
 beforeEach(()=>localStorage.clear());
+it('saves emoji IDs once, validates the catalog, shares throttling and only allows deletion',async()=>{
+ const repo=createLocalCommentsRepository(localStorage,'emoji-owner',context);
+ const input={id:'emoji-one',gameId:'g',authorPlayerId:'p',kind:'emoji' as const,emojiId:'max-f',body:'',replyToId:null};
+ const row=await repo.send(input);
+ expect(row.body).toBe(':max-f:');expect(row.emojiId).toBe('max-f');expect(row.kind).toBe('emoji');
+ expect((await repo.send(input)).id).toBe(row.id);
+ await expect(repo.send({...input,id:'invalid',emojiId:'not-real'})).rejects.toThrow('unavailable');
+ await expect(repo.send({...input,id:'text',kind:'text',body:'hello'})).rejects.toThrow('Wait');
+ await expect(repo.edit(row.id,1,'new text')).rejects.toThrow('Emoji');
+ await repo.remove(row.id,1);
+ expect((await repo.references('g',[row.id]))[0].emojiId).toBeNull();
+});
 it('persists one post across retries, protects ownership, and leaves a tombstone',async()=>{
  const a=createLocalCommentsRepository(localStorage,'a',context),b=createLocalCommentsRepository(localStorage,'b',context);
  const input={id:'one',gameId:'g',authorPlayerId:'p',body:'hello',replyToId:null};

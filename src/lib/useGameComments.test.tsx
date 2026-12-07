@@ -76,3 +76,98 @@ it('bounds reply-reference requests while paging beyond 200 distinct parents',as
  for(const first of [150,100,50,0]){fireEvent.click(screen.getByText('Earlier refs'));await screen.findByText(`parent ${first}`);}
  expect(calls).toBeLessThan(20);expect(screen.queryByText('parent 249')).toBeNull();view.unmount();
 });
+
+it('sends an emoji without clearing a text reply draft and emits only one accepted echo',async()=>{
+ localStorage.clear();const game:Game={id:'emoji-game',rivalry_id:'r',revision:1,started_at:new Date().toISOString(),ended_at:null,goals:[]};
+ const player:Player={id:'p',name:'josh',created_at:game.started_at},rivalry:Rivalry={id:'r',player_a:'josh',player_b:'brooks',created_at:game.started_at};
+ const repo=createLocalCommentsRepository(localStorage,'mine',()=>({game,player,rivalry}));
+ let controller:ReturnType<typeof useGameComments>;
+ function View(){controller=useGameComments();return <><button onClick={()=>void controller.sendEmoji('p','max-f')}>Emoji</button><input aria-label="emoji draft" value={controller.draft} onChange={e=>controller.setDraft(e.target.value)}/><span>{controller.rows.map(r=>r.body).join(',')}</span></>;}
+ const view=render(<GameCommentsProvider game={game} rivalry={rivalry} players={[player]} repository={repo}><View/></GameCommentsProvider>);
+ await waitFor(()=>expect(controller!.loading).toBe(false));
+ fireEvent.change(screen.getByLabelText('emoji draft'),{target:{value:'keep my words'}});fireEvent.click(screen.getByText('Emoji'));
+ await screen.findByText(':max-f:');expect((screen.getByLabelText('emoji draft') as HTMLInputElement).value).toBe('keep my words');
+ expect(controller!.echoes.snapshot()).toHaveLength(1);expect((await repo.load(game.id)).items).toHaveLength(1);view.unmount();
+});
+
+it('suppresses history and reconnect catch-up but animates fresh remote messages while comments are closed',async()=>{
+ localStorage.clear();const game:Game={id:'live-echo',rivalry_id:'r',revision:1,started_at:new Date().toISOString(),ended_at:null,goals:[]};
+ const player:Player={id:'p',name:'josh',created_at:game.started_at},rivalry:Rivalry={id:'r',player_a:'josh',player_b:'brooks',created_at:game.started_at};
+ const context=()=>({game,player,rivalry});
+ const repo=createLocalCommentsRepository(localStorage,'reader',context);
+ const post=(id:string)=>createLocalCommentsRepository(localStorage,id,context).send({id,gameId:game.id,authorPlayerId:'p',body:'',replyToId:null,kind:'emoji',emojiId:'max-f'});
+ await post('history');let changed=()=>{},connection=(_state:'connected'|'reconnecting')=>{};
+ repo.subscribe=(_id,onChange,onStatus)=>{changed=onChange;connection=onStatus;onStatus('connected');return ()=>{};};
+ let controller:ReturnType<typeof useGameComments>;
+ function View(){controller=useGameComments();return <span data-testid="echo-total">{controller.total}</span>;}
+ const view=render(<GameCommentsProvider game={game} rivalry={rivalry} players={[player]} repository={repo}><View/></GameCommentsProvider>);
+ await waitFor(()=>expect(controller!.loading).toBe(false));expect(controller!.echoes.snapshot()).toHaveLength(0);
+ await post('fresh');changed();await waitFor(()=>expect(controller!.total).toBe(2));expect(controller!.echoes.snapshot()).toHaveLength(1);
+ connection('reconnecting');await post('catchup');connection('connected');await waitFor(()=>expect(controller!.total).toBe(3));expect(controller!.echoes.snapshot()).toHaveLength(0);
+ await post('fresh-again');changed();await waitFor(()=>expect(controller!.total).toBe(4));expect(controller!.echoes.snapshot()).toHaveLength(1);
+ controller!.setEffectsEnabled(false);await post('off');changed();await waitFor(()=>expect(controller!.total).toBe(5));expect(controller!.echoes.snapshot()).toHaveLength(0);
+ controller!.setEffectsEnabled(true);fireEvent.focus(window);await waitFor(()=>expect(controller!.status).toBe('connected'));expect(controller!.echoes.snapshot()).toHaveLength(0);
+ view.rerender(<GameCommentsProvider game={{...game,ended_at:new Date().toISOString()}} rivalry={rivalry} players={[player]} repository={repo}><View/></GameCommentsProvider>);
+ await post('after-end');changed();await waitFor(()=>expect(controller!.total).toBe(6));expect(controller!.echoes.snapshot()).toHaveLength(0);view.unmount();
+});
+
+it('uses fresh server deltas for echoes when a send acknowledgement has a different clock',async()=>{
+ localStorage.clear();const game:Game={id:'clock-echo',rivalry_id:'r',revision:1,started_at:new Date().toISOString(),ended_at:null,goals:[]};
+ const player:Player={id:'p',name:'josh',created_at:game.started_at},rivalry:Rivalry={id:'r',player_a:'josh',player_b:'brooks',created_at:game.started_at};
+ const repo=createLocalCommentsRepository(localStorage,'mine',()=>({game,player,rivalry}));repo.subscribe=()=>()=>{};
+ const realSend=repo.send,realChanges=repo.changes;
+ repo.send=async input=>{const saved=await realSend(input);saved.createdAt=new Date(Date.now()+60000).toISOString();const data=JSON.parse(localStorage.getItem('tabletalk.comments.preview.v1')!);data.rows[0]=saved;localStorage.setItem('tabletalk.comments.preview.v1',JSON.stringify(data));return saved;};
+ repo.changes=async(...args)=>({...await realChanges(...args),serverNow:new Date(Date.now()+60000).toISOString()});
+ let c:ReturnType<typeof useGameComments>;function View(){c=useGameComments();return <button onClick={()=>void c.sendEmoji('p','max-f')}>Clock send</button>;}
+ const view=render(<GameCommentsProvider game={game} rivalry={rivalry} players={[player]} repository={repo}><View/></GameCommentsProvider>);
+ await waitFor(()=>expect(c!.loading).toBe(false));fireEvent.click(screen.getByText('Clock send'));
+ await waitFor(()=>expect(c!.sending).toBe(false));expect(c!.echoes.snapshot()).toHaveLength(1);view.unmount();
+});
+
+it('does not swallow a concurrent remote emoji in the post-send refresh',async()=>{
+ localStorage.clear();const game:Game={id:'concurrent-echo',rivalry_id:'r',revision:1,started_at:new Date().toISOString(),ended_at:null,goals:[]};
+ const player:Player={id:'p',name:'josh',created_at:game.started_at},rivalry:Rivalry={id:'r',player_a:'josh',player_b:'brooks',created_at:game.started_at};
+ const context=()=>({game,player,rivalry}),repo=createLocalCommentsRepository(localStorage,'mine',context);repo.subscribe=()=>()=>{};const send=repo.send;
+ repo.send=async input=>{const own=await send(input);await createLocalCommentsRepository(localStorage,'remote',context).send({...input,id:'remote',emojiId:'sad-frank'});return own;};
+ let c:ReturnType<typeof useGameComments>;function View(){c=useGameComments();return <button onClick={()=>void c.sendEmoji('p','max-f')}>Concurrent send</button>;}
+ const view=render(<GameCommentsProvider game={game} rivalry={rivalry} players={[player]} repository={repo}><View/></GameCommentsProvider>);
+ await waitFor(()=>expect(c!.loading).toBe(false));fireEvent.click(screen.getByText('Concurrent send'));
+ await waitFor(()=>expect(c!.total).toBe(2));expect(c!.echoes.snapshot()).toHaveLength(2);view.unmount();
+});
+
+it('keeps reconnect catch-up suppressed when a prior request finishes after reconnection',async()=>{
+ localStorage.clear();const game:Game={id:'race-echo',rivalry_id:'r',revision:1,started_at:new Date().toISOString(),ended_at:null,goals:[]};
+ const player:Player={id:'p',name:'josh',created_at:game.started_at},rivalry:Rivalry={id:'r',player_a:'josh',player_b:'brooks',created_at:game.started_at};
+ const context=()=>({game,player,rivalry}),repo=createLocalCommentsRepository(localStorage,'reader',context);let changed=()=>{},status=(_s:'connected'|'reconnecting')=>{};
+ repo.subscribe=(_id,fn,st)=>{changed=fn;status=st;st('connected');return ()=>{};};
+ const realChanges=repo.changes;let defer=false,release:(value:Awaited<ReturnType<typeof realChanges>>)=>void=()=>{};
+ repo.changes=async(...args)=>{const result=await realChanges(...args);if(defer){defer=false;return new Promise(resolve=>{release=()=>resolve(result);});}return result;};
+ let c:ReturnType<typeof useGameComments>;function View(){c=useGameComments();return <span>{c.total}</span>;}
+ const view=render(<GameCommentsProvider game={game} rivalry={rivalry} players={[player]} repository={repo}><View/></GameCommentsProvider>);
+ await waitFor(()=>expect(c!.loading).toBe(false));defer=true;changed();await new Promise(resolve=>setTimeout(resolve,0));
+ status('reconnecting');await createLocalCommentsRepository(localStorage,'remote',context).send({id:'catchup-race',gameId:game.id,authorPlayerId:'p',body:'',replyToId:null,kind:'emoji',emojiId:'max-f'});status('connected');release({} as never);
+ await waitFor(()=>expect(c!.total).toBe(1));expect(c!.echoes.snapshot()).toHaveLength(0);view.unmount();
+});
+
+
+it('shows a fresh spectator emoji over the scorer with comments closed and inside fullscreen',async()=>{
+ localStorage.clear();
+ const game:Game={id:'scorer-echo',rivalry_id:'r',revision:1,started_at:new Date().toISOString(),ended_at:null,goals:[]};
+ const player:Player={id:'p',name:'josh',created_at:game.started_at};
+ const rivalry:Rivalry={id:'r',player_a:'josh',player_b:'brooks',created_at:game.started_at};
+ const context=()=>({game,player,rivalry});
+ const scorer=createLocalCommentsRepository(localStorage,'scorer',context);
+ let controller:ReturnType<typeof useGameComments>;
+ function ClosedScorer(){controller=useGameComments();return <section className="live-score-panel"><button>Score goal</button><details><summary>Comments</summary></details><dialog className="table-mode"><div className="table-surface"/></dialog></section>;}
+ const view=render(<GameCommentsProvider game={game} rivalry={rivalry} players={[player]} repository={scorer}><ClosedScorer/></GameCommentsProvider>);
+ try {
+  await waitFor(()=>expect(controller!.loading).toBe(false));
+  await createLocalCommentsRepository(localStorage,'spectator',context).send({id:'remote-scorer-echo',gameId:game.id,authorPlayerId:'p',body:'',replyToId:null,kind:'emoji',emojiId:'max-f'});
+  await waitFor(()=>expect(document.querySelector('.comment-echo img')?.getAttribute('src')).toContain('max-f'));
+  expect(view.container.querySelector('details')!.open).toBe(false);
+  const dialog=view.container.querySelector('dialog')!;dialog.open=true;
+  await waitFor(()=>expect(dialog.querySelector('.table-surface .comment-echo img')).toBeTruthy());
+  dialog.open=false;
+  await waitFor(()=>expect(document.body.querySelector(':scope > .comment-echoes .comment-echo img')).toBeTruthy());
+ } finally {view.unmount();}
+});

@@ -2,10 +2,29 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { createCloudCommentsRepository, createLocalCommentsRepository } from './commentsRepository';
 import { commentToken, ownerFingerprint, mergeCommentRows, commentOrder, validateCommentBody,
   type CommentsRepository, type GameComment, type CommentCursor, type SendComment } from './gameComments';
+import {createCommentEchoQueue} from './commentEchoes';
+import {emojiBody} from './commentEmojis';
 import { cloudConfigured } from './supabase';
+import {CommentEmojiEchoes} from '../components/CommentEmojiEchoes';
 import type { Game, Player, Rivalry } from './types';
 
 function useController(game: Game, rivalry: Rivalry, players: Player[], provided?: CommentsRepository) {
+  const [echoes] = useState(()=>createCommentEchoQueue());
+  const [effectsEnabled,setEffectsEnabledState] = useState(()=>{try{return localStorage.getItem('tabletalk.emoji-effects')!=='off';}catch{return true;}});
+  const effectsRef=useRef(effectsEnabled);effectsRef.current=effectsEnabled;
+  const requestSync=useRef<()=>void>(()=>{});
+  // Echo eligibility is based only on ordered server deltas, never send ACKs.
+  // Add the request duration conservatively: a delayed response cannot make an
+  // old emoji appear fresh, and local clock skew does not affect its age.
+  function accepted(items:GameComment[],eligible:boolean,serverNow?:string,requestMs=0){
+    const serverTime=serverNow?Date.parse(serverNow):Date.now();
+    for(const row of items){
+      if(row.deletedAt)echoes.remove(row.id);
+      echoes.accept(row,serverTime+requestMs,eligible&&effectsRef.current&&!document.hidden&&!source.current.game.ended_at);
+    }
+  }
+  function setEffectsEnabled(value:boolean){effectsRef.current=value;setEffectsEnabledState(value);if(!value)echoes.clear();try{localStorage.setItem('tabletalk.emoji-effects',value?'on':'off');}catch{}}
+  useEffect(()=>{if(game.ended_at)echoes.clear();},[game.ended_at,echoes]);
   const source = useRef({ game, rivalry, players });
   source.current = { game, rivalry, players };
   const [repo, setRepo] = useState<CommentsRepository | null>(provided ?? null);
@@ -75,6 +94,7 @@ function useController(game: Game, rivalry: Rivalry, players: Player[], provided
       try {
         const page = await repo.load(game.id, before);
         if (!mounted.current) return;
+        accepted(page.items,false);
         if (before) {
           commit(mergeCommentRows(rowsRef.current, page.items).slice(0, 200));
           latestRef.current = false; setLatest(false);
@@ -89,7 +109,7 @@ function useController(game: Game, rivalry: Rivalry, players: Player[], provided
   };
   useEffect(() => {
     if (!repo) return;
-    let dead = false, queued = false, again = false, lastSync = 0, connected = true;
+    let dead = false, queued = false, again = false, lastSync = 0, connected = true, suppress = true, epoch = 0;
     const reconcile = () => {
       if (dead) return;
       if (queued) { again = true; return; }
@@ -97,21 +117,26 @@ function useController(game: Game, rivalry: Rivalry, players: Player[], provided
       void serial(async () => {
         if (dead) return;
         try {
+          const runEpoch=epoch,allowEffects=!suppress&&connected&&!document.hidden;
           if (!ready.current) {
             const page = await repo.load(game.id);
             if (dead) return;
+            accepted(page.items,false);
             commit(page.items); setEarlier(page.earlier); setTotal(page.total);
             sequence.current = page.watermark; ready.current = true;
           }
           let more = true;
           while (more && !dead) {
+            const started=performance.now();
             const change = await repo.changes(game.id, sequence.current);
             if (dead) return;
+            accepted(change.items,allowEffects&&!suppress&&runEpoch===epoch&&connected,change.serverNow,performance.now()-started);
             merge(change.items); setTotal(change.total);
             sequence.current = change.nextSequence; more = change.hasMore;
           }
+          if(runEpoch===epoch&&connected&&!document.hidden)suppress=false;
           setSyncError(''); lastSync = Date.now();
-        } catch (e) { if (!dead) setSyncError(e instanceof Error ? e.message : 'Could not refresh comments.'); }
+        } catch (e) { suppress=true;epoch++;if (!dead) setSyncError(e instanceof Error ? e.message : 'Could not refresh comments.'); }
         finally {
           queued = false;
           if (!dead) { setLoading(false); if (again) { again = false; reconcile(); } }
@@ -120,16 +145,18 @@ function useController(game: Game, rivalry: Rivalry, players: Player[], provided
     };
     const stop = repo.subscribe(game.id, reconcile, state => {
       if (dead) return;
+      if(state!=='connected'||!connected){suppress=true;epoch++;echoes.clear();}
       connected = state === 'connected'; setStatus(state); if (connected) reconcile();
     });
+    requestSync.current=reconcile;
     reconcile();
     const interval = window.setInterval(() => {
       if (!document.hidden && Date.now() - lastSync >= (connected ? 30000 : 8000)) reconcile();
     }, 8000);
-    const focus = () => { if (!document.hidden) { setReferenceEpoch(n=>n+1); reconcile(); } };
+    const focus = () => { suppress=true;epoch++;echoes.clear();if (!document.hidden) { setReferenceEpoch(n=>n+1); reconcile(); } };
     window.addEventListener('focus', focus); document.addEventListener('visibilitychange', focus);
     return () => {
-      dead = true; ready.current = false; stop(); clearInterval(interval);
+      dead = true; requestSync.current=()=>{};ready.current = false; stop(); clearInterval(interval);
       window.removeEventListener('focus', focus); document.removeEventListener('visibilitychange', focus);
     };
   }, [repo, game.id]);
@@ -155,26 +182,33 @@ function useController(game: Game, rivalry: Rivalry, players: Player[], provided
     })();
     return () => { dead = true; };
   }, [repo, game.id, referenceIds, referenceEpoch]);
-  async function send(authorPlayerId: string) {
-    if (!repo || sendLock.current) return;
-    let body: string;
-    try { body = validateCommentBody(pending?.body ?? draft); }
-    catch (e) { setError((e as Error).message); return; }
-    sendLock.current = true; setSending(true); setError('');
-    const input = pending ?? { id: crypto.randomUUID(), gameId: game.id, authorPlayerId, body, replyToId: reply?.id ?? null };
-    setPending(input);
-    try {
-      await repo.send(input);
-      if (!mounted.current) return;
-      setDraft(''); setReply(null); setPending(null); await load();
-    } catch (e) { if (mounted.current) setError(e instanceof Error ? e.message : 'Comment did not send. Retry when ready.'); }
-    finally { sendLock.current = false; if (mounted.current) setSending(false); }
+  async function submit(input:SendComment){
+    if(!repo||sendLock.current)return;
+    sendLock.current=true;setSending(true);setError('');setPending(input);
+    try{
+      const saved=await repo.send(input);
+      if(!mounted.current)return;
+      merge([saved]);
+      if(input.kind!=='emoji'){setDraft('');setReply(null);}
+      setPending(null);requestSync.current();
+    }catch(e){if(mounted.current)setError(e instanceof Error?e.message:'Comment did not send. Retry when ready.');}
+    finally{sendLock.current=false;if(mounted.current)setSending(false);}
+  }
+  async function send(authorPlayerId:string){
+    if(pending)return submit(pending);
+    try{await submit({id:crypto.randomUUID(),gameId:game.id,authorPlayerId,body:validateCommentBody(draft),replyToId:reply?.id??null});}
+    catch(e){setError((e as Error).message);}
+  }
+  async function sendEmoji(authorPlayerId:string,emojiId:string){
+    if(pending||sendLock.current)return;
+    try{await submit({id:crypto.randomUUID(),gameId:game.id,authorPlayerId,body:emojiBody(emojiId),replyToId:null,kind:'emoji',emojiId});}
+    catch(e){setError((e as Error).message);}
   }
   async function change(row: GameComment, body: string | null) {
     if (!repo) return;
     try {
       const updated = await (body === null ? repo.remove(row.id, row.revision) : repo.edit(row.id, row.revision, body));
-      if (mounted.current) { merge([updated]); setError(''); }
+      if (mounted.current) { if(updated.deletedAt)echoes.remove(updated.id);merge([updated]); setError(''); }
     } catch (e) { if (mounted.current) setError(e instanceof Error ? e.message : 'Could not change comment.'); throw e; }
   }
   const cursor = (row: GameComment) => `${row.createdAt}|${row.id}`;
@@ -186,7 +220,7 @@ function useController(game: Game, rivalry: Rivalry, players: Player[], provided
     try { localStorage.setItem(readKey, value); } catch { /* Unread state is optional. */ }
   }
   return { game, players, rows, references, total, earlier, latest, loading, error: error || syncError, status, draft, setDraft,
-    reply, setReply, pending, sending, send, change, owner, unread, markRead,
+    reply, setReply, pending, sending, send, sendEmoji, echoes, effectsEnabled,setEffectsEnabled, change, owner, unread, markRead,
     clearPending: () => { setPending(null); setError(''); }, loadEarlier: () => earlier ? load(earlier) : Promise.resolve(),
     showLatest: () => load(), local: repo?.local ?? import.meta.env.DEV };
 }
@@ -196,7 +230,7 @@ export function GameCommentsProvider({ game, rivalry, players, repository, child
   game: Game; rivalry: Rivalry; players: Player[]; repository?: CommentsRepository; children: ReactNode;
 }) {
   const value = useController(game, rivalry, players, repository);
-  return <Context.Provider value={value}>{children}</Context.Provider>;
+  return <Context.Provider value={value}>{children}<CommentEmojiEchoes echoes={value.echoes} finished={Boolean(game.ended_at)} effectsEnabled={value.effectsEnabled}/></Context.Provider>;
 }
 export function useGameComments() { const value = useContext(Context); if (!value) throw new Error('Comments provider missing'); return value; }
 export function useOptionalGameComments() { return useContext(Context); }

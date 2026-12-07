@@ -19,6 +19,7 @@ function useDataStore() {
     [loading, setLoading] = useState(true),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const [errorKind,setErrorKind]=useState<'refresh'|'save'>('refresh'),[hasLoaded,setHasLoaded]=useState(false),[refreshing,setRefreshing]=useState(false);
   const repo = useRef<Repository | null>(null),
     locked = useRef(false),
     generation = useRef(0);
@@ -31,18 +32,18 @@ function useDataStore() {
   }, []);
   const refresh = useCallback(async () => {
     if (locked.current) return;
-    const gen = ++generation.current;
+    const gen = ++generation.current;setRefreshing(true);
     try {
       const d = await getRepo().load();
       if (gen === generation.current) {
-        setData(d);
+        setData(d);setHasLoaded(true);
         setError("");
       }
     } catch (e) {
-      if (gen === generation.current)
-        setError(e instanceof Error ? e.message : "Could not load scores.");
+      if (gen === generation.current){
+        setErrorKind('refresh');setError(e instanceof Error ? e.message : "Could not load scores.");}
     } finally {
-      if (gen === generation.current) setLoading(false);
+      if (gen === generation.current) {setLoading(false);setRefreshing(false);}
     }
   }, [getRepo]);
   useEffect(() => {
@@ -66,14 +67,14 @@ function useDataStore() {
     if (locked.current) throw new Error("A save is already in progress.");
     locked.current = true;
     generation.current++;
-    setBusy(true);
+    setBusy(true);setRefreshing(false);
     setError("");
     try {
       const result = await fn(getRepo());
       setData((old) => apply(old, result));
       return result;
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save.");
+      setErrorKind('save');setError(e instanceof Error ? e.message : "Could not save.");
       try {
         setData(await getRepo().load());
       } catch {
@@ -98,7 +99,7 @@ function useDataStore() {
     purgeRivalry: (rivalry:Rivalry, expected:Record<string,number>) => backlogMutation(r => r.purgeRivalry(rivalry, expected)),
     loading,
     busy,
-    error,
+    error,errorKind,hasLoaded,refreshing,
     cloud: cloudConfigured,
     refresh,
     updatePlayer:(player:Player,settings:PlayerSettings)=>backlogMutation(r=>r.updatePlayer(player,settings)),

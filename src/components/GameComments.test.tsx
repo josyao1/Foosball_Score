@@ -7,6 +7,8 @@ import {GameCommentsProvider} from '../lib/useGameComments';
 import {createLocalCommentsRepository} from '../lib/commentsRepository';
 import {selectProfile} from '../lib/profile';
 import type {Game,Player,Rivalry} from '../lib/types';
+HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};
+HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');};
 afterEach(cleanup);
 it('posts literal text and exposes author actions without a login',async()=>{
  localStorage.clear();selectProfile('p');const game:Game={id:'g',rivalry_id:'r',revision:1,started_at:new Date().toISOString(),ended_at:null,goals:[]};
@@ -34,4 +36,22 @@ it('does not overwrite a newer edit made while the author editor is open',async(
  fireEvent.click(screen.getByRole('button',{name:'Save'}));
  await screen.findByText('This comment changed. Refresh and try again.');
  expect((await repo.load(game.id)).items[0].body).toBe('newer from another tab');view.unmount();
+});
+
+it('sends a supplied image from the picker while preserving draft and supports removal',async()=>{
+ localStorage.clear();selectProfile('p');const game:Game={id:'emoji-ui',rivalry_id:'r',revision:1,started_at:new Date().toISOString(),ended_at:null,goals:[]};
+ const player:Player={id:'p',name:'josh',created_at:game.started_at},rivalry:Rivalry={id:'r',player_a:'josh',player_b:'brooks',created_at:game.started_at};
+ const repo=createLocalCommentsRepository(localStorage,'mine',()=>({game,player,rivalry}));
+ render(<MemoryRouter><GameCommentsProvider game={game} rivalry={rivalry} players={[player]} repository={repo}><GameComments/></GameCommentsProvider></MemoryRouter>);
+ await screen.findByRole('button',{name:'Send :frank-good-boy:'});
+ fireEvent.change(screen.getByLabelText('Add a comment'),{target:{value:'my draft'}});
+ fireEvent.click(screen.getByRole('button',{name:'Send :frank-good-boy:'}));
+ await screen.findByRole('img',{name:':frank-good-boy:'});
+ expect((screen.getByLabelText('Add a comment') as HTMLTextAreaElement).value).toBe('my draft');
+ expect(screen.queryByRole('button',{name:'Edit comment'})).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'Delete comment'}));fireEvent.click(screen.getByRole('button',{name:'Remove'}));
+ await screen.findByText('Comment removed');expect(screen.queryByRole('img',{name:':frank-good-boy:'})).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'More emojis'}));
+ fireEvent.change(screen.getByLabelText('Find emoji'),{target:{value:'shell'}});
+ expect(screen.getByRole('button',{name:'Send :max-shell:'})).toBeTruthy();
 });

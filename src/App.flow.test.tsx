@@ -8,6 +8,7 @@ import { StoreProvider } from './lib/store';
 import { LocalRepository, STORAGE_KEY } from './lib/storage';
 import { score } from './lib/stats';
 import { defaultLineup } from './lib/participants';
+import { selectProfile } from './lib/profile';
 import { makeScoutingOverride, scoutingCandidates } from './lib/scouting';
 import { GoalDialog } from './components/GoalDialog';
 import { ConfirmDialog } from './components/Dialog';
@@ -22,7 +23,7 @@ const seed = (data: Data) => localStorage.setItem(STORAGE_KEY, JSON.stringify(da
 function openApp(path = '/') { return render(<StrictMode><MemoryRouter initialEntries={[path]}><StoreProvider><App/></StoreProvider></MemoryRouter></StrictMode>); }
 async function confirm(name: string) { const dialog = await screen.findByRole('dialog'); fireEvent.click(within(dialog).getByRole('button', { name })); await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull()); }
 beforeEach(() => {
-  localStorage.clear();
+  localStorage.clear();sessionStorage.clear();
   seed({ rivalries: [], games: [] });
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   // Model native open/queued close semantics; no browser automation is involved.
@@ -55,6 +56,47 @@ it('uses the permanent table layout and preserves attribution and pause state wh
   expect((screen.getByRole('button', {name:'Ada attacker goal'}) as HTMLButtonElement).disabled).toBe(true);
   fireEvent.click(screen.getByRole('button', {name:'Flip sides'}));
   expect((screen.getByRole('button', {name:'Ada attacker goal'}) as HTMLButtonElement).disabled).toBe(true);
+});
+
+it('puts the selected teammate nearest, preserves manual flips across fullscreen, and resets for another profile', async () => {
+  const people=['Josh','Brooks','Andrew','Max'].map(name=>({id:name.toLowerCase(),name,created_at:''}));
+  const team={...rivalry,player_a:'Josh and Brooks',player_b:'Andrew and Max',members:{a:people.slice(0,2),b:people.slice(2)}};
+  seed({rivalries:[team],games:[{...baseGame,lineup:defaultLineup(team)}]});
+  selectProfile('max');
+  openApp('/game/g');
+  await screen.findByRole('heading',{name:'Live game'});
+  const pads=()=>screen.getAllByRole('group',{name:/scoring rungs/}).map(node=>node.getAttribute('aria-label'));
+  expect(pads()).toEqual(['Black scoring rungs','White scoring rungs']);
+  fireEvent.click(screen.getByRole('button',{name:'Flip sides'}));
+  expect(pads()).toEqual(['White scoring rungs','Black scoring rungs']);
+  fireEvent.click(screen.getByRole('button',{name:'Full screen'}));
+  const modal=screen.getByRole('dialog',{name:'Full screen scoring'});
+  expect(within(modal).getByRole('group',{name:'Near side: Josh and Brooks'})).toBeTruthy();
+  fireEvent.click(within(modal).getByRole('button',{name:'Flip sides'}));
+  expect(within(modal).getByRole('group',{name:'Near side: Andrew and Max'})).toBeTruthy();
+  fireEvent.click(within(modal).getByRole('button',{name:'Exit full screen'}));
+  await waitFor(()=>expect(screen.queryByRole('dialog')).toBeNull());
+  expect(pads()).toEqual(['Black scoring rungs','White scoring rungs']);
+  act(()=>selectProfile('josh'));
+  expect(pads()).toEqual(['White scoring rungs','Black scoring rungs']);
+  act(()=>selectProfile('max'));
+  expect(pads()).toEqual(['Black scoring rungs','White scoring rungs']);
+  act(()=>selectProfile('someone else'));
+  expect(pads()).toEqual(['White scoring rungs','Black scoring rungs']);
+  act(()=>selectProfile(null));
+  expect(pads()).toEqual(['White scoring rungs','Black scoring rungs']);
+});
+
+it('puts a selected solo opponent on the bottom without changing goal attribution',async()=>{
+  seed({rivalries:[rivalry],games:[baseGame]});
+  selectProfile('bea');
+  openApp('/game/g');
+  await screen.findByRole('heading',{name:'Live game'});
+  const pads=screen.getAllByRole('group',{name:/scoring rungs/});
+  expect(pads[1].getAttribute('aria-label')).toBe('White scoring rungs');
+  fireEvent.click(within(pads[1]).getByRole('button',{name:'Bea attacker goal'}));
+  await confirm('Add goal for Bea');
+  expect(stored().games[0].goals[0]).toMatchObject({actor_side:'b',rung:'attacker'});
 });
 
 it('keeps each position assignment over its rungs after side flips, color flips and player swaps', async () => {
@@ -366,7 +408,7 @@ it('prevents selecting the same player on both sides', async () => {
 it('recovers from unreadable local data through the visible reset control', async () => {
   localStorage.setItem(STORAGE_KEY, '{broken');
   openApp('/game/g');
-  expect((await screen.findByRole('alert')).textContent).toContain('Browser data could not be read');
+  expect((await screen.findByText('Having trouble refreshing')).closest('[role="status"]')?.textContent).toContain('Browser data could not be read');
   fireEvent.click(screen.getByRole('button', { name: 'Start fresh' }));
   await confirm('Clear demo data');
   expect(stored()).toEqual({ rivalries: [], games: [] });
@@ -433,6 +475,31 @@ it('retains the Slack choice when keeping play going and finishing early',async(
  await screen.findByRole('heading',{name:'Game result'});
  expect(save).toHaveBeenCalledWith(expect.objectContaining({id:'g',ended_at:expect.any(String)}),{notifySlack:false});
 });
+it('retains an unchecked Slack choice when the scorer page is reopened',async()=>{
+ seed({rivalries:[rivalry],games:[scoredGame(10,8)]});
+ const view=openApp('/game/g');
+ fireEvent.click(within(await winningPopup()).getByRole('checkbox',{name:'Send score to Slack'}));
+ view.unmount();openApp('/game/g');
+ expect((within(await winningPopup()).getByRole('checkbox',{name:'Send score to Slack'}) as HTMLInputElement).checked).toBe(false);
+});
+
+it('auto-finishes an untouched winning popup after one minute through the real store',async()=>{
+ vi.useFakeTimers();
+ try {
+  vi.setSystemTime(new Date('2026-01-01T00:01:00Z'));
+  seed({rivalries:[rivalry],games:[scoredGame(10,8)]});
+  openApp('/game/g');await act(async()=>{});
+  const dialog=screen.getByRole('dialog',{name:'Winning score'});
+  expect(within(dialog).getByText('Auto-finishing in 60s if the score stays final.')).toBeTruthy();
+  await act(async()=>{await vi.advanceTimersByTimeAsync(59000)});
+  expect(stored().games[0].ended_at).toBeNull();
+  await act(async()=>{await vi.advanceTimersByTimeAsync(1000)});
+  expect(stored().games[0].ended_at).not.toBeNull();
+  expect(screen.getByRole('heading',{name:'Game result'})).toBeTruthy();
+  expect(screen.queryByRole('dialog',{name:'Winning score'})).toBeNull();
+ } finally {vi.useRealTimers()}
+});
+
 it('opens the winning popup after a regular goal auto-saves, and undo restores the previous score', async()=>{
  vi.useFakeTimers();
  try {
@@ -721,7 +788,6 @@ it('scores through the mirrored table controls and keeps the game score visible 
   expect(far.getAllByRole('button').map(b=>b.getAttribute('aria-label'))).toEqual(
     ['attacker','middle','defender','goalie'].map(rung=>`Bea ${rung} goal`)
   );
-  expect(table.queryByRole('button',{name:'Flip sides'})).toBeNull();
   fireEvent.click(far.getByRole('button',{name:'Bea defender goal'}));
   const confirmation = within(screen.getByRole('dialog',{name:'Add goal'}));
   expect(confirmation.getByLabelText('Current score').textContent).toContain('1 – 0');
