@@ -33,8 +33,8 @@ it('the shared-cloud Elo page renders frozen league baselines, not 1500 or demo 
  render(<MemoryRouter><Elo/></MemoryRouter>);
  const table=within(screen.getByRole('region',{name:'Elo standings'}));
  expect(screen.getByText(/Historical calibration/)).toBeTruthy();
- expect(table.getByText('1965.0')).toBeTruthy();
- expect(table.getByText('1712.6')).toBeTruthy();
+ expect(table.getByText(ELO_CALIBRATION.modes.all.rows[andrew.id].rating.toFixed(1))).toBeTruthy();
+ expect(table.getByText(ELO_CALIBRATION.modes.all.rows[byName('brooks').id].rating.toFixed(1))).toBeTruthy();
  expect(screen.getByText(/Earlier ratings are frozen at the cutover/)).toBeTruthy();
  expect(screen.getByText('No gains this week.')).toBeTruthy();
 });
@@ -44,7 +44,7 @@ it('the game card and Compare stakes use the same actual post-cutover Elo moveme
  const computed=hybridEloRatings([newMatch],[rivalry],[josh,andrew],'all',Date.now());
  const change=computed.impacts.get(newMatch.id)!.changes.find(c=>c.player.id===josh.id)!;
  expect(computed.impacts.get(newMatch.id)?.method).toBe('standard');
- expect(change.before).toBeCloseTo(1690.7,0);
+ expect(change.before).toBeCloseTo(ELO_CALIBRATION.modes.all.rows[josh.id].rating,8);
  expect(change.after).toBeGreaterThan(change.before);
 
  render(<MemoryRouter><GameEloImpact gameId={newMatch.id}/></MemoryRouter>);
