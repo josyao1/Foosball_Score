@@ -335,3 +335,62 @@ export function prepareGame(g: Game, d: Data, notify: boolean) {
     );
   return { ...g, tournament: { ...k, notice: lines.join("\n") } };
 }
+
+// The last loss determines placement. In a reset, the first grand final
+// eliminates nobody. Compare only players eliminated at the same stage.
+export function standings(t: Tournament, matches: Match[], champion: string) {
+  const rows = t.entries.map((player) => ({
+    player,
+    stage: player.id === champion ? Infinity : 0,
+    wins: 0,
+    losses: 0,
+    goals: 0,
+    margin: 0,
+    h2h: 0,
+    rank: 0,
+  }));
+  const byId = new Map(rows.map((r) => [r.player.id, r]));
+  const decided = matches.filter((m) => m.winner && m.loser);
+  for (const m of decided) {
+    const winner = byId.get(m.winner!)!,
+      loser = byId.get(m.loser!)!;
+    winner.wins++;
+    loser.losses++;
+    if (loser.player.id !== champion)
+      loser.stage = m.group === "Grand" ? Number.MAX_SAFE_INTEGER : m.column;
+    for (const g of m.games) {
+      if (!g.ended_at) continue;
+      const k = g.tournament!,
+        s = gameScore(g);
+      const a = s.a - k.start.a,
+        b = s.b - k.start.b;
+      const x = byId.get(k.a)!,
+        y = byId.get(k.b)!;
+      x.goals += a;
+      y.goals += b;
+      x.margin += a - b;
+      y.margin += b - a;
+    }
+  }
+  // Net series wins within the group avoid a non-transitive pairwise sort.
+  for (const m of decided) {
+    const w = byId.get(m.winner!)!,
+      l = byId.get(m.loser!)!;
+    if (w.stage === l.stage) {
+      w.h2h++;
+      l.h2h--;
+    }
+  }
+  const compare = (a: (typeof rows)[number], b: typeof a) =>
+    b.stage - a.stage ||
+    b.h2h - a.h2h ||
+    b.goals - a.goals ||
+    b.margin - a.margin;
+  rows.sort(compare);
+  rows.forEach(
+    (row, i) =>
+      (row.rank =
+        i && compare(row, rows[i - 1]) === 0 ? rows[i - 1].rank : i + 1),
+  );
+  return rows;
+}

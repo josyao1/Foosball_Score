@@ -1,3 +1,4 @@
+import { HomeTournaments } from '../components/HomeTournaments';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Eye, Swords, Radio } from 'lucide-react';
@@ -32,6 +33,7 @@ export function Dashboard() {
     <header className="league-home-heading"><div><h1>Home</h1><span>{new Intl.DateTimeFormat('en-US', {timeZone:'America/Los_Angeles',weekday:'long',month:'long',day:'numeric'}).format(feature.now)}</span></div>
       <button className="button primary" onClick={() => setCreating(true)}><Swords size={17}/>New game</button>
     </header>
+    <HomeTournaments/>
     <div className={`home-personal-grid${hasPlayer?' has-player':''}`}>
       <HomePersonal weekStart={leaderPeriodStart('week',now)} now={now}/>
       <HomeTrends now={now}/>

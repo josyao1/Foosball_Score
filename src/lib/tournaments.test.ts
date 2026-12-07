@@ -1,6 +1,7 @@
 import { it, expect } from "vitest";
 import {
   bracket,
+  standings,
   eligible,
   prepareGame,
   ticket,
@@ -100,7 +101,11 @@ it("keeps ordinary rivalry games separate and stops BO3 at two wins", () => {
   expect(next.ready).toBe(true);
   const second = result(t, next, "a");
   expect(bracket(t, [g, second]).matches[0].winner).toBe("1");
-  const d = { games: [g,{...second,ended_at:null}], rivalries: [], tournaments: [t] };
+  const d = {
+    games: [g, { ...second, ended_at: null }],
+    rivalries: [],
+    tournaments: [t],
+  };
   expect(
     prepareGame({ ...second, revision: 0 }, d, true).tournament?.notice,
   ).toContain("P4 is eliminated");
@@ -129,5 +134,51 @@ it("blocks corrections invalidating an already played final", () => {
   const final = result(t, bracket(t, games).matches[2], "a");
   expect(() => bracket(t, [result(t, x, "b"), games[1], final])).toThrow(
     /conflicts/,
+  );
+});
+
+it("keeps finalists first and shares places after all tiebreakers", () => {
+  const t = draw(4),
+    [x, y] = bracket(t, []).matches;
+  const games = [result(t, x, "a"), result(t, y, "a")];
+  const final = result(t, bracket(t, games).matches[2], "a");
+  function ranks() {
+    const state = bracket(t, [...games, final]);
+    return standings(t, state.matches, state.champion!);
+  }
+  expect(ranks().map((r) => r.rank)).toEqual([1, 2, 3, 3]);
+  games[0].goals.push({ ...games[0].goals[0] });
+  expect(ranks().map((r) => r.player.id)).toEqual(["1", "2", "3", "4"]);
+  games[0].goals.push({ ...games[0].goals[0], actor_side: "b" });
+  expect(ranks()[2]).toMatchObject({
+    rank: 3,
+    goals: 1,
+    margin: -1,
+    player: { id: "4" },
+  });
+});
+it("uses direct series results before goals and counts no invented goals on forfeits", () => {
+  const t = draw(8, true);
+  // Two opening opponents can meet the same elimination round in the lower bracket.
+  const [x] = bracket(t, []).matches;
+  const g = result(t, x, "a");
+  const lead = { ...x, winner: x.a, loser: x.b, games: [g] };
+  const exit = (id: string) => ({
+    ...x,
+    group: "Lower",
+    column: 2,
+    winner: "2",
+    loser: id,
+    forfeit: id,
+  });
+  const extra = { ...result(t, x, "b") };
+  extra.goals.push({ ...extra.goals[0] });
+  const rows = standings(
+    t,
+    [lead, { ...exit(x.b!), games: [extra] }, exit(x.a!)],
+    "2",
+  );
+  expect(rows.find((r) => r.player.id === x.a)!.rank).toBeLessThan(
+    rows.find((r) => r.player.id === x.b)!.rank,
   );
 });

@@ -173,3 +173,14 @@ a.home-best-row:hover .home-best-copy > strong { color:var(--best-color); }
 }
 
 .home-personal-records .home-week-record:nth-child(2) { border-left:1px solid color-mix(in srgb,var(--line) 55%,transparent); }
+.home-cups {display:grid;gap:8px;margin-bottom:20px}
+.home-cup {display:flex;align-items:stretch;border:1px solid var(--line);border-radius:9px;background:var(--panel);overflow:hidden}
+.home-cup a {display:flex;align-items:center;color:var(--text);text-decoration:none;padding:12px 16px}
+.home-cup a:hover {background:color-mix(in srgb,#dcaa38 10%,var(--panel))}
+.home-cup-bracket {flex:1;gap:12px;min-width:0}
+.home-cup-bracket svg {flex:none}
+.home-cup-bracket svg:first-child {color:#b48215}
+.home-cup-bracket span {flex:1;min-width:0;overflow-wrap:anywhere}
+.home-cup-bracket small {display:block;color:var(--muted);margin-top:4px;font-size:13px}
+.home-cup-resume {border-left:1px solid var(--line);font-size:13px;font-weight:600}
+@media(max-width:540px){.home-cup{flex-direction:column}.home-cup-resume{justify-content:center;border-left:0;border-top:1px solid var(--line)}}

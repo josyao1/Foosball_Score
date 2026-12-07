@@ -16,6 +16,7 @@ import { defaultLineup, sidePlayers } from "../lib/participants";
 import { gameScore } from "../lib/stats";
 import {
   bracket,
+  standings,
   ticket,
   type Match,
   type Tournament,
@@ -367,7 +368,15 @@ function Draw({
                 {[...new Set(rows.map((m) => m.column))].map((c) => {
                   const col = rows.filter((m) => m.column === c);
                   return (
-                    <div className="cup-col" key={c}>
+                    <div
+                      className="cup-col"
+                      key={c}
+                      style={{
+                        minWidth:
+                          146 +
+                          36 * Math.max(...col.map((m) => m.games.length)),
+                      }}
+                    >
                       <h4>
                         {col[0].round} · BO{col[0].best}
                       </h4>
@@ -385,66 +394,89 @@ function Draw({
                                 (live ? "live" : m.ready ? "ready" : "")
                               }
                             >
-                              {[m.a, m.b].map((id, i) => {
-                                const p = entry(id);
-                                return (
-                                  <div
-                                    key={i}
-                                    className={
-                                      "cup-side " +
-                                      (id && m.winner === id
-                                        ? "won"
-                                        : m.winner || !p
-                                          ? "dim"
-                                          : "")
-                                    }
-                                  >
-                                    {p && (
-                                      <>
-                                        <small>
-                                          {t.entries.indexOf(p) + 1}
-                                        </small>
-                                        <PlayerJersey
-                                          name={p.name}
-                                          decorative
-                                        />
-                                      </>
-                                    )}
-                                    <span>
-                                      {p?.name ?? (id === null ? "Bye" : "TBD")}
-                                      {!!p?.penalty && (
-                                        <small> −{p.penalty}</small>
+                              <div className="cup-lines">
+                                {[m.a, m.b].map((id, i) => {
+                                  const p = entry(id);
+                                  return (
+                                    <div
+                                      key={i}
+                                      style={{ gridRow: i + 1, gridColumn: 1 }}
+                                      className={
+                                        "cup-side " +
+                                        (id && m.winner === id
+                                          ? "won"
+                                          : m.winner || !p
+                                            ? "dim"
+                                            : "")
+                                      }
+                                    >
+                                      {p && (
+                                        <>
+                                          <small>
+                                            {t.entries.indexOf(p) + 1}
+                                          </small>
+                                          <PlayerJersey
+                                            name={p.name}
+                                            decorative
+                                          />
+                                        </>
                                       )}
-                                    </span>
-                                    {p && !m.bye && (
-                                      <b>
-                                        {m.forfeit === id
-                                          ? "FF"
-                                          : m.best === 1 && m.games[0]
-                                            ? points(m.games[0], id)
-                                            : m.best > 1
-                                              ? m.wins[i]
-                                              : "·"}
-                                      </b>
-                                    )}
-                                  </div>
-                                );
-                              })}
-                              {m.games.map((g, i) => (
+                                      <span>
+                                        {p?.name ??
+                                          (id === null ? "Bye" : "TBD")}
+                                        {!!p?.penalty && (
+                                          <small> −{p.penalty}</small>
+                                        )}
+                                      </span>
+                                    </div>
+                                  );
+                                })}
+                                {m.games.map((g, i) => {
+                                  const a = points(g, m.a),
+                                    b = points(g, m.b);
+                                  const label =
+                                    (g.ended_at
+                                      ? "Game "
+                                      : "Resume live game ") +
+                                    (i + 1) +
+                                    ", " +
+                                    entry(m.a)?.name +
+                                    " " +
+                                    a +
+                                    ", " +
+                                    entry(m.b)?.name +
+                                    " " +
+                                    b;
+                                  return (
+                                    <Link
+                                      className={
+                                        "cup-score" +
+                                        (g.ended_at ? "" : " playing")
+                                      }
+                                      key={g.id}
+                                      to={"/game/" + g.id}
+                                      title={label}
+                                      aria-label={label}
+                                      style={{ gridColumn: i + 2 }}
+                                    >
+                                      <span className={a > b ? "leading" : ""}>
+                                        {a}
+                                      </span>
+                                      <span className={b > a ? "leading" : ""}>
+                                        {b}
+                                      </span>
+                                    </Link>
+                                  );
+                                })}
+                              </div>
+                              {live && (
                                 <Link
-                                  className="cup-game"
-                                  key={g.id}
-                                  to={"/game/" + g.id}
+                                  className="button primary"
+                                  to={"/game/" + live.id}
                                 >
-                                  {g.ended_at
-                                    ? "Game " + (i + 1)
-                                    : "Live · Resume"}{" "}
-                                  <strong>
-                                    {points(g, m.a)}–{points(g, m.b)}
-                                  </strong>
-                                  <ChevronRight size={14} />
+                                  Resume live game
                                 </Link>
-                              ))}
+                              )}
                               {m.bye && <small>Automatic bye</small>}
                               {m.forfeit && (
                                 <small>
@@ -459,7 +491,7 @@ function Draw({
                                   >
                                     Start game {m.games.length + 1}
                                   </button>
-                                  <details>
+                                  <details className="cup-forfeit">
                                     <summary>Forfeit series</summary>
                                     {[m.a!, m.b!].map((id) => (
                                       <button
@@ -641,13 +673,20 @@ export function Tournaments() {
             </small>
           </header>
           {current.champion ? (
-            <div className="cup-champ">
-              <Trophy />
-              <div>
-                <small>Tournament champion</small>
-                <h2>{name(current.champion)}</h2>
+            <>
+              <div className="cup-champ">
+                <Trophy />
+                <div>
+                  <small>Tournament champion</small>
+                  <h2>{name(current.champion)}</h2>
+                </div>
               </div>
-            </div>
+              <FinalStandings
+                t={t}
+                matches={current.matches}
+                champion={current.champion}
+              />
+            </>
           ) : t.cancelled ? (
             <h2>Cancelled</h2>
           ) : (
@@ -781,5 +820,64 @@ export function Tournaments() {
         />
       )}
     </div>
+  );
+}
+
+function FinalStandings({
+  t,
+  matches,
+  champion,
+}: {
+  t: Tournament;
+  matches: Match[];
+  champion: string;
+}) {
+  const rows = standings(t, matches, champion);
+  return (
+    <section className="cup-standings">
+      <h2>Final standings</h2>
+      <table aria-label="Final standings">
+        <thead>
+          <tr>
+            <th scope="col">Rank</th>
+            <th scope="col">Player</th>
+            <th scope="col">Series</th>
+            <th scope="col">Goals</th>
+            <th scope="col">Margin</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={r.player.id}>
+              <td>
+                {rows[i - 1]?.rank === r.rank || rows[i + 1]?.rank === r.rank
+                  ? "T"
+                  : ""}
+                {r.rank}
+              </td>
+              <th scope="row">
+                <div>
+                  <PlayerJersey name={r.player.name} decorative />
+                  {r.player.name}
+                </div>
+              </th>
+              <td>
+                {r.wins}–{r.losses}
+              </td>
+              <td>{r.goals}</td>
+              <td>
+                {r.margin > 0 ? "+" : ""}
+                {r.margin}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <small>
+        Players eliminated in the same round are ranked by head-to-head series
+        record, then goals scored, then goal difference. Remaining ties share a
+        rank. Handicap points are excluded.
+      </small>
+    </section>
   );
 }
