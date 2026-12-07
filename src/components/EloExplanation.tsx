@@ -15,7 +15,7 @@ export function EloExplanation({impact,playerId}:{impact:EloGame;playerId:string
   <div className="elo-expectation"><span>Pre-game expectation</span><strong>{Math.round(reason.expected*100)}%</strong><div aria-hidden="true"><i style={{width:`${reason.expected*100}%`}}/></div><small>{reason.opponents.map(p=>p.name).join(' & ')} · {eloNumber(reason.opponentRating)} {reason.opponents.length>1?'average ':''}Elo before this game</small></div>
   <dl className="elo-why-factors"><div><dt>{reason.outcome==='Draw'?'Draw':`${reason.outcome} by ${reason.margin} ${reason.margin===1?'goal':'goals'}`}</dt><dd>{reason.marginWeight.toFixed(2)}× margin weight</dd></div><div><dt>{reason.format} result</dt><dd>{reason.formatWeight===1?'Full':`${reason.formatWeight*100}%`} format weight</dd></div></dl>
   {reason.extraPlayerAdjustment>0&&<p className="elo-why-note">The pair has a {reason.extraPlayerAdjustment}-point advantage in the pre-game expectation.</p>}
-  <p className="elo-why-note">These inputs refit all results together. They aren’t separate point bonuses; the final change also depends on your existing results and opponents.</p>
+  <p className="elo-why-note">{impact.method==='standard'?'This is a fixed game-time Elo change: K = 32 × format weight × margin weight × (result − expected). The team swing is shared equally among teammates. No one outside the match changes rating.':'These inputs refit all results together. They aren’t separate point bonuses; the final change also depends on your existing results and opponents.'}</p>
  </div>;
 }
 export function EloHistoryEntry({point,impact,playerId}:{point:EloPoint;impact?:EloGame;playerId:string}){
