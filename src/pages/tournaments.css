@@ -431,3 +431,30 @@
     display: none;
   }
 }
+.cup-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 6px;
+}
+.cup-settings-actions .button {
+  min-height: 44px;
+}
+.cup-settings-actions .button.cup-cancel {
+  color: var(--error-text);
+  border: 1px solid color-mix(in srgb, var(--error-text) 55%, transparent);
+  background: transparent;
+}
+.cup-settings-actions .button.cup-cancel:is(:hover, :focus-visible) {
+  background: var(--error-bg);
+  border-color: var(--error-text);
+}
+@media (max-width: 540px) {
+  .cup-settings-actions {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .cup-settings-actions .button {
+    width: 100%;
+  }
+}

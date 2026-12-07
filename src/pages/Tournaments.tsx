@@ -768,42 +768,44 @@ export function Tournaments() {
           )}
           <details>
             <summary>Tournament settings</summary>
-            <button
-              className="button secondary"
-              onClick={() => {
-                const n = window.prompt("Tournament name", t.name)?.trim();
-                if (n)
-                  void s
-                    .saveTournament({ ...t, name: n })
-                    .catch((e) => fail(String(e)));
-              }}
-            >
-              Rename
-            </button>
-            {!current.champion && !t.cancelled && (
-              <>
-                {!locked && (
+            <div className="cup-settings-actions">
+              <button
+                className="button secondary"
+                onClick={() => {
+                  const n = window.prompt("Tournament name", t.name)?.trim();
+                  if (n)
+                    void s
+                      .saveTournament({ ...t, name: n })
+                      .catch((e) => fail(String(e)));
+                }}
+              >
+                Rename
+              </button>
+              {!current.champion && !t.cancelled && (
+                <>
+                  {!locked && (
+                    <button
+                      className="button secondary"
+                      onClick={() => show(true)}
+                    >
+                      Edit draw
+                    </button>
+                  )}
                   <button
-                    className="button secondary"
-                    onClick={() => show(true)}
+                    className="button cup-cancel"
+                    onClick={() =>
+                      ask({
+                        title: "Cancel tournament?",
+                        copy: "This closes the bracket permanently. Completed games stay on record.",
+                        save: () => s.saveTournament({ ...t, cancelled: true }),
+                      })
+                    }
                   >
-                    Edit draw
+                    Cancel tournament
                   </button>
-                )}
-                <button
-                  className="text-button"
-                  onClick={() =>
-                    ask({
-                      title: "Cancel tournament?",
-                      copy: "This closes the bracket permanently. Completed games stay on record.",
-                      save: () => s.saveTournament({ ...t, cancelled: true }),
-                    })
-                  }
-                >
-                  Cancel tournament
-                </button>
-              </>
-            )}
+                </>
+              )}
+            </div>
           </details>
         </>
       )}
