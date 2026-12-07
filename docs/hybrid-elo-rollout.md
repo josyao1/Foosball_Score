@@ -27,8 +27,21 @@ snapshot followed by chronological, participant-only Elo updates.
 ## Development preview
 
 The immutable snapshot is stored at `src/lib/eloCalibration.ts`.
-It was exported from the shared database's currently completed games using
-the unmodified legacy model at the precise cutoff recorded in that file.
+The refreshed development snapshot contains **256 completed historical games**
+through **2026-12-07T22:26:46.083Z** (2:26 PM Pacific), including Frank's
+11–9 win and Drew's 10–7 rematch win.
+
+The original 254-game calibration is retained, including a November 17
+Josh–Andrew game (`9ac2011f-23af-4815-84d2-d73066defc66`) that was
+subsequently permanently removed from the current Supabase game table.
+Its outcome, participants, and margin weight were recovered from the
+previously frozen Elo impact **for rating evidence only**. We did not
+invent or recreate a match record or an exact final score in the database.
+Replaying the 254 historical evidence items matched the original calibrated
+ratings within 0.000000004 Elo before refitting the two new results.
+
+The final snapshot was calculated using the unchanged legacy model at the
+precise cutoff recorded in the source file.
 It includes historical game IDs and timestamps, modes' raw ratings,
 player-format records, all original game impact values, career peaks,
 and compact historical rating trails.
