@@ -8,7 +8,7 @@ export const ELO_MODES: {id:EloMode;label:string}[]=[{id:'all',label:'All games'
 export const ELO_RULES={initial:1500,handicap:100,priorSigma:200,teamWeight:.5,unevenWeight:.25} as const;
 export type FormatRecord={played:number;wins:number;losses:number;draws:number};
 export type EloChange={player:Player;side:Side;before:number;after:number;delta:number;expected:number};
-export type EloGame={game:Game;rivalry:Rivalry;changes:EloChange[];marginMultiplier:number};
+export type EloGame={game:Game;rivalry:Rivalry;changes:EloChange[];marginMultiplier:number;method?:'legacy'|'standard'};
 export type EloPoint={gameId:string;at:string;before:number;rating:number;delta:number;participated:boolean};
 export type EloRow={player:Player;rating:number;rank:number|null;played:number;wins:number;losses:number;draws:number;peak:number;weekDelta:number;weekGames:number;history:EloPoint[];records:{singles:FormatRecord;doubles:FormatRecord;uneven:FormatRecord}};
 export const eloNumber=(n:number)=>n.toFixed(1);
@@ -75,7 +75,7 @@ export function eloRatings(games:Game[],rivalries:Rivalry[],players:Player[]=[],
 
 /** Largest single-player swing, not the sum across a larger team's roster. */
 export function weeklyImpactGames(impacts:Iterable<EloGame>,weekStart:number) {
-  return [...impacts].filter(impact=>Date.parse(impact.game.ended_at!)>=weekStart).flatMap(impact=>{
+  return [...impacts].filter(impact=>impact.method!=='legacy'&&Date.parse(impact.game.ended_at!)>=weekStart).flatMap(impact=>{
     const largest=[...impact.changes].sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta)||a.player.id.localeCompare(b.player.id))[0];
     return largest&&Math.abs(largest.delta)>=.05?[{...impact,largest}]:[];
   }).sort((a,b)=>Math.abs(b.largest.delta)-Math.abs(a.largest.delta)||Date.parse(b.game.ended_at!)-Date.parse(a.game.ended_at!)||a.game.id.localeCompare(b.game.id)).slice(0,3);
