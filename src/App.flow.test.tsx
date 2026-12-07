@@ -942,7 +942,7 @@ it('selects a player from the personal Home prompt and replaces it with their su
   const personal=await screen.findByRole('region',{name:'Your home'});
   expect(screen.queryByRole('complementary',{name:'Choose your profile'})).toBeNull();
   fireEvent.click(within(personal).getByRole('button',{name:'Choose your player'}));
-  fireEvent.click(within(screen.getByRole('dialog',{name:'Your profile'})).getByRole('button',{name:'Ada'}));
+  fireEvent.click(within(screen.getByRole('dialog',{name:'Choose profile'})).getByRole('button',{name:'Ada'}));
   await waitFor(()=>expect(screen.queryByRole('dialog')).toBeNull());
   expect(within(personal).getByRole('heading',{name:'Ada'})).toBeTruthy();
   expect(within(personal).queryByRole('button',{name:'Choose your player'})).toBeNull();

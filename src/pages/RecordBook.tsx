@@ -11,7 +11,9 @@ import {gameDate} from '../lib/time';
 import {score} from '../lib/stats';
 import {Dialog} from '../components/Dialog';
 import {PlayerJersey} from '../components/PlayerJersey';
-import {GoalBall} from '../components/GoalBall';
+import {RecordBookIllustration} from '../components/RecordBookIllustration';
+import {recordHolderGroups,recordTieSummary,recordUnits} from '../lib/recordBookPresentation';
+import type {Game,Rivalry} from '../lib/types';
 import './record-book.css';
 
 const chapters=[
@@ -23,18 +25,20 @@ const chapters=[
 function Holders({entry,large=false}:{entry:BookCandidate;large?:boolean}){
  return <span className={`book-holder${large?' book-holder-large':''}`}><span className="book-jerseys" aria-hidden="true">{entry.players.map(p=><PlayerJersey key={p.id} name={p.name} decorative/>)}</span><span><b>{entry.label}</b>{entry.context&&<small>{entry.context}</small>}</span></span>;
 }
-function Illustration({id,value}:{id:string;value:number}){
- if(id==='quickest')return <svg viewBox="0 0 180 180" className="book-stopwatch" aria-hidden="true"><circle cx="90" cy="100" r="62"/><circle cx="90" cy="100" r="52" strokeDasharray="1 12.6"/><path d="M90 38V22M78 22h24M138 45l10-10"/><path className="book-watch-hand" d="M90 100L120 64M90 100l-15 18"/><circle cx="90" cy="100" r="4"/><text x="90" y="137" textAnchor="middle">TABLETALK</text></svg>;
- if(id==='run')return <span className="book-ball-trail" aria-hidden="true">{Array.from({length:Math.min(value,12)},(_,i)=><span key={i} style={{transform:`rotate(${i%2?14:-10}deg)`}}><GoalBall flags={[]} size={28}/></span>)}{value>12&&<small>+{value-12}</small>}</span>;
- return <span className="book-tally" aria-hidden="true">{Array.from({length:Math.ceil(Math.min(value,25)/5)},(_,i)=>{const n=Math.min(5,value-i*5);return <svg key={i} viewBox="0 0 72 66">{Array.from({length:Math.min(4,n)},(_,j)=><path key={j} d={`M${12+j*13} 10v45`}/>)}{n===5&&<path d="M3 48L61 16"/>}</svg>;})}{value>25&&<small>+{value-25}</small>}</span>;
-}
-function RecordEntry({record,hero=false,onOpen}:{record:BookRecord;hero?:boolean;onOpen:(id:string)=>void}){
- const entry=record.featured;
+function RecordEntry({record,hero=false,onOpen,games,rivalries,related}:{record:BookRecord;hero?:boolean;onOpen:(id:string)=>void;games:Map<string,Game>;rivalries:Map<string,Rivalry>;related?:BookRecord}){
+ const entry=record.featured,groups=recordHolderGroups(record),repeated=record.holders.length>1;
+ const people=[...new Map(record.holders.flatMap(e=>e.players).map(p=>[p.id,p])).values()];
+ const label=groups.length>1?'Shared record':repeated?'Record matched':'Record holder';
  return <button type="button" className={`book-record${hero?' book-record-hero':''}`} onClick={()=>onOpen(record.id)} disabled={!entry} aria-haspopup="dialog" aria-label={`${record.title}: ${entry?bookValue(record,entry.value):'no record yet'}`}>
    <span className="book-record-label">{record.title}<ArrowUpRight size={16} aria-hidden="true"/></span>
-   <span className="book-record-main"><strong className="book-record-value">{entry?bookValue(record,entry.value):'—'}</strong>{hero&&<Illustration id={record.id} value={entry?.value??0}/>}</span>
-   {entry?<><Holders entry={entry} large={hero}/><span className="book-record-date">{gameDate(entry.at)}{record.holders.length>1&&` · ${record.holders.length} tied entries`}</span></>:<span className="book-record-date">Waiting for its first chapter</span>}
-   {hero&&entry&&<span className="book-record-seal"><span>RECORD HOLDER</span><i/>{record.previous!==undefined?<span>Previous best <b>{bookValue(record,record.previous)}</b></span>:<span>First recorded best</span>}</span>}
+   <span className="book-record-main"><span><strong className="book-record-value">{entry?bookValue(record,entry.value):'—'}</strong>{entry&&recordUnits[record.id]&&<small className="book-value-unit">{recordUnits[record.id]}</small>}</span>{entry&&(record.id==='quickest'||record.id==='longest')&&<RecordBookIllustration record={record} games={games} rivalries={rivalries}/>}</span>
+   {entry&&record.id!=='quickest'&&record.id!=='longest'&&<span className="book-record-art"><RecordBookIllustration record={record} games={games} rivalries={rivalries}/></span>}
+   {entry?<>
+     {repeated?<span className="book-shared"><span className="book-shared-label">{label}</span><span className="book-shared-people"><span className="book-jerseys" aria-hidden="true">{people.slice(0,5).map(p=><PlayerJersey key={p.id} name={p.name} decorative/>)}</span><b>{people.length?`${people.slice(0,3).map(p=>p.name).join(', ')}${people.length>3?` +${people.length-3}`:''}`:'League record'}</b></span><small>{recordTieSummary(record)} <ArrowUpRight size={12}/></small></span>:<Holders entry={entry} large={hero}/>}
+     <span className="book-record-date">{repeated?`Shown: ${entry.label} · ${gameDate(entry.at)}`:gameDate(entry.at)}</span>
+     {related&&<span className="book-related">Also holds: {related.title.toLowerCase()} · {bookValue(related,related.featured!.value)}</span>}
+   </>:<span className="book-record-date">Waiting for its first chapter</span>}
+   {hero&&entry&&<span className="book-record-seal"><span>{label.toUpperCase()}</span><i/>{record.previous!==undefined?<span>Previous best <b>{bookValue(record,record.previous)}</b></span>:<span>First recorded best</span>}</span>}
  </button>;
 }
 
@@ -46,6 +50,7 @@ export function RecordBook(){
  const track=useRef<HTMLDivElement>(null),pageRef=useRef(0),timer=useRef<ReturnType<typeof setTimeout>|null>(null);
  const records=useMemo(()=>buildRecordBook(games,rivalries,record_choices,format,Date.now()),[games,rivalries,record_choices,format,today]);
  const byId=new Map(records.map(r=>[r.id,r])),detail=byId.get(selected??'');
+ const byGame=useMemo(()=>new Map(games.map(g=>[g.id,g])),[games]),byRivalry=useMemo(()=>new Map(rivalries.map(r=>[r.id,r])),[rivalries]);
  const chapter=Math.floor(page/2),last=spread?6:7;
  const go=(index:number)=>{
    const el=track.current;if(!el||turn)return;
@@ -90,7 +95,7 @@ export function RecordBook(){
    return <article className={`book-leaf book-leaf-${half===0?'left':'right'}${number===page||spread&&number===page+1?' book-leaf-current':''}`} key={number} role="group" aria-roledescription="slide" aria-label={`Page ${number+1} of 8: ${c.title}`}>
     <header className="book-leaf-head"><span>CHAPTER 0{i+1}</span><span>{half?'THE LEDGER':'THE HEADLINE'}</span></header>
     <h2>{half?c.aside:c.name}</h2>
-    <div className={`book-entries${half?' book-ledger':''}`}>{ids.map((id,j)=><RecordEntry key={id} record={byId.get(id)!} hero={!half&&j===0} onOpen={setSelected}/>)}</div>
+    <div className={`book-entries${half?' book-ledger':''}`}>{ids.map((id,j)=><RecordEntry key={id} record={byId.get(id)!} hero={!half&&j===0} onOpen={setSelected} games={byGame} rivalries={byRivalry} related={id==='longest'&&byId.get('highest')?.featured?.key===byId.get(id)?.featured?.key?byId.get('highest'):undefined}/>)}</div>
     <footer className="book-folio"><span>tabletalk. / {c.title}</span><b>{String(number+1).padStart(2,'0')}</b></footer>
    </article>;
  };
@@ -114,7 +119,7 @@ export function RecordBook(){
    <div className="book-bottom"><Link to="/league-stats#scorelines">Explore Scorigami in League stats <ArrowUpRight size={15}/></Link><span>Weekly records · Monday–Sunday, Pacific</span></div>
    {detail&&<Dialog title={detail.title} onClose={()=>setSelected(null)} closeOnBackdrop className="book-detail">
      <p className="book-detail-rule">{detail.explanation}</p>
-     <div className="book-detail-summary"><strong>{detail.featured?bookValue(detail,detail.featured.value):'—'}</strong><span>{detail.holders.length===1?'One record holder':`${detail.holders.length} tied entries`}{detail.setAt&&<small>Standing since {gameDate(detail.setAt)}</small>}</span></div>
+     <div className="book-detail-summary"><strong>{detail.featured?bookValue(detail,detail.featured.value):'—'}</strong><span>{recordTieSummary(detail)}{detail.setAt&&<small>First set {gameDate(detail.setAt)}</small>}{detail.holders.length>1&&<small>Last matched {gameDate(detail.holders.at(-1)!.at)}</small>}</span></div>
      {detail.previous!==undefined&&<p className="book-detail-prior">Previous best <b>{bookValue(detail,detail.previous)}</b></p>}
      <RecordEvidence key={detail.id+format} record={detail} games={games} rivalries={rivalries}/>
    </Dialog>}
@@ -122,12 +127,19 @@ export function RecordBook(){
 }
 
 function RecordEvidence({record,games,rivalries}:{record:BookRecord;games:ReturnType<typeof useStore>['games'];rivalries:ReturnType<typeof useStore>['rivalries']}){
- const [limit,setLimit]=useState(6),byGame=new Map(games.map(g=>[g.id,g])),byRivalry=new Map(rivalries.map(r=>[r.id,r]));
- return <div className="book-evidence"><h3>Holders & contenders</h3>{record.candidates.slice(0,limit).map((entry,i)=><details key={entry.key}>
-  <summary><span className="book-place">{entry.value===record.featured?.value?'01':String(record.candidates.findIndex(c=>c.value===entry.value)+1).padStart(2,'0')}</span><Holders entry={entry}/><strong>{bookValue(record,entry.value)}</strong></summary>
-  <div className="book-source-games"><small>{gameDate(entry.at)} · {entry.gameIds.length} supporting {entry.gameIds.length===1?'game':'games'}{i===0&&record.holders.length>1?' · tied record':''}</small>{entry.gameIds.map(id=>{
+ const [limit,setLimit]=useState(5),[holderLimit,setHolderLimit]=useState(5);
+ const byGame=new Map(games.map(g=>[g.id,g])),byRivalry=new Map(rivalries.map(r=>[r.id,r]));
+ const groups=recordHolderGroups(record),challengers=record.candidates.filter(c=>c.value!==record.featured?.value);
+ const evidence=(entry:BookCandidate)=><div className="book-source-games" key={entry.key}><small>{entry.context&&`${entry.context} · `}{gameDate(entry.at)} · {entry.gameIds.length} supporting {entry.gameIds.length===1?'game':'games'}</small>{entry.gameIds.map(id=>{
    const g=byGame.get(id);if(!g)return null;const r=byRivalry.get(g.rivalry_id),s=score(g.goals);
    return <Link key={id} to={`/game/${id}`}><span>{r?.player_a} vs {r?.player_b}<small>{gameDate(g.ended_at!)}</small></span><b>{s.a}–{s.b}</b><ArrowUpRight size={14}/></Link>;
-  })}</div>
- </details>)}{record.candidates.length>limit&&<button className="text-button" onClick={()=>setLimit(n=>n+10)}>Show more contenders <ArrowRight size={14}/></button>}</div>;
+ })}</div>;
+ return <div className="book-evidence"><h3>{groups.length>1?'Joint record holders':'Record holder'}</h3>{groups.slice(0,holderLimit).map(group=><details key={group.key} className="book-holder-group">
+  <summary><Holders entry={{...group.entry,context:undefined}}/><span className="book-performance-count">{group.performances.length} {group.performances.length===1?'performance':'performances'}</span></summary>
+  {group.performances.map(evidence)}
+ </details>)}{groups.length>holderLimit&&<button className="text-button" onClick={()=>setHolderLimit(n=>n+10)}>View all record holders ({groups.length}) <ArrowRight size={14}/></button>}
+ {challengers.length>0&&<><h3>Closest challengers</h3>{challengers.slice(0,limit).map(entry=><details key={entry.key}>
+  <summary><Holders entry={entry}/><strong>{bookValue(record,entry.value)}</strong></summary>{evidence(entry)}
+ </details>)}{challengers.length>limit&&<button className="text-button" onClick={()=>setLimit(n=>n+10)}>Show more challengers <ArrowRight size={14}/></button>}</>}
+ </div>;
 }

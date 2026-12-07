@@ -99,7 +99,7 @@ it('groups game history with matchups, keeps changelog last in the archive, and 
  expect(games.closest('.shell-nav-group')?.querySelector('.shell-group-label')?.textContent).toBe('Matchups');
  expect(games.previousElementSibling?.getAttribute('href')).toBe('/compare');
  const archive=within(nav).getByRole('link',{name:'League stats'}).closest('.shell-nav-group');
- expect(archive?.querySelector('.shell-group-label')?.textContent).toBe('League archive');
+ expect(archive?.querySelector('.shell-group-label')?.textContent).toBe('Archive');
  expect(archive?.querySelector('a:last-child')?.getAttribute('href')).toBe('/changelog');
  const divisions=within(nav).getByRole('link',{name:'Divisions'}).querySelector('svg')!;
  const players=within(nav).getByRole('link',{name:'Players'}).querySelector('svg')!;

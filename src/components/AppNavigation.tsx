@@ -24,7 +24,7 @@ const groups: { label: string; items: Destination[] }[] = [
     { label: 'Divisions', path: '/divisions', icon: Layers },
     { label: 'Players', path: '/players', icon: Users },
   ] },
-  { label: 'League archive', items: [
+  { label: 'Archive', items: [
     { label: 'League stats', path: '/league-stats', icon: ChartPie },
     { label: 'Record book', path: '/record-book', icon: BookOpen },
     { label: 'Hall of Fame', path: '/hall-of-fame', icon: Trophy },

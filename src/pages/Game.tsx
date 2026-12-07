@@ -4,6 +4,7 @@ import {CommentsDisclosure,CommentsJump,GameComments} from '../components/GameCo
 import { GameEloImpact } from "../components/GameEloImpact";
 import { SlackNotificationChoice } from '../components/SlackNotificationChoice';
 import { GameResult } from '../components/GameResult';
+import { GoalBall } from '../components/GoalBall';
 import { GameColors, useLocalGameColors } from '../lib/GameColors';
 import { MatchTicketActions } from '../components/MatchTicketActions';
 import { TeamPositions } from '../components/TeamPositions';
@@ -21,6 +22,7 @@ import {
   Play,
   Trophy,
   CircleCheck,
+  ChevronDown,
   Trash2,
 } from "lucide-react";
 import { WinningGameDialog } from "../components/WinningGameDialog";
@@ -315,7 +317,20 @@ export function GamePage() {
             <Momentum key={`${game.id}-${recordKey}`} game={game} rivalry={r} highlight={highlight} watchMoment={watchReplay} />
             <RungStats game={game} rivalry={r} />
           </div>
-          <Timeline
+          <details key={game.id} className="finished-goal-timeline">
+            <summary>
+              <span className="finished-timeline-ball" aria-hidden="true"><GoalBall size={30}/></span>
+              <span className="finished-timeline-label">
+                <h2>Goal timeline</h2>
+                <span className="muted">{game.goals.length} {game.goals.length === 1 ? 'goal' : 'goals'}</span>
+              </span>
+              <span className="finished-timeline-action">
+                <span className="timeline-show-label">View goals</span>
+                <span className="timeline-hide-label">Hide goals</span>
+                <ChevronDown size={18} aria-hidden="true"/>
+              </span>
+            </summary>
+            <Timeline
             game={game}
             rivalry={r}
             onEdit={(g) => {
@@ -327,7 +342,8 @@ export function GamePage() {
               setOpeningRevision(game.revision);
               setRemoving(g);
             }}
-          />
+            />
+          </details>
           <GameComments archive/>
           <div className="report-footer">
             <Link to={`/rivalry/${r.id}`} className="button primary">

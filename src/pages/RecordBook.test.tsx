@@ -17,12 +17,12 @@ it('opens tied records and their supporting games, then rebuilds after a correct
  const view=render(<MemoryRouter><RecordBook/></MemoryRouter>);
  fireEvent.click(screen.getByRole('button',{name:'Quickest win: 3:00'}));
  const dialog=screen.getByRole('dialog',{name:'Quickest win'});
- expect(within(dialog).getByText('2 tied entries')).toBeTruthy();
+ expect(within(dialog).getByText('1 player · 2 performances')).toBeTruthy();
  fireEvent.click(dialog.querySelector('summary')!);
  expect(within(dialog).getByRole('link',{name:/Josh vs Brooks.*Dec 1, 2026/}).getAttribute('href')).toBe('/game/one');
  state.games=[{...state.games[0],deleted_at:'yes'},state.games[1]];
  view.rerender(<MemoryRouter><RecordBook/></MemoryRouter>);
- expect(within(screen.getByRole('dialog')).getByText('One record holder')).toBeTruthy();
+ expect(within(screen.getByRole('dialog')).getByText('1 player · 1 performance')).toBeTruthy();
  expect(screen.queryByRole('link',{name:/Dec 1, 2026/})).toBeNull();
 });
 it('separates match formats and keeps the score-chart destination available',()=>{
@@ -60,4 +60,35 @@ it.each([false,true])('turns desktop leaves with reduced motion = %s and keeps d
  }
  fireEvent.click(screen.getByRole('button',{name:'Previous book page'}));
  expect(screen.getByText('1–2 / 8')).toBeTruthy();
+});
+
+it('groups repeated performances without hiding other joint holders or challengers',()=>{
+ HTMLDialogElement.prototype.showModal=function(){this.open=true;};
+ HTMLDialogElement.prototype.close=function(){this.open=false;};
+ const other=game('other');
+ other.goals=other.goals.map(g=>({...g,actor_side:g.actor_side==='a'?'b':'a'}));
+ const slower=game('slower');slower.goals=slower.goals.map(g=>({...g,elapsed_ms:g.elapsed_ms*2}));
+ state.games=[game('one'),game('two'),other,slower];
+ render(<MemoryRouter><RecordBook/></MemoryRouter>);
+ const card=screen.getByRole('button',{name:'Quickest win: 3:00'});
+ expect(card.textContent).toContain('Shared record');
+ expect(card.textContent).toContain('Josh, Brooks');
+ fireEvent.click(card);
+ const dialog=screen.getByRole('dialog');
+ expect(within(dialog).getByText('2 players · 3 performances')).toBeTruthy();
+ expect(within(dialog).getByRole('heading',{name:'Joint record holders'})).toBeTruthy();
+ expect(within(dialog).getByRole('heading',{name:'Closest challengers'})).toBeTruthy();
+ const groups=dialog.querySelectorAll('.book-holder-group');
+ expect(groups).toHaveLength(2);
+ expect(groups[0].querySelector('summary')!.textContent).toContain('2 performances');
+ fireEvent.click(groups[0].querySelector('summary')!);
+ expect(within(groups[0] as HTMLElement).getAllByRole('link')).toHaveLength(2);
+ expect(within(dialog).getByText('6:00')).toBeTruthy();
+});
+it('shows the actual comeback score journey, not a decorative trend',()=>{
+ state.games=[game('comeback')];
+ render(<MemoryRouter><RecordBook/></MemoryRouter>);
+ const record=screen.getByRole('button',{name:'Biggest winning comeback: 8'});
+ expect(within(record).getByLabelText('From 0–8 to 10–8')).toBeTruthy();
+ expect(record.textContent).toContain('goals down');
 });

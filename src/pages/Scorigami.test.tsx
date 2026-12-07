@@ -3,7 +3,6 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { Scorigami } from './Scorigami';
-import { selectProfile } from '../lib/profile';
 import { App } from '../App';
 import type { RecordChoice } from '../lib/scorigamiDiscoveries';
 import type { Game } from '../lib/types';
@@ -12,7 +11,7 @@ const fixture=vi.hoisted(()=>({games:[] as Game[],record_choices:[] as RecordCho
 vi.mock('../lib/store',()=>({useStore:()=>({games:fixture.games,record_choices:fixture.record_choices,rivalries:[{id:'r',player_a:'Josh',player_b:'Brooks',created_at:'2026-01-01Z'},{id:'other',player_a:'Andrew',player_b:'Alex',created_at:'2026-01-01Z'}],cloud:true,loading:false,error:null})}));
 const game=(id:string,a:number,b:number,rivalry='r',ended='2026-11-01T19:00:00Z'):Game=>({id,rivalry_id:rivalry,revision:1,started_at:'2026-11-01T18:00:00Z',ended_at:ended,goals:Array.from({length:a+b},(_,i)=>({id:`${id}-${i}`,actor_side:i<a?'a':'b',rung:'attacker',flags:[],elapsed_ms:(i+1)*1000,occurred_at:'2026-11-01T18:00:01Z'}))});
 afterEach(()=>{cleanup();vi.restoreAllMocks();fixture.games=[];fixture.record_choices=[];});
-it('opens score counts, latest game and empty squares; filters across rivalries',()=>{
+it('opens league-wide score counts, latest game and empty squares',()=>{
  fixture.games=[game('old',10,8),game('new',8,10,'other','2026-11-02T19:00:00Z')];
  const {container}=render(<MemoryRouter><Scorigami/></MemoryRouter>);
  fireEvent.click(screen.getByRole('button',{name:'10–8: 2 games'}));
@@ -20,9 +19,7 @@ it('opens score counts, latest game and empty squares; filters across rivalries'
  fireEvent.click(screen.getByRole('tab',{name:'First / latest'}));
  expect(within(screen.getByRole('dialog')).getByRole('link',{name:/Andrew 8, Alex 10/}).getAttribute('href')).toBe('/game/new');
  expect(within(screen.getByRole('dialog')).getByText('2 games · 100% of finishes')).toBeTruthy();
- fireEvent.change(screen.getByLabelText('Rivalry'),{target:{value:'r'}});
- expect(screen.getByRole('button',{name:'10–8: 1 game'})).toBeTruthy();
- expect(screen.queryByRole('link',{name:/Andrew/})).toBeNull();
+ expect(screen.queryByRole('combobox',{name:'Rivalry'})).toBeNull();
  fireEvent.click(screen.getByRole('button',{name:'10–0: 0 games'}));
  expect(within(screen.getByRole('dialog')).getByText('Not played yet')).toBeTruthy();
  expect(screen.queryByRole('heading',{name:'Latest game'})).toBeNull();
@@ -125,13 +122,9 @@ it('shows a single occurrence once as the first and latest game',()=>{
  expect(within(popup).getAllByRole('link')).toHaveLength(1);
 });
 
-it('shows a compact overtime empty state and resets it when rivalry changes', () => {
- fixture.games=[game('overtime',12,10,'other'),game('regular',10,6)];
+it('shows a compact overtime empty state', () => {
+ fixture.games=[game('regular',10,6)];
  render(<MemoryRouter><Scorigami/></MemoryRouter>);
- fireEvent.click(screen.getByRole('button',{name:'12–10: 1 game'}));
- fireEvent.change(screen.getByLabelText('Rivalry'),{target:{value:'r'}});
- expect(screen.queryByRole('dialog')).toBeNull();
- expect(screen.queryByRole('button',{name:'12–10: 1 game'})).toBeNull();
  expect(screen.getByText('No overtime finishes yet.')).toBeTruthy();
 });
 
@@ -158,7 +151,6 @@ it('shows win percentages only for participants in the selected score and rivalr
  expect(within(rates).getByText('Josh')).toBeTruthy();
  expect(within(rates).getByText('Brooks')).toBeTruthy();
  expect(within(rates).queryByText('Andrew')).toBeNull();
- fireEvent.change(screen.getByLabelText('Rivalry'),{target:{value:'other'}});
  fireEvent.click(screen.getByRole('button',{name:'10–8: 1 game'}));
  const filtered=screen.getByRole('region',{name:'Player win rates at this score'});
  expect(within(filtered).getByText('100%')).toBeTruthy();
@@ -180,22 +172,6 @@ it('keeps players and game details separate with keyboard tabs and resets for an
  expect(screen.getByRole('tab',{name:'Players'}).getAttribute('aria-selected')).toBe('true');
 });
 
-it('lists the selected player’s rivalries first and keeps the filter tied to its rivalry ID', () => {
-  selectProfile('Brooks');
-  try {
-    fixture.games = [game('mine',10,8), game('theirs',10,4,'other')];
-    render(<MemoryRouter><Scorigami/></MemoryRouter>);
-    const filter = screen.getByRole('combobox',{name:'Rivalry'});
-    expect(within(filter).getAllByRole('option').map(option=>option.textContent)).toEqual([
-      'All rivalries','Brooks vs Josh','Andrew vs Alex',
-    ]);
-    fireEvent.change(filter,{target:{value:'r'}});
-    expect(screen.getByRole('button',{name:'10–8: 1 game'})).toBeTruthy();
-  } finally {
-    cleanup();
-    selectProfile(null);
-  }
-});
 
 it('opens the new pressure records and keeps a zero-duration three-goal record accessible', () => {
  Object.defineProperty(HTMLDialogElement.prototype,'showModal',{configurable:true,value:function(this:HTMLDialogElement){this.open=true;}});
@@ -214,7 +190,7 @@ it('opens the new pressure records and keeps a zero-duration three-goal record a
  }
 });
 
-it('opens tied oddity games, updates broken records live, and scopes discoveries to the rivalry', () => {
+it('opens tied oddity games and updates broken records live', () => {
  Object.defineProperty(HTMLDialogElement.prototype,'showModal',{configurable:true,value:function(this:HTMLDialogElement){this.open=true;}});
  Object.defineProperty(HTMLDialogElement.prototype,'close',{configurable:true,value:function(this:HTMLDialogElement){this.open=false;this.dispatchEvent(new Event('close'));}});
  const old=game('odd-old',10,8), tied=game('odd-tied',10,8), newer=game('odd-new',10,8,'other');
@@ -222,7 +198,7 @@ it('opens tied oddity games, updates broken records live, and scopes discoveries
  newer.goals[0].flags=newer.goals[1].flags=['bank'];
  fixture.games=[old,tied];
  const view=render(<MemoryRouter><Scorigami/></MemoryRouter>);
- expect(within(screen.getByRole('region',{name:'Still missing'})).getByText('10–0')).toBeTruthy();
+ expect(screen.queryByRole('region',{name:'Still missing'})).toBeNull();
  fireEvent.click(screen.getByRole('button',{name:'Banks in a game: 1. 2 record games'}));
  expect(within(screen.getByRole('dialog',{name:'Banks in a game'})).getAllByRole('link')).toHaveLength(2);
  fixture.games=[old,tied,newer];
@@ -230,18 +206,15 @@ it('opens tied oddity games, updates broken records live, and scopes discoveries
  expect(within(screen.getByRole('dialog')).getAllByRole('link').map(a=>a.getAttribute('href'))).toEqual(['/game/odd-new']);
  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'Close dialog'}));
  expect(screen.queryByRole('dialog')).toBeNull();
- fireEvent.click(screen.getByRole('button',{name:'Banks in a game: 2. 1 record games'}));
- fireEvent.change(screen.getByLabelText('Rivalry'),{target:{value:'r'}});
- expect(screen.queryByRole('dialog')).toBeNull();
- expect(screen.getByRole('button',{name:'Banks in a game: 1. 2 record games'})).toBeTruthy();
+ expect(screen.getByRole('button',{name:'Banks in a game: 2. 1 record games'})).toBeTruthy();
  expect(screen.getByRole('button',{name:'Own goals in a game: none yet. 0 record games'}).hasAttribute('disabled')).toBe(true);
- fireEvent.click(screen.getByRole('button',{name:'Biggest run: 10. 2 record games'}));
+ fireEvent.click(screen.getByRole('button',{name:'Biggest run: 10. 3 record games'}));
  const runs=within(screen.getByRole('dialog',{name:'Biggest run'}));
- expect(runs.getAllByRole('link')).toHaveLength(2);
- expect(runs.getAllByText(/unanswered in 0:09/)).toHaveLength(2);
+ expect(runs.getAllByRole('link')).toHaveLength(3);
+ expect(runs.getAllByText(/unanswered in 0:09/)).toHaveLength(3);
 });
 
-it('shows the chosen tied record globally and retains independent rivalry filtering',()=>{
+it('shows the chosen tied record across the league',()=>{
  const old=game('old',10,6,'r'),latest=game('latest',10,8,'other','2026-11-02T19:00:00Z');
  old.goals[0].flags=latest.goals[0].flags=['bank'];
  fixture.games=[old,latest];
@@ -250,6 +223,4 @@ it('shows the chosen tied record globally and retains independent rivalry filter
  const card=screen.getByRole('button',{name:'Banks in a game: 1. 2 record games'});
  expect(within(card).getByText('Josh vs Brooks')).toBeTruthy();
  expect(within(card).getByText('10–6')).toBeTruthy();
- fireEvent.change(screen.getByLabelText('Rivalry'),{target:{value:'other'}});
- expect(within(screen.getByRole('button',{name:'Banks in a game: 1. 1 record games'})).getByText('Andrew vs Alex')).toBeTruthy();
 });

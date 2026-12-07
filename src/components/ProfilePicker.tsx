@@ -29,13 +29,14 @@ export function ProfilePicker({rivalries,players=[],showPrompt=true}:{rivalries:
       <p>Select your profile to prioritize your rivalries and player stats.</p>
       <button type="button" className="profile-nudge-action" onClick={openPicker}>Choose profile <ChevronDown size={13} aria-hidden="true"/></button>
     </aside>}
-    {open && <Dialog className="profile-dialog" title="Your profile" onClose={()=>setOpen(false)} closeOnBackdrop>
-      <p className="profile-copy">Choose who’s playing. Your rivalries and passport appear first on this browser.</p>
+    {open && <Dialog className="profile-dialog" title="Choose profile" onClose={()=>setOpen(false)} closeOnBackdrop>
       {warning && <p role="status" className="profile-copy">This browser couldn’t save your choice for future visits.</p>}
-      {current && <Link className="profile-open-page" to="/profile" onClick={()=>setOpen(false)}>Open my profile <ArrowUpRight size={15} aria-hidden="true"/></Link>}
-      <div className="profile-options">{choices.map(p=><button type="button" key={p.key} aria-pressed={(p.key===selected||p.name.trim().toLowerCase()===selected)} onClick={()=>choose(p.key)}><span className="profile-option-person"><PlayerJersey name={p.name} decorative/><span>{p.name}</span></span>{(p.key===selected||p.name.trim().toLowerCase()===selected) && <Check size={16} aria-hidden="true"/>}</button>)}</div>
+      <div className="profile-options" role="group" aria-label="Player jerseys">{choices.map(p=><button type="button" key={p.key} aria-pressed={(p.key===selected||p.name.trim().toLowerCase()===selected)} onClick={()=>choose(p.key)}><PlayerJersey name={p.name} decorative/><span>{p.name}</span>{(p.key===selected||p.name.trim().toLowerCase()===selected) && <Check className="profile-selected-check" size={14} aria-hidden="true"/>}</button>)}</div>
       {!choices.length && <p className="profile-copy">Add a player on the Players tab.</p>}
-      {selected && <button type="button" className="profile-reset" onClick={()=>choose(null)}>Use without a profile</button>}
+      {(current || selected) && <div className="profile-dialog-footer">
+        {current && <Link className="profile-open-page" to="/profile" onClick={()=>setOpen(false)}>Open my profile <ArrowUpRight size={15} aria-hidden="true"/></Link>}
+        {selected && <button type="button" className="profile-reset" onClick={()=>choose(null)}>Use without a profile</button>}
+      </div>}
     </Dialog>}
   </div>;
 }

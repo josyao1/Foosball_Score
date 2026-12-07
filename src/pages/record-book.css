@@ -29,3 +29,64 @@
  @keyframes book-turn-shade{0%,100%{opacity:0}45%,65%{opacity:1}}
 }
 @media(prefers-reduced-motion:reduce){.book-turn-layer{display:none}}
+
+/* Illustrated performances and a shared podium, within the original book. */
+.book-record-value{display:block;margin-bottom:0}
+.book-value-unit{display:block;font-size:10px;letter-spacing:.02em;margin-top:2px;opacity:.8}
+.book-record:not(.book-record-hero){grid-template-columns:minmax(0,1fr) auto;align-items:start}
+.book-record:not(.book-record-hero) .book-record-main{grid-row:2;align-self:start;text-align:right;gap:6px}
+.book-record:not(.book-record-hero) .book-record-main .book-stopwatch{width:48px;max-width:none}
+.book-record-art{display:block;grid-column:1/-1;grid-row:3;margin:10px 0 4px}
+.book-record-art:empty{display:none}
+.book-record:not(.book-record-hero)>.book-holder,.book-record:not(.book-record-hero)>.book-shared{grid-column:1;grid-row:2}
+.book-record-date,.book-related{grid-column:1/-1;line-height:1.5}
+.book-record-hero .book-value-unit{font-size:12px;margin-top:-12px;margin-bottom:14px}
+.book-related{display:block;width:fit-content;font-size:9px;letter-spacing:.02em;border-left:2px solid #a4825d;padding:3px 7px;margin-top:9px;background:#a4825d0b}
+.book-shared{display:grid;gap:5px;margin-top:8px;min-width:0}
+.book-shared-label{font-size:9px;font-weight:650;text-transform:uppercase;letter-spacing:.1em;color:var(--book-accent)}
+.book-shared-people{display:flex;gap:8px;align-items:center;min-width:0}
+.book-shared-people b{font-size:12px;font-weight:600;overflow-wrap:anywhere}
+.book-shared small{display:flex;gap:5px;align-items:center;font-size:10px}
+.book-shared .book-jerseys .player-jersey{width:24px;height:29px}
+.book-record-hero .book-shared-people b{font-size:15px}
+.book-comeback-story{display:flex;align-items:center;gap:14px;width:100%;max-width:300px;padding:6px 0}
+.book-comeback-story>span{display:grid;gap:2px}
+.book-comeback-story small{font-size:9px;text-transform:uppercase;letter-spacing:.1em}
+.book-comeback-story b{font:700 23px Georgia,serif;white-space:nowrap}
+.book-comeback-story svg{flex:1;min-width:35px;width:90px;max-width:110px;height:36px;fill:none;stroke:var(--book-accent);stroke-width:2}
+.book-pressure-marks{display:flex;flex-wrap:wrap;gap:7px;color:#9d4438;padding:6px 0}
+.book-week-story>small{font-size:9px;opacity:.7}
+.book-goal-story{display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding:5px 0;max-width:330px}
+.book-goal-story .goal-ball{flex:none;filter:drop-shadow(0 2px 1px #593d2d15)}
+.book-goal-story>small{font-size:11px;margin-left:4px}
+.book-record-hero .book-goal-story{max-width:240px;gap:7px;margin:0 0 12px}
+.book-record-hero .book-goal-story .goal-ball{width:31px;height:31px}
+.book-score-story{display:flex;align-items:center;gap:12px;font:700 24px Georgia,serif;padding:3px 0}
+.book-score-story>span{font:16px Georgia,serif;opacity:.5}
+.book-week-story{display:grid;gap:5px;width:100%;max-width:260px}
+.book-week-bars{display:flex;gap:7px;align-items:end;height:49px;border-bottom:1px solid #d9c5aa;padding-bottom:3px}
+.book-week-bars>span{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:end;gap:4px}
+.book-week-bars i{display:block;background:#87503b99;width:100%;max-width:23px;min-height:2px;border-radius:2px 2px 0 0}
+.book-week-bars small{font-size:8px}
+.book-win-story{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:7px 0}
+.book-streak-win{display:grid;justify-items:center;gap:5px;min-width:31px}.book-streak-jerseys{display:flex;align-items:center;min-height:35px}.book-streak-jerseys .player-jersey{width:29px;height:33px}.book-streak-jerseys .player-jersey+.player-jersey{margin-left:-8px}.book-streak-win small{font-size:9px;font-variant-numeric:tabular-nums}.book-win-story>small{font-size:10px}
+.book-performance-count{margin-left:auto;font-size:11px;white-space:nowrap}
+.book-holder-group .book-source-games{margin-left:0;padding-left:0}
+.book-holder-group .book-source-games+.book-source-games{border-top:1px dashed var(--line)}
+.book-record:focus-visible{outline:2px solid var(--book-accent);outline-offset:4px}
+@media(max-width:1100px){.book-record:not(.book-record-hero) .book-record-main .book-stopwatch{display:none}}
+@media(max-width:540px){
+ .book-record:not(.book-record-hero){column-gap:8px}
+ .book-record-value{font-size:29px}
+ .book-value-unit{font-size:9px;max-width:95px}
+ .book-shared-people{flex-wrap:wrap;gap:3px}
+ .book-shared-people b{font-size:11px}
+ .book-shared small{font-size:9px}
+ .book-comeback-story{gap:10px}
+ .book-detail-summary{align-items:start;gap:14px}
+ .book-detail-summary>strong{font-size:42px}
+ .book-detail-summary>span{font-size:11px;line-height:1.5}
+ .book-detail .book-holder-group .book-jerseys{display:flex}
+ .book-performance-count{font-size:10px;white-space:normal;max-width:90px;text-align:right}
+}
+.book-day-story .book-week-bars{gap:3px}.book-day-story .book-week-bars small{height:10px;font-size:7px;white-space:nowrap}.book-day-story .book-week-bars>span{min-width:0}
