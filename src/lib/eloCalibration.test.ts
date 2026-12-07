@@ -5,7 +5,14 @@ it('the frozen cutover catalog is immutable, ordered, unique and internally cons
  const c=ELO_CALIBRATION;
  expect(c.version).toBe('hybrid-elo-preview-v1');
  const dates=c.catalog.map(([,at])=>Date.parse(at));
- expect(c.catalog.length).toBeGreaterThan(200);
+ expect(c.catalog).toHaveLength(256);
+ expect(c.cutoff).toBe('2026-12-07T22:26:46.083Z');
+ expect(c.catalog.slice(-2).map(([id])=>id)).toEqual([
+  'bdb19211-7b3d-4938-bb63-0ef3a276e197',
+  '5ff110a8-4039-4c85-907d-94e94c7bd5b8',
+ ]);
+ // The purged November game must continue to count toward frozen history.
+ expect(c.modes.all.impacts['9ac2011f-23af-4815-84d2-d73066defc66']).toBeDefined();
  expect(new Set(c.catalog.map(([id])=>id)).size).toBe(c.catalog.length);
  expect(dates.every(Number.isFinite)).toBe(true);
  expect(dates).toEqual([...dates].sort((a,b)=>a-b));
