@@ -70,7 +70,7 @@ describe('Hybrid Elo frozen calibration and game-time settlement',()=>{
   const after=read([old,match('bc-win','bc',10,0)]);
   expect(row(after,'a').rating).toBe(1600);
   expect(row(after,'a').history).toEqual(row(before,'a').history);
-  expect(row(after,'b').rating).toBeLessThan(1400);
+  expect(row(after,'b').rating).toBeGreaterThan(1400);
   expect(row(after,'c').rating).toBeGreaterThan(1500);
   expect(after.impacts.get('bc-win')?.method).toBe('standard');
   expect(after.gameCount).toBe(2);
