@@ -5,7 +5,7 @@ import { leaderPeriodStart } from './leaderboard';
 import { allPlayers, hasDistinctSides, sidePlayers } from './participants';
 import { score } from './stats';
 import type { EloCalibration, FrozenModePlayer } from './hybridEloTypes';
-import type { Game, Player, Rivalry, Side } from './types';
+import type { Game, Player, Rivalry } from './types';
 
 export const STANDARD_ELO_K = 32;
 const emptyRecord=():FormatRecord=>({played:0,wins:0,losses:0,draws:0});
