@@ -163,4 +163,30 @@ describe('Hybrid Elo frozen calibration and game-time settlement',()=>{
   const swings=weeklyImpactGames(data.impacts.values(),0);
   expect(swings.map(g=>g.game.id)).toEqual(['post']);
  });
+ it.each([[1,1],[1,2],[2,1],[2,2]])(
+  'live %iv%i stakes exactly match future settled Elo for both outcomes',
+  (aSize,bSize)=>{
+   const a=['a','b'].slice(0,aSize),b=['c','d'].slice(0,bSize);
+   const venue=rivalry('live-variant',a,b),rs=[ab,bc,venue];
+   const original=read([old],'all',rs);
+   const preview=projectLiveElo(original.fit,venue,{a:9,b:8})!;
+   expect(preview.aFinal).toEqual({a:10,b:8});
+   expect(preview.bFinal).toEqual({a:9,b:11});
+   for(const [outcome,finalScores] of [
+    [preview.leftWins,preview.aFinal],
+    [preview.rightWins,preview.bFinal],
+   ] as const){
+    const settled=read([old,match('finish','live-variant',finalScores.a,finalScores.b)],'all',rs);
+    const actual=settled.impacts.get('finish')!.changes;
+    expect(outcome).toHaveLength(aSize+bSize);
+    for(let i=0;i<actual.length;i++){
+     expect(outcome[i].before).toBeCloseTo(actual[i].before,10);
+     expect(outcome[i].after).toBeCloseTo(actual[i].after,10);
+     expect(outcome[i].delta).toBeCloseTo(actual[i].delta,10);
+    }
+    for(const affected of actual)expect(settled.fit.ratings[affected.player.id]).toBeCloseTo(affected.after,10);
+   }
+  }
+ );
+
 });
