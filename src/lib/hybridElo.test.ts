@@ -1,0 +1,166 @@
+import { describe, expect, it } from 'vitest';
+import { hybridEloRatings, standardEloUpdate } from './hybridElo';
+import { projectLiveElo, projectSoloElo } from './eloProjection';
+import { weeklyImpactGames } from './elo';
+import type { EloCalibration, FrozenModeSnapshot } from './hybridEloTypes';
+import type { Game, Player, Rivalry } from './types';
+
+const date='2026-12-09T20:00:00Z',now=Date.parse(date);
+const player=(id:string):Player=>({id,name:id,created_at:''});
+const rivalry=(id:string,a:string[],b:string[]):Rivalry=>({
+ id,player_a:a.join(' and '),player_b:b.join(' and '),created_at:'',
+ members:{a:a.map(player),b:b.map(player)},
+});
+function match(id:string,rid:string,a:number,b:number,at='2026-12-08T15:00:00Z'):Game {
+ return {id,rivalry_id:rid,revision:1,started_at:at,
+ ended_at:new Date(Date.parse(at)+60_000).toISOString(),
+ goals:[...Array(a).fill('a'),...Array(b).fill('b')].map((side,i)=>({
+  id:`${id}-${i}`,actor_side:side,rung:'attacker',flags:[],elapsed_ms:i*1000,occurred_at:at,
+ }))};
+}
+const old=match('old','ab',10,8,'2026-12-06T15:00:00Z');
+const ab=rivalry('ab',['a'],['b']),bc=rivalry('bc',['b'],['c']);
+const snapshotRow=(rating:number,participated=false,win=0,loss=0)=>({
+ rating,peak:Math.max(1500,rating),played:participated?1:0,
+ wins:win,losses:loss,draws:0,
+ history:participated?[[0,rating,1] as [number,number,1]]:[],
+});
+const original:FrozenModeSnapshot={
+ rows:{a:snapshotRow(1600,true,1),b:snapshotRow(1400,true,0,1),c:snapshotRow(1500)},
+ impacts:{old:{multiplier:1,changes:[
+  ['a','a',1500,1600,.5],['b','b',1500,1400,.5],
+ ]}},
+};
+const emptyMode:FrozenModeSnapshot={
+ rows:{a:snapshotRow(1500),b:snapshotRow(1500),c:snapshotRow(1500)},
+ impacts:{},
+};
+const emptyRecord=()=>({played:0,wins:0,losses:0,draws:0});
+const snapshot:EloCalibration={
+ version:'unit-test-calibration',
+ cutoff:'2026-12-07T00:00:00Z',
+ catalog:[['old',old.ended_at!]],
+ playerNames:{a:'a',b:'b',c:'c'},
+ records:{a:{singles:{played:1,wins:1,losses:0,draws:0},doubles:emptyRecord(),uneven:emptyRecord()},
+  b:{singles:{played:1,wins:0,losses:1,draws:0},doubles:emptyRecord(),uneven:emptyRecord()},
+  c:{singles:emptyRecord(),doubles:emptyRecord(),uneven:emptyRecord()}},
+ modes:{all:structuredClone(original),solo:structuredClone(original),team:structuredClone(emptyMode)},
+};
+const read=(games:Game[],mode:'all'|'solo'|'team'='all',rs:Rivalry[]=[ab,bc])=>
+ hybridEloRatings(games,rs,[player('a'),player('b'),player('c')],mode,now,snapshot);
+const row=(data:ReturnType<typeof read>,id:string)=>data.rows.find(r=>r.player.id===id)!;
+
+describe('Hybrid Elo frozen calibration and game-time settlement',()=>{
+ it('preserves the old ratings, legacy history, peaks and game impacts exactly',()=>{
+  const data=read([old]);
+  expect(row(data,'a')).toMatchObject({rating:1600,peak:1600,played:1,wins:1});
+  expect(row(data,'b').rating).toBe(1400);
+  expect(row(data,'a').history).toEqual([{
+   gameId:'old',at:old.ended_at,before:1500,rating:1600,delta:100,participated:true,
+  }]);
+  expect(data.impacts.get('old')).toMatchObject({method:'legacy',changes:[
+   {player:{id:'a'},side:'a',delta:100},
+   {player:{id:'b'},side:'b',delta:-100},
+  ]});
+  expect(data.fit.ratings).toMatchObject({a:1600,b:1400,c:1500});
+  expect(data.calibrationCutoff).toBe(snapshot.cutoff);
+ });
+ it('never changes an absent player when a former opponent improves',()=>{
+  const before=read([old]);
+  const after=read([old,match('bc-win','bc',10,0)]);
+  expect(row(after,'a').rating).toBe(1600);
+  expect(row(after,'a').history).toEqual(row(before,'a').history);
+  expect(row(after,'b').rating).toBeLessThan(1400);
+  expect(row(after,'c').rating).toBeGreaterThan(1500);
+  expect(after.impacts.get('bc-win')?.method).toBe('standard');
+  expect(after.gameCount).toBe(2);
+ });
+ it('live projections and completed games use the identical settlement arithmetic',()=>{
+  const before=read([old]),fit=before.fit;
+  const future=match('bc-win','bc',10,5);
+  const left=projectSoloElo(fit,'b','c',5)!;
+  const finish=read([old,future]);
+  expect(left.expected).toBeLessThan(.5);
+  const changes=finish.impacts.get('bc-win')!.changes;
+  for(let i=0;i<2;i++){
+   expect(left.leftWins[i].before).toBeCloseTo(changes[i].before,10);
+   expect(left.leftWins[i].after).toBeCloseTo(changes[i].after,10);
+   expect(left.leftWins[i].delta).toBeCloseTo(changes[i].delta,10);
+  }
+  const preview=projectLiveElo(fit,bc,{a:6,b:2})!;
+  expect(preview.aFinal).toEqual({a:10,b:5});
+  expect(preview.leftWins[0].after).toBeCloseTo(changes[0].after,10);
+  expect(projectSoloElo(fit,'a','a',2)).toBeNull();
+ });
+ it('is zero-sum, margin-aware, team-weighted, and accounts for the extra-player handicap',()=>{
+  const r={a:1600,b:1400,c:1500,d:1500};
+  const solo=standardEloUpdate(r,['a'],['c'],1,2)!;
+  const large=standardEloUpdate(r,['a'],['c'],1,10)!;
+  const pair=standardEloUpdate(r,['a','b'],['c'],1,2)!;
+  const doubles=standardEloUpdate(r,['a','b'],['c','d'],1,2)!;
+  expect(large.changes[0].delta).toBeGreaterThan(solo.changes[0].delta);
+  expect(large.changes[0].delta).toBeCloseTo(2*solo.changes[0].delta,9);
+  expect(solo.changes[0].delta).toBeCloseTo(-solo.changes[1].delta,12);
+  expect(pair.expected).toBeGreaterThan(.5);
+  expect(pair.changes[0].delta).toBeCloseTo(pair.changes[1].delta,10);
+  expect(pair.changes[0].delta+pair.changes[1].delta+pair.changes[2].delta).toBeCloseTo(0,10);
+  expect(Math.abs(doubles.changes[0].delta)).toBeLessThan(Math.abs(solo.changes[0].delta));
+  expect(standardEloUpdate(r,['a','a'],['c'],1,2)).toBeNull();
+ });
+ it('keeps old points frozen even if an old game is edited or removed',()=>{
+  const altered={...old,goals:match('old','ab',1,10,old.started_at).goals};
+  expect(row(read([altered]),'a').rating).toBe(1600);
+  expect(row(read([]),'a').rating).toBe(1600);
+  const moved={...old,ended_at:'2026-12-08T00:00:00Z'};
+  expect(row(read([moved]),'a').rating).toBe(1600);
+  expect(read([moved]).gameCount).toBe(1);
+ });
+ it('replays only post-cutover results after corrections/deletions',()=>{
+  const one=match('one','bc',10,0,'2026-12-08T12:00:00Z');
+  const two=match('two','bc',0,10,'2026-12-08T13:00:00Z');
+  const before=read([old,one,two]);
+  const after=read([old,{...one,deleted_at:'deleted'},two]);
+  expect(row(before,'a').rating).toBe(1600);
+  expect(row(after,'a').rating).toBe(1600);
+  expect(row(before,'b').rating).not.toBeCloseTo(row(after,'b').rating,5);
+  expect(after.impacts.has('one')).toBe(false);
+  expect(after.gameCount).toBe(2);
+ });
+ it('supports distinct frozen baselines per All, Solo, Team mode',()=>{
+  const teamRivalry=rivalry('team',['a','c'],['b']);
+  const team=match('teamgame','team',10,8);
+  const games=[old,team];
+  const all=read(games,'all',[ab,bc,teamRivalry]);
+  const solo=read(games,'solo',[ab,bc,teamRivalry]);
+  const teamOnly=read(games,'team',[ab,bc,teamRivalry]);
+  expect(all.gameCount).toBe(2);expect(solo.gameCount).toBe(1);expect(teamOnly.gameCount).toBe(1);
+  expect(row(solo,'a').rating).toBe(1600);
+  expect(row(all,'a').rating).not.toBe(1600);
+  expect(row(teamOnly,'a').rating).not.toBe(1500);
+  expect(row(teamOnly,'a').records.singles.played).toBe(1);
+  expect(row(solo,'a').records.uneven.played).toBe(1);
+ });
+ it('does not count live, future, deleted or malformed games and handles own goals',()=>{
+  const base=match('good','bc',10,8);
+  const modified={...base,goals:base.goals.map(g=>g.actor_side==='a'
+   ?{...g,flags:['own_goal' as const]}:g)};
+  expect(row(read([old,modified]),'c').rating).toBeGreaterThan(1500);
+  const all=read([old,{...base,id:'live',ended_at:null},
+   {...base,id:'deleted',deleted_at:'yes'},
+   {...base,id:'future',ended_at:'2027-01-01T00:00:00Z'},
+   {...base,id:'bad',started_at:'bad'},match('orphan','missing',10,1),
+   {...base,id:'valid'}]);
+  expect(all.gameCount).toBe(2);
+ });
+ it('counts weekly movement only after the cutover and excludes old games from swing widgets',()=>{
+  const post=match('post','bc',10,0);
+  const data=read([old,post]);
+  expect(row(data,'a').weekGames).toBe(0);
+  expect(row(data,'a').weekDelta).toBe(0);
+  expect(row(data,'b').weekGames).toBe(1);
+  expect(row(data,'b').weekDelta).toBeCloseTo(
+   data.impacts.get('post')!.changes.find(c=>c.player.id==='b')!.delta,10);
+  const swings=weeklyImpactGames(data.impacts.values(),0);
+  expect(swings.map(g=>g.game.id)).toEqual(['post']);
+ });
+});
