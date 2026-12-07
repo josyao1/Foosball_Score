@@ -217,25 +217,18 @@ function Setup({
             </button>
           )}
         </div>
-        <small>
-          Drag or use arrows to reorder. A −2 handicap gives an even opponent
-          two starting goals. Only games with unequal handicaps are excluded
-          from league stats and Elo.
-        </small>
-        <div>
-          {t.entries.map((p, i) => (
-            <div
-              className="cup-seed"
-              key={p.id}
-              draggable
-              onDragStart={() => (drag.current = i)}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={() => move(drag.current, i)}
-            >
-              <span>{i + 1}</span>
-              <b>
-                {p.name} <small>{Math.round(p.rating)}</small>
-              </b>
+        <details className="cup-handicaps">
+          <summary>
+            Handicaps ·{" "}
+            {t.entries.filter((p) => p.penalty > 0).length || "None"}
+          </summary>
+          <small>
+            A −2 handicap gives an even opponent two starting goals. Games with
+            unequal handicaps are excluded from league stats and Elo.
+          </small>
+          {t.entries.map((p) => (
+            <label key={p.id} className="cup-row">
+              {p.name}
               <select
                 aria-label={p.name + " handicap"}
                 value={p.penalty}
@@ -254,6 +247,25 @@ function Setup({
                   </option>
                 ))}
               </select>
+            </label>
+          ))}
+        </details>
+        <small>Drag or use arrows to reorder seeds.</small>
+        <div>
+          {t.entries.map((p, i) => (
+            <div
+              className="cup-seed"
+              key={p.id}
+              draggable
+              onDragStart={() => (drag.current = i)}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={() => move(drag.current, i)}
+            >
+              <span>{i + 1}</span>
+              <b>
+                {p.name} <small>{Math.round(p.rating)}</small>
+              </b>
+              {p.penalty > 0 && <small>−{p.penalty}</small>}
               <button
                 disabled={!i}
                 aria-label={"Move " + p.name + " up"}
