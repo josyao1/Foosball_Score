@@ -1,9 +1,10 @@
 import { useSpectatorCount } from '../lib/useSpectatorCount';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CircleDot, Radio, Timer } from 'lucide-react';
+import { ArrowLeft, CircleDot, Radio, Timer, Flame } from 'lucide-react';
+import { LiveEloStakes } from '../components/LiveEloStakes';
 import { PlayerJersey } from '../components/PlayerJersey';
-import { GoalBall, GOAL_LABELS } from '../components/GoalBall';
+import { GoalBall, GOAL_LABELS, goalKind } from '../components/GoalBall';
 import { Timeline } from '../components/GameReport';
 import { TABLE_RODS, spectatorShot } from '../lib/spectatorShot';
 import { sidePlayers } from '../lib/participants';
@@ -80,13 +81,13 @@ export function LiveWatch() {
           <circle r="12" className="watch-shot-ball">
             {shot.impactFraction!==null
               ? <animateMotion path={shot.path} dur="1.15s" calcMode="linear" keyTimes="0;0.58;1" keyPoints={`0;${shot.impactFraction};1`} fill="freeze"/>
-              : <animateMotion path={shot.path} dur="1.15s" fill="freeze"/>}
+              : <animateMotion path={shot.path} dur="1.15s" calcMode="linear" fill="freeze"/>}
           </circle>
         </svg> : <span className="watch-table-ball"/>}
         {shot && <span className={'watch-shot-caption watch-shot-caption-'+shot.kind}>{shot.rod.rung} · {GOAL_LABELS[shot.kind]}</span>}
       </div>
       <div className="watch-scoreboard" role="group" aria-label={'Score: '+rivalry.player_a+' '+scores.a+', '+rivalry.player_b+' '+scores.b}>
-        {SIDES.map(side=><div className={'watch-team watch-team-'+side+(burst?.side===side?' is-scoring':'')} key={side}>
+        {SIDES.map(side=><div className={'watch-team watch-team-'+side+(burst?.side===side?' is-scoring':'')+(point===side&&!ended?' is-match-point':'')} key={side}>
           <div className="watch-team-identity">
             <span className={'watch-kit-badge watch-kit-'+side}>{side==='a'?'Black':'White'}</span>
             <div className="watch-team-jerseys" aria-hidden="true">{sidePlayers(rivalry,side).map(p=><PlayerJersey key={p.id} name={p.name} decorative/>)}</div>
@@ -94,10 +95,11 @@ export function LiveWatch() {
           </div>
           <div className="watch-score-value">
             <strong key={burst?.side===side?burst.goal.id:side}>{scores[side]}</strong>
-            {point===side && !ended && <span className="watch-match-point">Match point</span>}
+            {point===side && !ended && <span className="watch-match-point"><Flame size={12} aria-hidden="true"/>Match point</span>}
           </div>
           <div className="watch-goal-progress" aria-label={scores[side]+' goals for '+playerName(rivalry,side)} title="Goal counter">
-            {Array.from({length:10},(_,i)=><i key={i} className={i<scores[side]?'filled':''}/>)}
+            {goals.filter(goal=>creditedSide(goal)===side).map((goal,i)=><span className="watch-goal-bead" key={goal.id} title={`Goal ${i+1} · ${GOAL_LABELS[goalKind(goal.flags)]} · ${clock(goal.elapsed_ms)}`}><GoalBall flags={goal.flags} size={23}/></span>)}
+            {Array.from({length:Math.max(0,10-scores[side])},(_,i)=><span className="watch-goal-bead" key={'empty-'+i} aria-hidden="true"><i/></span>)}
           </div>
         </div>)}
         <span className="watch-versus" aria-hidden="true">VS</span>
@@ -112,6 +114,7 @@ export function LiveWatch() {
         <span className="watch-ball-mark" aria-hidden="true"><GoalBall size={28}/></span>
         <span><CircleDot size={15} aria-hidden="true"/><b>{goals.length}</b><small>{goals.length===1?'Goal recorded':'Goals recorded'}</small></span>
       </footer>
+      {!ended&&<LiveEloStakes key={game.id} rivalry={rivalry} scores={scores}/>}
     </section>
     <div className="watch-feed">
       <Timeline game={game} rivalry={rivalry} compact confirmedId={burst?.goal.id}/>

@@ -59,3 +59,11 @@ it('ordinary goals and bank-only goals retain their original trajectories',()=>{
     expect(shot.impactFraction).toBeNull();
   }
 });
+
+it('banks travel in two straight legs meeting at the wall, for either side',()=>{
+ for(const side of ['a','b'] as const){
+  const shot=spectatorShot(goal(side,'defender',['bank']));
+  expect(shot.path).toBe(`M ${shot.rod.x*10} 80 L ${shot.bankX} 8 L ${side==='a'?995:5} 80`);
+  expect(shot.path).not.toMatch(/[QC]/);
+ }
+});

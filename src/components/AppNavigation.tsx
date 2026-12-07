@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Flag, ScrollText, ArrowLeftRight, House, UserRound, TrendingUp, ChartPie, Layers, Swords, History, ChartNoAxesColumnIncreasing, Users, Trophy, Grid2X2, Menu, PanelLeftClose, PanelLeftOpen, type LucideIcon } from 'lucide-react';
+import { Flag, ScrollText, ArrowLeftRight, House, UserRound, TrendingUp, ChartPie, Layers, Swords, History, ChartNoAxesColumnIncreasing, Users, Trophy, BookOpen, Menu, PanelLeftClose, PanelLeftOpen, type LucideIcon } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { ProfilePicker } from './ProfilePicker';
 import { HeaderLiveGame } from './HeaderLiveGame';
@@ -13,26 +13,26 @@ type Destination = { label: string; path: string; icon: LucideIcon; short?: stri
 const home: Destination = { label: 'Home', path: '/', icon: House };
 const myProfile: Destination = { label: 'My profile', path: '/profile', icon: UserRound };
 const groups: { label: string; items: Destination[] }[] = [
-  { label: 'Play', items: [
+  { label: 'Matchups', items: [
     { label: 'Rivalries', path: '/rivalries', icon: Swords },
+    { label: 'Compare', path: '/compare', icon: ArrowLeftRight },
+    { label: 'Game history', path: '/games', icon: History },
   ] },
-  { label: 'League', items: [
+  { label: 'Standings', items: [
+    { label: 'Elo', path: '/elo', icon: TrendingUp },
     { label: 'Leaderboard', short: 'Leaders', path: '/leaderboard', icon: ChartNoAxesColumnIncreasing },
     { label: 'Divisions', path: '/divisions', icon: Layers },
     { label: 'Players', path: '/players', icon: Users },
-    { label: 'Elo', path: '/elo', icon: TrendingUp },
-    { label: 'Compare', path: '/compare', icon: ArrowLeftRight },
-    { label: 'League stats', path: '/league-stats', icon: ChartPie },
   ] },
-  { label: 'History', items: [
-    { label: 'Game history', path: '/games', icon: History },
-    { label: 'League history', path: '/league-history', icon: Flag },
+  { label: 'League archive', items: [
+    { label: 'League stats', path: '/league-stats', icon: ChartPie },
+    { label: 'Record book', path: '/record-book', icon: BookOpen },
     { label: 'Hall of Fame', path: '/hall-of-fame', icon: Trophy },
-    { label: 'Scorigami', path: '/scorigami', icon: Grid2X2 },
+    { label: 'League history', path: '/league-history', icon: Flag },
     { label: 'Changelog', path: '/changelog', icon: ScrollText },
   ] },
 ];
-const primary = [home, groups[0].items[0], groups[1].items[0], groups[1].items[2]];
+const primary = [home, groups[0].items[0], groups[1].items[1], groups[1].items[3]];
 function isCurrent(path: string, pathname: string) {
   pathname = pathname.toLowerCase().replace(/\/+$/, '') || '/';
   if (path === '/') return pathname === '/';

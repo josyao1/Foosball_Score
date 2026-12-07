@@ -128,3 +128,17 @@ it('keeps manual retry after a failed special-goal save even when flags change',
  await tick(0);
  expect(save).toHaveBeenLastCalledWith({...goal,flags:['dunk','bank']});
 });
+
+it('lets a correction select an individual teammate and keeps that scorer when changing rung',async()=>{
+ const players=['Josh','Brooks','Chris','Thomas'].map(name=>({id:name.toLowerCase(),name,created_at:''}));
+ const teams:Rivalry={...rivalry,player_a:'Josh and Brooks',player_b:'Chris and Thomas',members:{a:players.slice(0,2),b:players.slice(2)}};
+ const save=vi.fn().mockResolvedValue(undefined);
+ render(<GoalDialog goal={{...goal,lineup:null}} rivalry={teams} editing onSave={save} onClose={()=>{}}/>);
+ expect((screen.getByLabelText('Player who hit it') as HTMLSelectElement).value).toBe(JSON.stringify(['a',null]));
+ fireEvent.change(screen.getByLabelText('Player who hit it'),{target:{value:JSON.stringify(['b','thomas'])}});
+ fireEvent.change(screen.getByLabelText('Rung'),{target:{value:'attacker'}});
+ fireEvent.click(screen.getByRole('button',{name:'Bank shot'}));
+ await tick(4000);expect(save).not.toHaveBeenCalled();
+ await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Save correction'}));});
+ expect(save.mock.calls[0][0]).toMatchObject({actor_side:'b',rung:'attacker',flags:['bank'],elapsed_ms:1234,lineup:{b:{attack:'thomas',defense:'chris'}}});
+});

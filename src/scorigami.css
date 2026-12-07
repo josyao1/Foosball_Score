@@ -51,7 +51,7 @@
   .sc-bar-label { font-size: 11px; }
   .sc-bar-count { font-size: 12px; }
 }
-.sc-caption, .sc-credit { font-size: 11px; line-height: 1.5; color: var(--muted); }
+.sc-caption { font-size: 11px; line-height: 1.5; color: var(--muted); }
 .sc-caption { margin: 14px 0 0; }
 .sc-match { display: grid; gap: 8px; padding: 12px 0; border-block: 1px solid var(--line); text-decoration: none; color: var(--text); }
 .sc-match:hover .sc-match-players { text-decoration: underline; text-underline-offset: 3px; }
@@ -63,8 +63,6 @@
 .sc-first, .sc-empty { font-size: 12px; line-height: 1.6; color: var(--muted); }
 .sc-previous .sc-match + .sc-match { border-top: 0; }
 .sc-more { min-height: 44px; font-size: 12px; }
-.sc-credit { margin-top: 22px; }
-.sc-credit a { color: inherit; text-underline-offset: 3px; }
 @media (max-width: 700px) {
   .sc-heading { gap: 12px; align-items: end; }
   .sc-heading h1 { font-size: 30px; }

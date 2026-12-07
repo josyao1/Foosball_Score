@@ -1,6 +1,6 @@
 # Maintaining the Changelog
 
-The public page lives at `/changelog`, last under History. Its content is in
+The public page lives at `/changelog`, last under League archive. Its content is in
 `src/content/changelog.ts`; presentation lives in `src/pages/Changelog.tsx`.
 
 ## Editorial scope

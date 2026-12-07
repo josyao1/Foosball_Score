@@ -8,7 +8,7 @@ import { AppNavigation } from "./components/AppNavigation";
 import { PlayerProfile } from "./pages/PlayerProfile";
 import { Divisions } from "./pages/Divisions";
 import { useEffect, useState } from "react";
-import { Link, Route, Routes, useLocation } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { ArrowUpRight, RefreshCw, Wifi, AlertCircle } from "lucide-react";
 import { useStore } from "./lib/store";
 import { SiteDesign } from "./components/SiteDesign";
@@ -16,7 +16,7 @@ import { Rivalries } from "./pages/Rivalries";
 import { Home } from "./pages/Home";
 import { Dashboard } from "./pages/Dashboard";
 import { GameHistory } from "./pages/GameHistory";
-import { Scorigami } from "./pages/Scorigami";
+import { RecordBook } from "./pages/RecordBook";
 import { HallOfFame } from "./pages/HallOfFame";
 import { Backlog } from "./pages/Backlog";
 import { Players } from "./pages/Players";
@@ -98,7 +98,8 @@ export function App() {
             <Route path="/rivalries" element={<Home />} />
             <Route path="/rivalries/all" element={<Rivalries />} />
             <Route path="/changelog" element={<Changelog />} />
-            <Route path="/scorigami" element={<Scorigami />} />
+            <Route path="/scorigami" element={<Navigate to="/record-book" replace />} />
+            <Route path="/record-book" element={<RecordBook />} />
             <Route path="/hall-of-fame" element={<HallOfFame />} />
             <Route path="/backlog" element={<Backlog />} />
             <Route path="/players" element={<Players />} />

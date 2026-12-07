@@ -92,13 +92,15 @@ it.each(['/game/abc', '/game/abc/watch'])('keeps game history active on %s', pat
   expect(within(nav).getByRole('link', { name: 'Game history' }).getAttribute('aria-current')).toBe('page');
   expect(nav.querySelectorAll('[aria-current]')).toHaveLength(1);
 });
-it('groups game history with historical pages and distinguishes division/player icons',()=>{
+it('groups game history with matchups, keeps changelog last in the archive, and distinguishes division/player icons',()=>{
  open();
  const nav=screen.getByRole('navigation',{name:'Main navigation'});
  const games=within(nav).getByRole('link',{name:'Game history'});
- expect(games.closest('.shell-nav-group')?.querySelector('.shell-group-label')?.textContent).toBe('History');
- expect(games.nextElementSibling?.getAttribute('href')).toBe('/league-history');
- expect(games.closest('.shell-nav-group')?.querySelector('a:last-child')?.getAttribute('href')).toBe('/changelog');
+ expect(games.closest('.shell-nav-group')?.querySelector('.shell-group-label')?.textContent).toBe('Matchups');
+ expect(games.previousElementSibling?.getAttribute('href')).toBe('/compare');
+ const archive=within(nav).getByRole('link',{name:'League stats'}).closest('.shell-nav-group');
+ expect(archive?.querySelector('.shell-group-label')?.textContent).toBe('League archive');
+ expect(archive?.querySelector('a:last-child')?.getAttribute('href')).toBe('/changelog');
  const divisions=within(nav).getByRole('link',{name:'Divisions'}).querySelector('svg')!;
  const players=within(nav).getByRole('link',{name:'Players'}).querySelector('svg')!;
  expect(divisions.getAttribute('class')).not.toBe(players.getAttribute('class'));

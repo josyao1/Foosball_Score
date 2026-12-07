@@ -42,6 +42,7 @@ import { useDesign } from "../components/SiteDesign";
 import { TableScorer } from "../components/TableScorer";
 import { LiveScoringLayout } from "../components/LiveScoringLayout";
 import { GoalDialog } from "../components/GoalDialog";
+import { ManageGoals } from "../components/ManageGoals";
 import { ConfirmDialog } from "../components/Dialog";
 import { Momentum, RungStats, Timeline } from "../components/GameReport";
 export function GamePage() {
@@ -256,6 +257,9 @@ export function GamePage() {
                 Finish game
               </button>
             </div>
+            <ManageGoals key={game.id} game={game} rivalry={r} disabled={store.busy}
+              onEdit={goal=>{setOpeningRevision(game.revision);setEditing(true);setDraft(goal);}}
+              onRemove={goal=>{setOpeningRevision(game.revision);setRemoving(goal);}}/>
           </>
         )}
       </section>}
@@ -405,7 +409,7 @@ export function GamePage() {
       {removing && (
         <ConfirmDialog
           title="Remove this goal?"
-          description="The final score and rivalry record will be recalculated. Use Edit if only the player, rung, or shot type is wrong."
+          description={`Remove the ${removing.rung} goal at ${clock(removing.elapsed_ms)}? The score and stats will be recalculated. Use Edit if only the player, rung, or shot type is wrong.`}
           confirm="Remove goal"
           danger
           onClose={() => setRemoving(null)}

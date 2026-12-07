@@ -10,6 +10,7 @@ import {clock,playingTimeLabel} from '../lib/stats';
 import {gameDate} from '../lib/time';
 import {CountUp} from '../components/CountUp';
 import {GoalBall} from '../components/GoalBall';
+import {ScoreAtlas} from './Scorigami';
 import {LeagueGoalWall} from '../components/LeagueGoalWall';
 import './league-stats.css';
 
@@ -43,6 +44,7 @@ export function LeagueStats() {
   const {games,rivalries,players=[]}=useStore(),[params,setParams]=useSearchParams(),today=useAvailabilityDate();
   const requested=params.get('period'),period:LeaderPeriod=requested==='week'||requested==='month'?requested:'all';
   const s=useMemo(()=>leagueStats(games,rivalries,period,Date.now()),[games,rivalries,period,today]);
+  const lifetime=useMemo(()=>leagueStats(games,rivalries,'all',Date.now()).completedGames,[games,rivalries,today]);
   const scored=s.goals-s.types.own;
   const visibleDays=LEAGUE_DAYS.map((label,i)=>({label,count:s.days[i]})).filter((day,i)=>i<5||day.count>0);
   const visibleHours=s.hours.map((count,hour)=>({count,hour})).filter(({count,hour})=>(hour>=9&&hour<19)||count>0);
@@ -82,6 +84,7 @@ export function LeagueStats() {
           {label:'First scorer won',value:s.openerWins,denominator:s.openerGames,note:'Opening goal → match winner'},
         ].map(fact=><div key={fact.label}><dt>{fact.label}<small>{fact.note}</small></dt><dd><strong>{fact.value}</strong><span>{fact.denominator?`${leaguePercent(fact.value,fact.denominator)}%`:'—'}</span></dd></div>)}</dl></div>
       </section>
+      <ScoreAtlas key={`scores-${period}`} games={s.completedGames} allTimeGames={lifetime} rivalries={rivalries}/>
       <LeagueGoalWall key={period} games={s.completedGames} rivalries={rivalries} players={players}/>
     </>}
   </section>;

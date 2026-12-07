@@ -1,5 +1,6 @@
 import { useGameColor } from '../lib/GameColors';
 import { goalPlayer, sidePlayers } from '../lib/participants';
+import { assignGoalPlayer } from '../lib/goalAssignment';
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CornerUpRight, Zap, Undo2, Check } from "lucide-react";
 import { Dialog } from "./Dialog";
@@ -124,16 +125,16 @@ export function GoalDialog({
               Player who hit it
               <select
                 disabled={pending}
-                value={draft.actor_side}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    actor_side: e.target.value as Goal["actor_side"],
-                  })
-                }
+                value={JSON.stringify([draft.actor_side,actorId])}
+                onChange={(e) => {
+                  const [side,id]=JSON.parse(e.target.value) as [Side,string|null];
+                  setDraft(assignGoalPlayer(draft,rivalry,side,id));
+                }}
               >
-                <option value="a">{rivalry.player_a}</option>
-                <option value="b">{rivalry.player_b}</option>
+                {(['a','b'] as const).map(side=><optgroup key={side} label={`${color(side)==='a'?'Black':'White'} · ${playerName(rivalry,side)}`}>
+                  {sidePlayers(rivalry,side).map(player=><option key={player.id} value={JSON.stringify([side,player.id])}>{player.name}</option>)}
+                  {sidePlayers(rivalry,side).length>1&&<option value={JSON.stringify([side,null])}>Team · unassigned scorer</option>}
+                </optgroup>)}
               </select>
             </label>
             <label>
@@ -141,9 +142,10 @@ export function GoalDialog({
               <select
                 disabled={pending}
                 value={draft.rung}
-                onChange={(e) =>
-                  setDraft({ ...draft, rung: e.target.value as Goal["rung"] })
-                }
+                onChange={(e) => {
+                  const changed={...draft,rung:e.target.value as Goal['rung']};
+                  setDraft(actorId?assignGoalPlayer(changed,rivalry,draft.actor_side,actorId):changed);
+                }}
               >
                 {RUNGS.map((r) => (
                   <option key={r} value={r}>

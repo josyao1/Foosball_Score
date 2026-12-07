@@ -10,6 +10,17 @@ export type ChangelogEntry = {
 };
 export const changelog: ChangelogEntry[] = [
   {
+    id: 'record-book-and-live-controls', date: '2026-12-06',
+    title: 'Open the league’s Record book',
+    bullets: [
+      'Turn through match records, scoring feats, standout player weeks, and league milestones, with record holders and the games behind each achievement.',
+      'Scorigami now lives in League Stats, alongside weekly, monthly, and all-time scoring charts. Navigation groups matchups, standings, and the league archive together.',
+      'Live games gain an expandable Elo stakes preview, sharper goal animations, and a Manage goals panel for correcting scorers, teams, and goal types or deleting an entry.',
+    ],
+    links: [{ label: 'Open the Record book', to: '/record-book' }, { label: 'Explore league stats', to: '/league-stats' }],
+    commits: [],
+  },
+  {
     id: 'league-history', date: '2026-12-04',
     title: 'The moments that made the league',
     bullets: [
@@ -136,7 +147,7 @@ export const changelog: ChangelogEntry[] = [
       'Scorigami maps the league’s recorded scorelines and opens the games behind each result.',
       'The Hall of Fame celebrates standout matches with a ranked collection of memorable games.',
     ],
-    links: [{ label: 'Scorigami', to: '/scorigami' }, { label: 'Hall of Fame', to: '/hall-of-fame' }], commits: ['3048731', '9a72f7c'],
+    links: [{ label: 'Scorigami', to: '/league-stats#scorelines' }, { label: 'Hall of Fame', to: '/hall-of-fame' }], commits: ['3048731', '9a72f7c'],
   },
   {
     id: 'momentum-replay', date: '2026-10-28', title: 'Replay the momentum',

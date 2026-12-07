@@ -101,8 +101,8 @@ it.each(['/hall-of-fame', '/Hall-of-Fame/'])('selects only the third tab at %s',
   const nav = screen.getByRole('navigation', { name: 'Main navigation' });
   expect(nav.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
   expect(within(nav).getByRole('link', { name: 'Hall of Fame' }).getAttribute('aria-current')).toBe('page');
-  fireEvent.click(within(nav).getByRole('link', { name: 'Scorigami' }));
-  expect(within(nav).getByRole('link', { name: 'Scorigami' }).getAttribute('aria-current')).toBe('page');
+  fireEvent.click(within(nav).getByRole('link', { name: 'Record book' }));
+  expect(within(nav).getByRole('link', { name: 'Record book' }).getAttribute('aria-current')).toBe('page');
 });
 
 it('shows only twenty posters and reranks within the selected rivalry', () => {

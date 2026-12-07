@@ -1,0 +1,6 @@
+# Record book and League stats
+Approved direction: move score distributions into League stats after match texture and before the goal wall. Replace sidebar Scorigami with Record book. Keep old links working. The score charts retain interactive details and obey League stats periods; missing scores are explicitly all-time.
+
+Build a cream/brown open book: two composed pages on laptop, one page on phone, chapter jumps, corner arrows, page numbers, horizontal swipe and restrained page-turn motion respecting reduced motion. Chapters: Match records, Scoring, Player weeks, League records. Featured holders use jerseys and record-specific artwork; supporting records use compact ruled entries rather than cards.
+
+Carry over all ten oddities and featured tie selections. Add quickest full-length win, longest game, highest score; historical player weekly wins/goals/games/time/unique opponents and winning streak; league daily and weekly games/goals/time and largest rivalry. Exclude deleted/orphan/future games; weekly boundaries are Pacific Monday–Sunday. Personal goals exclude own and unattributed team goals. Each record exposes tied holders, contenders, dates and underlying games. Show prior best and tenure where reconstructable. No publishing requested.

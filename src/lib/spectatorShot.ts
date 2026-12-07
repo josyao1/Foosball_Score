@@ -33,7 +33,7 @@ export function spectatorShot(goal:Goal) {
   const path=rebound
     ? `M ${incomingX} 80 L ${from} 80 ${kind==='combo'?`L ${bankX} 8 `:''}L ${to} 80`
     :kind==='bank'
-    ? `M ${from} 80 Q ${bankX} -38 ${bankX} 7 Q ${to} 20 ${to} 80`
+    ? `M ${from} 80 L ${bankX} 8 L ${to} 80`
     :kind==='own'
     ? `M ${from} 80 Q ${mid} 150 ${to} 80`
     :`M ${from} 80 Q ${mid} 80 ${to} 80`;

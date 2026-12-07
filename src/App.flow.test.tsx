@@ -182,7 +182,7 @@ it('creates, resumes, scores, finishes early, corrects, removes, and deletes a r
   fireEvent.click(screen.getByRole('button', { name: 'Goal actions at 0:15' }));
   fireEvent.click(screen.getByRole('button', { name: 'Edit goal at 0:15' }));
   dialog = await screen.findByRole('dialog');
-  fireEvent.change(within(dialog).getByLabelText('Player who hit it'), { target: { value: 'a' } });
+  fireEvent.change(within(dialog).getByLabelText('Player who hit it'), { target: { value: (within(dialog).getByRole('option', { name: /^Ada$/ }) as HTMLOptionElement).value } });
   fireEvent.change(within(dialog).getByLabelText('Rung'), { target: { value: 'defender' } });
   await confirm('Save correction');
   expect(screen.getByText('Ada wins.')).toBeTruthy();
@@ -901,7 +901,7 @@ it('provides grouped navigation with Home and standalone Divisions', async () =>
   const home=navigation.getByRole('link',{name:'Home'});
   expect(home.getAttribute('aria-current')).toBe('page');
   expect(home.closest('.shell-sidebar')).toBeTruthy();
-  expect(within(screen.getByRole('navigation',{name:'Main navigation'})).getAllByRole('link').map(link => link.getAttribute('aria-label') ?? link.textContent)).toEqual(['Home','My profile','Rivalries','Leaderboard','Divisions','Players','Elo','Compare','League stats','Game history','League history','Hall of Fame','Scorigami','Changelog']);
+  expect(within(screen.getByRole('navigation',{name:'Main navigation'})).getAllByRole('link').map(link => link.getAttribute('aria-label') ?? link.textContent)).toEqual(['Home','My profile','Rivalries','Compare','Game history','Elo','Leaderboard','Divisions','Players','League stats','Record book','Hall of Fame','League history','Changelog']);
   fireEvent.click(within(screen.getByRole('navigation',{name:'Main navigation'})).getByRole('link',{name:'Rivalries'}));
   await screen.findByRole('heading',{name:'Rivalries'});
   expect(screen.queryByRole('region',{name:'Explore the league'})).toBeNull();

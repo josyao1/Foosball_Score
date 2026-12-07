@@ -52,3 +52,11 @@
 @container league-stats (max-width:360px) {
  .league-stats-heading h1 { font-size:29px; }.league-total-strip > div:nth-child(n+3) dd { font-size:20px; }.league-type-body { gap:16px; }.league-type-legend small { min-width:22px; }.league-pitch-row { grid-template-columns:65px minmax(0,1fr) 38px;gap:8px; }
 }
+
+.league-score-atlas { padding:28px 0 0;border-top:2px solid var(--line);margin-top:28px; }
+.league-score-atlas .sc-heading { margin-bottom:18px; }
+.league-score-atlas .sc-heading h2 { font:600 30px/1.15 var(--heading-font);margin:0; }
+.league-score-atlas .sc-missing { margin-top:18px;border-bottom:0;padding-bottom:0; }
+.league-score-atlas .sc-missing header { display:flex;align-items:baseline;gap:12px; }
+.league-score-atlas .sc-missing header h3 { margin:0; }
+.league-score-atlas .sc-missing header > span { color:var(--muted);font-size:12px; }

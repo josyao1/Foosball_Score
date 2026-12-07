@@ -1,0 +1,25 @@
+.manage-goals { margin-top:18px;border-top:1px solid var(--line);text-align:left; }
+.manage-goals > summary { display:flex;align-items:center;gap:8px;min-height:46px;padding:8px 0;cursor:pointer;list-style:none;font-size:14px;font-weight:650; }
+.manage-goals > summary::-webkit-details-marker { display:none; }
+.manage-goals > summary > svg { rotate:-90deg; }
+.manage-goals[open] > summary > svg { rotate:0deg; }
+.manage-goals > summary small { font-weight:500;color:var(--muted);margin-left:auto; }
+.manage-goal-list { margin:0;padding:0;list-style:none;max-height:380px;overflow-y:auto;overscroll-behavior:contain; }
+.manage-goal-list > li { display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line); }
+.manage-goal-description { min-width:0;flex:1; }
+.manage-goal-description strong { display:block;font-size:14px;overflow-wrap:anywhere; }
+.manage-goal-description > span,.manage-goal-description > small { display:block;color:var(--muted);font-size:12px;line-height:1.5; }
+.manage-goal-score { font-size:19px;white-space:nowrap;font-variant-numeric:tabular-nums; }
+.manage-goal-actions { display:flex;gap:4px; }
+.manage-goal-actions button { display:flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:8px;border:1px solid var(--line);border-radius:var(--control-radius);background:var(--panel);color:var(--text);font-size:12px; }
+.manage-goal-actions button:last-child { color:var(--danger); }
+.manage-goals > summary:focus-visible,.manage-goal-actions button:focus-visible { outline:2px solid var(--text);outline-offset:2px; }
+.manage-goals > p { color:var(--muted);font-size:13px;margin:8px 0; }
+@media(max-width:500px) {
+ .manage-goal-list > li { gap:7px; }
+ .manage-goal-actions button span { display:none; }
+ .manage-goal-score { font-size:16px; }
+ .manage-goal-description strong { font-size:13px; }
+ .manage-goal-description > span,.manage-goal-description > small { font-size:11px; }
+}
+@media(prefers-reduced-motion:no-preference) { .manage-goals > summary > svg { transition:rotate .18s ease; } }

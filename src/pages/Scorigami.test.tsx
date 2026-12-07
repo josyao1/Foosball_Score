@@ -56,19 +56,19 @@ it('adds a working second navigation tab with only the active tab marked',()=>{
  vi.spyOn(window,'scrollTo').mockImplementation(()=>{});
  render(<MemoryRouter initialEntries={['/rivalries']}><App/></MemoryRouter>);
  const nav=screen.getByRole('navigation',{name:'Main navigation'});
- const rivalry=within(nav).getByRole('link',{name:'Rivalries'}), sc=within(nav).getByRole('link',{name:'Scorigami'});
+ const rivalry=within(nav).getByRole('link',{name:'Rivalries'}), sc=within(nav).getByRole('link',{name:'Record book'});
  expect(rivalry.getAttribute('aria-current')).toBe('page');expect(sc.hasAttribute('aria-current')).toBe(false);
  fireEvent.click(sc);
- expect(screen.getByRole('heading',{name:'Scorigami'})).toBeTruthy();
+ expect(screen.getByRole('heading',{name:'Record book.'})).toBeTruthy();
  expect(sc.getAttribute('aria-current')).toBe('page');expect(rivalry.hasAttribute('aria-current')).toBe(false);
- expect(screen.getByText('Finish a game and its final score will appear here.')).toBeTruthy();
+ expect(screen.getAllByText('Waiting for its first chapter').length).toBeGreaterThan(0);
 });
 
 it.each(['/scorigami/', '/Scorigami'])('matches the active tab to router matching at %s', path => {
  vi.spyOn(window,'scrollTo').mockImplementation(()=>{});
  render(<MemoryRouter initialEntries={[path]}><App/></MemoryRouter>);
  const nav=screen.getByRole('navigation',{name:'Main navigation'});
- expect(within(nav).getByRole('link',{name:'Scorigami'}).getAttribute('aria-current')).toBe('page');
+ expect(within(nav).getByRole('link',{name:'Record book'}).getAttribute('aria-current')).toBe('page');
  expect(within(nav).getByRole('link',{name:'Rivalries'}).hasAttribute('aria-current')).toBe(false);
 });
 

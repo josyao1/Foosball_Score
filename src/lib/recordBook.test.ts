@@ -1,0 +1,53 @@
+import {expect,it} from 'vitest';
+import {buildRecordBook} from './recordBook';
+import type {Game,Rivalry} from './types';
+const rivals:Rivalry[]=[{id:'s',player_a:'Josh',player_b:'Brooks',created_at:''},{id:'t',player_a:'Josh and Brooks',player_b:'Andrew',created_at:''}];
+const now=Date.parse('2026-12-06T20:00:00Z');
+function game(id:string,date:string,a=10,b=8,rivalry='s',ms=180000):Game{
+ return {id,rivalry_id:rivalry,revision:1,started_at:new Date(Date.parse(date)-ms).toISOString(),ended_at:date,goals:Array.from({length:a+b},(_,i)=>({id:`${id}-${i}`,actor_side:i<b?'b':'a',rung:'attacker',flags:[],elapsed_ms:ms*(i+1)/(a+b),occurred_at:date}))};
+}
+const records=(games:Game[],format:'all'|'singles'|'teams'='all')=>buildRecordBook(games,rivals,[],format,now);
+it('uses every historical Pacific week, including Sunday/Monday boundaries',()=>{
+ const data=[game('a','2026-11-23T07:59:00Z'),game('b','2026-11-23T08:05:00Z'),game('c','2026-11-24T19:00:00Z'),game('d','2026-12-02T19:00:00Z')];
+ const r=records(data).find(r=>r.id==='playerWins')!;
+ expect(r.featured).toMatchObject({value:2,label:'Josh',context:'Nov 23–Nov 29, 2026',gameIds:['b','c']});
+ expect(r.previous).toBe(1);
+ expect(records(data).find(r=>r.id==='weekGames')!.holders).toHaveLength(1);
+});
+it('excludes unknown team scorers and own goals from personal records without losing league goals or duplicating league time',()=>{
+ const g=game('team','2026-12-02T19:00:00Z',10,8,'t');
+ g.goals[8].lineup={a:{defense:'brooks',attack:'josh'},b:{defense:'andrew',attack:'andrew'}};
+ g.goals[9].flags=['own_goal'];g.goals[9].lineup=g.goals[8].lineup;
+ const result=records([g]);
+ expect(result.find(r=>r.id==='playerGoals')!.candidates.map(c=>[c.label,c.value])).toEqual([['Andrew',8],['Josh',1]]);
+ expect(result.find(r=>r.id==='weekGoals')!.featured!.value).toBe(18);
+ expect(result.find(r=>r.id==='weekTime')!.featured!.value).toBe(180000);
+ expect(result.find(r=>r.id==='playerTime')!.holders).toHaveLength(3);
+});
+it('rejects deleted, future, malformed, live, orphan and deleted-parent games',()=>{
+ const good=game('good','2026-12-02T19:00:00Z');
+ const bad=[{...good,id:'deleted',deleted_at:'yes'},{...good,id:'future',ended_at:'2027-01-01'},{...good,id:'live',ended_at:null},{...good,id:'bad-date',ended_at:'bad'},{...good,id:'orphan',rivalry_id:'missing'},{...good,id:'nan',goals:[{...good.goals[0],elapsed_ms:NaN}]}];
+ expect(records([good,...bad]).find(r=>r.id==='weekGames')!.featured!.value).toBe(1);
+ expect(buildRecordBook([good],[{...rivals[0],deleted_at:'yes'}],[], 'all',now).every(r=>!r.holders.length)).toBe(true);
+});
+it('requires full-length wins for quickest, preserves ties and manual featured choices, and rebuilds after deletion',()=>{
+ const a=game('a','2026-12-01T19:00:00Z'),b=game('b','2026-12-02T19:00:00Z'),early=game('early','2026-12-03T19:00:00Z',2,0,'s',1000);
+ a.goals.forEach(g=>g.flags=['dunk']);b.goals.forEach(g=>g.flags=['dunk']);
+ const result=buildRecordBook([early,b,a],rivals,[{id:'dunks',game_id:'b',record_value:18,revision:1}],'all',now);
+ expect(result.find(r=>r.id==='quickest')!.holders).toHaveLength(2);
+ expect(result.find(r=>r.id==='dunks')!.featured!.gameIds).toEqual(['b']);
+ const rebuilt=records([a,{...b,deleted_at:'yes'}]);
+ expect(rebuilt.find(r=>r.id==='dunks')!.holders).toHaveLength(1);
+});
+it('counts distinct opponents once, resets streaks on a loss, and filters match formats',()=>{
+ const data=[game('a','2026-12-01T19:00:00Z'),game('b','2026-12-02T19:00:00Z'),game('c','2026-12-03T19:00:00Z',8,10),game('d','2026-12-04T19:00:00Z'),game('e','2026-12-05T19:00:00Z',10,8,'t')];
+ expect(records(data).find(r=>r.id==='streak')!.featured!.value).toBe(2);
+ expect(records(data).find(r=>r.id==='opponents')!.featured!.value).toBe(2);
+ expect(records(data,'singles').find(r=>r.id==='weekGames')!.featured!.value).toBe(4);
+ expect(records(data,'teams').find(r=>r.id==='weekGames')!.featured!.value).toBe(1);
+});
+it('retains a zero-second three-goal record and reports no invented holders for empty data',()=>{
+ const g=game('g','2026-12-01T19:00:00Z');g.goals.forEach(goal=>goal.elapsed_ms=1000);
+ expect(records([g]).find(r=>r.id==='triple')!.featured!.value).toBe(0);
+ expect(records([]).every(r=>!r.featured&&!r.setAt)).toBe(true);
+});

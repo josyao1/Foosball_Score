@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { LiveWatch } from './LiveWatch';
 import type { Game, Rivalry } from '../lib/types';
@@ -59,4 +59,28 @@ it('renders separate approach, impact and rebound legs for a new dunk',()=>{
   expect(table.querySelector('.watch-shot-trail')?.getAttribute('d')).toBe('M 760 80 L 995 80');
   expect(table.querySelector('.watch-shot-impact')).toBeTruthy();
   expect(table.querySelector('animateMotion')?.getAttribute('keyTimes')).toBe('0;0.58;1');
+});
+
+it('opens Elo stakes on demand without game controls, and updates the projected finishes',async()=>{
+ const {rerender}=render(route);
+ expect(screen.queryByRole('region',{name:'If Josh wins'})).toBeNull();
+ const details=document.querySelector('.watch-stakes')!;
+ details.setAttribute('open','');fireEvent(details,new Event('toggle'));
+ await waitFor(()=>expect(screen.getByRole('region',{name:'If Josh wins'})).toBeTruthy());
+ expect(screen.getByText('10–5')).toBeTruthy();
+ activeGame={...game,goals:Array.from({length:17},(_,i)=>({...game.goals[0],id:String(i),actor_side:i<9?'a':'b'}))};
+ rerender(<MemoryRouter initialEntries={['/game/g/watch']}><Routes><Route path="/game/:id/watch" element={<LiveWatch/>}/></Routes></MemoryRouter>);
+ expect(screen.getByText('10–8')).toBeTruthy();expect(screen.getByText('9–11')).toBeTruthy();
+ expect(document.querySelector('.watch-team-a.is-match-point')).toBeTruthy();
+ activeGame={...activeGame,ended_at:'2026-12-01T20:10:00Z'};rerender(<MemoryRouter initialEntries={['/game/g/watch']}><Routes><Route path="/game/:id/watch" element={<LiveWatch/>}/></Routes></MemoryRouter>);
+ expect(document.querySelector('.watch-stakes')).toBeNull();
+ expect(document.querySelector('.watch-match-point')).toBeNull();
+});
+it('keeps every credited goal type on the rail, including own goals and overtime',()=>{
+ activeGame={...game,goals:Array.from({length:12},(_,i)=>({...game.goals[0],id:String(i),actor_side:i===11?'b':'a',flags:i===11?['own_goal']:i===1?['bank']:i===2?['dunk']:i===3?['dunk','bank']:[]}))};
+ render(route);
+ const rail=document.querySelector('.watch-team-a .watch-goal-progress')!;
+ expect(rail.querySelectorAll('.goal-ball')).toHaveLength(12);
+ for(const kind of ['regular','bank','dunk','combo','own'])expect(rail.querySelector('.goal-ball-'+kind)).toBeTruthy();
+ expect(document.querySelectorAll('.watch-team-b .watch-goal-progress .goal-ball')).toHaveLength(0);
 });

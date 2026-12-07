@@ -70,7 +70,7 @@ html[data-design] .watch-arena-header h1 {
   filter:drop-shadow(0 0 2px var(--watch-shot-contrast));animation:watch-shot-draw 1.2s ease-out forwards;
 }
 .watch-shot-ball { fill:var(--watch-shot-ink);stroke:var(--watch-shot-contrast);stroke-width:5;filter:drop-shadow(0 0 4px var(--watch-shot-contrast)); }
-.watch-shot-bank .watch-shot-trail,.watch-shot-combo .watch-shot-trail { stroke-dasharray:1; }
+.watch-shot-bank .watch-shot-trail,.watch-shot-combo .watch-shot-trail { stroke-dasharray:1;stroke-linejoin:miter;animation-timing-function:linear; }
 /* Dunk: approach first, contact pulse, then a much faster reverse kick.
    The incoming leg is subtle; the returning goal trail uses the credited team's color. */
 .watch-shot-incoming {
@@ -140,16 +140,15 @@ html[data-design] .watch-arena-header h1 {
   line-height:.9;letter-spacing:-.04em;color:var(--text);font-variant-numeric:tabular-nums;
 }
 .watch-team.is-scoring .watch-score-value > strong { animation:watch-score-pop .7s cubic-bezier(.2,1.3,.4,1); }
-.watch-match-point { position:absolute;bottom:3px;padding:4px 8px;color:var(--green);border:1px solid color-mix(in srgb,var(--green) 40%,var(--line));border-radius:var(--control-radius);font-size:10px;font-weight:800;white-space:nowrap; }
-/* Ten sliding beads on a scoring rod, not a generic progress bar. */
-.watch-goal-progress { position:relative;display:flex;justify-content:center;gap:5px;width:min(240px,95%);padding:5px 0; }
-.watch-goal-progress::before { content:"";position:absolute;top:50%;left:0;right:0;height:2px;background:var(--line);transform:translateY(-50%); }
-.watch-goal-progress i {
-  position:relative;display:block;flex:1;max-width:17px;min-width:4px;height:13px;
-  border:1px solid var(--line);border-radius:4px;background:var(--panel);
-}
-.watch-team-a .watch-goal-progress .filled { background:var(--text);border-color:var(--text); }
-.watch-team-b .watch-goal-progress .filled { background:var(--green);border-color:var(--green); }
+.watch-match-point { position:absolute;bottom:3px;display:flex;align-items:center;gap:4px;padding:4px 8px;color:var(--panel);background:var(--danger);border:1px solid var(--danger);border-radius:3px;font-size:10px;font-weight:850;white-space:nowrap; }
+.watch-team.is-match-point { border-color:var(--danger);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--danger) 25%,transparent); }
+.watch-team.is-match-point::before { background:var(--danger);opacity:1;height:4px; }
+/* Each credited goal keeps its own ball type, including own goals and overtime. */
+.watch-goal-progress { position:relative;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));align-items:center;gap:3px;width:min(270px,95%);padding:5px 0; }
+.watch-goal-progress i { position:relative;display:block;width:100%;height:12px;border:1px solid var(--line);border-radius:4px;background:var(--panel); }
+.watch-goal-bead { position:relative;display:grid;place-items:center;min-width:0;aspect-ratio:1; }
+.watch-goal-bead::before { content:"";position:absolute;top:50%;left:-2px;right:-2px;height:2px;background:var(--line);transform:translateY(-50%); }
+.watch-goal-bead .goal-ball { position:relative;display:block;width:100%;height:auto; }
 .watch-versus {
   position:absolute;z-index:1;left:50%;top:46%;transform:translate(-50%,-50%);
   padding:6px 5px;background:var(--panel);border:1px solid var(--line);
@@ -165,7 +164,7 @@ html[data-design] .watch-arena-header h1 {
   animation:watch-burst 3.5s ease-out both;
 }
 .watch-goal-burst > strong { font-weight:850;font-size:inherit;line-height:1; }
-.watch-burst-regular { border-color:var(--green); }
+.watch-burst-regular { border-color:var(--text); }
 .watch-burst-bank { border-color:var(--orange);transform-origin:50% 50%;animation:watch-burst 3.5s ease-out both,watch-bank-shake .5s ease-out 1; }
 .watch-burst-dunk { border-color:var(--orange);animation:watch-burst 3.5s ease-out both,watch-dunk-drop .65s ease-out 1; }
 .watch-burst-combo { border-color:var(--orange);box-shadow:0 0 0 10px color-mix(in srgb,var(--orange) 24%,transparent),0 12px 25px #0002;animation:watch-burst 3.5s ease-out both,watch-dunk-drop .65s ease-out 1; }
@@ -225,4 +224,32 @@ html[data-design] .watch-arena-header h1 {
   .watch-table-dunk .watch-table-center-ring,.watch-table-combo .watch-table-center-ring,
   .watch-table-own .watch-table-goal { animation:none; }
   .watch-shot-overlay { display:none; }
+}
+
+/* One quiet disclosure; the scoreboard remains the main event. */
+.watch-stakes { margin:0 28px 10px;border-top:1px dashed var(--line); }
+.watch-stakes > summary { display:flex;align-items:center;gap:7px;min-height:44px;padding:8px 0;list-style:none;cursor:pointer;font-size:13px;font-weight:700;color:var(--muted); }
+.watch-stakes > summary::-webkit-details-marker { display:none; }
+.watch-stakes > summary svg { rotate:-90deg; }
+.watch-stakes[open] > summary svg { rotate:0deg; }
+.watch-stakes > summary:focus-visible { outline:2px solid var(--text);outline-offset:3px; }
+.watch-stakes-scenarios { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px; }
+.watch-stakes-scenarios section { min-width:0; }
+.watch-stakes-scenarios section+section { border-left:1px dashed var(--line);padding-left:28px; }
+.watch-stakes-scenarios header { display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:4px 0 12px; }
+html[data-design] .watch-stakes-scenarios h2 { margin:0;font:600 18px/1.25 var(--heading-font);overflow-wrap:anywhere; }
+.watch-stakes-scenarios header > strong { font-size:18px;white-space:nowrap; }
+.watch-stakes-player { display:flex;align-items:center;gap:9px;padding:7px 0; }
+.watch-stakes-player .player-jersey { width:24px;height:29px;flex-shrink:0; }
+.watch-stakes-player > span { min-width:0;overflow-wrap:anywhere;font-size:13px; }
+.watch-stakes-player small { display:block;font-size:11px;color:var(--muted);margin-top:2px; }
+.watch-stakes-player > b { margin-left:auto;font-size:24px;font-variant-numeric:tabular-nums;white-space:nowrap; }
+.watch-stakes-note { font-size:11px;line-height:1.5;color:var(--muted);margin:12px 0;max-width:80ch; }
+@media(max-width:600px) {
+ .watch-stakes { margin:0 15px 12px; }
+ .watch-stakes-scenarios { grid-template-columns:1fr;gap:14px; }
+ .watch-stakes-scenarios section+section { border-left:0;border-top:1px dashed var(--line);padding:10px 0 0; }
+}
+@media(prefers-reduced-motion:no-preference) {
+ .watch-stakes > summary svg { transition:rotate .18s ease; }
 }

@@ -46,3 +46,17 @@ it('uses deep-linked periods and offers an honest empty state instead of fabrica
  expect(screen.getByRole('heading',{name:'No completed games yet'})).toBeTruthy();
  expect(document.body.textContent).not.toMatch(/NaN|Infinity/);
 });
+it('filters score distributions by period while retaining all-time missing scores',()=>{
+ vi.useFakeTimers();vi.setSystemTime(new Date('2026-12-02T20:00:00Z'));
+ const completed=(id:string,date:string,low:number)=>({...game(id,date),goals:Array.from({length:10+low},(_,i)=>({id:`${id}-${i}`,actor_side:(i<low?'b':'a') as 'a'|'b',rung:'attacker' as const,flags:[],elapsed_ms:(i+1)*1000,occurred_at:date}))});
+ state.games=[completed('old','2026-11-10T20:00:00Z',0),completed('new','2026-12-01T20:00:00Z',8)];
+ render(<MemoryRouter><LeagueStats/></MemoryRouter>);
+ expect(screen.getByRole('heading',{name:'Scorigami'})).toBeTruthy();
+ fireEvent.change(screen.getByRole('combobox',{name:'League stats period'}),{target:{value:'week'}});
+ expect(screen.getByRole('button',{name:'10–0: 0 games'})).toBeTruthy();
+ expect(screen.getByRole('button',{name:'10–8: 1 game'})).toBeTruthy();
+ const missing=screen.getByRole('region',{name:'Still missing'});
+ expect(within(missing).getByText('All time')).toBeTruthy();
+ expect(within(missing).queryByText('10–0')).toBeNull();
+ expect(screen.queryByRole('heading',{name:'Oddities'})).toBeNull();
+});

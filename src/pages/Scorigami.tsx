@@ -1,8 +1,8 @@
 import { RivalryOptions } from "../components/RivalryOptions";
 import { TabUnderline } from "../components/TabUnderline";
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { scorigami, scoreKey, scorePlayerStats } from '../lib/scorigami';
@@ -11,7 +11,7 @@ import { gameDate, gameTime } from '../lib/time';
 import type { Game, Rivalry } from '../lib/types';
 import '../scorigami.css';
 import { ScorePopover } from '../components/ScorePopover';
-import { ScorigamiDiscoveries } from '../components/ScorigamiDiscoveries';
+import { ScorigamiDiscoveries, MissingScores } from '../components/ScorigamiDiscoveries';
 
 const PAGE = 5;
 const REGULAR_SCORES = Array.from({ length: 9 }, (_, low) => [10, low] as const);
@@ -26,7 +26,14 @@ function MatchLink({ game, rivalry }: { game: Game; rivalry?: Rivalry }) {
 }
 
 export function Scorigami() {
-  const { games, rivalries, record_choices } = useStore();
+  const {games,rivalries,record_choices}=useStore();
+  return <ScoreAtlas games={games} rivalries={rivalries} legacyChoices={record_choices??[]}/>;
+}
+
+export function ScoreAtlas({games,rivalries,allTimeGames=games,legacyChoices}:{games:Game[];rivalries:Rivalry[];allTimeGames?:Game[];legacyChoices?:import('../lib/scorigamiDiscoveries').RecordChoice[]}) {
+  const {hash}=useLocation();
+  const section=useRef<HTMLDivElement>(null);
+  useEffect(()=>{if(hash==='#scorelines')section.current?.scrollIntoView?.({block:'start'});},[hash]);
   const [scope, setScope] = useState('');
   const [detailTab, setDetailTab] = useState<'players' | 'games'>('players');
   const [selection, setSelection] = useState<readonly [number, number]>([10, 0]);
@@ -36,6 +43,7 @@ export function Scorigami() {
   const [popupAnchor, setPopupAnchor] = useState<HTMLButtonElement | null>(null);
   const closePopup = useCallback(() => setPopupAnchor(null), []);
   const data = useMemo(() => scorigami(games, scope), [games, scope]);
+  const lifetime = useMemo(()=>scorigami(allTimeGames,scope),[allTimeGames,scope]);
   const rivalryMap = useMemo(() => new Map(rivalries.map(r => [r.id, r])), [rivalries]);
   const lastPage = Math.max(0, Math.ceil((data.maxScore - 10) / PAGE) - 1);
   const page = Math.min(overtimePage, lastPage);
@@ -96,8 +104,8 @@ export function Scorigami() {
   </div>;
   const sectionCount = (n: number) => <span className="sc-section-count"><strong>{n}</strong> {n === 1 ? 'game' : 'games'}{data.completed.length > 0 && <span> · {Math.round(n / data.completed.length * 100)}%</span>}</span>;
 
-  return <div className="scorigami-page">
-    <header className="sc-heading"><div><h1>Scorigami</h1><p>How your games finish.</p></div><label className="sc-filter">Rivalry<select value={scope} onChange={e => { setScope(e.target.value); setOvertimePage(0); setRevealKey(null); closePopup(); }}><RivalryOptions rivalries={rivalries} games={games}/></select></label></header>
+  return <div ref={section} className={legacyChoices?"scorigami-page":"scorigami-page league-score-atlas"} id="scorelines">
+    <header className="sc-heading"><div>{legacyChoices?<h1>Scorigami</h1>:<h2>Scorigami</h2>}</div><label className="sc-filter">Rivalry<select value={scope} onChange={e => { setScope(e.target.value); setOvertimePage(0); setRevealKey(null); closePopup(); }}><RivalryOptions rivalries={rivalries} games={games}/></select></label></header>
     <div className="sc-summary"><span><strong>{data.buckets.size}</strong> different scores</span><span><strong>{data.completed.length}</strong> finished games</span>{data.common && <button type="button" onClick={revealCommon}>Most common <strong>{data.common.high}–{data.common.low}</strong><span>{data.common.games.length}×</span></button>}</div>
     <div ref={charts} className={`sc-distributions${overtimeCount ? ' sc-distributions--paired' : ''}`}>
       <section className="sc-distribution sc-regular" aria-labelledby="sc-regular-title">
@@ -114,7 +122,7 @@ export function Scorigami() {
       </section>
     </div>
     {!data.completed.length && <p className="sc-empty">Finish a game and its final score will appear here.</p>}
-    <ScorigamiDiscoveries choices={scope ? [] : record_choices} key={scope} games={data.completed} buckets={data.buckets} maxScore={data.maxScore} rivalries={rivalries}/>
+    <MissingScores buckets={lifetime.buckets} maxScore={lifetime.maxScore}/>{legacyChoices&&<ScorigamiDiscoveries hideMissing choices={scope ? [] : legacyChoices} key={scope} games={data.completed} buckets={data.buckets} maxScore={data.maxScore} rivalries={rivalries}/>}
     {popupAnchor && <ScorePopover key={selectedKey} anchor={popupAnchor} score={`${selectedHigh}–${selectedLow}`} count={count} share={data.completed.length ? Math.round(count / data.completed.length * 100) : 0} onClose={closePopup}>
       {count ? <>
         <div className="sc-detail-tabs tab-underline-row" role="tablist" aria-label="Score details" onKeyDown={e=>{
@@ -144,6 +152,5 @@ export function Scorigami() {
         </div>
       </> : <p className="sc-empty">This score hasn't happened yet.</p>}
     </ScorePopover>}
-    <p className="sc-credit">Inspired by <a href="https://nflscorigami.com/" target="_blank" rel="noreferrer">NFL Scorigami</a>.</p>
   </div>;
 }

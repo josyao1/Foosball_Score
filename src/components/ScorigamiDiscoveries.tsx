@@ -62,7 +62,8 @@ export function GamePreview({ match, rivalry }: { match: OddityMatch; rivalry?: 
   </Link>;
 }
 
-export function ScorigamiDiscoveries({ games, buckets, maxScore, rivalries, choices = [] }: {
+export function ScorigamiDiscoveries({ games, buckets, maxScore, rivalries, choices = [], hideMissing = false }: {
+  hideMissing?:boolean;
   choices?: RecordChoice[]; games: Game[]; buckets: Map<string, ScoreBucket>; maxScore: number; rivalries: Rivalry[];
 }) {
   const [selected, setSelected] = useState<OddityId | null>(null);
@@ -78,11 +79,11 @@ export function ScorigamiDiscoveries({ games, buckets, maxScore, rivalries, choi
     <strong>{high}–{low}</strong><small>{high === 10 ? 'Unplayed' : 'Overtime · unplayed'}</small>
   </span>;
   return <div className="sc-discoveries">
-    <section className="sc-missing" aria-labelledby="sc-missing-title">
+    {!hideMissing&&<section className="sc-missing" aria-labelledby="sc-missing-title">
       <header><h2 id="sc-missing-title">Still missing</h2><p>{buckets.size ? 'The next spaces in your score collection.' : 'Your score collection starts here.'}</p></header>
       <div className="sc-missing-tickets">{missing.slice(0, 6).map(ticket)}</div>
       {missing.length > 6 && <details className="sc-missing-more"><summary>{missing.length - 6} more unplayed scores</summary><div className="sc-missing-tickets">{missing.slice(6).map(ticket)}</div></details>}
-    </section>
+    </section>}
     <section className="sc-oddities" aria-labelledby="sc-oddities-title">
       <header className="sc-section-heading"><h2 id="sc-oddities-title">Oddities</h2><span className="sc-section-count">Single-game records</span></header>
       <p className="sc-section-note">Goal types combine both teams. Other records follow one side, except lead changes.</p>
@@ -117,4 +118,11 @@ export function ScorigamiDiscoveries({ games, buckets, maxScore, rivalries, choi
       </div>
     </Dialog>}
   </div>;
+}
+
+export function MissingScores({buckets,maxScore}:{buckets:Map<string,ScoreBucket>;maxScore:number}){
+ const missing=missingScores(buckets,maxScore);
+ if(!missing.length)return null;
+ const ticket=({high,low}:{high:number;low:number})=><span className="sc-missing-ticket" key={`${high}-${low}`}><strong>{high}–{low}</strong></span>;
+ return <section className="sc-missing" aria-label="Still missing"><header><h3>Still missing</h3><span>All time</span></header><div className="sc-missing-tickets">{missing.slice(0,6).map(ticket)}</div>{missing.length>6&&<details className="sc-missing-more"><summary>{missing.length-6} more unplayed scores</summary><div className="sc-missing-tickets">{missing.slice(6).map(ticket)}</div></details>}</section>;
 }
