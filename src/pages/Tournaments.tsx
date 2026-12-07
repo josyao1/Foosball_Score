@@ -73,7 +73,9 @@ function Setup({
         revision: 0,
         name: week(),
         created: new Date().toISOString(),
-        entries: roster,
+        entries: roster.filter(
+          (p) => !["emos", "alex"].includes(p.name.trim().toLowerCase()),
+        ),
         double: false,
         best: 1,
         rounds: {},
@@ -187,7 +189,8 @@ function Setup({
                   )
                 }
               />
-              {p.name}
+              <PlayerJersey name={p.name} decorative />
+              <span>{p.name}</span>
             </label>
           ))}
         </div>

@@ -229,12 +229,18 @@
   width: auto;
 }
 .cup-picks {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(86px, 1fr));
   gap: 7px;
 }
 .cup-picks label {
+  position: relative;
   display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
   align-items: center;
   gap: 7px;
   border: 1px solid var(--line);
@@ -242,7 +248,22 @@
   padding: 10px;
   cursor: pointer;
 }
+.cup-picks .player-jersey {
+  width: 38px;
+  height: 42px;
+}
+.cup-picks label:has(input:checked) {
+  border-color: color-mix(in srgb, var(--text) 48%, var(--line));
+  background: var(--panel);
+}
+.cup-picks label:has(input:not(:checked)) .player-jersey {
+  opacity: 0.55;
+}
 .cup-picks input {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  cursor: pointer;
   width: 17px;
   height: 17px;
   margin: 0;
