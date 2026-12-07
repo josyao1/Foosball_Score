@@ -1,14 +1,15 @@
 import { validateAvailability } from './playerAvailability';
 import { createClient } from "@supabase/supabase-js";
-import type { Game, Data, BacklogData } from "./types";
+import type { Game, BacklogData } from "./types";
 import type { Repository, SaveGameOptions } from "./storage";
 import { validatePlayerSettings } from './playerAppearance';
 import { validateScoutingOverride } from './scouting';
 import { validateNames } from "./storage";
-import { DEFAULT_WEEKLY_SETTINGS, validateWeeklySettings } from './weeklyFeature';
+import {createLeagueSync, type LeagueSyncResponse} from './leagueSync';
+import { validateWeeklySettings } from './weeklyFeature';
 const url = import.meta.env.VITE_SUPABASE_URL?.trim();
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
-export const cloudConfigured = Boolean(url && key);
+export const cloudConfigured = Boolean(url && key && (!import.meta.env.DEV || import.meta.env.VITE_USE_CLOUD === 'true'));
 export function createCloudRepository(): Repository {
   const client = createClient(url!, key!, {
     auth: {
@@ -25,19 +26,15 @@ export function createCloudRepository(): Repository {
           : error.message,
       );
   }
+  let cache: Storage | undefined;
+  try { if (typeof window !== 'undefined') cache = window.localStorage; } catch { /* Optional device cache. */ }
+  const sync = createLeagueSync(async args => {
+    const {data,error} = await client.rpc('foos_sync_state',args);
+    fail(error);
+    return data as LeagueSyncResponse;
+  },cache,url ?? 'unconfigured');
   return {
-    async load() {
-      const [{data, error}, settings, records] = await Promise.all([
-        client.rpc("foos_load_state"),
-        client.from('foos_weekly_settings').select('revision,enabled,weekday,override_week,rivalry_id,game_id').eq('id',true).maybeSingle(),
-        client.from('foos_record_choices').select('id,revision,game_id,record_value'),
-      ]);
-      fail(error);
-      fail(settings.error);
-      // Older deployments can still load scores while this additive migration is pending.
-      if (records.error && !['42P01','PGRST205'].includes(records.error.code)) fail(records.error);
-      return {...data as Data, record_choices: records.data ?? [], weekly_settings: settings.data ?? DEFAULT_WEEKLY_SETTINGS};
-    },
+    load: options => options?.fresh ? sync.reload() : sync.load(),
     async updateRecordChoice(choice) {
       const {data,error}=await client.from('foos_record_choices').update({game_id:choice.game_id,record_value:choice.record_value,revision:choice.revision+1})
         .eq('id',choice.id).eq('revision',choice.revision).select('revision').maybeSingle();

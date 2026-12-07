@@ -10,7 +10,7 @@ export interface SaveGameOptions { notifySlack?: boolean }
 export interface Repository {
   updateRecordChoice(choice: RecordChoice): Promise<void>;
   updateWeeklySettings(settings: import('./weeklyFeature').WeeklySettings): Promise<void>;
-  load(): Promise<Data>;
+  load(options?: {fresh?:boolean}): Promise<Data>;
   loadBacklog(): Promise<BacklogData>;
   restoreGame(game: Game): Promise<void>;
   purgeGame(game: Game): Promise<void>;

@@ -2,7 +2,7 @@
 
 Open your existing Supabase project's SQL editor and run all of `schema.sql` as the default `postgres` role. The script is transactional and can be run repeatedly without deleting records. It creates only prefixed `foos_*` tables, indexes, policies and functions; it does not change other apps' tables or global default privileges. Re-running is for this schema version, not an automatic migration of differently shaped pre-existing tables.
 
-Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the app's environment (and Vercel project settings). Use the project's public anon key, never the service-role key. Restart the dev server or rebuild after changing Vite environment variables. With no credentials the app uses a separate browser-local demo.
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the app's environment (and Vercel project settings). Use the project's public anon key, never the service-role key. Restart the dev server or rebuild after changing Vite environment variables. Development uses a separate browser-local demo even when credentials are present. Set `VITE_USE_CLOUD=true` only for deliberate cloud integration checks. Production uses configured credentials.
 
 ## Shared public access
 
@@ -116,3 +116,11 @@ revision, body length, same-game replies, and rate limits. The raw token must ne
 against an isolated database with the baseline foos schemas installed. It covers direct-write
 permissions, ownership, retries, revisions, deletion, rate limiting, and archive/restore/purge.
 A public launch beyond friends would warrant a stronger account/abuse model.
+
+## Efficient sync (December 2026)
+
+Apply `20261207083633_efficient_league_sync.sql` before deploying the incremental client. The additive `foos_sync_state` RPC returns a cursor only when unchanged, or changed games plus an active-ID manifest and catalog only when needed. Per-game/catalog tokens are equality tokens, written at most once per transaction; direct goal corrections also invalidate them. Deleted games disappear from the manifest; restores reappear. Old full-state clients remain compatible and should reload after deployment to adopt the lower bandwidth protocol.
+
+The device cache is versioned and scoped to the backend URL; each use is revalidated. Failed reads never advance its cursor. Browser storage failure does not affect saving. Live games poll every 8 seconds, other pages with active games every 15 seconds, idle league pages every 60 seconds. Hidden/offline tabs skip polling, failures back off to 5 minutes, and focus/visibility/online resume checks catch up.
+
+Game save v2/v3 still accept replacement goal arrays and enforce optimistic revisions, but unchanged goal rows are retained. Only new/changed goals are written and removed IDs are deleted. No game results or scoring rules change.

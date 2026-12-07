@@ -72,7 +72,7 @@ function useController(game: Game, rivalry: Rivalry, players: Player[], provided
     let dead = false;
     void (async () => {
       try {
-        const current = provided ?? (cloudConfigured && !import.meta.env.DEV
+        const current = provided ?? (cloudConfigured
           ? createCloudCommentsRepository()
           : createLocalCommentsRepository(localStorage, await ownerFingerprint(commentToken()), (id, pid) => {
             const data = source.current;

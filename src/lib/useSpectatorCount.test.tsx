@@ -11,7 +11,7 @@ vi.mock('@supabase/supabase-js',()=>({createClient:()=>{
   const client={channel:vi.fn(()=>ch),removeChannel:vi.fn().mockResolvedValue('ok'),realtime:{disconnect:vi.fn()},ch};
   mocks.clients.push(client);return client;
 }}));
-beforeEach(()=>{mocks.clients.length=0;vi.stubEnv('VITE_SUPABASE_URL','https://example.supabase.co');vi.stubEnv('VITE_SUPABASE_ANON_KEY','public-key');});
+beforeEach(()=>{mocks.clients.length=0;vi.stubEnv('VITE_USE_CLOUD','true');vi.stubEnv('VITE_SUPABASE_URL','https://example.supabase.co');vi.stubEnv('VITE_SUPABASE_ANON_KEY','public-key');});
 afterEach(()=>{cleanup();vi.unstubAllEnvs();});
 it('listens without counting the scorer, counts spectator keys once, and clears stale counts',()=>{
   const {result}=renderHook(()=>useSpectatorCount('game-a','scorer'));
@@ -50,4 +50,9 @@ it('does not connect without a live game or cloud configuration',()=>{
   vi.stubEnv('VITE_SUPABASE_URL','');
   renderHook(()=>useSpectatorCount('a','spectator'));
   expect(mocks.clients).toHaveLength(0);
+});
+it('keeps development presence offline unless cloud testing is explicitly enabled',()=>{
+ vi.stubEnv('DEV',true);vi.stubEnv('VITE_USE_CLOUD','false');
+ renderHook(()=>useSpectatorCount('game-a','spectator'));
+ expect(mocks.clients).toHaveLength(0);
 });

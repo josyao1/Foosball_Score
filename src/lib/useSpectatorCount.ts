@@ -9,7 +9,7 @@ export function useSpectatorCount(gameId: string | undefined, role: 'scorer' | '
     setPresence({gameId, count: 0});
     const url = import.meta.env.VITE_SUPABASE_URL?.trim();
     const key = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
-    if (!gameId || !url || !key) return;
+    if (!gameId || !url || !key || (import.meta.env.DEV && import.meta.env.VITE_USE_CLOUD !== 'true')) return;
     // An effect owns its client so cleanup cannot remove a new room during a
     // quick route change or React's development remount.
     const client = createClient(url, key, {

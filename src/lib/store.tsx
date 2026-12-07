@@ -11,7 +11,8 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 import type { Data, Game, Rivalry, Player, PlayerSettings, ScoutingOverride, AvailabilityDraft } from "./types";
-import { LocalRepository } from "./storage";
+import {refreshDelay} from './refreshSchedule';
+import { LocalRepository, STORAGE_KEY } from "./storage";
 import type { Repository, SaveGameOptions } from "./storage";
 import { cloudConfigured, createCloudRepository } from "./supabase";
 function useDataStore() {
@@ -30,36 +31,39 @@ function useDataStore() {
         : new LocalRepository(localStorage);
     return repo.current;
   }, []);
-  const refresh = useCallback(async () => {
-    if (locked.current) return;
-    const gen = ++generation.current;setRefreshing(true);
-    try {
-      const d = await getRepo().load();
-      if (gen === generation.current) {
-        setData(d);setHasLoaded(true);
-        setError("");
+  const pendingRead=useRef<Promise<void>|null>(null),lastAttempt=useRef(0),failures=useRef(0),currentData=useRef(data);
+  currentData.current=data;
+  const refresh = useCallback(():Promise<void> => {
+    if (locked.current) return Promise.resolve();
+    if (pendingRead.current) return pendingRead.current;
+    const gen=++generation.current;lastAttempt.current=Date.now();setRefreshing(true);
+    const work=Promise.resolve().then(async()=>{
+      try {
+        const d=await getRepo().load();failures.current=0;
+        if(gen===generation.current){setData(d);setHasLoaded(true);setError('');}
+      } catch(e) {
+        failures.current++;
+        if(gen===generation.current){setErrorKind('refresh');setError(e instanceof Error?e.message:'Could not load scores.');}
+      } finally {
+        if(gen===generation.current){setLoading(false);setRefreshing(false);}
+        pendingRead.current=null;
       }
-    } catch (e) {
-      if (gen === generation.current){
-        setErrorKind('refresh');setError(e instanceof Error ? e.message : "Could not load scores.");}
-    } finally {
-      if (gen === generation.current) {setLoading(false);setRefreshing(false);}
-    }
-  }, [getRepo]);
-  useEffect(() => {
-    void refresh();
-    const id = window.setInterval(() => {
-      if (!document.hidden) void refresh();
-    }, 8000);
-    const onFocus = () => void refresh();
-    window.addEventListener("focus", onFocus);
-    window.addEventListener("storage", onFocus);
-    return () => {
-      clearInterval(id);
-      window.removeEventListener("focus", onFocus);
-      window.removeEventListener("storage", onFocus);
-    };
-  }, [refresh]);
+    });
+    pendingRead.current=work;return work;
+  },[getRepo]);
+  useEffect(()=>{
+    const available=()=>!document.hidden&&navigator.onLine!==false;
+    if(available())void refresh();
+    const id=window.setInterval(()=>{
+      const delay=refreshDelay({live:currentData.current.games.some(g=>!g.ended_at&&!g.deleted_at),gamePage:/^\/(game|watch)\//.test(window.location.pathname),failures:failures.current});
+      if(available()&&Date.now()-lastAttempt.current>=delay)void refresh();
+    },1000);
+    const onFocus=()=>{if(available())void refresh();};
+    const onStorage=(event:StorageEvent)=>{if((event.key===STORAGE_KEY||event.key==null)&&available())void refresh();};
+    window.addEventListener('focus',onFocus);window.addEventListener('online',onFocus);
+    window.addEventListener('storage',onStorage);document.addEventListener('visibilitychange',onFocus);
+    return ()=>{clearInterval(id);window.removeEventListener('focus',onFocus);window.removeEventListener('online',onFocus);window.removeEventListener('storage',onStorage);document.removeEventListener('visibilitychange',onFocus);};
+  },[refresh]);
   async function mutate<T>(
     fn: (repo: Repository) => Promise<T>,
     apply: (old: Data, result: T) => Data,
@@ -76,7 +80,7 @@ function useDataStore() {
     } catch (e) {
       setErrorKind('save');setError(e instanceof Error ? e.message : "Could not save.");
       try {
-        setData(await getRepo().load());
+        setData(await getRepo().load({fresh:true}));
       } catch {
         /* Keep existing data and original error. */
       }
@@ -88,7 +92,7 @@ function useDataStore() {
   }
   const loadBacklog = useCallback(() => getRepo().loadBacklog(), [getRepo]);
   async function backlogMutation(fn: (r: Repository) => Promise<void>) {
-    return mutate(async r => {await fn(r); return r.load();}, (_old, next) => next);
+    return mutate(async r => {await fn(r); return r.load({fresh:true});}, (_old, next) => next);
   }
   return {
     ...data,
@@ -113,7 +117,7 @@ function useDataStore() {
       catch (error) {
         // Another device may have created the same matchup, or its save response was lost.
         const key=rosterKey(a.map(id=>({id})),b.map(id=>({id})));
-        const fresh=await repo.load().catch(()=>null);
+        const fresh=await repo.load({fresh:true}).catch(()=>null);
         const existing=fresh?.rivalries.find(r=>!r.deleted_at&&rosterKey(sidePlayers(r,'a'),sidePlayers(r,'b'))===key);
         if(existing)return {rivalry:existing,snapshot:fresh};
         throw error;

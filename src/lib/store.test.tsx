@@ -14,17 +14,14 @@ const wrapper = ({ children }: { children: ReactNode }) => <StoreProvider>{child
 beforeEach(() => { vi.resetAllMocks(); repository.load.mockResolvedValue(empty); });
 afterEach(cleanup);
 
-it('keeps the initial loading screen until a newer focus refresh settles', async () => {
-  const first = deferred<Data>(), second = deferred<Data>();
-  repository.load.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
-  const { result } = renderHook(useStore, { wrapper });
-  act(() => window.dispatchEvent(new Event('focus')));
-  expect(repository.load).toHaveBeenCalledTimes(2);
-  await act(async () => first.resolve(empty));
+it('coalesces focus events while the initial request is still in flight', async () => {
+  const first = deferred<Data>();repository.load.mockReturnValueOnce(first.promise);
+  const {result}=renderHook(useStore,{wrapper});
+  await act(async()=>{window.dispatchEvent(new Event('focus'));window.dispatchEvent(new Event('focus'));});
+  expect(repository.load).toHaveBeenCalledTimes(1);
   expect(result.current.loading).toBe(true);
-  await act(async () => second.resolve({ rivalries: [], games: [game] }));
-  expect(result.current.loading).toBe(false);
-  expect(result.current.games).toEqual([game]);
+  await act(async()=>first.resolve({rivalries:[],games:[game]}));
+  expect(result.current.loading).toBe(false);expect(result.current.games).toEqual([game]);
 });
 
 it('does not replace a saved game with an older in-flight refresh', async () => {
@@ -71,4 +68,23 @@ it('distinguishes a refresh failure from an unconfirmed save while keeping loade
  repository.saveGame.mockRejectedValue(new Error('save timeout'));
  await act(async()=>{await expect(result.current.saveGame(game)).rejects.toThrow();});
  expect(result.current.errorKind).toBe('save');
+});
+
+it('does not refetch for unrelated browser storage events',async()=>{
+ renderHook(useStore,{wrapper});await act(async()=>{});
+ await act(async()=>{window.dispatchEvent(new StorageEvent('storage',{key:'tabletalk.league-cache.v1:test'}));});
+ expect(repository.load).toHaveBeenCalledTimes(1);
+});
+it('suspends periodic reads while hidden and catches up on return',async()=>{
+ vi.useFakeTimers();let hidden=false;vi.spyOn(document,'hidden','get').mockImplementation(()=>hidden);
+ try {renderHook(useStore,{wrapper});await act(async()=>{});hidden=true;
+ await act(async()=>{await vi.advanceTimersByTimeAsync(120000);});expect(repository.load).toHaveBeenCalledTimes(1);
+ hidden=false;await act(async()=>{document.dispatchEvent(new Event('visibilitychange'));});expect(repository.load).toHaveBeenCalledTimes(2);
+ }finally{vi.useRealTimers();vi.restoreAllMocks();}
+});
+it('can retry after a synchronous repository initialization/read failure',async()=>{
+ repository.load.mockImplementationOnce(()=>{throw new Error('Initialization failed');});
+ const {result}=renderHook(useStore,{wrapper});await act(async()=>{});expect(result.current.error).toBe('Initialization failed');
+ repository.load.mockResolvedValue({rivalries:[],games:[game]});
+ await act(async()=>{await result.current.refresh();});expect(result.current.games).toEqual([game]);expect(result.current.error).toBe('');
 });

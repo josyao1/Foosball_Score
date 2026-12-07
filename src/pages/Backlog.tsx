@@ -43,19 +43,19 @@ function BacklogTrash() {
   const [data,setData]=useState<BacklogData>({rivalries:[],games:[]});
   const [loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState('');
   const [pending,setPending]=useState(false),[purging,setPurging]=useState<Selection|null>(null);
-  const generation=useRef(0),locked=useRef(false);
+  const generation=useRef(0),locked=useRef(false),reading=useRef(false);
   const refresh=useCallback(async()=>{
-    if(locked.current)return;
-    const gen=++generation.current;
+    if(locked.current||reading.current)return;
+    reading.current=true;const gen=++generation.current;
     try {const next=await store.loadBacklog();if(gen===generation.current){setData(next);setError('');}}
     catch(e){if(gen===generation.current)setError(e instanceof Error?e.message:'Could not load backlog.');}
-    finally {if(gen===generation.current)setLoading(false);}
+    finally {reading.current=false;if(gen===generation.current)setLoading(false);}
   },[store.loadBacklog]);
   useEffect(()=>{
-    void refresh();const onFocus=()=>void refresh();
-    const timer=window.setInterval(()=>{if(!document.hidden)void refresh();},8000);
+    void refresh();const onFocus=()=>{if(!document.hidden&&navigator.onLine!==false)void refresh();};
+    const timer=window.setInterval(onFocus,60000);
     window.addEventListener('focus',onFocus);
-    return ()=>{generation.current++;clearInterval(timer);window.removeEventListener('focus',onFocus);};
+    return ()=>{clearInterval(timer);window.removeEventListener('focus',onFocus);};
   },[refresh]);
   async function act(item:Selection,purge=false) {
     if(locked.current)return;
