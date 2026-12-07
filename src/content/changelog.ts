@@ -10,6 +10,16 @@ export type ChangelogEntry = {
 };
 export const changelog: ChangelogEntry[] = [
   {
+    id: 'game-comments', date: '2026-12-06',
+    title: 'Join the conversation',
+    bullets: [
+      'Comment and reply during live games, with a shared conversation for spectators and the scorer—even in full screen.',
+      'Conversations stay with the finished game, preserving the score and match time behind each comment.',
+      'Use your existing player profile, with no login required. Edit or delete your own comments from the browser where you posted them.',
+    ],
+    commits: ['c2c4e0e'],
+  },
+  {
     id: 'record-book-and-live-controls', date: '2026-12-06',
     title: 'Open the league’s Record book',
     bullets: [
