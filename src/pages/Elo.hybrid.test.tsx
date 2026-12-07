@@ -49,7 +49,7 @@ it('the game card and Compare stakes use the same actual post-cutover Elo moveme
 
  render(<MemoryRouter><GameEloImpact gameId={newMatch.id}/></MemoryRouter>);
  const card=within(screen.getByRole('region',{name:'Elo changes'}));
- expect(card.getByText(/K = 32/)).toBeTruthy();
+ expect(card.getAllByText(/K = 32/)).toHaveLength(2);
  expect(card.getByRole('link',{name:/josh/i}).textContent).toContain(change.after.toFixed(1));
 
  cleanup();
