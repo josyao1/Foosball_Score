@@ -1,4 +1,5 @@
 import { SpectatorCount } from './SpectatorCount';
+import {CommentsDisclosure} from './GameComments';
 import { useGameColor } from '../lib/GameColors';
 import type { ReactNode } from 'react';
 import { Dialog } from './Dialog';
@@ -173,8 +174,9 @@ export function TableScorer({spectatorCount = 0, game, rivalry, scores, disabled
               </span>)}
             </div>
             <div className="table-clock">{children}</div></div>
+            <div className="table-end-controls"><CommentsDisclosure fullscreen/>
             <button ref={closeButton} type="button" className="table-tool" aria-label="Exit full screen"
-              onClick={() => dialog.current?.close()}><Minimize size={16} aria-hidden="true"/>Exit</button>
+              onClick={() => dialog.current?.close()}><Minimize size={16} aria-hidden="true"/>Exit</button></div>
           </div>
           {pads(near, false)}
           {swapError && <p className="table-swap-error" role="alert">{swapError}</p>}

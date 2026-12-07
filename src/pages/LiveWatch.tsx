@@ -1,4 +1,6 @@
 import { useSpectatorCount } from '../lib/useSpectatorCount';
+import {GameCommentsProvider} from '../lib/useGameComments';
+import {WatchCommentsLayout} from '../components/GameComments';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, CircleDot, Radio, Timer, Flame } from 'lucide-react';
@@ -19,7 +21,7 @@ const SIDES:Side[]=['a','b'];
 
 export function LiveWatch() {
   const {id} = useParams();
-  const {games,rivalries} = useStore();
+  const {games,rivalries,players=[]} = useStore();
   const [now,setNow] = useState(Date.now());
   const [burst,setBurst] = useState<Burst|null>(null);
   const seen=useRef<{gameId:string;goalIds:Set<string>}|null>(null);
@@ -54,11 +56,11 @@ export function LiveWatch() {
   const elapsed=clock(duration(game,now));
 
 
-  return <div className="live-watch-page">
+  return <GameCommentsProvider key={game.id} game={game} rivalry={rivalry} players={players}><div className="live-watch-page">
     <div className="watch-topline">
       <Link className="rivalry-directory-back" to="/"><ArrowLeft size={16} aria-hidden="true"/>Home</Link>
     </div>
-    <section className="watch-arena" aria-label="Spectator scoreboard">
+    <WatchCommentsLayout arena={<section className="watch-arena" aria-label="Spectator scoreboard">
       <header className="watch-arena-header">
         <h1>{ended?'Final scoreboard':'Live scoreboard'}</h1>
         <span className={'watch-broadcast-status'+(ended?' is-final':'')}><Radio size={14} aria-hidden="true"/>{ended?'Final':game.paused_at?'Paused':'Live'}</span>
@@ -115,9 +117,6 @@ export function LiveWatch() {
         <span><CircleDot size={15} aria-hidden="true"/><b>{goals.length}</b><small>{goals.length===1?'Goal recorded':'Goals recorded'}</small></span>
       </footer>
       {!ended&&<LiveEloStakes key={game.id} rivalry={rivalry} scores={scores}/>}
-    </section>
-    <div className="watch-feed">
-      <Timeline game={game} rivalry={rivalry} compact confirmedId={burst?.goal.id}/>
-    </div>
-  </div>;
+    </section>} timeline={<Timeline game={game} rivalry={rivalry} compact confirmedId={burst?.goal.id}/>}/>
+  </div></GameCommentsProvider>;
 }

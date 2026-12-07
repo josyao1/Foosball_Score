@@ -1,4 +1,6 @@
 import { useSpectatorCount } from '../lib/useSpectatorCount';
+import {GameCommentsProvider} from '../lib/useGameComments';
+import {CommentsDisclosure,CommentsJump,GameComments} from '../components/GameComments';
 import { GameEloImpact } from "../components/GameEloImpact";
 import { SlackNotificationChoice } from '../components/SlackNotificationChoice';
 import { GameResult } from '../components/GameResult';
@@ -179,7 +181,7 @@ export function GamePage() {
 
 
   return (
-    <GameColors.Provider value={live && colorsFlipped}>
+    <GameCommentsProvider key={game.id} game={game} rivalry={r} players={store.players??[]}><GameColors.Provider value={live && colorsFlipped}>
       <Link className="back-link" to={`/rivalry/${r.id}`}>
         <ArrowLeft size={16} />
         {r.player_a} vs {r.player_b}
@@ -193,7 +195,7 @@ export function GamePage() {
           </p>
         </div>
         <div className="game-heading-actions">
-        {!live && <MatchTicketActions game={game} rivalry={r} mode="share"/>}
+        {!live && <><CommentsJump/><MatchTicketActions game={game} rivalry={r} mode="share"/></>}
         <span className={`status-pill ${live ? "live" : ""}`}>
           {live ? (
             <>
@@ -260,6 +262,7 @@ export function GamePage() {
             <ManageGoals key={game.id} game={game} rivalry={r} disabled={store.busy}
               onEdit={goal=>{setOpeningRevision(game.revision);setEditing(true);setDraft(goal);}}
               onRemove={goal=>{setOpeningRevision(game.revision);setRemoving(goal);}}/>
+            <CommentsDisclosure/>
           </>
         )}
       </section>}
@@ -325,6 +328,7 @@ export function GamePage() {
               setRemoving(g);
             }}
           />
+          <GameComments archive/>
           <div className="report-footer">
             <Link to={`/rivalry/${r.id}`} className="button primary">
               Back to rivalry
@@ -396,7 +400,7 @@ export function GamePage() {
       {confirm === "discard" && (
         <ConfirmDialog
           title="Discard this game?"
-          description="This removes the unfinished game and its goals. It will not count toward the rivalry."
+          description="This removes the unfinished game, its goals, and its comments. It will not count toward the rivalry."
           confirm="Discard game"
           danger
           onClose={() => setConfirm(null)}
@@ -420,6 +424,6 @@ export function GamePage() {
           }}
         />
       )}
-    </GameColors.Provider>
+    </GameColors.Provider></GameCommentsProvider>
   );
 }

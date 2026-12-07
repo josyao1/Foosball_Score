@@ -108,3 +108,5 @@ html[data-design] .table-pads .rung-illustration i, .table-pads .rung-illustrati
 
 .table-pause-controls { display:flex; flex-wrap:wrap; gap:6px; max-width:180px; }
 @media(max-width:540px) { .table-pause-controls { max-width:80px; } }
+
+.table-end-controls { display:flex;flex-direction:column;align-items:flex-end;gap:6px; }

@@ -96,3 +96,23 @@ See [slack-notifications.md](slack-notifications.md) for the transactional outbo
 Apply `migrations/20261125035116_foos_player_availability.sql` after player settings. Backlog → Availability saves shared custom status text (48 characters) and an optional return date through `foos_set_availability`. Its independent revision protects against conflicting edits without interfering with jersey or scouting settings. Run `player-availability-check.sql` to verify the public RPC and validation in a rolled-back transaction.
 
 Only profiles fade the jersey and display OUT. Availability expires at the start of the specified date in `America/Los_Angeles`, including daylight-saving changes. The profile clock refreshes at minute boundaries and on tab wake/focus, so an open page clears at midnight. The saved value remains inert after expiry; no scheduler or cleanup writes are required. A blank date stays OUT until cleared manually. New players default to available.
+
+### Game comments (pending rollout)
+
+The comments MVP is implemented for review. Vite development uses separate browser-local
+comment storage, even when real league results are loaded. Its visible preview label
+means messages are **not shared across devices** and will never be uploaded automatically.
+Production builds use the cloud comments repository.
+
+Before releasing that UI, apply `migrations/20261207020347_foos_game_comments.sql` to the
+league database and verify the filtered `foos_game_comments` Realtime publication.
+Do not enable anonymous Auth: the friends-only design uses the existing profile picker.
+A random 32-byte browser token owns its messages; only a server-derived SHA256 fingerprint
+is returned publicly. Clearing browser storage loses editing rights. Profile names are
+unverified display attribution. Direct writes are denied; RPCs validate ownership,
+revision, body length, same-game replies, and rate limits. The raw token must never be logged.
+
+`game-comments-check.sql` exercises fixtures inside a rolled-back transaction. Run it
+against an isolated database with the baseline foos schemas installed. It covers direct-write
+permissions, ownership, retries, revisions, deletion, rate limiting, and archive/restore/purge.
+A public launch beyond friends would warrant a stronger account/abuse model.
