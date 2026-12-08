@@ -1,4 +1,5 @@
 import { useSpectatorCount } from '../lib/useSpectatorCount';
+import { FinishedGoalTimeline } from '../components/FinishedGoalTimeline';
 import {GameCommentsProvider} from '../lib/useGameComments';
 import {CommentsDisclosure,CommentsJump,GameComments} from '../components/GameComments';
 import { GameEloImpact } from "../components/GameEloImpact";
@@ -329,7 +330,7 @@ export function GamePage() {
             <Momentum key={`${game.id}-${recordKey}`} game={game} rivalry={r} highlight={highlight} watchMoment={watchReplay} />
             <RungStats game={game} rivalry={r} />
           </div>
-          <details key={game.id} className="finished-goal-timeline">
+          <FinishedGoalTimeline key={game.id}>
             <summary>
               <span className="finished-timeline-ball" aria-hidden="true"><GoalBall size={30}/></span>
               <span className="finished-timeline-label">
@@ -355,7 +356,7 @@ export function GamePage() {
               setRemoving(g);
             }}
             />
-          </details>
+          </FinishedGoalTimeline>
           <GameComments archive/>
           <div className="report-footer">
             <Link to={game.tournament?'/tournaments/'+game.tournament.id:`/rivalry/${r.id}`} className="button primary">

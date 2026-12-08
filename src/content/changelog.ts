@@ -10,6 +10,17 @@ export type ChangelogEntry = {
 };
 export const changelog: ChangelogEntry[] = [
   {
+    id: 'tournaments', date: '2026-12-07',
+    title: 'Run a singles tournament',
+    bullets: [
+      'Choose single or double elimination, seed by Elo, shuffle or set the order yourself, and pick a series length for each round.',
+      'Jump into your tournament from Home. Start games from the bracket to advance, tap a score to revisit a game, and see the final standings when a champion is crowned.',
+      'Regular rivalry games stay outside the bracket. Tournament games count toward league stats and Elo unless the players start with unequal handicaps.',
+    ],
+    links: [{ label: 'Open tournaments', to: '/tournaments' }],
+    commits: ['eff1055', 'db33c11', '43b0620', 'fbd8645', '6bcf355'],
+  },
+  {
     id: 'game-comments', date: '2026-12-06',
     title: 'Join the conversation',
     bullets: [
