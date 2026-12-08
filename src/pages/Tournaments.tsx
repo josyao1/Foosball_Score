@@ -859,7 +859,7 @@ export function Tournaments() {
             <h1>Tournaments</h1>
             <button className="button primary" onClick={() => show(true)}>
               <Plus size={17} />
-              New tournament
+              New
             </button>
           </header>
           {[false, true].map((past) => {
