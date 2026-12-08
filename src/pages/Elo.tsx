@@ -1,10 +1,10 @@
 import { EloWeeklyGames } from '../components/EloWeeklyGames';
-import { scheduleStrength, scheduleRank, opponentElo } from "../lib/schedule";
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowDownRight, ArrowUpRight, TrendingUp } from 'lucide-react';
 import { ELO_MODES, eloDelta, eloNumber, formatRecord, type EloRow } from '../lib/elo';
-import { useElo } from '../lib/useElo';
+import { opponentElo, scheduleRank, type Schedule } from '../lib/schedule';
+import { useElo, useSinglesSchedule } from '../lib/useElo';
 import { useProfile } from '../lib/profile';
 import { matchesProfile } from '../lib/participants';
 import { playerAppearance } from '../lib/playerAppearance';
@@ -19,34 +19,28 @@ export function RatingTrail({row}:{row:EloRow}) {
   const points = values.map((n,i)=>`${8+i/(values.length-1 || 1)*304},${92-(n-low)/(high-low)*80}`).join(' ');
   return <svg className="elo-trail" viewBox="0 0 320 104" role="img" aria-label={`Career Elo from 1500 to ${eloNumber(row.rating)}, peak ${eloNumber(row.peak)}`}><line x1="8" x2="312" y1={92-(1500-low)/(high-low)*80} y2={92-(1500-low)/(high-low)*80} className="elo-baseline"/><polyline points={points} fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"/><circle cx={values.length>1?312:8} cy={92-(row.rating-low)/(high-low)*80} r="5" fill="currentColor"/></svg>;
 }
+function ScheduleLabel({schedule}:{schedule?:Schedule}) {
+  if (!schedule) return null;
+  return <span className="elo-sos" title={`1v1 strength of schedule · ${opponentElo(schedule)} avg. opponent Elo · ${schedule.games} games`}> · SOS {scheduleRank(schedule)}</span>;
+}
+
 export function Elo() {
   const [params,setParams] = useSearchParams(), selected = useProfile();
   const mode = ELO_MODES.find(m=>m.id===params.get('mode'))?.id ?? 'all';
   const data = useElo(mode);
-  const schedules=useMemo(()=>mode==='solo'?scheduleStrength(data.impacts.values()):null,[data.impacts,mode]);
-  const [sortSchedule,setSortSchedule]=useState(false);
-  useEffect(()=>{
-    if (!sortSchedule) return;
-    const desktop=window.matchMedia?.('(min-width: 1024px)');
-    const reset=()=>setSortSchedule(false);
-    desktop?.addEventListener('change',reset);
-    return ()=>desktop?.removeEventListener('change',reset);
-  },[sortSchedule]);
-  const sorting=sortSchedule && !!schedules;
-  const rows=sorting ? [...data.rows].sort((a,b)=>
-    (schedules.get(a.player.id)?.rank??Infinity)-(schedules.get(b.player.id)?.rank??Infinity)) : data.rows;
+  const schedules = useSinglesSchedule();
   const calibrated='calibrationCutoff' in data;
   const [viewing,setViewing] = useState<string|null>(null);
   const [showAllChanges,setShowAllChanges] = useState(false);
   const openPlayer = (id:string) => { setShowAllChanges(false); setViewing(id); };
   const row = data.rows.find(r=>r.player.id===viewing);
   return <section className="elo-page">
-    <header className="elo-heading"><div><h1>Elo</h1><p>{calibrated?'Historical calibration · fixed game-time Elo from the cutover onward.':'Schedule-adjusted ratings · results, margins and opponents.'}</p></div><nav className="elo-modes" aria-label="Elo game format">{ELO_MODES.map(m=><button key={m.id} aria-pressed={mode===m.id} onClick={()=>{setSortSchedule(false);setParams(m.id==='all'?{}:{mode:m.id});setViewing(null);}}>{m.label}</button>)}</nav></header>
+    <header className="elo-heading"><div><h1>Elo</h1><p>{calibrated?'Historical calibration · fixed game-time Elo from the cutover onward.':'Schedule-adjusted ratings · results, margins and opponents.'}</p></div><nav className="elo-modes" aria-label="Elo game format">{ELO_MODES.map(m=><button key={m.id} aria-pressed={mode===m.id} onClick={()=>{setParams(m.id==='all'?{}:{mode:m.id});setViewing(null);}}>{m.label}</button>)}</nav></header>
     <div className="elo-week-head"><h2>This week’s movers</h2><span>Since Monday · Pacific time</span></div>
     <div className="elo-movers">{[{title:'Climbing',rows:data.risers,up:true},{title:'Losing ground',rows:data.fallers,up:false}].map(group=><section key={group.title} className={`elo-mover ${group.up?'is-up':'is-down'}`}><header>{group.up?<ArrowUpRight size={20}/>:<ArrowDownRight size={20}/>}<h3>{group.title}</h3></header>{group.rows.length?<ol>{group.rows.map((r,i)=><li key={r.player.id}><button onClick={()=>openPlayer(r.player.id)}><span className="elo-mover-person"><PlayerJersey name={r.player.name} appearance={playerAppearance(r.player)} decorative/><span>{r.player.name}<small>{r.weekGames?`${r.weekGames} rated ${r.weekGames===1?'game':'games'}`:calibrated?'No games since cutover':'Opponent results'}</small></span></span><strong className={i===0?'elo-mover-top':''}>{eloDelta(r.weekDelta)}</strong></button></li>)}</ol>:<p>No {group.up?'gains':'drops'} this week.</p>}</section>)}</div>
     <EloWeeklyGames impacts={[...data.impacts.values()]} weekStart={data.weekStart}/>
     <section className="elo-standings" aria-label="Elo standings"><header><h2>The rankings</h2><span>{data.gameCount} rated games · {data.rows.filter(r=>r.played).length} ranked players</span></header>
-      <table><thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col" className="elo-format-col">1v1</th><th scope="col" className="elo-format-col">2v2</th>{schedules&&<th scope="col" className="elo-sos" aria-sort={sorting?'ascending':'none'}><button title={sorting?'Restore Elo order':'Sort by strength of schedule'} onClick={()=>setSortSchedule(!sorting)}>SOS{sorting?' ↑':''}</button></th>}<th scope="col" className="elo-rating-col">Rating</th><th scope="col" className="elo-week-col">Week ±</th></tr></thead><tbody>{rows.map((r,i)=><tr key={r.player.id} data-rating-break={!sorting && i>0 && r.played>0 && data.rows[i-1].played>0 && data.rows[i-1].rating-r.rating>=150 || undefined} className={matchesProfile(r.player,selected)?'is-you':undefined}><td>{r.rank===null?'—':`#${r.rank}`}</td><th scope="row"><button className="elo-player" onClick={()=>openPlayer(r.player.id)}><PlayerJersey name={r.player.name} appearance={playerAppearance(r.player)} decorative/><span><b>{r.player.name}{matchesProfile(r.player,selected)&&<em>You</em>}</b><small>{r.played ? `${r.wins}W–${r.losses}L${r.draws?` · ${r.draws}D`:''} · ${r.played} ${r.played===1?'game':'games'}`:'Not rated yet'}</small><span className="elo-mobile-records"><span>1v1 <b>{formatRecord(r.records.singles)}</b></span><span>2v2 <b>{formatRecord(r.records.doubles)}</b></span></span></span></button></th><td className="elo-format-col">{formatRecord(r.records.singles)}</td><td className="elo-format-col">{formatRecord(r.records.doubles)}</td>{schedules&&<td className="elo-sos" title={schedules.has(r.player.id)?`${opponentElo(schedules.get(r.player.id))} avg. opponent Elo · ${schedules.get(r.player.id)!.games} games`:undefined}>{scheduleRank(schedules.get(r.player.id))}</td>}<td className="elo-rating">{r.played?eloNumber(r.rating):'—'}</td><td className={r.weekDelta>=.05?'elo-positive':r.weekDelta<=-.05?'elo-negative':''}>{r.weekGames||Math.abs(r.weekDelta)>=.05?eloDelta(r.weekDelta):'—'}</td></tr>)}</tbody></table>
+      <table><thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col" className="elo-format-col">1v1</th><th scope="col" className="elo-format-col">2v2</th><th scope="col" className="elo-rating-col">Rating</th><th scope="col" className="elo-week-col">Week ±</th></tr></thead><tbody>{data.rows.map((r,i)=><tr key={r.player.id} data-rating-break={i>0 && r.played>0 && data.rows[i-1].played>0 && data.rows[i-1].rating-r.rating>=150 || undefined} className={matchesProfile(r.player,selected)?'is-you':undefined}><td>{r.rank===null?'—':`#${r.rank}`}</td><th scope="row"><button className="elo-player" onClick={()=>openPlayer(r.player.id)}><PlayerJersey name={r.player.name} appearance={playerAppearance(r.player)} decorative/><span><b>{r.player.name}{matchesProfile(r.player,selected)&&<em>You</em>}</b><small>{r.played ? `${r.wins}W–${r.losses}L${r.draws?` · ${r.draws}D`:''} · ${r.played} ${r.played===1?'game':'games'}`:'Not rated yet'}{mode!=='team'&&<ScheduleLabel schedule={schedules.get(r.player.id)}/>}</small><span className="elo-mobile-records"><span>1v1 <b>{formatRecord(r.records.singles)}</b></span><span>2v2 <b>{formatRecord(r.records.doubles)}</b></span></span></span></button></th><td className="elo-format-col">{formatRecord(r.records.singles)}</td><td className="elo-format-col">{formatRecord(r.records.doubles)}</td><td className="elo-rating">{r.played?eloNumber(r.rating):'—'}</td><td className={r.weekDelta>=.05?'elo-positive':r.weekDelta<=-.05?'elo-negative':''}>{r.weekGames||Math.abs(r.weekDelta)>=.05?eloDelta(r.weekDelta):'—'}</td></tr>)}</tbody></table>
       {!data.rows.length&&<p className="elo-empty">Complete a 1v1 to enter the rankings. Team-only players aren’t listed.</p>}
     </section>
     <p className="elo-table-note">One completed 1v1 required. Format records are all-time; 1v2 games are separate from 2v2. {calibrated&&'Earlier ratings are frozen at the cutover. New Elo changes occur only when you play.'}</p>

@@ -136,14 +136,15 @@ it('explains actual historical factors under the post-game change without invent
  expect(region.getAllByText(/aren’t separate point bonuses/)).toHaveLength(3);
 });
 
-it('shows sortable SOS only in singles and keeps the original Elo ranks',()=>{
+it('keeps singles SOS in the record line on overall and solo standings',()=>{
  render(<MemoryRouter><Elo/></MemoryRouter>);
- expect(screen.queryByText('SOS')).toBeNull();
+ const check=()=>{
+   expect(screen.queryByRole('columnheader',{name:'SOS'})).toBeNull();
+   expect(document.querySelector('.elo-player small .elo-sos')?.textContent).toContain('SOS #1');
+ };
+ check();
  fireEvent.click(screen.getByRole('button',{name:'Solo · 1v1'}));
- const sort=screen.getByRole('button',{name:'SOS'});
- fireEvent.click(sort);
- expect(sort.closest('th')?.getAttribute('aria-sort')).toBe('ascending');
- expect(document.querySelector('td.elo-sos')?.textContent).toBe('#1');
- fireEvent.click(sort);
- expect(sort.closest('th')?.getAttribute('aria-sort')).toBe('none');
+ check();
+ fireEvent.click(screen.getByRole('button',{name:"Team"}));
+ expect(document.querySelector('.elo-sos')).toBeNull();
 });

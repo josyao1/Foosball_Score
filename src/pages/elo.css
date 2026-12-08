@@ -127,7 +127,5 @@
 .game-elo-players .game-elo-person > a { padding:14px 0 4px;min-width:0; }
 .game-elo-impact .elo-expectation > strong { margin:0;font-size:19px; }
 .elo-why-verdict { margin:0 0 14px;font-weight:650;line-height:1.5; }
-.elo-standings .elo-sos { width:76px;text-align:right; }
-.elo-sos button { border:0;background:none;color:inherit;font:inherit;padding:6px 0;cursor:pointer;white-space:nowrap; }
-.elo-sos button:hover { text-decoration:underline; }
-@media(max-width:1023px) { .elo-standings .elo-sos { display:none; } }
+.elo-player .elo-sos { white-space:nowrap; }
+@media(max-width:1023px) { .elo-player .elo-sos { display:none; } }
