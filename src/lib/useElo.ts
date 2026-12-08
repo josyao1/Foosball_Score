@@ -13,7 +13,7 @@ export function useElo(mode:EloMode = 'all') {
   // timestamp becomes eligible. New store snapshots always use the fresh clock.
   const completedCount=games.filter(g=>g.ended_at&&Date.parse(g.ended_at)<=now).length;
   // The shared cloud league uses the frozen cutover; offline/demo fixtures retain legacy behavior.
-  return useMemo(() => cloud ? hybridEloRatings(games,rivalries,players ?? [],mode,Date.now())
+  return useMemo(() => (cloud || import.meta.env.VITE_TOURNAMENT_SANDBOX==='yes') ? hybridEloRatings(games,rivalries,players ?? [],mode,Date.now())
     : eloRatings(games,rivalries,players ?? [],mode,Date.now()),
     [games,rivalries,players,cloud,mode,week,completedCount]);
 }

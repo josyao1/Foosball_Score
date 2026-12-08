@@ -1,3 +1,4 @@
+import {previewSingles} from './previewSingles';
 import { PlayerAppearanceContext } from './PlayerAppearanceContext';
 import { useProfile, selectProfile } from './profile';
 import { defaultLineup, rosterKey, sidePlayers } from './participants';
@@ -18,7 +19,7 @@ import { cloudConfigured, createCloudRepository } from "./supabase";
 import {eligible,type Tournament} from './tournaments'
 function previewSeed(): Data|undefined{
  if(import.meta.env.VITE_TOURNAMENT_SANDBOX!=='yes')return
- return {games:[],rivalries:[],players:['Andrew','Josh','Drew','Frank'].map(name=>({name,id:crypto.randomUUID(),created_at:new Date().toISOString()}))}
+ return previewSingles()
 }
 function useDataStore() {
   const [data, setData] = useState<Data>({ rivalries: [], games: [] }),
