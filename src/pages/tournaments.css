@@ -479,3 +479,271 @@
     width: 100%;
   }
 }
+
+/* Keep the review actions within reach while scrolling a long roster or draw. */
+.cup-fields:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.cup-fields details,
+.cup-standings details {
+  border-top: 1px solid var(--line);
+}
+.cup-fields summary,
+.cup-standings summary {
+  font-weight: 650;
+  min-height: 44px;
+}
+.cup-fields .cup-picks {
+  grid-template-columns: repeat(auto-fit, minmax(74px, 1fr));
+}
+.cup-picks label {
+  border-radius: 11px;
+  padding: 10px 3px;
+  gap: 4px;
+}
+.cup-picks label:has(input:checked) {
+  background: color-mix(in srgb, #80a75c 16%, var(--panel));
+  border-color: color-mix(in srgb, #658450 75%, var(--line));
+}
+.cup-picks input {
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+}
+.cup-picks label:has(input:focus-visible) {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+.cup-pick-mark {
+  display: flex;
+}
+.cup-seed {
+  padding: 5px 0;
+}
+.cup-seed .player-jersey {
+  width: 28px;
+}
+.cup-notify {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  cursor: pointer;
+  padding: 12px 0;
+}
+.cup-notify input {
+  width: 19px;
+  height: 19px;
+  margin: 0;
+}
+.cup-notify small {
+  flex-basis: 100%;
+}
+.cup-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  padding: 14px 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.cup-footer > div {
+  margin-right: auto;
+}
+.cup-footer small {
+  display: block;
+}
+.cup-footer [role="alert"] {
+  width: 100%;
+}
+.cup-dialog {
+  scroll-padding-bottom: 130px;
+}
+.cup :is(h1, h2, h3),
+.cup-person,
+.cup-queue button {
+  overflow-wrap: anywhere;
+}
+.cup-person,
+.cup-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-weight: 650;
+}
+.cup-pair {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.cup .cup-person .player-jersey {
+  width: 32px;
+  height: auto;
+}
+.cup-card,
+.cup-match,
+.cup-scroll,
+.cup-champ,
+.cup-queue button {
+  border-radius: 15px;
+}
+.cup-card progress {
+  width: 100%;
+  margin: 8px 0 0;
+}
+.cup-card .cup-row {
+  flex-direction: row;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.cup-card .cup-person {
+  flex-wrap: wrap;
+}
+.cup-card .cup-person > svg:not(.player-jersey) {
+  color: #b48215;
+}
+.cup-queue {
+  margin-top: 12px;
+}
+.cup-queue button {
+  min-width: 0;
+  gap: 10px;
+}
+.cup-queue button .cup-pair {
+  font-size: 18px;
+}
+.cup-queue button:hover {
+  background: var(--panel-light);
+}
+.cup-queue .cup-mine,
+.cup-champ {
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, #dcaa38 8%, var(--panel)),
+    color-mix(in srgb, #dcaa38 24%, var(--panel))
+  );
+  border-color: color-mix(in srgb, #b48215 60%, var(--line));
+}
+.cup-champ {
+  flex-wrap: wrap;
+  gap: 18px;
+  margin: 0;
+}
+.cup-champ > div {
+  flex: 1;
+  min-width: min(175px, 100%);
+}
+.cup-champ h2 {
+  margin: 6px 0;
+}
+.cup-champ > img {
+  width: 78px;
+}
+.cup-state {
+  font-size: 12px;
+}
+.cup-score {
+  background: color-mix(in srgb, var(--panel-light) 50%, var(--panel));
+  border: 0;
+  margin-left: 3px;
+}
+.cup-score:not(.playing) .leading {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.cup-match .cup-forfeit summary {
+  min-height: 40px;
+}
+.cup-path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.cup-path a {
+  display: inline-block;
+  text-decoration: underline;
+  padding: 10px;
+}
+.cup summary svg {
+  vertical-align: middle;
+}
+.cup-standings {
+  min-width: 0;
+  overflow-x: auto;
+}
+@media (min-width: 850px) {
+  .cup:not(.setup) .cup-col {
+    flex: 1;
+    width: clamp(260px, 25vw, 360px);
+  }
+  .cup-tree {
+    width: auto;
+    min-width: max-content;
+  }
+}
+@media (max-width: 540px) {
+  .cup-fields .cup-picks {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .cup-footer {
+    font-size: 13px;
+    padding-top: 8px;
+    gap: 6px;
+  }
+  .cup-footer small {
+    font-size: 11px;
+  }
+  .cup-footer .button {
+    padding: 10px;
+  }
+  .cup-champ > img {
+    width: 56px;
+  }
+  .cup-standings :is(th, td) {
+    padding: 10px 3px;
+    font-size: 12px;
+  }
+  .cup-standings thead th {
+    font-size: 10px;
+  }
+  .cup .cup-col {
+    width: min(266px, 74vw);
+  }
+  .cup-scroll {
+    scroll-padding: 10px;
+  }
+}
+.cup-dialog {
+  padding-bottom: 0;
+}
+.cup-footer {
+  padding-bottom: 14px;
+}
+@media (max-width: 540px) {
+  .cup.setup .cup-fields > .cup-row > label {
+    flex-basis: 100%;
+  }
+  .cup-footer:has(.secondary) > div {
+    flex-basis: 100%;
+  }
+  .cup-footer:has(.secondary) .button {
+    flex: 1;
+    min-width: 0;
+    padding: 9px 4px;
+  }
+  .cup-dialog .cup-footer {
+    box-shadow: 0 12px 0 var(--panel);
+  }
+}

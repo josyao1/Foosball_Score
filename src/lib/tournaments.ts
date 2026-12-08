@@ -344,6 +344,8 @@ export function standings(t: Tournament, matches: Match[], champion: string) {
     stage: player.id === champion ? Infinity : 0,
     wins: 0,
     losses: 0,
+    gameWins: 0,
+    gameLosses: 0,
     goals: 0,
     margin: 0,
     h2h: 0,
@@ -366,6 +368,9 @@ export function standings(t: Tournament, matches: Match[], champion: string) {
         b = s.b - k.start.b;
       const x = byId.get(k.a)!,
         y = byId.get(k.b)!;
+      const [won, lost] = s.a > s.b ? [x, y] : [y, x];
+      won.gameWins++;
+      lost.gameLosses++;
       x.goals += a;
       y.goals += b;
       x.margin += a - b;
