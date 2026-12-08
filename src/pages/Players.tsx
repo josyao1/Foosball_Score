@@ -1,3 +1,4 @@
+import { PlayerTournaments } from '../components/PlayerTournaments';
 import { Chemistry } from '../components/Chemistry';
 import { playerChemistry } from '../lib/chemistry';
 import type { PlayerChemistry } from '../lib/chemistry';
@@ -36,7 +37,7 @@ const figures: Record<Rung, number> = {goalie:3,defender:2,middle:5,attacker:3};
 const share = (count: number, total: number) => total ? Math.round(count/total*100) : 0;
 
 
-const passportTabs = ['overview','scoring','chemistry','badges','recent'] as const;
+const passportTabs = ['overview','scoring','chemistry','badges','tournaments','recent'] as const;
 export type PassportTab = typeof passportTabs[number];
 export function PlayerPassportCard({ player: p, players, tab, setTab, note, chemistry, availability }: { player: PlayerPassport; players:PlayerPassport[]; tab:PassportTab; setTab:(tab:PassportTab)=>void; note?:Note; chemistry?:PlayerChemistry; availability?:AvailabilityDraft|null }) {
   const jerseyOut=availability?.status==='out';
@@ -105,7 +106,7 @@ export function PlayerPassportCard({ player: p, players, tab, setTab, note, chem
       selectPage(next);e.currentTarget.querySelector<HTMLButtonElement>(`[data-page="${next}"]`)?.focus({preventScroll:true});
     }}>
       {passportTabs.map(page=><button key={page} type="button" role="tab" data-page={page} id={`${tabId}-${page}`} aria-controls={`${tabId}-panel-${page}`} aria-selected={tab===page} tabIndex={tab===page?0:-1} onClick={()=>selectPage(page)}>
-        {page==='overview'?'Overview':page==='scoring'?'Scoring':page==='recent'?'Recent games':page==='chemistry'?'Chemistry':'Badges'}
+        {page==='overview'?'Overview':page==='scoring'?'Scoring':page==='recent'?'Recent games':page==='chemistry'?'Chemistry':page==='tournaments'?'Tournaments':'Badges'}
       </button>)}
       <TabUnderline selection={tab} />
     </div>
@@ -145,6 +146,7 @@ export function PlayerPassportCard({ player: p, players, tab, setTab, note, chem
     </div>
       </>}
       {tab==='chemistry'&&<Chemistry name={p.name} data={chemistry}/>}
+      {tab==='tournaments'&&<PlayerTournaments key={p.key} id={p.key}/>}
       {tab==='badges'&&<>
     <MasteryBadges progress={p.mastery}/>
     <Achievements name={p.name} earned={p.achievements} history={p.achievementHistory} players={players}/>
@@ -165,7 +167,7 @@ export function Players() {
   const {notes}=useScoutingManager();
   const chemistry=useMemo(()=>playerChemistry(games,rivalries),[games,rivalries]);
   const [creating,setCreating] = useState(false);
-  const [tab,setTab] = useState<PassportTab>('overview');
+  const [tab,setTab] = useState<PassportTab>(()=>new URLSearchParams(location.search).get('tab')==='tournaments'?'tournaments':'overview');
   const pageRef=useRef<HTMLElement>(null);
   useEffect(()=>{
     // Release spare space as the visitor scrolls upward. Never shrink past the

@@ -1053,3 +1053,24 @@ it('animates page changes without replaying for query changes and honors reduced
     vi.unstubAllGlobals();
   }
 });
+
+it('reviews tournament settings before saving and keeps handicaps when editing the draw', async () => {
+  const players = ['Josh','Frank','Alex','Emos'].map(name => ({id:name,name,created_at:rivalry.created_at}));
+  seed({players,rivalries:[],games:[]});
+  openApp('/tournaments');
+  fireEvent.click(await screen.findByRole('button',{name:'New tournament'}));
+  const dialog = within(await screen.findByRole('dialog'));
+  expect((dialog.getByLabelText('Alex') as HTMLInputElement).checked).toBe(false);
+  expect((dialog.getByLabelText('Emos') as HTMLInputElement).checked).toBe(false);
+  const penalty = dialog.getByLabelText('Frank handicap') as HTMLSelectElement;
+  expect(penalty.closest('details')?.open).toBe(false);
+  fireEvent.change(penalty,{target:{value:'2'}});
+  fireEvent.click(dialog.getByText('Review draw'));
+  expect(stored().tournaments ?? []).toHaveLength(0);
+  fireEvent.click(dialog.getByText('Edit settings'));
+  expect(penalty.value).toBe('2');
+  fireEvent.click(dialog.getByText('Review draw'));
+  fireEvent.click(dialog.getByText('Start tournament'));
+  await screen.findByRole('heading',{name:'Ready to play'});
+  expect(stored().tournaments?.[0].entries.find(p=>p.id==='Frank')?.penalty).toBe(2);
+});

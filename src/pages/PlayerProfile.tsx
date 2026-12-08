@@ -1,3 +1,4 @@
+import { PlayerTournaments } from '../components/PlayerTournaments';
 import { ProfileRarities, ProfileHall, ProfileEfficiency } from '../components/ProfileInsights';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
@@ -29,7 +30,7 @@ import './player-profile.css';
 import '../components/profile-matchups.css';
 import '../components/profile-overview.css';
 
-const tabs = ['Overview', 'Form', 'Matchups', 'Achievements'] as const;
+const tabs = ['Overview', 'Form', 'Matchups', 'Tournaments', 'Achievements'] as const;
 const percent = (value:number, total:number) => total ? Math.round(value / total * 100) : 0;
 export function PlayerProfile() {
   const { games, rivalries, players = [] } = useStore();
@@ -81,6 +82,7 @@ export function PlayerProfile() {
       <section className="profile-panel profile-rivalry-card"><header><h2>Rivalries</h2><span>{p.rivals.length} matchups</span></header>{p.rivals.length ? <><ul className="profile-rivalries">{p.rivals.slice(page*3,page*3+3).map(r => <li key={r.rivalry.id}><Link to={`/rivalry/${r.rivalry.id}`}><span className="profile-rivalry-kits" aria-hidden="true">{(['a','b'] as const).map((side,index)=><span key={side}>{index>0&&<i>vs</i>}{sidePlayers(r.rivalry,side).map(person=><PlayerJersey key={person.id} name={person.name} appearance={playerAppearance(person)} decorative/>)}</span>)}</span><span>{r.rivalry.player_a} vs {r.rivalry.player_b}<small>{r.played} games</small></span><b>{r.wins}W–{r.losses}L</b><ArrowUpRight size={15}/></Link></li>)}</ul>{p.rivals.length>3&&<nav className="profile-pagination" aria-label="Rivalry pages"><button aria-label="Previous rivalries" disabled={page===0} onClick={()=>setRivalPage({key:p.key,page:page-1})}>←</button><span aria-live="polite">{page*3+1}–{Math.min(page*3+3,p.rivals.length)} of {p.rivals.length}</span><button aria-label="Next rivalries" disabled={(page+1)*3>=p.rivals.length} onClick={()=>setRivalPage({key:p.key,page:page+1})}>→</button></nav>}</> : <p className="profile-caption">Rivalries appear after a finished game.</p>}</section>
       <ProfileMatchups key={p.key} player={player} data={chemistry} entries={entries} rivalries={rivalries}/>
     </div>}
+    {tab === 'Tournaments' && <section className="profile-panel"><PlayerTournaments key={player.id} id={player.id}/></section>}
     {tab === 'Achievements' && <div className="profile-achievements"><section className="profile-panel"><header><h2>The collection</h2><span>All time</span></header><div className="profile-award-totals"><div><Award size={26}/><strong>{Object.keys(p.achievements).length}<small> / {ACHIEVEMENTS.length}</small></strong><span>Achievements unlocked</span></div><div><Flame size={26}/><strong>{Object.values(p.mastery).reduce((total,value) => total + value.earned.length,0)}</strong><span>Mastery tiers earned</span></div></div><ProfileRarities model={model}/><Achievements name={p.name} earned={p.achievements} history={p.achievementHistory} players={people}/></section><ProfileHall model={model}/><section className="profile-panel profile-mastery-panel"><MasteryBadges key={p.key} progress={p.mastery}/></section></div>}
   </section>;
 }

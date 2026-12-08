@@ -2,6 +2,8 @@ import { useState, useLayoutEffect, useRef } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import {
   Trophy,
+  Settings2,
+  Check,
   Plus,
   ArrowUp,
   ArrowDown,
@@ -23,7 +25,47 @@ import {
   type Entry,
 } from "../lib/tournaments";
 import type { Game } from "../lib/types";
+import { useProfile } from "../lib/profile";
+import { matchesProfile } from "../lib/participants";
+import {
+  initializeTournamentSlack,
+  saveTournamentSlackDefault,
+  tournamentSlackDefault,
+} from "../lib/useGameSlackChoice";
 import "./tournaments.css";
+
+function SlackDefault({
+  checked,
+  change,
+}: {
+  checked: boolean;
+  change: (v: boolean) => void;
+}) {
+  return (
+    <label className="cup-notify">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => change(e.target.checked)}
+      />
+      {import.meta.env.VITE_TOURNAMENT_SANDBOX === "yes"
+        ? "Preview Slack updates (nothing sent)"
+        : "Send scores to Slack"}
+      <small>
+        Default for games started on this device. You can change it in each
+        game.
+      </small>
+    </label>
+  );
+}
+function Person({ name }: { name: string }) {
+  return (
+    <span className="cup-person">
+      <PlayerJersey name={name} decorative />
+      {name}
+    </span>
+  );
+}
 
 function week() {
   const date = new Date(
@@ -46,6 +88,9 @@ function lengths(n: number, set: (n: number) => void, inherit?: number) {
       ))}
     </select>
   );
+}
+function drawByes(n: number) {
+  return n < 2 ? 0 : 2 ** Math.ceil(Math.log2(n)) - n;
 }
 function Setup({
   initial,
@@ -84,6 +129,19 @@ function Setup({
   );
   const [mode, seed] = useState(initial ? "Manual" : "Elo"),
     [error, fail] = useState("");
+  const [review, showReview] = useState(false),
+    [notify, setNotify] = useState(() => tournamentSlackDefault(t.id));
+  const panel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const dialog = panel.current?.closest("dialog");
+    if (dialog) {
+      dialog.scrollTop = 0;
+      dialog.focus({ preventScroll: true });
+    }
+  }, [review]);
+  const count = t.entries.length,
+    series = Math.max(0, count - 1) * (t.double ? 2 : 1);
+  const byes = drawByes(count);
   const drag = useRef(-1);
   function entries(list: Entry[], method = mode) {
     if (method === "Elo")
@@ -109,202 +167,273 @@ function Setup({
     ];
   return (
     <Dialog
-      title={initial ? "Edit tournament" : "New tournament"}
+      title={
+        review ? "Review draw" : initial ? "Edit tournament" : "New tournament"
+      }
       className="cup-dialog"
       onClose={close}
       dismissible={!s.busy}
     >
-      <div className="cup setup">
-        <label>
-          Tournament name
-          <input
-            maxLength={80}
-            value={t.name}
-            onChange={(e) => set({ ...t, name: e.target.value })}
-          />
-        </label>
-        <div className="cup-row">
+      <div ref={panel} className="cup setup">
+        <div hidden={review} className="cup-fields">
           <label>
-            Format
-            <select
-              value={Number(t.double)}
-              onChange={(e) => set({ ...t, double: !!+e.target.value })}
-            >
-              <option value={0}>Single elimination</option>
-              <option value={1}>Double elimination</option>
-            </select>
+            Tournament name
+            <input
+              maxLength={80}
+              value={t.name}
+              onChange={(e) => set({ ...t, name: e.target.value })}
+            />
           </label>
-          <label>
-            Series length{lengths(t.best, (best) => set({ ...t, best }))}
-          </label>
-        </div>
-        {t.double && (
-          <small>
-            Two series losses eliminate a player. If the undefeated finalist
-            loses, both play a deciding series.
-          </small>
-        )}
-        <details>
-          <summary>Customize by round</summary>
-          {rounds.map((r) => (
-            <label key={r} className="cup-row">
-              {r}
-              {lengths(
-                t.rounds[r] ?? 0,
-                (n) => {
-                  const settings = { ...t.rounds };
-                  if (n) settings[r] = n;
-                  else delete settings[r];
-                  set({ ...t, rounds: settings });
-                },
-                t.best,
-              )}
-            </label>
-          ))}
-        </details>
-        <div className="cup-row">
-          <h3>Players · {t.entries.length}</h3>
-          <button
-            className="text-button"
-            onClick={() =>
-              entries(t.entries.length === roster.length ? [] : roster)
-            }
-          >
-            {t.entries.length === roster.length
-              ? "Clear selection"
-              : "Select all"}
-          </button>
-        </div>
-        <div className="cup-picks">
-          {roster.map((p) => (
-            <label key={p.id}>
-              <input
-                type="checkbox"
-                checked={t.entries.some((x) => x.id === p.id)}
-                onChange={(e) =>
-                  entries(
-                    e.target.checked
-                      ? [...t.entries, p]
-                      : t.entries.filter((x) => x.id !== p.id),
-                  )
-                }
-              />
-              <PlayerJersey name={p.name} decorative />
-              <span>{p.name}</span>
-            </label>
-          ))}
-        </div>
-        {roster.length < 2 && <Link to="/players">Add players first</Link>}
-        <div className="cup-row">
-          <label>
-            Seeding
-            <select
-              value={mode}
-              onChange={(e) => entries([...t.entries], e.target.value)}
-            >
-              {["Elo", "Random", "Manual"].map((x) => (
-                <option key={x}>{x}</option>
-              ))}
-            </select>
-          </label>
-          {mode === "Random" && (
-            <button
-              className="button secondary"
-              onClick={() => entries([...t.entries])}
-            >
-              <Shuffle size={15} />
-              Shuffle again
-            </button>
-          )}
-        </div>
-        <details className="cup-handicaps">
-          <summary>
-            Handicaps ·{" "}
-            {t.entries.filter((p) => p.penalty > 0).length || "None"}
-          </summary>
-          <small>
-            A −2 handicap gives an even opponent two starting goals. Games with
-            unequal handicaps are excluded from league stats and Elo.
-          </small>
-          {t.entries.map((p) => (
-            <label key={p.id} className="cup-row">
-              {p.name}
+          <div className="cup-row">
+            <label>
+              Format
               <select
-                aria-label={p.name + " handicap"}
-                value={p.penalty}
-                onChange={(e) =>
-                  set({
-                    ...t,
-                    entries: t.entries.map((x) =>
-                      x === p ? { ...p, penalty: +e.target.value } : x,
-                    ),
-                  })
-                }
+                value={Number(t.double)}
+                onChange={(e) => set({ ...t, double: !!+e.target.value })}
               >
-                {Array.from({ length: 10 }, (_, v) => (
-                  <option key={v} value={v}>
-                    {v ? "−" + v : "Even"}
-                  </option>
+                <option value={0}>Single elimination</option>
+                <option value={1}>Double elimination</option>
+              </select>
+            </label>
+            <label>
+              Series length{lengths(t.best, (best) => set({ ...t, best }))}
+            </label>
+          </div>
+          {t.double && (
+            <small>
+              Two series losses eliminate a player. If the undefeated finalist
+              loses, both play a deciding series.
+            </small>
+          )}
+          <details>
+            <summary>Customize by round</summary>
+            {rounds.map((r) => (
+              <label key={r} className="cup-row">
+                {r}
+                {lengths(
+                  t.rounds[r] ?? 0,
+                  (n) => {
+                    const settings = { ...t.rounds };
+                    if (n) settings[r] = n;
+                    else delete settings[r];
+                    set({ ...t, rounds: settings });
+                  },
+                  t.best,
+                )}
+              </label>
+            ))}
+          </details>
+          <div className="cup-row">
+            <h3>Players · {t.entries.length}</h3>
+            <button
+              className="text-button"
+              onClick={() =>
+                entries(
+                  t.entries.length === roster.length
+                    ? []
+                    : [
+                        ...t.entries,
+                        ...roster.filter(
+                          (p) => !t.entries.some((x) => x.id === p.id),
+                        ),
+                      ],
+                )
+              }
+            >
+              {t.entries.length === roster.length
+                ? "Clear selection"
+                : "Select all"}
+            </button>
+          </div>
+          <div className="cup-picks">
+            {roster.map((p) => (
+              <label key={p.id}>
+                <input
+                  aria-label={p.name}
+                  type="checkbox"
+                  checked={t.entries.some((x) => x.id === p.id)}
+                  onChange={(e) =>
+                    entries(
+                      e.target.checked
+                        ? [...t.entries, p]
+                        : t.entries.filter((x) => x.id !== p.id),
+                    )
+                  }
+                />
+                <PlayerJersey name={p.name} decorative />
+                <span>{p.name}</span>
+                <span aria-hidden="true" className="cup-pick-mark">
+                  {t.entries.some((x) => x.id === p.id) ? (
+                    <Check size={17} />
+                  ) : (
+                    <Plus size={17} />
+                  )}
+                </span>
+              </label>
+            ))}
+          </div>
+          {roster.length < 2 && <Link to="/players">Add players first</Link>}
+          <div className="cup-row">
+            <label>
+              Seeding
+              <select
+                value={mode}
+                onChange={(e) => entries([...t.entries], e.target.value)}
+              >
+                {["Elo", "Random", "Manual"].map((x) => (
+                  <option key={x}>{x}</option>
                 ))}
               </select>
             </label>
-          ))}
-        </details>
-        <small>Drag or use arrows to reorder seeds.</small>
-        <div>
-          {t.entries.map((p, i) => (
-            <div
-              className="cup-seed"
-              key={p.id}
-              draggable
-              onDragStart={() => (drag.current = i)}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={() => move(drag.current, i)}
-            >
-              <span>{i + 1}</span>
-              <b>
-                {p.name} <small>{Math.round(p.rating)}</small>
-              </b>
-              {p.penalty > 0 && <small>−{p.penalty}</small>}
+            {mode === "Random" && (
               <button
-                disabled={!i}
-                aria-label={"Move " + p.name + " up"}
-                onClick={() => move(i, i - 1)}
+                className="button secondary"
+                onClick={() => entries([...t.entries])}
               >
-                <ArrowUp size={15} />
+                <Shuffle size={15} />
+                Shuffle again
               </button>
-              <button
-                disabled={i === t.entries.length - 1}
-                aria-label={"Move " + p.name + " down"}
-                onClick={() => move(i, i + 1)}
-              >
-                <ArrowDown size={15} />
-              </button>
+            )}
+          </div>
+          <details className="cup-handicaps">
+            <summary>
+              Handicaps ·{" "}
+              {t.entries.filter((p) => p.penalty > 0).length || "None"}
+            </summary>
+            <small>
+              A −2 handicap gives an even opponent two starting goals. Games
+              with unequal handicaps are excluded from league stats and Elo.
+            </small>
+            {t.entries.map((p) => (
+              <label key={p.id} className="cup-row">
+                {p.name}
+                <select
+                  aria-label={p.name + " handicap"}
+                  value={p.penalty}
+                  onChange={(e) =>
+                    set({
+                      ...t,
+                      entries: t.entries.map((x) =>
+                        x === p ? { ...p, penalty: +e.target.value } : x,
+                      ),
+                    })
+                  }
+                >
+                  {Array.from({ length: 10 }, (_, v) => (
+                    <option key={v} value={v}>
+                      {v ? "−" + v : "Even"}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </details>
+          <details open={mode === "Manual" || undefined}>
+            <summary>Seed order · {mode}</summary>
+            <small>Drag or use arrows to reorder seeds.</small>
+            <div>
+              {t.entries.map((p, i) => (
+                <div
+                  className="cup-seed"
+                  key={p.id}
+                  draggable
+                  onDragStart={() => (drag.current = i)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => move(drag.current, i)}
+                >
+                  <span>{i + 1}</span>
+                  <PlayerJersey name={p.name} decorative />
+                  <b>
+                    {p.name} <small>{Math.round(p.rating)}</small>
+                  </b>
+                  {p.penalty > 0 && <small>−{p.penalty}</small>}
+                  <button
+                    disabled={!i}
+                    aria-label={"Move " + p.name + " up"}
+                    onClick={() => move(i, i - 1)}
+                  >
+                    <ArrowUp size={15} />
+                  </button>
+                  <button
+                    disabled={i === t.entries.length - 1}
+                    aria-label={"Move " + p.name + " down"}
+                    onClick={() => move(i, i + 1)}
+                  >
+                    <ArrowDown size={15} />
+                  </button>
+                </div>
+              ))}
             </div>
-          ))}
+          </details>
+          <SlackDefault checked={notify} change={setNotify} />
         </div>
-        {t.entries.length >= 2 && (
+        {review && (
           <>
-            <h3>Bracket preview</h3>
+            <h3>{t.name}</h3>
+            <small>
+              {t.double ? "Double" : "Single"} elimination · Best of {t.best} ·{" "}
+              {mode} seeds
+            </small>
             <Draw t={t} matches={draw.matches} />
+            <small>
+              Slack updates {notify ? "on" : "off"} on this device
+              {import.meta.env.VITE_TOURNAMENT_SANDBOX === "yes"
+                ? " (preview only)"
+                : ""}
+            </small>
           </>
         )}
-        {error && <p role="alert">{error}</p>}
-        <button
-          className="button primary"
-          disabled={s.busy || !t.name.trim() || t.entries.length < 2}
-          onClick={async () => {
-            try {
-              await s.saveTournament({ ...t, name: t.name.trim() });
-              close();
-              nav("/tournaments/" + t.id);
-            } catch (e) {
-              fail(String(e));
-            }
-          }}
-        >
-          {initial ? "Save changes" : "Start tournament"}
-        </button>
+        <footer className="cup-footer">
+          {error && <p role="alert">{error}</p>}
+          <div>
+            <strong>
+              {count} players · {series}
+              {t.double && series > 0 ? "–" + (series + 1) : ""} series
+            </strong>
+            <small>
+              {t.entries.filter((p) => p.penalty).length} handicaps · {byes}{" "}
+              first-round {byes === 1 ? "bye" : "byes"}
+            </small>
+          </div>
+          {review ? (
+            <>
+              <button
+                className="button secondary"
+                disabled={s.busy}
+                onClick={() => {
+                  fail("");
+                  showReview(false);
+                }}
+              >
+                Edit settings
+              </button>
+              <button
+                className="button primary"
+                disabled={s.busy || !t.name.trim() || t.entries.length < 2}
+                onClick={async () => {
+                  try {
+                    await s.saveTournament({ ...t, name: t.name.trim() });
+                    saveTournamentSlackDefault(t.id, notify);
+                    close();
+                    nav("/tournaments/" + t.id);
+                  } catch (e) {
+                    fail(String(e));
+                  }
+                }}
+              >
+                {initial ? "Save changes" : "Start tournament"}
+              </button>
+            </>
+          ) : (
+            <button
+              className="button primary"
+              disabled={!t.name.trim() || count < 2}
+              onClick={() => showReview(true)}
+            >
+              Review draw <ChevronRight size={17} />
+            </button>
+          )}
+        </footer>
       </div>
     </Dialog>
   );
@@ -409,6 +538,24 @@ function Draw({
                                 (live ? "live" : m.ready ? "ready" : "")
                               }
                             >
+                              {!m.bye && (
+                                <div className="cup-row cup-state">
+                                  <small>
+                                    {live
+                                      ? "Live · Game " + m.games.length
+                                      : m.forfeit
+                                        ? "Forfeit"
+                                        : m.winner
+                                          ? "Complete"
+                                          : m.ready
+                                            ? "Ready"
+                                            : "Waiting"}
+                                  </small>
+                                  {!!m.games.length && (
+                                    <strong>Series {m.wins.join("–")}</strong>
+                                  )}
+                                </div>
+                              )}
                               <div className="cup-lines">
                                 {[m.a, m.b].map((id, i) => {
                                   const p = entry(id);
@@ -538,6 +685,124 @@ function Draw({
 function points(g: Game, id: Match["a"]) {
   return gameScore(g)[g.tournament!.a === id ? "a" : "b"];
 }
+function Pair({ t, m }: { t: Tournament; m: Match }) {
+  const live = m.games.find((g) => !g.ended_at);
+  const name = (id: Match["a"]) => t.entries.find((p) => p.id === id)!.name;
+  return (
+    <span className="cup-pair">
+      <Person name={name(m.a)} />
+      <b>{live ? points(live, m.a) + "–" + points(live, m.b) : "vs"}</b>
+      <Person name={name(m.b)} />
+    </span>
+  );
+}
+function Cards({
+  items,
+}: {
+  items: ({ t: Tournament } & ReturnType<typeof bracket>)[];
+}) {
+  return (
+    <>
+      {items.map(({ t, matches, champion }) => {
+        const played = matches.filter((m) => !m.bye),
+          done = played.filter((m) => m.winner).length;
+        const live = matches.filter((m) => m.games.some((g) => !g.ended_at));
+        const count = matches.filter((m) => m.ready).length - live.length;
+        return (
+          <Link className="cup-card" key={t.id} to={"/tournaments/" + t.id}>
+            <div>
+              <h3>{t.name}</h3>
+              <small>
+                {t.entries.length} players · {t.double ? "Double" : "Single"}{" "}
+                elimination · {new Date(t.created).toLocaleDateString()}
+              </small>
+              {champion ? (
+                <span className="cup-person">
+                  <Trophy size={19} />
+                  Champion{" "}
+                  <Person
+                    name={t.entries.find((p) => p.id === champion)!.name}
+                  />
+                </span>
+              ) : t.cancelled ? (
+                <small>Cancelled</small>
+              ) : (
+                <>
+                  <progress
+                    aria-label="Completed series"
+                    value={done}
+                    max={played.length}
+                  />
+                  <small>
+                    {done}/{played.length} series · {count} ready ·{" "}
+                    {live.length} live
+                  </small>
+                  {live.map((m) => (
+                    <div key={m.id} className="cup-row">
+                      <small>
+                        Live · {m.round} · Series {m.wins.join("–")}
+                      </small>
+                      <Pair t={t} m={m} />
+                    </div>
+                  ))}
+                </>
+              )}
+            </div>
+            <ChevronRight />
+          </Link>
+        );
+      })}
+    </>
+  );
+}
+function Rename({ t, close }: { t: Tournament; close: () => void }) {
+  const s = useStore(),
+    [name, set] = useState(t.name),
+    [error, fail] = useState("");
+  return (
+    <Dialog title="Rename tournament" onClose={close} dismissible={!s.busy}>
+      <form
+        className="cup"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!name.trim() || s.busy) return;
+          try {
+            await s.saveTournament({ ...t, name: name.trim() });
+            close();
+          } catch (err) {
+            fail(String(err));
+          }
+        }}
+      >
+        <label>
+          Tournament name
+          <input
+            autoFocus
+            maxLength={80}
+            value={name}
+            onChange={(e) => set(e.target.value)}
+          />
+        </label>
+        {error && <p role="alert">{error}</p>}
+        <button className="button primary" disabled={s.busy || !name.trim()}>
+          Save name
+        </button>
+      </form>
+    </Dialog>
+  );
+}
+function NotificationSettings({ id }: { id: string }) {
+  const [value, set] = useState(() => tournamentSlackDefault(id));
+  return (
+    <SlackDefault
+      checked={value}
+      change={(v) => {
+        saveTournamentSlackDefault(id, v);
+        set(v);
+      }}
+    />
+  );
+}
 export function Tournaments() {
   const { id } = useParams(),
     s = useStore(),
@@ -549,6 +814,9 @@ export function Tournaments() {
       copy: string;
       save: () => Promise<unknown>;
     } | null>(null);
+  const [renaming, rename] = useState(false);
+  const profile = useProfile(),
+    me = s.players?.find((p) => matchesProfile(p, profile))?.id;
   const games = s.allGames ?? s.games;
   const list = [...(s.tournaments ?? [])]
     .sort((a, b) => b.created.localeCompare(a.created))
@@ -581,6 +849,7 @@ export function Tournaments() {
         goals: [],
         tournament: ticket(t, m, r),
       });
+      initializeTournamentSlack(g.id, t.id);
       nav("/game/" + g.id, { state: { kickoff: true } });
     } catch (e) {
       fail(String(e));
@@ -589,6 +858,17 @@ export function Tournaments() {
   }
   const ready = current?.matches.filter((m) => m.ready) ?? [],
     locked = current?.matches.some((m) => m.games.length || m.forfeit);
+  const cancelled = list.filter((x) => x.t.cancelled);
+  const mine = (m: Match) => !!me && (m.a === me || m.b === me);
+  const live = (m: Match) => m.games.find((g) => !g.ended_at);
+  const groups = [
+    { title: "Your series", items: ready.filter(mine) },
+    { title: "Live now", items: ready.filter((m) => !mine(m) && live(m)) },
+    {
+      title: "Ready to play",
+      items: ready.filter((m) => !mine(m) && !live(m)),
+    },
+  ];
   return (
     <div className="cup">
       {error && <p role="alert">{error}</p>}
@@ -603,7 +883,7 @@ export function Tournaments() {
           </header>
           {[false, true].map((past) => {
             const items = list.filter(
-              (x) => !!(x.champion || x.t.cancelled) === past,
+              (x) => !x.t.cancelled && !!x.champion === past,
             );
             return (
               <section key={String(past)}>
@@ -618,60 +898,16 @@ export function Tournaments() {
                       : "No active tournaments. Create a draw to get started."}
                   </p>
                 )}
-                {items.map(({ t, matches, champion }) => {
-                  const total = matches.filter((m) => !m.bye).length,
-                    done = matches.filter((m) => m.winner && !m.bye).length;
-                  return (
-                    <Link
-                      className="cup-card"
-                      key={t.id}
-                      to={"/tournaments/" + t.id}
-                    >
-                      <Trophy />
-                      <div>
-                        <strong>{t.name}</strong>
-                        <small>
-                          {t.entries.length} players ·{" "}
-                          {t.double ? "Double" : "Single"} elimination ·{" "}
-                          {new Date(t.created).toLocaleDateString()}
-                        </small>
-                        {past ? (
-                          <b>
-                            {champion
-                              ? "Champion · " +
-                                t.entries.find((p) => p.id === champion)?.name
-                              : "Cancelled"}
-                          </b>
-                        ) : (
-                          <>
-                            <progress value={done} max={total} />
-                            <small>
-                              {done}/{total} series ·{" "}
-                              {
-                                matches.filter(
-                                  (m) =>
-                                    m.ready &&
-                                    !m.games.some((g) => !g.ended_at),
-                                ).length
-                              }{" "}
-                              ready ·{" "}
-                              {
-                                matches.filter((m) =>
-                                  m.games.some((g) => !g.ended_at),
-                                ).length
-                              }{" "}
-                              live
-                            </small>
-                          </>
-                        )}
-                      </div>
-                      <ChevronRight />
-                    </Link>
-                  );
-                })}
+                <Cards items={items} />
               </section>
             );
           })}
+          {!!cancelled.length && (
+            <details>
+              <summary>Cancelled tournaments · {cancelled.length}</summary>
+              <Cards items={cancelled} />
+            </details>
+          )}
         </>
       ) : !current || !t ? (
         <Link to="/tournaments">
@@ -687,15 +923,46 @@ export function Tournaments() {
               {t.double ? "Double" : "Single"} elimination
             </small>
           </header>
+          <details>
+            <summary>
+              <Settings2 size={16} /> Tournament settings
+            </summary>
+            {!current.champion && !t.cancelled && (
+              <NotificationSettings key={t.id} id={t.id} />
+            )}
+            <div className="cup-settings-actions">
+              <button className="button secondary" onClick={() => rename(true)}>
+                Rename
+              </button>
+              {!current.champion && !t.cancelled && (
+                <>
+                  {!locked && (
+                    <button
+                      className="button secondary"
+                      onClick={() => show(true)}
+                    >
+                      Edit draw
+                    </button>
+                  )}
+                  <button
+                    className="button cup-cancel"
+                    onClick={() =>
+                      ask({
+                        title: "Cancel tournament?",
+                        copy: "This closes the bracket permanently. Completed games stay on record.",
+                        save: () => s.saveTournament({ ...t, cancelled: true }),
+                      })
+                    }
+                  >
+                    Cancel tournament
+                  </button>
+                </>
+              )}
+            </div>
+          </details>
+          {renaming && <Rename t={t} close={() => rename(false)} />}
           {current.champion ? (
             <>
-              <div className="cup-champ">
-                <Trophy />
-                <div>
-                  <small>Tournament champion</small>
-                  <h2>{name(current.champion)}</h2>
-                </div>
-              </div>
               <FinalStandings
                 t={t}
                 matches={current.matches}
@@ -706,32 +973,41 @@ export function Tournaments() {
             <h2>Cancelled</h2>
           ) : (
             <>
-              <h2>Ready to play</h2>
-              <div className="cup-queue">
-                {ready.map((m) => {
-                  const live = m.games.find((g) => !g.ended_at);
-                  return (
-                    <button
-                      key={m.id}
-                      disabled={s.busy}
-                      onClick={() => (live ? nav("/game/" + live.id) : play(m))}
-                    >
-                      <small>
-                        {m.round} · BO{m.best}
-                      </small>
-                      <strong>
-                        {name(m.a)} vs {name(m.b)}
-                      </strong>
-                      <span>
-                        {live
-                          ? "Resume live game"
-                          : "Start game " + (m.games.length + 1)}{" "}
-                        →
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              {groups.map(({ title, items }) =>
+                items.length ? (
+                  <section key={title}>
+                    <h2>{title}</h2>
+                    <div className="cup-queue">
+                      {items.map((m) => {
+                        const game = live(m);
+                        return (
+                          <button
+                            key={m.id}
+                            className={mine(m) ? "cup-mine" : ""}
+                            disabled={s.busy}
+                            onClick={() =>
+                              game ? nav("/game/" + game.id) : play(m)
+                            }
+                          >
+                            <small>
+                              {game ? "Live · " : ""}
+                              {m.round} · Best of {m.best}
+                            </small>
+                            <Pair t={t} m={m} />
+                            <small>Series {m.wins.join("–")}</small>
+                            <span>
+                              {game
+                                ? "Resume live game"
+                                : "Start game " + (m.games.length + 1)}{" "}
+                              →
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+                ) : null,
+              )}
             </>
           )}
           <div className="cup-row">
@@ -781,47 +1057,6 @@ export function Tournaments() {
               if the undefeated finalist loses.
             </small>
           )}
-          <details>
-            <summary>Tournament settings</summary>
-            <div className="cup-settings-actions">
-              <button
-                className="button secondary"
-                onClick={() => {
-                  const n = window.prompt("Tournament name", t.name)?.trim();
-                  if (n)
-                    void s
-                      .saveTournament({ ...t, name: n })
-                      .catch((e) => fail(String(e)));
-                }}
-              >
-                Rename
-              </button>
-              {!current.champion && !t.cancelled && (
-                <>
-                  {!locked && (
-                    <button
-                      className="button secondary"
-                      onClick={() => show(true)}
-                    >
-                      Edit draw
-                    </button>
-                  )}
-                  <button
-                    className="button cup-cancel"
-                    onClick={() =>
-                      ask({
-                        title: "Cancel tournament?",
-                        copy: "This closes the bracket permanently. Completed games stay on record.",
-                        save: () => s.saveTournament({ ...t, cancelled: true }),
-                      })
-                    }
-                  >
-                    Cancel tournament
-                  </button>
-                </>
-              )}
-            </div>
-          </details>
         </>
       )}
       {setup && <Setup initial={t} close={() => show(false)} />}
@@ -850,51 +1085,106 @@ function FinalStandings({
   champion: string;
 }) {
   const rows = standings(t, matches, champion);
+  const top = rows[0],
+    path = matches.filter((m) => !m.bye && [m.a, m.b].includes(champion)),
+    final = path[path.length - 1],
+    last = final?.games.at(-1);
   return (
-    <section className="cup-standings">
-      <h2>Final standings</h2>
-      <table aria-label="Final standings">
-        <thead>
-          <tr>
-            <th scope="col">Rank</th>
-            <th scope="col">Player</th>
-            <th scope="col">Series</th>
-            <th scope="col">Goals</th>
-            <th scope="col">Margin</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={r.player.id}>
-              <td>
-                {rows[i - 1]?.rank === r.rank || rows[i + 1]?.rank === r.rank
-                  ? "T"
-                  : ""}
-                {r.rank}
-              </td>
-              <th scope="row">
-                <div>
-                  <PlayerJersey name={r.player.name} decorative />
-                  {r.player.name}
-                </div>
-              </th>
-              <td>
-                {r.wins}–{r.losses}
-              </td>
-              <td>{r.goals}</td>
-              <td>
-                {r.margin > 0 ? "+" : ""}
-                {r.margin}
-              </td>
+    <>
+      <div className="cup-champ">
+        <img src="/tournament-cup.svg" alt="" />
+        <div>
+          <small>Tournament champion</small>
+          <h2>
+            <Person name={top.player.name} />
+          </h2>
+          <small>
+            {top.wins}–{top.losses} in series · {top.gameWins}–{top.gameLosses}{" "}
+            in games · {top.goals} goals
+          </small>
+        </div>
+        {last && !final.forfeit && (
+          <Link className="button secondary" to={"/game/" + last.id}>
+            Revisit the final
+          </Link>
+        )}
+      </div>
+      <section className="cup-standings">
+        <h2>Final standings</h2>
+        <table aria-label="Final standings">
+          <thead>
+            <tr>
+              <th scope="col">Rank</th>
+              <th scope="col">Player</th>
+              <th scope="col">Series</th>
+              <th scope="col">Games</th>
+              <th scope="col">Goals</th>
+              <th scope="col">Margin</th>
             </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={r.player.id}>
+                <td>
+                  {rows[i - 1]?.rank === r.rank || rows[i + 1]?.rank === r.rank
+                    ? "T"
+                    : ""}
+                  {r.rank}
+                </td>
+                <th scope="row">
+                  <div>
+                    <PlayerJersey name={r.player.name} decorative />
+                    {r.player.name}
+                  </div>
+                </th>
+                <td>
+                  {r.wins}–{r.losses}
+                </td>
+                <td>
+                  {r.gameWins}–{r.gameLosses}
+                </td>
+                <td>{r.goals}</td>
+                <td>
+                  {r.margin > 0 ? "+" : ""}
+                  {r.margin}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <details>
+          <summary>How placements work</summary>
+          <small>
+            Players eliminated in the same round are ranked by head-to-head
+            series record, then goals scored, then goal difference. Remaining
+            ties share a rank. Handicap points are excluded.
+          </small>
+        </details>
+        <details>
+          <summary>{top.player.name}’s path to the title</summary>
+          {path.map((m) => (
+            <div className="cup-path" key={m.id}>
+              <small>{m.round}</small>
+              <Pair t={t} m={m} />
+              <strong>
+                {m.winner === champion ? "Won" : "Lost"}{" "}
+                {m.forfeit
+                  ? "by forfeit"
+                  : (m.a === champion ? m.wins : [...m.wins].reverse()).join(
+                      "–",
+                    )}
+              </strong>
+              <span>
+                {m.games.map((g, i) => (
+                  <Link key={g.id} to={"/game/" + g.id}>
+                    Game {i + 1}
+                  </Link>
+                ))}
+              </span>
+            </div>
           ))}
-        </tbody>
-      </table>
-      <small>
-        Players eliminated in the same round are ranked by head-to-head series
-        record, then goals scored, then goal difference. Remaining ties share a
-        rank. Handicap points are excluded.
-      </small>
-    </section>
+        </details>
+      </section>
+    </>
   );
 }

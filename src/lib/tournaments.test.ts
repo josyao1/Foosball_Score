@@ -182,3 +182,25 @@ it("uses direct series results before goals and counts no invented goals on forf
     rows.find((r) => r.player.id === x.b)!.rank,
   );
 });
+it("separates played game totals from series forfeits and free starting goals", () => {
+  const t = draw(2);
+  t.best = 3;
+  t.entries[1].penalty = 2;
+  const match = bracket(t, []).matches[0];
+  const game = result(t, match, "b");
+  t.forfeits[match.id] = match.a!;
+  const state = bracket(t, [game]);
+  const [winner, runner] = standings(t, state.matches, state.champion!);
+  expect(winner).toMatchObject({
+    wins: 1,
+    gameWins: 0,
+    gameLosses: 1,
+    goals: 1,
+  });
+  expect(runner).toMatchObject({
+    losses: 1,
+    gameWins: 1,
+    gameLosses: 0,
+    goals: 0,
+  });
+});

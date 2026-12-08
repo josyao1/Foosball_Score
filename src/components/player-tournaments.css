@@ -1,0 +1,74 @@
+.player-cups {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.player-cups h3 {
+  margin: 10px 0 0;
+  font-family: var(--heading-font);
+  font-size: 21px;
+}
+.player-cups small,
+.player-cups label {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.player-cups-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr));
+  gap: 10px;
+}
+.player-cups-shelf > * {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  padding: 14px 6px;
+  background: color-mix(in srgb, #dfb549 12%, var(--panel));
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.player-cups-shelf img {
+  width: 68px;
+  margin-bottom: 8px;
+}
+.player-cups-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.player-cups-row span {
+  flex: 1;
+}
+.player-cups-row b {
+  font-size: 14px;
+}
+.passport-tabs:has([data-page="tournaments"]),
+.profile-page .profile-section-nav {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  white-space: nowrap;
+}
+.passport-tabs > [data-page],
+.profile-page .profile-section-nav a {
+  flex-shrink: 0;
+}
+@media (max-width: 540px) {
+  .profile-page .profile-section-nav {
+    gap: 14px;
+  }
+  .profile-page .profile-section-nav a {
+    font-size: 12px;
+  }
+  .passport-tabs:has([data-page="tournaments"]) {
+    gap: 14px;
+  }
+}
+.player-cups label {display:flex;align-items:center;gap:8px}
+html[data-design] .player-cups label input[type=checkbox]{width:17px;height:17px;min-height:0;padding:0;margin:0;accent-color:var(--text)}
+.passport-page-tournaments .player-cups {padding:14px}
+.player-cups h3 {font-size:20px!important}
