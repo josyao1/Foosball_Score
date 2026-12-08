@@ -10,6 +10,7 @@ export interface SaveGameOptions { notifySlack?: boolean }
 import {eligible,prepareGame,validateTournament,type Tournament} from './tournaments'
 export interface Repository {
   saveTournament?(t:Tournament):Promise<void>;
+  deleteTournament?(t:Tournament):Promise<void>;
   updateRecordChoice(choice: RecordChoice): Promise<void>;
   updateWeeklySettings(settings: import('./weeklyFeature').WeeklySettings): Promise<void>;
   load(options?: {fresh?:boolean}): Promise<Data>;
@@ -171,6 +172,13 @@ export class LocalRepository implements Repository {
     const d=this.read();validateTournament(t,d)
     this.write({...d,tournaments:[...(d.tournaments??[]).filter(x=>x.id!==t.id),{...t,revision:t.revision+1}]})
   }
+  async deleteTournament(t:Tournament) {
+    const d=this.read(), current=d.tournaments?.find(x=>x.id===t.id);
+    if (!current || current.deleted_at || current.revision!==t.revision) throw Error('Tournament changed. Refresh and try again.');
+    const deleted_at=new Date().toISOString();
+    this.write({...d,tournaments:d.tournaments!.map(x=>x.id===t.id?{...x,cancelled:true,deleted_at,revision:x.revision+1}:x),
+      games:d.games.map(g=>g.tournament?.id===t.id&&!g.deleted_at?{...g,deleted_at,revision:g.revision+1}:g)});
+  }
   async saveGame(g: Game,options?:SaveGameOptions) {
     const d = this.read(),
       old = d.games.find((x) => x.id === g.id);
@@ -251,6 +259,7 @@ export class LocalRepository implements Repository {
   }
   async restoreGame(g:Game) {
     const d=this.read(),old=this.checkedGame(d,g,true);
+    if(old.tournament)throw Error('Use the tournament bracket to manage this game');
     if(!old.ended_at&&d.games.some(x=>x.rivalry_id===old.rivalry_id&&x.id!==old.id&&!x.ended_at&&!x.deleted_at))throw new Error('This rivalry already has a live game. Finish or discard it before restoring this game.');
     this.write({...d,games:d.games.map(x=>x.id===g.id?{...x,deleted_at:null,revision:x.revision+1}:x)});
   }

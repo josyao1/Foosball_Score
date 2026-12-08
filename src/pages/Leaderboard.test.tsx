@@ -24,7 +24,7 @@ it('keeps Divisions out of stat categories and redirects its old link',()=>{
   expect(screen.queryByRole('combobox')).toBeNull();
 });
 
-it.each([2,4])('gives %i tied leaders one shared top section and starts runners below the tie',count=>{
+it.each([2,4])('keeps %i tied leaders on one podium step without assigning false lower ranks',count=>{
   const original=fixtures.rivalries;
   const now=Date.parse('2026-11-30T20:00:00Z');vi.spyOn(Date,'now').mockReturnValue(now);
   const second={...original[0],id:'s',player_a:'Chris',player_b:'Kevin'};
@@ -36,16 +36,13 @@ it.each([2,4])('gives %i tied leaders one shared top section and starts runners 
   try {
     open();
     const card=screen.getByRole('link',{name:'View total goals rankings'});
-    const shared=card.querySelector('.leader-winner-shared')!;
-    expect(within(shared as HTMLElement).getByText(count===2?'Joint leaders':'4 joint leaders')).toBeTruthy();
-    expect(shared.querySelector('strong')?.textContent).toBe('2');
+    const first=card.querySelector('.stat-podium-place[data-place="1"]')!;
+    expect(first.querySelector('strong')?.textContent).toBe('2');
+    expect(within(first as HTMLElement).getByRole('group').getAttribute('aria-label')).toBe(count===2 ? 'Tied rank 1: Brooks, Josh' : 'Tied rank 1: Brooks, Chris, Josh, Kevin');
+    expect(first.querySelectorAll('.stat-podium-person')).toHaveLength(count);
     expect(card.querySelectorAll('.leader-shared-colors > span')).toHaveLength(count);
-    expect(shared.querySelectorAll('.leader-shared-person')).toHaveLength(Math.min(count,3));
-    if(count===2)expect(Array.from(shared.querySelectorAll('h3')).map(el=>el.textContent)).toEqual(['Brooks','Josh']);
-    else expect(within(shared as HTMLElement).getByText('+1')).toBeTruthy();
-    const runners=card.querySelectorAll('.leader-runners li');
-    expect(runners[0].getAttribute('value')).toBe(String(count+1));
-    expect(card.querySelector('.leader-runners')?.textContent).not.toMatch(/Brooks|Josh/);
+    expect(card.querySelector('.stat-podium-place[data-place="2"] .stat-podium-step')?.classList.contains('is-empty')).toBe(true);
+    if(count===2)expect(card.querySelector('.stat-podium-place[data-place="3"]')?.textContent).toContain('Andrew');
     fireEvent.click(card);
     expect(screen.getAllByRole('listitem').filter(li=>li.querySelector('.leader-rank')?.textContent==='#1')).toHaveLength(count);
   } finally {fixtures.rivalries=original;}
@@ -161,4 +158,24 @@ it('shows your zero total and tied rank on the card and full board',()=>{
   expect(personal.querySelector('.leader-rank')?.textContent).toBe('#2');
   expect(personal.querySelector('.leader-player-name')?.textContent).toBe('BrooksYou');
   expect(personal.querySelector('strong')?.textContent).toBe('0');
+});
+
+it('shows fourth and fifth below the podium and only repeats your position when outside the top five',()=>{
+  const original=fixtures.rivalries;
+  const now=Date.parse('2026-11-30T20:00:00Z');vi.spyOn(Date,'now').mockReturnValue(now);
+  fixtures.rivalries=[original[0],{...original[0],id:'s',player_a:'Chris',player_b:'Kevin'},{...original[0],id:'t',player_a:'Andrew',player_b:'Frank'}];
+  fixtures.games=fixtures.rivalries.map((r,i)=>({id:r.id,rivalry_id:r.id,revision:1,started_at:new Date(now-60000).toISOString(),ended_at:new Date(now).toISOString(),
+    goals:[...Array(6-i*2).fill('a'),...Array(5-i*2).fill('b')].map((side,j)=>({id:`${r.id}-${j}`,actor_side:side,rung:'attacker' as const,flags:[],elapsed_ms:j*1000,occurred_at:new Date(now).toISOString()}))}));
+  try {
+    selectProfile('frank');open();
+    const card=screen.getByRole('link',{name:'View total goals rankings'});
+    const next=card.querySelector('.leader-next-places')!;
+    expect(Array.from(next.querySelectorAll('li')).map(li=>[li.value,li.querySelector('.leader-next-name')?.textContent])).toEqual([[4,'Kevin'],[5,'Andrew']]);
+    expect(card.querySelector('footer')?.textContent).toBe('You#6· 1');
+    act(()=>selectProfile('kevin'));
+    expect(card.querySelector('footer')).toBeNull();
+    expect(next.querySelector('.is-mine .leader-next-name')?.textContent).toBe('KevinYou');
+    act(()=>selectProfile(null));
+    expect(card.querySelector('footer')).toBeNull();
+  } finally { fixtures.rivalries=original; }
 });

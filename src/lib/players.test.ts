@@ -122,3 +122,14 @@ it.each(['a','b'] as const)('counts solo-side %s personal bests with registered 
  expect(people.find(p=>p.key===soloPlayer.id)).toMatchObject({bestRun:{value:10},bestComeback:{value:3},quickestWin:{value:13000}});
  for(const teammate of teammates)expect(people.find(p=>p.key===teammate.id)).toMatchObject({bestRun:null,bestComeback:null,quickestWin:null});
 });
+
+it('averages recorded duration across completed 1v1 games only', () => {
+  const team = {...r,id:'team',player_a:'Josh and Brooks',player_b:'Andrew'};
+  const first = game('aaaaaaaaaa');
+  const second = {...game('bbbbbbbbbb','second'),goals:game('bbbbbbbbbb','second').goals.map(g=>({...g,elapsed_ms:g.elapsed_ms*3}))};
+  const untimed = {...game('aaaaaaaaaa','untimed'),goals:first.goals.map(g=>({...g,elapsed_ms:0}))};
+  const p=playerPassports([first,second,untimed,{...first,id:'live',ended_at:null},game('aaaaaaaaaa','team','team')],[r,team]).find(p=>p.key==='josh')!;
+  expect(p.singlesTimedGames).toBe(2);
+  expect(p.singlesTimedMs/p.singlesTimedGames).toBe(20000);
+  expect(playerPassports([],[r])[0].singlesTimedGames).toBe(0);
+});

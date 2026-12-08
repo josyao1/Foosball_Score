@@ -1,0 +1,41 @@
+.stat-podium { display:flex; align-items:end; justify-content:center; gap:3px; min-height:170px; }
+.stat-podium-place { flex:1; max-width:130px; min-width:0; --podium-metal:#aab3bb; --podium-height:72px; }
+.stat-podium-place[data-place="1"] { --podium-metal:#d5aa46; --podium-height:98px; }
+.stat-podium-place[data-place="3"] { --podium-metal:#b77f57; --podium-height:58px; }
+.stat-podium-people { display:flex; justify-content:center; flex-wrap:wrap; gap:5px; padding:0 2px 8px; }
+.stat-podium-person { display:flex; flex-direction:column; align-items:center; gap:4px; font-size:12px; font-weight:650; max-width:100%; min-width:0; text-align:center; }
+.stat-podium-person > span { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.stat-podium-person .player-jersey { width:38px; height:44px; }
+.stat-podium-more { font-size:10px; color:var(--muted); align-self:center; }
+.stat-podium-step { display:flex; flex-direction:column; align-items:center; height:var(--podium-height); padding:8px 2px 6px; background:color-mix(in srgb,var(--podium-metal) 22%,transparent); border-top:3px solid var(--podium-metal); border-radius:3px 3px 0 0; }
+.stat-podium-step strong { font-family:var(--heading-font); font-size:27px; line-height:1; font-variant-numeric:tabular-nums; max-width:100%; overflow-wrap:anywhere; text-align:center; }
+.stat-podium-step small { font-size:9px; margin-top:3px; text-align:center; }
+.stat-podium-rank { margin-top:auto; padding-top:3px; font-size:9px; color:var(--muted); }
+.stat-podium-step.is-empty { background:color-mix(in srgb,var(--podium-metal) 7%,transparent); border-top-color:color-mix(in srgb,var(--podium-metal) 40%,transparent); }
+.stat-podium-step.is-empty strong { font-size:18px; color:var(--muted); }
+.stat-podium-compact { min-height:132px; margin:10px 10px 0; gap:2px; }
+.stat-podium-compact .stat-podium-place { --podium-height:62px; }
+.stat-podium-compact [data-place="1"] { --podium-height:80px; }
+.stat-podium-compact [data-place="3"] { --podium-height:52px; }
+.stat-podium-compact .stat-podium-person { font-size:11px; }
+.stat-podium-compact .player-jersey { width:30px; height:34px; }
+.stat-podium-compact .stat-podium-step strong { font-size:23px; }
+.stat-podium-compact .stat-podium-people { padding-bottom:6px; }
+@media(max-width:700px) {
+  .stat-podium-compact { min-height:118px; margin:10px 5px 0; }
+  .stat-podium-compact .stat-podium-person { font-size:9px; }
+  .stat-podium-compact .player-jersey { width:24px; height:28px; }
+  .stat-podium-compact .stat-podium-step { padding:6px 1px 4px; }
+  .stat-podium-compact .stat-podium-step strong { font-size:17px; }
+  .stat-podium-compact .stat-podium-rank, .stat-podium-compact .stat-podium-more { font-size:8px; }
+}
+
+.stat-podium-compact .stat-podium-people.is-tied { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 2px; }
+.stat-podium-compact .is-tied .stat-podium-person { font-size:9px; gap:2px; }
+.stat-podium-compact .is-tied .player-jersey { width:22px; height:26px; }
+.stat-podium-compact .stat-podium-step strong.is-long { font-size:16px; white-space:nowrap; letter-spacing:-.3px; }
+@media(max-width:700px) {
+  .stat-podium-compact .is-tied .stat-podium-person { font-size:8px; }
+  .stat-podium-compact .is-tied .player-jersey { width:16px; height:19px; }
+  .stat-podium-compact .stat-podium-step strong.is-long { font-size:12px; }
+}

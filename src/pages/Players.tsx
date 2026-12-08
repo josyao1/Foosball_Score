@@ -124,7 +124,7 @@ export function PlayerPassportCard({ player: p, players, tab, setTab, note, chem
     </div>
     {stamps.length>0&&<div className="passport-stamps" aria-label="Mastery highlights">{stamps.map(b=><button key={b.id} type="button" className={`medal-${b.level}`} title={`${TIERS[b.level-1]} · ${b.label}`} aria-label={`${TIERS[b.level-1]} ${b.label}. View badges`} onClick={()=>{selectPage('badges');document.getElementById(`${tabId}-badges`)?.focus({preventScroll:true});}}><Award size={16} aria-hidden="true"/><span>{b.label.replace(' proficiency','').replace('All four rungs mastered','All four rungs')}</span></button>)}</div>}
     <section className="passport-bests" aria-label="Personal bests"><div className="passport-bests-heading"><h3>Personal bests</h3><span>Best win streak <strong>{p.bestStreak}</strong></span></div>
-      <dl>{bests.map(({label,record,value})=><div key={label}><dt>{label}</dt><dd>{record ? <Link to={`/game/${record.game.id}`} aria-label={`${p.name}: ${label}, ${value}. View game`}>{value}<ArrowUpRight size={13}/></Link> : '—'}</dd></div>)}</dl>
+      <dl>{bests.map(({label,record,value})=><div key={label}><dt>{label}</dt><dd>{record ? <Link to={`/game/${record.game.id}`} aria-label={`${p.name}: ${label}, ${value}. View game`}>{value}<ArrowUpRight size={13}/></Link> : '—'}</dd></div>)}<div><dt>Average game length <small>· 1v1</small></dt><dd>{p.singlesTimedGames ? clock(Math.round(p.singlesTimedMs / p.singlesTimedGames)) : '—'}</dd></div></dl>
     </section>
       </>}
       {tab==='scoring'&&<>

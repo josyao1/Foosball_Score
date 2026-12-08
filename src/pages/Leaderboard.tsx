@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, Award, Activity, ChevronDown, Sparkles, Target } from 'lucide-react';
+import { StatPodium } from '../components/StatPodium';
 import { PlayerJersey } from '../components/PlayerJersey';
 import { TabUnderline } from '../components/TabUnderline';
 import { useStore } from '../lib/store';
@@ -115,26 +116,25 @@ export function Leaderboard() {
       {LEADER_METRICS.filter(m=>m.group===group).map(m=>{
         const standings=boards[m.id],ranking=standings.filter(row=>row.value>0),top=ranking[0],personal=standings.find(row=>matchesProfile(row.player,profile));
         const leaders=ranking.filter(row=>row.rank===1),joint=leaders.length>1;
-        const runners=ranking.filter(row=>row.rank!==1).slice(0,2);
+        const nextPlaces=ranking.filter(row=>row.rank===4 || row.rank===5);
+        const showPersonal=personal && (personal.rank>5 || personal.value===0);
+        const inScope=profile && (!selectedPlayer || division==='all' || playerDivision(selectedPlayer)===division);
         return <Link className="leader-card-link" key={m.id} data-metric={m.id} to={href(group,m.id)} aria-label={`View ${m.label.toLowerCase()} rankings`}>
           <article className={`leader-card${joint?' leader-card-shared':''}`} style={top?tint(top):undefined}>
             {joint && <div className="leader-shared-colors" aria-hidden="true">{leaders.map(row=><span key={row.player.id} style={tint(row)}/>)}</div>}
             <header><h2>{m.label}</h2><ArrowUpRight size={17} aria-hidden="true"/></header>
-            {top ? <>
-              {joint ? <div className="leader-winner leader-winner-shared">
-                <span>{leaders.length===2?'Joint leaders':`${leaders.length} joint leaders`}</span>
-                <div className={`leader-shared-people${leaders.length>2?' leader-shared-group':''}`} role="group" aria-label={`Joint leaders: ${leaders.map(row=>row.player.name).join(', ')}`}>
-                  {leaders.slice(0,3).map(row=><div className="leader-shared-person" key={row.player.id} title={row.player.name}>
-                    <PlayerJersey name={row.player.name} appearance={playerAppearance(row.player)} decorative/>
-                    {leaders.length===2 && <h3>{row.player.name}</h3>}
-                  </div>)}
-                  {leaders.length>3 && <span className="leader-shared-more">+{leaders.length-3}</span>}
-                </div>
-                <strong>{leaderValue(m.id,top.value)}</strong>
-              </div> : <div className="leader-winner"><PlayerJersey name={top.player.name} appearance={playerAppearance(top.player)} decorative/><div><span>Leading the table</span><h3>{top.player.name}</h3></div><strong>{leaderValue(m.id,top.value)}</strong></div>}
-              <ol className="leader-runners">{runners.map(row=><li key={row.player.id} value={row.rank} style={tint(row)}><span>#{row.rank}</span><span className="leader-runner-name">{row.player.name}</span><b>{leaderValue(m.id,row.value)}</b></li>)}</ol>
-            </> : <div className="leader-card-empty"><Icon size={26} aria-hidden="true"/><p>No entries yet</p></div>}
-            <footer className={personal?'is-mine':undefined} style={personal?tint(personal):undefined}>{profile && (!selectedPlayer || division==='all' || playerDivision(selectedPlayer)===division) ? personal ? <><span>You</span><b>#{personal.rank}</b><span>· {leaderValue(m.id,personal.value)}</span></> : <span>No entry for you yet</span> : <span>View full ranking</span>}<ArrowUpRight size={14} aria-hidden="true"/></footer>
+            {top ? <StatPodium compact entries={ranking.map(row=>({
+              id:row.player.id,name:row.player.name,rank:row.rank,value:leaderValue(m.id,row.value),
+              portrait:<PlayerJersey name={row.player.name} appearance={playerAppearance(row.player)} decorative/>
+            }))}/> : <div className="leader-card-empty"><Icon size={26} aria-hidden="true"/><p>No entries yet</p></div>}
+            {nextPlaces.length > 0 && <ol className="leader-next-places" aria-label="Fourth and fifth places">{nextPlaces.map(row => <li key={row.player.id} value={row.rank} className={matchesProfile(row.player,profile)?'is-mine':undefined} style={tint(row)}>
+              <span className="leader-next-rank">{row.rank}</span>
+              <PlayerJersey name={row.player.name} appearance={playerAppearance(row.player)} decorative />
+              <span className="leader-next-name">{row.player.name}{matchesProfile(row.player,profile) && <small>You</small>}</span>
+              <strong>{leaderValue(m.id,row.value)}</strong>
+            </li>)}</ol>}
+            {inScope && (showPersonal || !personal) && <footer className={personal?'is-mine':undefined} style={personal?tint(personal):undefined}>{personal ? <><span>You</span><b>#{personal.rank}</b><span>· {leaderValue(m.id,personal.value)}</span></> : <span>No entry for you yet</span>}<ArrowUpRight size={14} aria-hidden="true"/></footer>}
+
           </article>
         </Link>;
       })}

@@ -138,11 +138,12 @@
 }
 .cup-cols {
   display: flex;
-  gap: 44px;
+  gap: 28px;
   margin-top: 10px;
 }
 .cup-col {
-  width: 242px;
+  width: 218px;
+  flex: 0 0 auto;
   gap: 14px;
 }
 .cup-col h4 {
@@ -153,11 +154,12 @@
 .cup-col > div {
   flex: 1;
   justify-content: space-around;
-  gap: 20px;
+  gap: 12px;
 }
 .cup-match {
   position: relative;
-  padding: 12px;
+  padding: 8px;
+  gap: 4px;
   box-shadow: 0 2px 5px #00000008;
   scroll-margin: 16px;
 }
@@ -323,17 +325,17 @@
 }
 @media (min-width: 850px) {
   .cup:not(.setup) .cup-col {
-    width: clamp(260px, 25vw, 360px);
+    width: 218px;
   }
   .cup:not(.setup) .cup-cols {
-    gap: 64px;
+    gap: 28px;
   }
   .cup:not(.setup) .cup-side {
-    padding: 9px;
+    padding: 4px;
   }
   .cup:not(.setup) .cup-side .player-jersey {
-    width: 34px;
-    height: 36px;
+    width: 24px;
+    height: 26px;
   }
 }
 .cup-lines {
@@ -346,7 +348,7 @@
 .cup-lines .cup-side {
   gap: 6px;
   min-width: 0;
-  min-height: 40px;
+  min-height: 32px;
 }
 .cup-lines .cup-side.dim {
   font-size: 16px;
@@ -437,8 +439,14 @@
   height: 30px;
   flex: none;
 }
-.cup-standings tbody tr:first-child {
+.cup-standings tbody tr[data-rank="1"] {
   background: color-mix(in srgb, #dcaa38 10%, transparent);
+}
+.cup-standings tbody tr[data-rank="2"] {
+  background: color-mix(in srgb, #8796a5 13%, transparent);
+}
+.cup-standings tbody tr[data-rank="3"] {
+  background: color-mix(in srgb, #b77545 13%, transparent);
 }
 @media (max-width: 540px) {
   .cup-standings :is(th, td) {
@@ -452,42 +460,13 @@
     display: none;
   }
 }
-.cup-settings-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding-top: 6px;
-}
-.cup-settings-actions .button {
-  min-height: 44px;
-}
-.cup-settings-actions .button.cup-cancel {
-  color: var(--error-text);
-  border: 1px solid color-mix(in srgb, var(--error-text) 55%, transparent);
-  background: transparent;
-}
-.cup-settings-actions .button.cup-cancel:is(:hover, :focus-visible) {
-  background: var(--error-bg);
-  border-color: var(--error-text);
-}
-@media (max-width: 540px) {
-  .cup-settings-actions {
-    flex-direction: column;
-    gap: 10px;
-  }
-  .cup-settings-actions .button {
-    width: 100%;
-  }
-}
-
 /* Keep the review actions within reach while scrolling a long roster or draw. */
 .cup-fields:not([hidden]) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
-.cup-fields details,
-.cup-standings details {
+.cup-fields details {
   border-top: 1px solid var(--line);
 }
 .cup-fields summary,
@@ -685,12 +664,12 @@
 }
 @media (min-width: 850px) {
   .cup:not(.setup) .cup-col {
-    flex: 1;
-    width: clamp(260px, 25vw, 360px);
+    flex: 0 0 auto;
+    width: 218px;
   }
   .cup-tree {
-    width: auto;
-    min-width: max-content;
+    width: max-content;
+    min-width: 100%;
   }
 }
 @media (max-width: 540px) {
@@ -719,7 +698,7 @@
     font-size: 10px;
   }
   .cup .cup-col {
-    width: min(266px, 74vw);
+    width: min(218px, 72vw);
   }
   .cup-scroll {
     scroll-padding: 10px;
@@ -746,4 +725,73 @@
   .cup-dialog .cup-footer {
     box-shadow: 0 12px 0 var(--panel);
   }
+}
+
+/* Compact draw cards keep several rounds visible together. */
+.cup-match .cup-side,
+.cup-match .cup-side.dim { font-size: 14px; padding: 4px; }
+.cup-match .button { min-height: 32px; padding: 6px 10px; font-size: 12px; }
+.cup-match .cup-forfeit summary { min-height: 28px; padding: 5px; }
+.cup-match .cup-state small { font-size: 11px; }
+.cup-match { border-radius: 9px; }
+.cup label.cup-notify { display: grid; grid-template-columns: 19px minmax(0, 1fr); gap: 4px 9px; text-align: left; justify-items: start; padding: 8px 0 12px; }
+.cup-notify input { min-height: 19px; padding: 0; accent-color: var(--text); }
+.cup-notify small { grid-column: 2; font-size: 12px; }
+@media (pointer: coarse) {
+  .cup-match .button, .cup-match .cup-forfeit summary { min-height: 44px; }
+}
+
+.cup { gap: 14px; }
+.cup-bracket-heading { margin-top: 4px; }
+.cup-bracket-heading select { min-height: 34px; padding: 6px 28px 6px 10px; font-size: 12px; margin: 0; }
+.cup-standings details { border: 0; }
+.cup-standings summary { min-height: 34px; padding: 7px 0; font-size: 12px; }
+.cup-standings details > small { display: block; max-width: 75ch; padding: 0 0 8px; line-height: 1.5; }
+.cup-path { justify-content: flex-start; gap: 10px 18px; border: 0; padding: 6px 0; font-size: 13px; }
+.cup-path + .cup-path { border-top: 1px solid var(--line); }
+.cup-path a { padding: 6px; font-size: 12px; }
+.cup-scroll { padding: 12px; border-radius: 10px; }
+.cup-cols { margin-top: 6px; }
+.cup-col { gap: 8px; }
+.cup-tree > section > h3 { font-size: 16px; }
+.cup-title { display: flex; align-items: center; gap: 10px; }
+.cup-title h1 { min-width: 0; }
+.cup-title .icon-button { flex: none; width: 36px; min-height: 36px; padding: 8px; color: var(--muted); }
+.cup-delete { justify-self: start; display: inline-flex; align-items: center; gap: 7px; border: 0; background: transparent; color: var(--error-text); padding: 10px 0; min-height: 44px; font-size: 12px; }
+.cup-forfeit-trigger { background: none; border: 0; color: var(--muted); font-size: 11px; min-height: 28px; padding: 4px; }
+.cup-forfeit-choices { display: grid; gap: 10px; }
+.cup-forfeit-choices .player-jersey { width: 30px; height: 32px; }
+.cup-records { margin-top: 16px; padding-top: 20px; border-top: 2px solid var(--text); }
+.cup-records > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+/* Small medal podiums: second, first, third from left to right. */
+.cup-record-podiums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+.cup-mini-podium h3 { text-align: center; font-size: 17px; margin: 0 0 18px; }
+.cup-record-holder { flex-direction: column; gap: 4px; font-size: 12px; max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+.cup-podium-players .cup-record-holder .player-jersey { width: 38px; height: 44px; }
+.cup-podium-step { display: flex; flex-direction: column; align-items: center; justify-content: start; height: var(--podium-height); padding: 8px 2px 6px; background: color-mix(in srgb, var(--podium-metal) 22%, transparent); border-top: 3px solid var(--podium-metal); border-radius: 3px 3px 0 0; }
+.cup-podium-step strong { font-family: var(--heading-font); font-size: 27px; line-height: 1; }
+.cup-podium-step small { font-size: 9px; margin-top: 3px; text-align: center; }
+.cup-podium-rank { margin-top: auto; padding-top: 3px; font-size: 9px; color: var(--muted); }
+.cup-podium-step.is-empty { background: color-mix(in srgb, var(--podium-metal) 7%, transparent); border-top-color: color-mix(in srgb, var(--podium-metal) 40%, transparent); }
+.cup-podium-step.is-empty strong { font-size: 18px; color: var(--muted); }
+.cup-podium-step.is-empty small { visibility: hidden; }
+.cup-record-holder { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 650; }
+.cup-record-holder .player-jersey { width: 28px; height: 32px; flex: none; }
+.cup-dominant { margin-top: 24px; }
+.cup-dominant h3 { font-size: 16px; margin: 0 0 8px; }
+.cup-dominant a { display: flex; align-items: center; gap: 16px; color: inherit; padding: 10px 0; text-decoration: none; }
+.cup-dominant a > div { flex: 1; min-width: 0; }
+.cup-dominant a > div > small { display: block; margin-top: 4px; }
+.cup-record-number { font-family: var(--heading-font); font-size: 30px; line-height: 1.1; text-align: right; font-variant-numeric: tabular-nums; }
+.cup-record-number small { display: block; font-family: sans-serif; font-weight: 400; font-size: 11px; margin-top: 5px; color: var(--muted); }
+@media (max-width: 620px) {
+  .cup-forfeit-trigger { min-height: 44px; }
+  .cup-record-podiums { grid-template-columns: 1fr; gap: 24px; }
+  .cup-mini-podium h3 { font-size: 16px; margin-bottom: 10px; }
+  .cup-record-holder { font-size: 12px; gap: 5px; }
+  .cup-record-holder .player-jersey { width: 23px; height: 28px; }
+  .cup-dominant a { gap: 8px; }
+  .cup-dominant a > div > small { font-size: 11px; }
+  .cup-record-number { font-size: 25px; }
+  .cup-record-number small { max-width: 95px; font-size: 10px; }
 }

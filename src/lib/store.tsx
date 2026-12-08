@@ -104,6 +104,7 @@ function useDataStore() {
     allGames:data.games,
     games:useMemo(()=>data.games.filter(eligible),[data.games]),
     saveTournament:(t:Tournament)=>backlogMutation(async r=>{if(!r.saveTournament)throw Error('Tournament storage unavailable');await r.saveTournament(t)}),
+    deleteTournament:(t:Tournament)=>backlogMutation(async r=>{if(!r.deleteTournament)throw Error('Tournament deletion unavailable');await r.deleteTournament(t)}),
     loadBacklog,
     restoreGame: (g:Game) => backlogMutation(r => r.restoreGame(g)),
     purgeGame: (g:Game) => backlogMutation(r => r.purgeGame(g)),

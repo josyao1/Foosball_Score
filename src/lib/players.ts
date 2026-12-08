@@ -16,7 +16,7 @@ interface Best { value: number; game: Game }
 export interface PlayerPassport {
   mastery: PlayerMastery; achievements:PlayerAchievements; achievementHistory:AchievementHistory;
   key: string; name: string; played: number; wins: number; losses: number; draws: number;
-  goals: number; playingMs: number; bestStreak: number; currentStreak: number;
+  goals: number; playingMs: number; singlesTimedMs: number; singlesTimedGames: number; bestStreak: number; currentStreak: number;
   rungs: Record<Rung, number>; types: Record<FinishType, number>;
   favoriteRungs: Rung[]; signatureTypes: FinishType[];
   firstPlayed: string | null;
@@ -36,7 +36,7 @@ export function playerPassports(games: Game[], rivalries: Rivalry[], registry:Pl
   for (const player of allPlayers(rivalries,registry)) {
     const name = player.name, key = player.id;
     if (!key || people.has(key)) continue;
-    people.set(key, { mastery:emptyMastery(), achievements:{}, achievementHistory:{}, key, name, played:0, wins:0, losses:0, draws:0, goals:0, playingMs:0, bestStreak:0, currentStreak:0,
+    people.set(key, { mastery:emptyMastery(), achievements:{}, achievementHistory:{}, key, name, played:0, wins:0, losses:0, draws:0, goals:0, playingMs:0, singlesTimedMs:0, singlesTimedGames:0, bestStreak:0, currentStreak:0,
       rungs:{goalie:0,defender:0,middle:0,attacker:0}, types:{dunk:0,bank:0,combo:0,own_goal:0},
       favoriteRungs:[], signatureTypes:[], recent:[], firstPlayed:null, bestRun:null, bestComeback:null, quickestWin:null, rivals:[] });
   }
@@ -69,6 +69,10 @@ export function playerPassports(games: Game[], rivalries: Rivalry[], registry:Pl
         (p.achievementHistory.lunchBreak ??= []).push(game);
       }
       p.playingMs += highlights.totalMs;
+      if (sidePlayers(rivalry,'a').length === 1 && sidePlayers(rivalry,'b').length === 1 && highlights.totalMs > 0) {
+        p.singlesTimedMs += highlights.totalMs;
+        p.singlesTimedGames++;
+      }
       if (!p.firstPlayed || Date.parse(game.started_at) < Date.parse(p.firstPlayed)) p.firstPlayed = game.started_at;
       p.recent.push({game,opponent:playerName(rivalry,otherSide(side)),teammates:sidePlayers(rivalry,side).filter(player=>player.id!==member.id).map(player=>player.name),own:final[side],against:final[otherSide(side)],result});
       p.recent = p.recent.slice(-5);

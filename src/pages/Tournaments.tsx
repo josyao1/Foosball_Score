@@ -2,7 +2,8 @@ import { useState, useLayoutEffect, useRef } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import {
   Trophy,
-  Settings2,
+  Pencil,
+  Trash2,
   Check,
   Plus,
   ArrowUp,
@@ -18,6 +19,7 @@ import { defaultLineup, sidePlayers } from "../lib/participants";
 import { gameScore } from "../lib/stats";
 import {
   bracket,
+  roundLabel,
   standings,
   ticket,
   type Match,
@@ -32,6 +34,7 @@ import {
   saveTournamentSlackDefault,
   tournamentSlackDefault,
 } from "../lib/useGameSlackChoice";
+import { TournamentRecords } from "../components/TournamentRecords";
 import "./tournaments.css";
 
 function SlackDefault({
@@ -48,9 +51,9 @@ function SlackDefault({
         checked={checked}
         onChange={(e) => change(e.target.checked)}
       />
-      {import.meta.env.VITE_TOURNAMENT_SANDBOX === "yes"
+      <span>{import.meta.env.VITE_TOURNAMENT_SANDBOX === "yes"
         ? "Preview Slack updates (nothing sent)"
-        : "Send scores to Slack"}
+        : "Send scores to Slack"}</span>
       <small>
         Default for games started on this device. You can change it in each
         game.
@@ -209,7 +212,7 @@ function Setup({
             <summary>Customize by round</summary>
             {rounds.map((r) => (
               <label key={r} className="cup-row">
-                {r}
+                {roundLabel(r)}
                 {lengths(
                   t.rounds[r] ?? 0,
                   (n) => {
@@ -448,7 +451,7 @@ function Draw({
   t: Tournament;
   matches: Match[];
   play?: (m: Match) => void;
-  forfeit?: (m: Match, id: string) => void;
+  forfeit?: (m: Match) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null),
     [lines, setLines] = useState("");
@@ -505,7 +508,7 @@ function Draw({
                     ? "Losers bracket"
                     : group === "Grand"
                       ? "Championship"
-                      : "Winners bracket"}
+                      : "Main bracket"}
                 </h3>
               )}
               <div className="cup-cols">
@@ -522,7 +525,7 @@ function Draw({
                       }}
                     >
                       <h4>
-                        {col[0].round} · BO{col[0].best}
+                        {roundLabel(col[0].round)} · BO{col[0].best}
                       </h4>
                       <div>
                         {col.map((m) => {
@@ -653,18 +656,7 @@ function Draw({
                                   >
                                     Start game {m.games.length + 1}
                                   </button>
-                                  <details className="cup-forfeit">
-                                    <summary>Forfeit series</summary>
-                                    {[m.a!, m.b!].map((id) => (
-                                      <button
-                                        key={id}
-                                        className="text-button"
-                                        onClick={() => forfeit?.(m, id)}
-                                      >
-                                        {entry(id)?.name} forfeits
-                                      </button>
-                                    ))}
-                                  </details>
+                                  <button type="button" className="cup-forfeit-trigger" onClick={() => forfeit?.(m)}>Forfeit series</button>
                                 </>
                               )}
                             </article>
@@ -740,7 +732,7 @@ function Cards({
                   {live.map((m) => (
                     <div key={m.id} className="cup-row">
                       <small>
-                        Live · {m.round} · Series {m.wins.join("–")}
+                        Live · {roundLabel(m.round)} · Series {m.wins.join("–")}
                       </small>
                       <Pair t={t} m={m} />
                     </div>
@@ -791,18 +783,6 @@ function Rename({ t, close }: { t: Tournament; close: () => void }) {
     </Dialog>
   );
 }
-function NotificationSettings({ id }: { id: string }) {
-  const [value, set] = useState(() => tournamentSlackDefault(id));
-  return (
-    <SlackDefault
-      checked={value}
-      change={(v) => {
-        saveTournamentSlackDefault(id, v);
-        set(v);
-      }}
-    />
-  );
-}
 export function Tournaments() {
   const { id } = useParams(),
     s = useStore(),
@@ -813,12 +793,14 @@ export function Tournaments() {
       title: string;
       copy: string;
       save: () => Promise<unknown>;
+      label?: string;
     } | null>(null);
   const [renaming, rename] = useState(false);
+  const [forfeiting, setForfeiting] = useState<Match | null>(null);
   const profile = useProfile(),
     me = s.players?.find((p) => matchesProfile(p, profile))?.id;
   const games = s.allGames ?? s.games;
-  const list = [...(s.tournaments ?? [])]
+  const list = [...(s.tournaments ?? [])].filter(t => !t.deleted_at)
     .sort((a, b) => b.created.localeCompare(a.created))
     .map((t) => ({ t, ...bracket(t, games) }));
   const current = list.find((x) => x.t.id === id),
@@ -856,8 +838,7 @@ export function Tournaments() {
       window.scrollTo(0, 0);
     }
   }
-  const ready = current?.matches.filter((m) => m.ready) ?? [],
-    locked = current?.matches.some((m) => m.games.length || m.forfeit);
+  const ready = current?.matches.filter((m) => m.ready) ?? [];
   const cancelled = list.filter((x) => x.t.cancelled);
   const mine = (m: Match) => !!me && (m.a === me || m.b === me);
   const live = (m: Match) => m.games.find((g) => !g.ended_at);
@@ -902,6 +883,7 @@ export function Tournaments() {
               </section>
             );
           })}
+          <TournamentRecords tournaments={s.tournaments ?? []} games={games} />
           {!!cancelled.length && (
             <details>
               <summary>Cancelled tournaments · {cancelled.length}</summary>
@@ -917,49 +899,12 @@ export function Tournaments() {
         <>
           <Link to="/tournaments">← All tournaments</Link>
           <header>
-            <h1>{t.name}</h1>
+            <div className="cup-title"><h1>{t.name}</h1><button className="icon-button" aria-label="Rename tournament" onClick={() => rename(true)}><Pencil size={18} /></button></div>
             <small>
               {t.entries.length} players · Singles ·{" "}
               {t.double ? "Double" : "Single"} elimination
             </small>
           </header>
-          <details>
-            <summary>
-              <Settings2 size={16} /> Tournament settings
-            </summary>
-            {!current.champion && !t.cancelled && (
-              <NotificationSettings key={t.id} id={t.id} />
-            )}
-            <div className="cup-settings-actions">
-              <button className="button secondary" onClick={() => rename(true)}>
-                Rename
-              </button>
-              {!current.champion && !t.cancelled && (
-                <>
-                  {!locked && (
-                    <button
-                      className="button secondary"
-                      onClick={() => show(true)}
-                    >
-                      Edit draw
-                    </button>
-                  )}
-                  <button
-                    className="button cup-cancel"
-                    onClick={() =>
-                      ask({
-                        title: "Cancel tournament?",
-                        copy: "This closes the bracket permanently. Completed games stay on record.",
-                        save: () => s.saveTournament({ ...t, cancelled: true }),
-                      })
-                    }
-                  >
-                    Cancel tournament
-                  </button>
-                </>
-              )}
-            </div>
-          </details>
           {renaming && <Rename t={t} close={() => rename(false)} />}
           {current.champion ? (
             <>
@@ -991,7 +936,7 @@ export function Tournaments() {
                           >
                             <small>
                               {game ? "Live · " : ""}
-                              {m.round} · Best of {m.best}
+                              {roundLabel(m.round)} · Best of {m.best}
                             </small>
                             <Pair t={t} m={m} />
                             <small>Series {m.wins.join("–")}</small>
@@ -1010,7 +955,7 @@ export function Tournaments() {
               )}
             </>
           )}
-          <div className="cup-row">
+          <div className="cup-row cup-bracket-heading">
             <h2>Bracket</h2>
             <select
               aria-label="Jump to round"
@@ -1030,7 +975,7 @@ export function Tournaments() {
                 .filter((m) => !m.index)
                 .map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.round}
+                    {roundLabel(m.round)}
                   </option>
                 ))}
             </select>
@@ -1039,17 +984,7 @@ export function Tournaments() {
             t={t}
             matches={current.matches}
             play={play}
-            forfeit={(m, id) =>
-              ask({
-                title: name(id) + " forfeits?",
-                copy: "This awards the series to the opponent. Played games stay on record. No extra game or Elo change is created.",
-                save: () =>
-                  s.saveTournament({
-                    ...t,
-                    forfeits: { ...t.forfeits, [m.id]: id },
-                  }),
-              })
-            }
+            forfeit={setForfeiting}
           />
           {t.double && (
             <small>
@@ -1057,14 +992,30 @@ export function Tournaments() {
               if the undefeated finalist loses.
             </small>
           )}
+          <button className="cup-delete" onClick={() => ask({
+            title: 'Delete tournament?',
+            copy: `Delete ${t.name} and all ${games.filter(g => g.tournament?.id === t.id).length} linked games? They will be removed from game history, league stats and Elo.`,
+            label: 'Delete tournament',
+            save: async () => { await s.deleteTournament(t); nav('/tournaments'); },
+          })}><Trash2 size={15} />Delete tournament</button>
+
         </>
       )}
       {setup && <Setup initial={t} close={() => show(false)} />}
+      {forfeiting && t && <Dialog title="Forfeit series" onClose={() => setForfeiting(null)}>
+        <p className="muted dialog-copy">Choose the player forfeiting this series.</p>
+        <div className="cup-forfeit-choices">{[forfeiting.a!, forfeiting.b!].map(id => <button key={id} className="button secondary" onClick={() => {
+          const match = forfeiting;
+          setForfeiting(null);
+          ask({ title: name(id) + ' forfeits?', copy: 'This awards the series to the opponent. Played games stay on record. No extra game or Elo change is created.', label: 'Confirm forfeit', save: () => s.saveTournament({...t,forfeits:{...t.forfeits,[match.id]:id}}) });
+        }}><PlayerJersey name={name(id)!} decorative />{name(id)} forfeits</button>)}</div>
+      </Dialog>}
       {confirm && (
         <ConfirmDialog
           title={confirm.title}
           description={confirm.copy}
-          confirm="Confirm"
+          confirm={confirm.label}
+          danger
           onClose={() => ask(null)}
           onConfirm={async () => {
             await confirm.save();
@@ -1124,7 +1075,7 @@ function FinalStandings({
           </thead>
           <tbody>
             {rows.map((r, i) => (
-              <tr key={r.player.id}>
+              <tr key={r.player.id} data-rank={r.rank}>
                 <td>
                   {rows[i - 1]?.rank === r.rank || rows[i + 1]?.rank === r.rank
                     ? "T"
@@ -1164,7 +1115,7 @@ function FinalStandings({
           <summary>{top.player.name}’s path to the title</summary>
           {path.map((m) => (
             <div className="cup-path" key={m.id}>
-              <small>{m.round}</small>
+              <small>{roundLabel(m.round)}</small>
               <Pair t={t} m={m} />
               <strong>
                 {m.winner === champion ? "Won" : "Lost"}{" "}

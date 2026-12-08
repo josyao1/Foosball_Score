@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, Search, Timer, X } from 'lucide-react';
+import { ChevronRight, Search, Timer, Trophy, X } from 'lucide-react';
 import type { Game, Rivalry } from '../lib/types';
 import { clock, playingTime, score, winner } from '../lib/stats';
 import { gameDate, gameTime } from '../lib/time';
@@ -54,14 +54,13 @@ export function GameHistoryList({entries,annotations}: {entries:ReturnType<typeo
   return <ol>{entries.map(({game,rivalry,rank}) => {
       const result = score(game.goals), won = winner(game);
       return <li key={game.id}><Link to={`/game/${game.id}`}>
-        <time dateTime={game.started_at}><span>{gameDate(game.started_at)}</span><small>{gameTime(game.started_at)}</small></time>
+        <time dateTime={game.started_at}><span>{gameDate(game.started_at)}</span><small>{gameTime(game.started_at)}</small>{game.tournament&&<span className="recent-tournament-badge"><Trophy size={11} aria-hidden="true"/>Tournament</span>}</time>
         <div className="recent-result-match">
           <span className={`recent-result-team${won==='a'?' is-winner':''}`}><span className="recent-result-jerseys" aria-hidden="true">{sidePlayers(rivalry,'a').map(player=><PlayerJersey key={player.id} name={player.name} decorative/>)}</span><span>{rivalry.player_a}</span></span>
           <strong aria-label={`${result.a} to ${result.b}`}><b className={won==='a'?'is-winner':''}>{result.a}</b><i>–</i><b className={won==='b'?'is-winner':''}>{result.b}</b></strong>
           <span className={`recent-result-team${won==='b'?' is-winner':''}`}><span className="recent-result-jerseys" aria-hidden="true">{sidePlayers(rivalry,'b').map(player=><PlayerJersey key={player.id} name={player.name} decorative/>)}</span><span>{rivalry.player_b}</span></span>
         </div>
         <span className="recent-result-meta">
-          {game.tournament&&<small>Tournament</small>}
           {rank && <span className={`recent-rank-stamp${rank > 10 ? ' recent-rank-stamp-subtle' : ''}`} data-rank={rank} role="img" aria-label={`Hall of Fame #${rank}`} title={`Current all-time Hall of Fame rank: #${rank}`}><span>Hall of Fame</span><b>#{rank}</b></span>}
           <span className="recent-result-duration" aria-label={`Game time ${clock(playingTime([game]))}`}><Timer size={13}/>{clock(playingTime([game]))}</span>
         </span>

@@ -40,6 +40,9 @@ export function createCloudRepository(): Repository {
       validateTournament(t,await sync.reload())
       const {error}=await client.rpc('foos_tournament_update',{p_doc:t});fail(error)
     },
+    async deleteTournament(t){
+      const {error}=await client.rpc('foos_tournament_delete',{p_id:t.id,p_expected_revision:t.revision});fail(error)
+    },
     async updateRecordChoice(choice) {
       const {data,error}=await client.from('foos_record_choices').update({game_id:choice.game_id,record_value:choice.record_value,revision:choice.revision+1})
         .eq('id',choice.id).eq('revision',choice.revision).select('revision').maybeSingle();

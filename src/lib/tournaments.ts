@@ -18,6 +18,7 @@ export type Tournament = {
   rounds: Record<string, number>;
   forfeits: Record<string, string>;
   cancelled?: boolean;
+  deleted_at?: string;
 };
 export type Ticket = {
   id: string;
@@ -28,6 +29,8 @@ export type Ticket = {
   number: number;
   notice?: string;
 };
+// Keep persisted round keys unchanged; simplify only their visible labels.
+export const roundLabel = (round: string) => round.replace(/^Winners · /, "");
 export const eligible = (g: Game) =>
   !g.tournament?.start.a && !g.tournament?.start.b;
 // null means an empty seed. undefined means a player is still to be decided.
@@ -234,6 +237,7 @@ export function ticket(t: Tournament, m: Match, r: Rivalry): Ticket {
 }
 export function validateTournament(t: Tournament, d: Data) {
   const old = d.tournaments?.find((x) => x.id === t.id);
+  if (old?.deleted_at) throw Error('Tournament unavailable.');
   if ((old?.revision ?? 0) !== t.revision)
     throw Error("Tournament changed. Refresh and try again.");
   if (

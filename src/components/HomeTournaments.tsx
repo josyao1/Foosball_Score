@@ -1,7 +1,7 @@
 import { ChevronRight, Trophy } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useStore } from "../lib/store";
-import { bracket } from "../lib/tournaments";
+import { bracket, roundLabel } from "../lib/tournaments";
 import { gameScore } from "../lib/stats";
 import { matchesProfile } from "../lib/participants";
 import { useProfile } from "../lib/profile";
@@ -43,7 +43,7 @@ export function HomeTournaments() {
           <span>
             <strong>{t.name}</strong>
             <small>
-              {next?.round ?? "Tournament"} · {status}
+              {roundLabel(next?.round ?? "Tournament")} · {status}
             </small>
           </span>
           <ChevronRight size={18} aria-hidden="true" />
