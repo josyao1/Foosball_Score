@@ -1,3 +1,4 @@
+import { scheduleStrength } from './schedule';
 import { useEffect, useMemo, useState } from 'react';
 import { useStore } from './store';
 import { eloRatings, type EloMode } from './elo';
@@ -15,4 +16,9 @@ export function useElo(mode:EloMode = 'all') {
   return useMemo(() => cloud ? hybridEloRatings(games,rivalries,players ?? [],mode,Date.now())
     : eloRatings(games,rivalries,players ?? [],mode,Date.now()),
     [games,rivalries,players,cloud,mode,week,completedCount]);
+}
+
+export function useSinglesSchedule() {
+  const {impacts} = useElo('solo');
+  return useMemo(()=>scheduleStrength(impacts.values()),[impacts]);
 }

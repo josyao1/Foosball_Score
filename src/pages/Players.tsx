@@ -1,3 +1,5 @@
+import { useSinglesSchedule } from '../lib/useElo';
+import { opponentElo, scheduleRank, type Schedule } from '../lib/schedule';
 import { Chemistry } from '../components/Chemistry';
 import { playerChemistry } from '../lib/chemistry';
 import type { PlayerChemistry } from '../lib/chemistry';
@@ -38,7 +40,7 @@ const share = (count: number, total: number) => total ? Math.round(count/total*1
 
 const passportTabs = ['overview','scoring','chemistry','badges','recent'] as const;
 export type PassportTab = typeof passportTabs[number];
-export function PlayerPassportCard({ player: p, players, tab, setTab, note, chemistry, availability }: { player: PlayerPassport; players:PlayerPassport[]; tab:PassportTab; setTab:(tab:PassportTab)=>void; note?:Note; chemistry?:PlayerChemistry; availability?:AvailabilityDraft|null }) {
+export function PlayerPassportCard({ player: p, schedule, players, tab, setTab, note, chemistry, availability }: { player: PlayerPassport; schedule?:Schedule; players:PlayerPassport[]; tab:PassportTab; setTab:(tab:PassportTab)=>void; note?:Note; chemistry?:PlayerChemistry; availability?:AvailabilityDraft|null }) {
   const jerseyOut=availability?.status==='out';
   const kit = usePlayerAppearance(p.name);
   const team = kit.subtitle;
@@ -96,6 +98,7 @@ export function PlayerPassportCard({ player: p, players, tab, setTab, note, chem
       <div><dt>Record</dt><dd>{p.wins}W <span>–</span> {p.losses}L{p.draws > 0 && <small> · {p.draws}D</small>}</dd></div>
       <div><dt>Goals scored</dt><dd>{p.goals}</dd></div>
       <div><dt>At the table</dt><dd>{playingTimeLabel(p.playingMs)}</dd></div>
+      <div className="passport-schedule"><dt>Strength of schedule</dt><dd>{scheduleRank(schedule)}{schedule && <small> · {opponentElo(schedule)} avg. opponent Elo</small>}</dd></div>
     </dl>
     <div ref={tabsRef} className="passport-tabs tab-underline-row" role="tablist" aria-label={`${p.name} passport pages`} onKeyDown={e=>{
       const keys=passportTabs;
@@ -158,6 +161,7 @@ export function PlayerPassportCard({ player: p, players, tab, setTab, note, chem
 }
 
 export function Players() {
+  const schedules = useSinglesSchedule();
   const {games,rivalries,players} = useStore();
   const today=useAvailabilityDate();
   const profile=useProfile();
@@ -187,7 +191,7 @@ export function Players() {
   const visible = profileFirst(ranked, p => p.key === profile || p.name.trim().toLowerCase() === profile);
   return <section ref={pageRef} className="players-page">
     <header className="players-heading"><div><h1>Players</h1></div><button className="button primary" onClick={()=>setCreating(true)}><Plus size={18}/>New player</button></header>
-    {visible.length ? <PlayerCarousel entries={visible.map(p=>({id:p.key,content:<PlayerPassportCard player={p} players={people} tab={tab} setTab={setTab} note={notes[p.key]} chemistry={chemistry[p.key]} availability={activeAvailability(players?.find(player=>player.id===p.key)?.availability,today)}/>}))}/> : <div className="empty-state"><Users size={30}/><h2>No players yet</h2><p>Add your friends, then choose sides in a rivalry.</p></div>}
+    {visible.length ? <PlayerCarousel entries={visible.map(p=>({id:p.key,content:<PlayerPassportCard schedule={schedules.get(p.key)} player={p} players={people} tab={tab} setTab={setTab} note={notes[p.key]} chemistry={chemistry[p.key]} availability={activeAvailability(players?.find(player=>player.id===p.key)?.availability,today)}/>}))}/> : <div className="empty-state"><Users size={30}/><h2>No players yet</h2><p>Add your friends, then choose sides in a rivalry.</p></div>}
     {creating && <NewPlayer onClose={()=>setCreating(false)}/>}
   </section>;
 }

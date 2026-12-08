@@ -1058,7 +1058,7 @@ it('reviews tournament settings before saving and keeps handicaps when editing t
   const players = ['Josh','Frank','Alex','Emos'].map(name => ({id:name,name,created_at:rivalry.created_at}));
   seed({players,rivalries:[],games:[]});
   openApp('/tournaments');
-  fireEvent.click(await screen.findByRole('button',{name:'New tournament'}));
+  fireEvent.click(await screen.findByRole('button',{name:'New'}));
   const dialog = within(await screen.findByRole('dialog'));
   expect((dialog.getByLabelText('Alex') as HTMLInputElement).checked).toBe(false);
   expect((dialog.getByLabelText('Emos') as HTMLInputElement).checked).toBe(false);

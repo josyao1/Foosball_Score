@@ -345,3 +345,6 @@ html[data-design] .player-create-dialog .roster-footer button { min-height: 44px
 .passport-see-history:hover { color:var(--text);text-decoration:underline;text-underline-offset:3px; }
 .passport-see-history:focus-visible { outline:2px solid currentColor;outline-offset:3px; }
 @container passport (max-width:350px) { .passport-see-history { margin-inline:14px; } }
+.passport-schedule { grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;margin-top:5px; }
+.passport-totals .passport-schedule dt { margin:0; }
+.passport-totals .passport-schedule dd { font-size:14px; }

@@ -135,3 +135,15 @@ it('explains actual historical factors under the post-game change without invent
  expect(within(details).getByText(/100-point advantage/)).toBeTruthy();
  expect(region.getAllByText(/aren’t separate point bonuses/)).toHaveLength(3);
 });
+
+it('shows sortable SOS only in singles and keeps the original Elo ranks',()=>{
+ render(<MemoryRouter><Elo/></MemoryRouter>);
+ expect(screen.queryByText('SOS')).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'Solo · 1v1'}));
+ const sort=screen.getByRole('button',{name:'SOS'});
+ fireEvent.click(sort);
+ expect(sort.closest('th')?.getAttribute('aria-sort')).toBe('ascending');
+ expect(document.querySelector('td.elo-sos')?.textContent).toBe('#1');
+ fireEvent.click(sort);
+ expect(sort.closest('th')?.getAttribute('aria-sort')).toBe('none');
+});

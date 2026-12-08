@@ -4,7 +4,8 @@ import { ArrowLeftRight, ArrowUpRight, ChevronDown, Search } from 'lucide-react'
 import { useStore } from '../lib/store';
 import { allPlayers, matchesProfile, sidePlayers } from '../lib/participants';
 import { useProfile } from '../lib/profile';
-import { useElo } from '../lib/useElo';
+import { scheduleRank, opponentElo } from '../lib/schedule';
+import { useElo, useSinglesSchedule } from '../lib/useElo';
 import { eloNumber } from '../lib/elo';
 import { playerAppearance } from '../lib/playerAppearance';
 import { comparePlayers, type ComparisonStats, type ComparisonEntry } from '../lib/playerComparison';
@@ -23,10 +24,10 @@ const decimal=(n:number|null,digits=1)=>n===null?'—':n.toFixed(digits);
 function Games({entries,label}:{entries:ComparisonEntry[];label:string}){
  return <ul className="compare-matches" aria-label={label}>{entries.map(e=>{const s=score(e.game.goals);return <li key={e.game.id}><Link to={`/game/${e.game.id}`}><span>{sidePlayers(e.rivalry,otherSide(e.side)).map(p=>p.name).join(' & ')}<small>{gameDate(e.game.ended_at!)}{sidePlayers(e.rivalry,e.side).length>1?` · with ${sidePlayers(e.rivalry,e.side).filter(p=>p.id!==e.playerId).map(p=>p.name).join(' & ')}`:''}</small></span><b>{s[e.side]}–{s[otherSide(e.side)]}</b><ArrowUpRight size={13}/></Link></li>;})}</ul>;
 }
-function StatRow({label,left,right,values,lower=false}:{label:string;left:string;right:string;values?:[number|null,number|null];lower?:boolean}){
+function StatRow({label,left,right,values,lower=false,bars=true}:{label:string;left:string;right:string;values?:[number|null,number|null];lower?:boolean;bars?:boolean}){
  const winner=values&&values[0]!==null&&values[1]!==null&&values[0]!==values[1]?(values[0]>values[1]!==lower?'left':'right'):null;
  const maximum=values?Math.max(Math.abs(values[0]??0),Math.abs(values[1]??0)):0;
- return <div className="compare-stat"><strong data-leading={winner==='left'||undefined}>{left}</strong><span>{label}</span><strong data-leading={winner==='right'||undefined}>{right}</strong>{values&&<div className="compare-stat-bars" aria-hidden="true"><span><i style={{width:`${maximum?Math.abs(values[0]??0)/maximum*100:0}%`}}/></span><span><i style={{width:`${maximum?Math.abs(values[1]??0)/maximum*100:0}%`}}/></span></div>}</div>;
+ return <div className="compare-stat"><strong data-leading={winner==='left'||undefined}>{left}</strong><span>{label}</span><strong data-leading={winner==='right'||undefined}>{right}</strong>{values&&bars&&<div className="compare-stat-bars" aria-hidden="true"><span><i style={{width:`${maximum?Math.abs(values[0]??0)/maximum*100:0}%`}}/></span><span><i style={{width:`${maximum?Math.abs(values[1]??0)/maximum*100:0}%`}}/></span></div>}</div>;
 }
 export function Compare(){
  const {games,rivalries,players=[]}=useStore(),profile=useProfile(),[params,setParams]=useSearchParams();
@@ -49,11 +50,13 @@ export function Compare(){
  const now=Date.now();
  const model=useMemo(()=>comparePlayers(games,rivalries,left?.id??'',right?.id??'',period,format,now),[games,rivalries,left?.id,right?.id,period,format,now]);
  const elo=useElo();
+ const schedules=useSinglesSchedule();
  const update=(key:string,value:string)=>{const next=new URLSearchParams(params);if(left)next.set('a',left.id);if(right)next.set('b',right.id);next.set(key,value);setParams(next);setVisibleGames(6);};
  function choose(player:Player){if(!picking)return;const next=new URLSearchParams(params);next.set('a',left?.id??player.id);next.set('b',right?.id??'');if((picking==='a'?right?.id:left?.id)===player.id){next.set(picking==='a'?'b':'a',picking==='a'?left?.id??'':right?.id??'');}next.set(picking,player.id);setParams(next);setPicking(null);setSearch('');setVisibleGames(6);}
  if(!left||!right)return <section className="compare-page"><h1>Head to head</h1><p>Add two players to start a comparison.</p><Link to="/players">Go to players</Link></section>;
  const kits=[playerAppearance(left),playerAppearance(right)],scope=tab==='h2h'?model.h2h:model;
  const l=scope.left,r=scope.right;
+ const ls=schedules.get(left.id),rs=schedules.get(right.id);
  const periodLabel=period==='all'?'All time':period==='week'?'Since Monday':'This month';
  const count=(s:ComparisonStats,key:'goals'|'dunks'|'banks'|'ownGoals')=>perGame?(s.scoringGames?s[({goals:'rateGoals',dunks:'rateDunks',banks:'rateBanks',ownGoals:'rateOwnGoals'} as const)[key]]/s.scoringGames:null):s[key];
  const countText=(n:number|null)=>n===null?'—':perGame?n.toFixed(2):n.toLocaleString();
@@ -77,6 +80,10 @@ export function Compare(){
    <div className="compare-stats" aria-label="Player statistics">
     <StatRow label="Record" left={records(l)} right={records(r)}/>
     <StatRow label="Win rate" left={pct(l.winRate)} right={pct(r.winRate)} values={[l.winRate,r.winRate]}/>
+    {tab==='overall'&&format==='solo'&&period==='all'&&<>
+     <StatRow label="Strength of schedule" left={scheduleRank(ls)} right={scheduleRank(rs)} values={[ls?.rank??null,rs?.rank??null]} lower bars={false}/>
+     <StatRow label="Avg. opponent Elo" left={opponentElo(ls)} right={opponentElo(rs)} values={[ls?.average??null,rs?.average??null]}/>
+    </>}
     <StatRow label={`Goals${perGame?' / game':''}`} left={countText(count(l,'goals'))} right={countText(count(r,'goals'))} values={[count(l,'goals'),count(r,'goals')]}/>
     <StatRow label={`${format==='team'?'Team conceded':'Conceded'}${perGame?' / game':''}`} left={l.played?perGame?decimal(l.against/l.played):String(l.against):'—'} right={r.played?perGame?decimal(r.against/r.played):String(r.against):'—'} values={[l.played?l.against/(perGame?l.played:1):null,r.played?r.against/(perGame?r.played:1):null]} lower/>
     {format==='solo'&&<StatRow label="Goals / minute" left={decimal(l.gpm,2)} right={decimal(r.gpm,2)} values={[l.gpm,r.gpm]}/>}
