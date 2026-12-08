@@ -1,3 +1,4 @@
+import {AttachTournamentGame} from '../components/AttachTournamentGame';
 import { useSpectatorCount } from '../lib/useSpectatorCount';
 import { FinishedGoalTimeline } from '../components/FinishedGoalTimeline';
 import {GameCommentsProvider} from '../lib/useGameComments';
@@ -215,6 +216,8 @@ export function GamePage() {
           </p>
         </div>
         <div className="game-heading-actions">
+        {!live && !game.tournament && sidePlayers(r,'a').length===1 && sidePlayers(r,'b').length===1 &&
+          <AttachTournamentGame key={game.id} game={game} rivalry={r}/>}
         {!live && <><CommentsJump/><MatchTicketActions game={game} rivalry={r} mode="share"/></>}
         <span className={`status-pill ${live ? "live" : ""}`}>
           {live ? (

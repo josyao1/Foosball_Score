@@ -1,0 +1,11 @@
+.game-heading-actions { flex-wrap:wrap;max-width:100%; }
+.game-heading:has(.attach-cup) { flex-wrap:wrap; }
+.game-heading-actions .attach-cup { display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);border-radius:24px;background:var(--panel);color:var(--text);font:inherit;font-size:12px;min-height:40px;padding:8px 12px;cursor:pointer; }
+.attach-dialog label { display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--line);border-radius:10px;margin:10px 0;cursor:pointer;overflow-wrap:anywhere; }
+.attach-dialog label:has(:checked) { border-color:var(--text); }
+.attach-dialog input[type=radio] { width:18px;height:18px;flex:none;accent-color:var(--text); }
+.attach-actions { display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap; }
+@media(max-width:700px) {
+  .game-heading-actions .attach-cup { width:42px;height:42px;padding:0; }
+  .attach-cup span { display:none; }
+}

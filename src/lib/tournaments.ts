@@ -296,7 +296,7 @@ export function prepareGame(g: Game, d: Data, notify: boolean) {
     last = first === k.a ? k.b : k.a;
   const [hi, lo] = [Math.max(...m.wins), Math.min(...m.wins)];
   const lines = [
-    "TOURNAMENT GAME: " +
+    t.name.trim() + ": " +
       name(first) +
       " " +
       Math.max(s.a, s.b) +

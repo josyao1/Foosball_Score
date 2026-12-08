@@ -1,3 +1,4 @@
+import {attachmentOptions,attachGame} from "./attachGame";
 import { it, expect } from "vitest";
 import {
   bracket,
@@ -109,6 +110,7 @@ it("keeps ordinary rivalry games separate and stops BO3 at two wins", () => {
   expect(
     prepareGame({ ...second, revision: 0 }, d, true).tournament?.notice,
   ).toContain("P4 is eliminated");
+  expect(prepareGame({...second,revision:0},d,true).tournament?.notice).toMatch(/^Week: /);
   expect(
     prepareGame({ ...second, revision: 0 }, d, false).tournament?.notice,
   ).toBeUndefined();
@@ -203,4 +205,24 @@ it("separates played game totals from series forfeits and free starting goals", 
     gameLosses: 0,
     goals: 0,
   });
+});
+
+it('only offers a valid next game and rechecks stale selections',()=>{
+ const t=draw(2,true);t.best=3;t.created='2026-12-01T00:00:00Z';
+ const m=bracket(t,[]).matches[0],first=result(t,m,'a');
+ const g={...first,id:'forgotten',tournament:undefined,started_at:'2026-12-07T12:01:00Z',ended_at:'2026-12-07T12:02:00Z'};
+ const r={id:'r',created_at:'',player_a:'P1',player_b:'P2',members:{a:[{...t.entries[0],created_at:''}],b:[{...t.entries[1],created_at:''}]}};
+ const data={rivalries:[r],games:[first,g],tournaments:[t]};
+ const [choice]=attachmentOptions(g,data);
+ expect(choice.ticket.number).toBe(2);
+ const next=attachGame(data,choice);
+ expect(bracket(t,next.games).matches[0].winner).toBe('1');
+ expect(()=>attachGame(next,choice)).toThrow();
+ expect(()=>attachGame({...data,tournaments:[{...t,revision:2}]},choice)).toThrow();
+ for(const invalid of [{...g,goals:[]},{...g,ended_at:null},{...g,started_at:'2026-11-01'},first])
+   expect(attachmentOptions(invalid,data)).toEqual([]);
+ for(const invalid of [{...t,cancelled:true},{...t,deleted_at:'deleted'},{...t,forfeits:{'W1-0':'2'},double:false},
+   {...t,entries:[{...t.entries[0],penalty:2},t.entries[1]]}])
+   expect(attachmentOptions(g,{...data,tournaments:[invalid]})).toEqual([]);
+ expect(attachmentOptions(g,{...data,games:[{...first,ended_at:null},g]})).toEqual([]);
 });

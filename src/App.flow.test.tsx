@@ -1074,3 +1074,26 @@ it('reviews tournament settings before saving and keeps handicaps when editing t
   await screen.findByRole('heading',{name:'Ready to play'});
   expect(stored().tournaments?.[0].entries.find(p=>p.id==='Frank')?.penalty).toBe(2);
 });
+
+it('attaches the original finished game to the chosen bracket without replaying or notifying',async()=>{
+ const players=['Ada','Bea'].map(name=>({id:name.toLowerCase(),name,created_at:baseGame.started_at}));
+ const game={...scoredGame(10,6),ended_at:'2026-01-01T00:03:00Z'};
+ const cup={id:'cup',name:'Winter Cup',created:baseGame.started_at,revision:1,best:1,double:false,
+   entries:players.map(p=>({...p,penalty:0,rating:1500})).reverse(),rounds:{},forfeits:{}};
+ seed({players,rivalries:[{...rivalry,members:{a:[players[0]],b:[players[1]]}}],games:[game],
+   tournaments:[cup,{...cup,id:'other',name:'Other Cup'}]});
+ const save=vi.spyOn(LocalRepository.prototype,'saveGame');
+ openApp('/game/g');
+ fireEvent.click(await screen.findByRole('button',{name:'Add to tournament'}));
+ const dialog=within(await screen.findByRole('dialog',{name:'Add to tournament'}));
+ const add=dialog.getByRole('button',{name:'Add game'}) as HTMLButtonElement;
+ expect(add.disabled).toBe(true);
+ fireEvent.click(dialog.getByRole('radio',{name:/Winter Cup/}));
+ fireEvent.click(add);
+ expect((await screen.findByText(/Return to bracket · Game 1/)).getAttribute('href')).toBe('/tournaments/cup');
+ expect(stored().games).toHaveLength(1);
+ expect(stored().games[0]).toMatchObject({...game,revision:2,tournament:{id:'cup',match:'W1-0',a:'ada',b:'bea',number:1}});
+ expect(stored().tournaments?.map(t=>t.revision)).toEqual([2,1]);
+ expect(save).not.toHaveBeenCalled();
+ expect(screen.queryByRole('button',{name:'Add to tournament'})).toBeNull();
+});

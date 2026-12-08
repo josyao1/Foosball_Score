@@ -23,7 +23,7 @@ begin
   perform public.foos_tournament_game(g,v+1,i=1);
   v:=v+2;
   if (exists(select from public.foos_slack_outbox where game_id=gid))<>(i=1) then raise exception 'Slack opt-out failed';end if;
-  if i=1 and not exists(select from public.foos_slack_outbox where game_id=gid and story_prepared and story_snapshot is null and payload->>'message'=msg) then raise exception 'Wrong message';end if;
+  if i=1 and not exists(select from public.foos_slack_outbox where game_id=gid and story_prepared and story_snapshot is null and payload->>'message'='Test: B 3–0 A') then raise exception 'Wrong message';end if;
  end loop;
  if not (public.foos_sync_state()->'catalog'->'tournaments' @> jsonb_build_array(jsonb_build_object('id',tid))) then raise exception 'Missing tournament';end if;
 end;$$;

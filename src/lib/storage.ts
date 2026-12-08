@@ -1,3 +1,4 @@
+import {attachGame,type Attachment} from './attachGame';
 import { scorigami } from './scorigami';
 import { scorigamiRecords, type RecordChoice } from './scorigamiDiscoveries';
 import { validateAvailability } from './playerAvailability';
@@ -9,6 +10,7 @@ import { DEFAULT_WEEKLY_SETTINGS, validateWeeklySettings, weeklyFeature, type We
 export interface SaveGameOptions { notifySlack?: boolean }
 import {eligible,prepareGame,validateTournament,type Tournament} from './tournaments'
 export interface Repository {
+  attachGame?(request:Attachment):Promise<void>;
   saveTournament?(t:Tournament):Promise<void>;
   deleteTournament?(t:Tournament):Promise<void>;
   updateRecordChoice(choice: RecordChoice): Promise<void>;
@@ -168,6 +170,7 @@ export class LocalRepository implements Repository {
     this.write({ ...d, rivalries: [...d.rivalries, r] });
     return r;
   }
+  async attachGame(request:Attachment){ this.write(attachGame(this.read(),request)); }
   async saveTournament(t:Tournament){
     const d=this.read();validateTournament(t,d)
     this.write({...d,tournaments:[...(d.tournaments??[]).filter(x=>x.id!==t.id),{...t,revision:t.revision+1}]})

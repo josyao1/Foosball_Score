@@ -36,6 +36,13 @@ export function createCloudRepository(): Repository {
   },cache,url ?? 'unconfigured');
   return {
     load: options => options?.fresh ? sync.reload() : sync.load(),
+    async attachGame(request){
+      const {error}=await client.rpc('foos_attach_tournament_game',{
+        p_game:request.gameId,p_revision:request.gameRevision,p_tournament:request.tournamentId,
+        p_version:request.tournamentRevision,p_match:request.match,
+      });
+      fail(error);
+    },
     async saveTournament(t){
       validateTournament(t,await sync.reload())
       const {error}=await client.rpc('foos_tournament_update',{p_doc:t});fail(error)

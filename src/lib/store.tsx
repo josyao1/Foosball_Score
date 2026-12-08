@@ -1,3 +1,4 @@
+import type {Attachment} from './attachGame';
 import { PlayerAppearanceContext } from './PlayerAppearanceContext';
 import { useProfile, selectProfile } from './profile';
 import { defaultLineup, rosterKey, sidePlayers } from './participants';
@@ -103,6 +104,10 @@ function useDataStore() {
     ...data,
     allGames:data.games,
     games:useMemo(()=>data.games.filter(eligible),[data.games]),
+    attachGame:(request:Attachment)=>backlogMutation(async r=>{
+      if(!r.attachGame)throw Error('Tournament storage unavailable');
+      await r.attachGame(request);
+    }),
     saveTournament:(t:Tournament)=>backlogMutation(async r=>{if(!r.saveTournament)throw Error('Tournament storage unavailable');await r.saveTournament(t)}),
     deleteTournament:(t:Tournament)=>backlogMutation(async r=>{if(!r.deleteTournament)throw Error('Tournament deletion unavailable');await r.deleteTournament(t)}),
     loadBacklog,
