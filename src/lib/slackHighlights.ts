@@ -4,14 +4,13 @@ import { rankedClassics } from './hallOfFame';
 import { scorigamiRecords, type OddityId } from './scorigamiDiscoveries';
 import { creditedSide, matchPointSide, score, winner } from './stats';
 import { hasDistinctSides, sidePlayers } from './participants';
-import { otherSide, RUNGS, type Game, type Rivalry, type Side } from './types';
+import { otherSide, type Game, type Rivalry, type Side } from './types';
 
 export interface SlackStory { id:string; group:string; priority:number; strength:number; text:string }
 export const slackText=(value:string)=>value.replace(/[\n\r\t]+/g,' ').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const earlier=(a:Game,b:Game)=>Date.parse(a.ended_at!)-Date.parse(b.ended_at!)||a.id.localeCompare(b.id);
 const standard=(game:Game)=>!game.deleted_at&&!!game.ended_at&&!!gameHighlights(game).moments.quickest;
 const scoreKey=(game:Game)=>Object.values(score(game.goals)).sort((a,b)=>b-a).join('–');
-const rungLabel={goalie:'goalie',defender:'defense',middle:'midfield',attacker:'attack'};
 
 /** Fixed editorial priority, then strongest evidence within the same category. */
 export function slackStoryCandidates(game:Game,rivalry:Rivalry,games:Game[]):SlackStory[] {
@@ -50,10 +49,6 @@ export function slackStoryCandidates(game:Game,rivalry:Rivalry,games:Game[]):Sla
  if(streak>=3&&streak<=4)add('streakBreak','history',12,streak,`${name(win)} ends a ${streak}-game losing streak against ${name(otherSide(win))}.`);
  for(const side of ['a','b'] as const){
   const goals=h.goals.filter(g=>g.actor_side===side&&!g.flags.includes('own_goal'));
-  for(const rung of RUNGS){
-   const count=goals.filter(g=>g.rung===rung).length;
-   if(count>=5&&count/final[side]>=.6)add('rung','rung',13,count+count/final[side],`${name(side)} scored ${count} of ${final[side]} goals from ${rungLabel[rung]}.`);
-  }
   for(const flag of ['bank','dunk'] as const){
    const count=goals.filter(g=>g.flags.includes(flag)).length;
    if(count>=3)add('specials',flag==='bank'?'banks':'dunks',14,count+count/final[side],`${name(side)} landed ${count} ${flag}s.`);

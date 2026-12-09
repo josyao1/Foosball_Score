@@ -188,3 +188,9 @@ html[data-design] dialog.hall-rating-dialog { width: min(520px, calc(100% - 32px
 @keyframes hall-goal-particle { from { transform:translate(0,0) scale(.7); opacity:1; } to { transform:translate(var(--dx),var(--dy)) rotate(100deg) scale(.4); opacity:0; } }
 @media(prefers-reduced-motion:reduce) { .hall-goal-sparkles { display:none; } .hall-goal-ring,.hall-goal-particle { animation:none; } }
 .hall-scrub-line { stroke:var(--muted); stroke-width:1; stroke-dasharray:3 4; vector-effect:non-scaling-stroke; }
+
+.hall-drama-routes { display:grid;gap:10px;margin:0 0 12px; }
+.hall-drama-route { padding:12px;border:1px solid var(--line);border-radius:6px; }
+.hall-drama-route > div { display:flex;justify-content:space-between;gap:12px;color:var(--text); }
+.hall-drama-route > div > span { white-space:nowrap;font-variant-numeric:tabular-nums; }
+.hall-drama-route p,.hall-factor-detail > p { margin:7px 0 0; }

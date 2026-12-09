@@ -35,7 +35,9 @@ import {
   saveTournamentSlackDefault,
   tournamentSlackDefault,
 } from "../lib/useGameSlackChoice";
+import { seedEntries, eloSeedDescription, type Seeding } from "../lib/tournamentSeeding";
 import { TournamentRecords } from "../components/TournamentRecords";
+import { TournamentGameScore } from "../components/TournamentGameScore";
 import "./tournaments.css";
 
 function SlackDefault({
@@ -122,16 +124,17 @@ function Setup({
         revision: 0,
         name: week(),
         created: new Date().toISOString(),
-        entries: roster.filter(
+        entries: seedEntries(roster.filter(
           (p) => !["emos", "alex"].includes(p.name.trim().toLowerCase()),
-        ),
+        ), "Elo"),
+        seeding: "Elo",
         double: false,
         best: 1,
         rounds: {},
         forfeits: {},
       },
   );
-  const [mode, seed] = useState(initial ? "Manual" : "Elo"),
+  const [mode, seed] = useState<Seeding>(initial?.seeding ?? (initial ? "Manual" : "Elo")),
     [error, fail] = useState("");
   const [review, showReview] = useState(false),
     [notify, setNotify] = useState(() => tournamentSlackDefault(t.id));
@@ -147,16 +150,9 @@ function Setup({
     series = Math.max(0, count - 1) * (t.double ? 2 : 1);
   const byes = drawByes(count);
   const drag = useRef(-1);
-  function entries(list: Entry[], method = mode) {
-    if (method === "Elo")
-      list.sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name));
-    if (method === "Random")
-      for (let i = list.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [list[i], list[j]] = [list[j], list[i]];
-      }
+  function entries(list: Entry[], method: Seeding = mode) {
     seed(method);
-    set({ ...t, entries: list });
+    set({ ...t, entries: seedEntries(list, method), seeding: method });
   }
   function move(i: number, j: number) {
     if (i < 0 || j < 0 || j >= t.entries.length) return;
@@ -282,14 +278,14 @@ function Setup({
               Seeding
               <select
                 value={mode}
-                onChange={(e) => entries([...t.entries], e.target.value)}
+                onChange={(e) => entries([...t.entries], e.target.value as Seeding)}
               >
                 {["Elo", "Random", "Manual"].map((x) => (
                   <option key={x}>{x}</option>
                 ))}
               </select>
             </label>
-            {mode === "Random" && (
+            {mode !== "Manual" && (
               <button
                 className="button secondary"
                 onClick={() => entries([...t.entries])}
@@ -299,6 +295,7 @@ function Setup({
               </button>
             )}
           </div>
+          {mode === "Elo" && <small className="cup-seeding-note">{eloSeedDescription(count)}</small>}
           <details className="cup-handicaps">
             <summary>
               Handicaps ·{" "}
@@ -597,43 +594,9 @@ function Draw({
                                     </div>
                                   );
                                 })}
-                                {m.games.map((g, i) => {
-                                  const a = points(g, m.a),
-                                    b = points(g, m.b);
-                                  const label =
-                                    (g.ended_at
-                                      ? "Game "
-                                      : "Resume live game ") +
-                                    (i + 1) +
-                                    ", " +
-                                    entry(m.a)?.name +
-                                    " " +
-                                    a +
-                                    ", " +
-                                    entry(m.b)?.name +
-                                    " " +
-                                    b;
-                                  return (
-                                    <Link
-                                      className={
-                                        "cup-score" +
-                                        (g.ended_at ? "" : " playing")
-                                      }
-                                      key={g.id}
-                                      to={"/game/" + g.id}
-                                      title={label}
-                                      aria-label={label}
-                                      style={{ gridColumn: i + 2 }}
-                                    >
-                                      <span className={a > b ? "leading" : ""}>
-                                        {a}
-                                      </span>
-                                      <span className={b > a ? "leading" : ""}>
-                                        {b}
-                                      </span>
-                                    </Link>
-                                  );
-                                })}
+                                {m.games.map((g, i) => <TournamentGameScore
+                                  key={g.id} game={g} index={i} players={[entry(m.a), entry(m.b)]}
+                                />)}
                               </div>
                               {live && (
                                 <Link

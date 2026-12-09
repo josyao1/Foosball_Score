@@ -110,7 +110,7 @@ it("keeps ordinary rivalry games separate and stops BO3 at two wins", () => {
   expect(
     prepareGame({ ...second, revision: 0 }, d, true).tournament?.notice,
   ).toContain("P4 is eliminated");
-  expect(prepareGame({...second,revision:0},d,true).tournament?.notice).toMatch(/^Week: /);
+  expect(prepareGame({...second,revision:0},d,true).tournament?.notice).toMatch(/^Week: #1 P1 1–0 #4 P4/);
   expect(
     prepareGame({ ...second, revision: 0 }, d, false).tournament?.notice,
   ).toBeUndefined();

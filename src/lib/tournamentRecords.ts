@@ -1,4 +1,4 @@
-import { bracket, type Entry, type Tournament } from './tournaments';
+import { bracket, type Entry, type Tournament, type Match } from './tournaments';
 import { gameScore } from './stats';
 import type { Game } from './types';
 
@@ -44,6 +44,19 @@ export function tournamentRecords(tournaments: Tournament[], games: Game[]) {
       row.gameStreak = Math.max(row.gameStreak, current);
     }
   }
+  const upsetResults: { tournament: Tournament; match: Match; winner: Entry; loser: Entry; winnerSeed: number; loserSeed: number; gap: number }[] = [];
+  for (const { t, matches } of draws) {
+    if (t.seeding !== 'Elo') continue;
+    for (const match of matches) {
+      if (!match.winner || !match.loser || match.bye || match.forfeit) continue;
+      const winnerIndex = t.entries.findIndex(e => e.id === match.winner);
+      const loserIndex = t.entries.findIndex(e => e.id === match.loser);
+      if (winnerIndex <= loserIndex || loserIndex < 0) continue;
+      upsetResults.push({ tournament: t, match, winner: t.entries[winnerIndex], loser: t.entries[loserIndex], winnerSeed: winnerIndex + 1, loserSeed: loserIndex + 1, gap: winnerIndex - loserIndex });
+    }
+  }
+  const biggestGap = Math.max(0, ...upsetResults.map(r => r.gap));
+  const upsets = upsetResults.filter(r => r.gap === biggestGap).sort((a,b) => a.tournament.created.localeCompare(b.tournament.created) || a.tournament.id.localeCompare(b.tournament.id) || a.match.id.localeCompare(b.match.id));
   const all = [...players.values()];
   const bestGames = Math.max(0, ...all.map(p => p.gameStreak));
   const bestTitles = Math.max(0, ...all.map(p => p.titleStreak));
@@ -55,5 +68,6 @@ export function tournamentRecords(tournaments: Tournament[], games: Game[]) {
     gameStreak: { value: bestGames, players: all.filter(p => bestGames > 0 && p.gameStreak === bestGames).map(p => p.player) },
     titleStreak: { value: bestTitles, players: all.filter(p => bestTitles > 0 && p.titleStreak === bestTitles).map(p => p.player) },
     dominant,
+    upsets,
   };
 }

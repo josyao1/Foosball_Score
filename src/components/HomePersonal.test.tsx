@@ -93,7 +93,7 @@ it('shows weekly Elo movement for the selected player and links to the rankings'
  selectProfile('j');state.games=[game('win','s',8,10)];
  render(<MemoryRouter><HomePersonal weekStart={weekStart} now={now}/></MemoryRouter>);
  const movement=screen.getByRole('link',{name:/Elo this week/});
- expect(movement.getAttribute('href')).toBe('/elo');
+ expect(movement.getAttribute('href')).toBe('/elo?mode=all');
  expect(movement.querySelector('strong')!.textContent).toMatch(/^\+/);
  act(()=>selectProfile('b'));
  expect(movement.querySelector('strong')!.textContent).toMatch(/^−/);

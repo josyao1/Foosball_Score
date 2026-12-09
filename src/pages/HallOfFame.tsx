@@ -21,7 +21,7 @@ import '../hall-featured.css';
 
 /** Time-proportional steps, from kickoff through the actual final goal. */
 export function PosterMomentum({ entry, position = null, onSeek, advancedByPlayback = false }: { entry: RankedClassic; position?: number | null; onSeek: (ms:number)=>void; advancedByPlayback?: boolean }) {
-  const { scores, goals, totalMs, moments } = entry.rating.highlights;
+  const { scores, goals, totalMs } = entry.rating.highlights;
   const playhead = Math.min(totalMs, position ?? totalMs);
   const scrub = useChartScrub({total:totalMs,position,times:goals.map(g=>g.elapsed_ms),left:12,right:628,width:640,height:180,seek:onSeek});
   const visible = goals.filter(goal => goal.elapsed_ms <= playhead);
@@ -32,7 +32,7 @@ export function PosterMomentum({ entry, position = null, onSeek, advancedByPlayb
   const y = (lead: number) => 90 - lead / limit * 72;
   const path = 'M12 90 ' + visible.map((g, i) => `H${x(g.elapsed_ms)} V${y(scores[i + 1].a - scores[i + 1].b)}`).join(' ') + ` H${x(playhead)}`;
   const end = scores.at(-1)!;
-  const comeback = moments.comeback && moments.comeback.value >= 2 ? moments.comeback : null;
+  const comeback = entry.rating.recovery && entry.rating.recovery.value >= 2 ? entry.rating.recovery : null;
   const low = comeback ? scores[comeback.start + 1] : null;
   const lowTime = comeback ? goals[comeback.start].elapsed_ms : 0;
   const showLow = !!low && playhead >= lowTime;
@@ -131,7 +131,12 @@ function RatingBreakdown({ entry, onClose }: { entry: RankedClassic; onClose: ()
               <span className="hall-factor-extra">{bonus>0&&<span aria-label={`${ratingLabel(bonus)} bonus points`}>+{ratingLabel(bonus)}</span>}</span>
               <ChevronDown size={13} className={open?'is-open':''} aria-hidden="true"/>
             </button>
-            <div id={`${id}-factor-${i}`} hidden={!open} className="hall-factor-detail">{factor.detail}</div>
+            <div id={`${id}-factor-${i}`} hidden={!open} className="hall-factor-detail">
+              {factor.routes && <div className="hall-drama-routes">{factor.routes.map(route => <div key={route.label} className="hall-drama-route">
+                <div><strong>{route.label}</strong><span>{ratingLabel(route.points)} / {route.max}</span></div><p>{route.detail}</p>
+              </div>)}</div>}
+              <p>{factor.detail}</p>
+            </div>
           </div>;
         })}
       </div>

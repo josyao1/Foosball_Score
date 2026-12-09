@@ -13,6 +13,7 @@ export type Tournament = {
   revision: number;
   created: string;
   entries: Entry[];
+  seeding?: import("./tournamentSeeding").Seeding;
   double: boolean;
   best: number;
   rounds: Record<string, number>;
@@ -258,7 +259,7 @@ export function validateTournament(t: Tournament, d: Data) {
   if (
     old &&
     (games.length || Object.keys(old.forfeits).length) &&
-    (["entries", "double", "rounds", "best"] as const).some(
+    (["entries", "seeding", "double", "rounds", "best"] as const).some(
       (k) => JSON.stringify(old[k]) !== JSON.stringify(t[k]),
     )
   )
@@ -291,22 +292,23 @@ export function prepareGame(g: Game, d: Data, notify: boolean) {
   if (!g.ended_at || old?.ended_at || !notify) return g;
   const m = state.matches.find((x) => x.id === k.match)!;
   const name = (id: Slot) => t.entries.find((e) => e.id === id)?.name ?? "";
+  const seededName = (id: Slot) => `#${t.entries.findIndex(e => e.id === id) + 1} ${name(id)}`;
   const s = gameScore(g),
     first = s.a > s.b ? k.a : k.b,
     last = first === k.a ? k.b : k.a;
   const [hi, lo] = [Math.max(...m.wins), Math.min(...m.wins)];
   const lines = [
     t.name.trim() + ": " +
-      name(first) +
+      seededName(first) +
       " " +
       Math.max(s.a, s.b) +
       "–" +
       Math.min(s.a, s.b) +
       " " +
-      name(last) +
+      seededName(last) +
       " · " +
       clock(duration(g)),
-    m.round + " · Game " + k.number + " of BO" + m.best,
+    roundLabel(m.round) + " · Game " + k.number + " of BO" + m.best,
   ];
   if (m.winner) {
     lines.push(name(m.winner) + " wins the series " + hi + "–" + lo);

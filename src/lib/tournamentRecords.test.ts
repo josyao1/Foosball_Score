@@ -45,3 +45,41 @@ it('deletes a tournament and all its linked games atomically, rejecting stale re
   expect(tournamentRecords(data.tournaments!,data.games).leaderboard[0].player.id).toBe('b');
   await expect(repo.restoreGame({...game,revision:2,deleted_at:date})).rejects.toThrow(/tournament bracket/);
 });
+it('counts completed Elo series upsets, preserving ties and ignoring unknown or other seeding',()=>{
+  const first={...draw('upset'),seeding:'Elo' as const};
+  const second={...draw('tied'),seeding:'Elo' as const};
+  const random={...draw('random'),seeding:'Random' as const};
+  const unknown=draw('old');
+  const records=tournamentRecords([first,second,random,unknown],[result(first,'b',1),result(second,'b',2),result(random,'b',3),result(unknown,'b',4)]);
+  expect(records.upsets.map(u=>[u.tournament.id,u.winnerSeed,u.loserSeed,u.gap])).toEqual([['tied',2,1,1],['upset',2,1,1]]);
+  expect(tournamentRecords([first],[result(first,'a',1)]).upsets).toEqual([]);
+});
+it('requires a series win rather than one game and excludes forfeits',()=>{
+  const t={...draw('best-of-three'),seeding:'Elo' as const,best:3};
+  const first=result(t,'b',1);
+  expect(tournamentRecords([t],[first]).upsets).toEqual([]);
+  const second={...result(t,'b',2),id:'second',tournament:{...first.tournament!,number:2}};
+  expect(tournamentRecords([t],[first,second]).upsets).toHaveLength(1);
+  const forfeited={...t,forfeits:{[first.tournament!.match]:'a'}};
+  expect(tournamentRecords([forfeited],[first]).upsets).toEqual([]);
+});
+it('persists seeding mode and draw order through local storage',async()=>{
+  const t={...draw('stored'),seeding:'Elo' as const,revision:0};
+  const values=new Map<string,string>();
+  const repo=new LocalRepository({getItem:k=>values.get(k)??null,setItem:(k,v)=>{values.set(k,v);}},{games:[],rivalries:[],players:t.entries.map(p=>({id:p.id,name:p.name,created_at:date}))});
+  await repo.saveTournament(t);
+  const saved=(await repo.load()).tournaments![0];
+  expect(saved.seeding).toBe('Elo');
+  expect(saved.entries).toEqual(t.entries);
+});
+it('selects the largest seed gap from finished series in active tournaments',()=>{
+  const t={...draw('four'),seeding:'Elo' as const,entries:['a','b','c','d'].map((id,i)=>({id,name:id,penalty:0,rating:1800-i*100}))};
+  const m=bracket(t,[]).matches.find(m=>m.a==='a'&&m.b==='d')!;
+  const g:Game={...result(draw('placeholder'),'b',1),id:'four-game',tournament:ticket(t,m,{id:'r',player_a:'a',player_b:'d',created_at:date,members:{a:[{id:'a',name:'a',created_at:date}],b:[{id:'d',name:'d',created_at:date}]}})};
+  const smaller={...draw('smaller'),seeding:'Elo' as const};
+  const records=tournamentRecords([t,smaller],[g,result(smaller,'b',2)]);
+  expect(bracket(t,[g]).champion).toBeFalsy();
+  expect(records.upsets.map(u=>[u.winner.id,u.loser.id,u.gap])).toEqual([['d','a',3]]);
+  expect(tournamentRecords([t],[{...g,deleted_at:date}]).upsets).toEqual([]);
+  expect(tournamentRecords([{...t,cancelled:true}],[g]).upsets).toEqual([]);
+});

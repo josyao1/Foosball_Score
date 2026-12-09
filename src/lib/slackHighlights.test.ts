@@ -36,11 +36,11 @@ it('does not emit rejected categories and permits no story or extra',()=>{
  const stronger=Array.from({length:12},(_,i)=>game('bbbbbbbbbaaaaaaaaaaa',`strong-${i}`,8+i));
  expect(slackHighlights(g,rivalry,[copy,...stronger],[rivalry])).toEqual([]);
 });
-it('counts rung and special facts without own goals, and picks strongest equal-category fact',()=>{
+it('omits rung-share stories and excludes own goals from special facts',()=>{
  const g=game('ababababababababaa');
  g.goals.forEach(goal=>{if(goal.actor_side==='a')goal.rung='middle';});
  const history=[game('ababababababababaa','old',19)];
- expect(slackStoryCandidates(g,rivalry,history).find(c=>c.id==='rung')?.text).toBe('josh scored 10 of 10 goals from midfield.');
+ expect(slackStoryCandidates(g,rivalry,history).some(c=>c.id==='rung')).toBe(false);
  const own=game('ababababababababaa');
  own.goals[0].flags=['own_goal','bank'];
  expect(slackStoryCandidates(own,rivalry,history).some(c=>c.id==='specials')).toBe(false);
