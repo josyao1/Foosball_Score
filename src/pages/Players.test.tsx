@@ -189,14 +189,14 @@ it('identifies each player’s teammate in recent team games and uses result bal
  expect(andrew.textContent).toContain('with Max');
  expect(andrew.querySelector('.result-L .goal-ball')).toBeTruthy();
 });
-it('shows exactly one scouting note per scoring player only on Overview',()=>{
+it('puts favorites before recent form and keeps record links without scouting notes',()=>{
  fixture.games=[game];fixture.rivalries=[rivalry];
  render(<MemoryRouter><Players/></MemoryRouter>);
- const josh=within(screen.getByRole('article',{name:'Josh passport'}));
- expect(josh.getAllByRole('button',{name:/Scouting note/})).toHaveLength(1);
- expect(within(screen.getByRole('article',{name:'Brooks passport'})).queryByRole('button',{name:/Scouting note/})).toBeNull();
- fireEvent.click(josh.getByRole('tab',{name:'Scoring'}));
+ const card=screen.getByRole('article',{name:'Josh passport'});
+ const josh=within(card);
  expect(josh.queryByRole('button',{name:/Scouting note/})).toBeNull();
- fireEvent.click(josh.getByRole('tab',{name:'Overview'}));
- expect(josh.getAllByRole('button',{name:/Scouting note/})).toHaveLength(1);
+ const headings=josh.getAllByRole('heading').map(h=>h.textContent);
+ expect(headings.indexOf('Signature finish')).toBeLessThan(headings.indexOf('Recent form'));
+ expect(josh.getByRole('link',{name:/Biggest run/}).getAttribute('href')).toBe('/game/g');
+ expect(card.querySelectorAll('.passport-records dt')).toHaveLength(3);
 });

@@ -26,9 +26,7 @@ import { MasteryBadges } from '../components/MasteryBadges';
 import { PlayerCarousel } from '../components/PlayerCarousel';
 import { usePlayerAppearance } from '../lib/PlayerAppearanceContext';
 import { PlayerJersey } from '../components/PlayerJersey';
-import { ScoutingNote } from '../components/ScoutingNote';
 import { useScoutingManager } from '../lib/useScoutingManager';
-import type { ScoutingNote as Note } from '../lib/scouting';
 import '../players.css';
 import { PlayerAvailabilityInline, PlayerOutJerseyTag } from '../components/PlayerAvailability';
 import type { AvailabilityDraft } from '../lib/types';
@@ -40,7 +38,7 @@ const share = (count: number, total: number) => total ? Math.round(count/total*1
 
 const passportTabs = ['overview','scoring','chemistry','badges','recent'] as const;
 export type PassportTab = typeof passportTabs[number];
-export function PlayerPassportCard({ player: p, schedule, players, tab, setTab, note, chemistry, availability }: { player: PlayerPassport; schedule?:Schedule; players:PlayerPassport[]; tab:PassportTab; setTab:(tab:PassportTab)=>void; note?:Note; chemistry?:PlayerChemistry; availability?:AvailabilityDraft|null }) {
+export function PlayerPassportCard({ player: p, schedule, players, tab, setTab, chemistry, availability }: { player: PlayerPassport; schedule?:Schedule; players:PlayerPassport[]; tab:PassportTab; setTab:(tab:PassportTab)=>void; chemistry?:PlayerChemistry; availability?:AvailabilityDraft|null }) {
   const jerseyOut=availability?.status==='out';
   const kit = usePlayerAppearance(p.name);
   const team = kit.subtitle;
@@ -84,9 +82,9 @@ export function PlayerPassportCard({ player: p, schedule, players, tab, setTab, 
       window.scrollTo({left:previous.x,top:targetY,behavior:'instant'});
   },[tab]);
   const bests = [
-    {label:'Biggest run',record:p.bestRun,value:`${p.bestRun?.value} straight`},
-    {label:'Winning comeback',record:p.bestComeback,value:`${p.bestComeback?.value} goals down`},
-    {label:'Quickest win',record:p.quickestWin,value:clock(p.quickestWin?.value ?? 0)},
+    {label:'Biggest run',caption:'Goal run',record:p.bestRun,value:`${p.bestRun?.value} straight`},
+    {label:'Winning comeback',caption:'Comeback',record:p.bestComeback,value:`${p.bestComeback?.value} down`},
+    {label:'Quickest win',caption:'Quickest win',record:p.quickestWin,value:clock(p.quickestWin?.value ?? 0)},
   ];
   return <article className="player-passport" aria-label={`${p.name} passport`} style={{'--passport-jersey':kit.color,'--passport-trim':kit.trim} as CSSProperties}>
     <header className="passport-header">
@@ -113,25 +111,29 @@ export function PlayerPassportCard({ player: p, schedule, players, tab, setTab, 
     </div>
     <div className={`passport-page passport-page-${tab}`} role="tabpanel" id={`${tabId}-panel-${tab}`} aria-labelledby={`${tabId}-${tab}`} tabIndex={0}>
       {tab==='overview'&&<>
-    {note&&<ScoutingNote note={note} name={p.name}/>}
-    <section className="passport-form" aria-label="Recent form">
-      <div><h3>Recent form</h3><span>Oldest → latest</span></div>
-      {p.recent.length ? <ol>{p.recent.map(result=><li key={result.game.id}><Link className={`form-stamp result-${result.result}`} to={`/game/${result.game.id}`} title={`${result.result === 'W' ? 'Won' : result.result === 'L' ? 'Lost' : 'Drew'} ${result.own}–${result.against} vs ${result.opponent} · ${gameDate(result.game.started_at)}, ${gameTime(result.game.started_at)}`} aria-label={`${result.result === 'W' ? 'Won' : result.result === 'L' ? 'Lost' : 'Drew'} ${result.own}–${result.against} against ${result.opponent}, ${gameDate(result.game.started_at)}, ${gameTime(result.game.started_at)}`}>{result.result}</Link></li>)}</ol> : <span className="passport-muted">No finished games</span>}
-    </section>
     <div className="passport-overview-style">
       <section className="passport-rungs"><h3>Favorite rung</h3><p className="passport-specialty">{p.favoriteRungs.length ? <>{p.favoriteRungs.map(rung=>RUNG_LABELS[rung]).join(' / ')} <small className="passport-overview-share" title="Share of goals scored, excluding own goals">{share(p.rungs[p.favoriteRungs[0]],p.goals)}%{p.favoriteRungs.length>1?' each':''}</small></> : 'Not set yet'}</p></section>
       <section className="passport-finishes"><h3>Signature finish</h3><p className={`passport-specialty passport-signature${p.signatureTypes.length>1?' is-tied':''}`}>
         {p.signatureTypes.length ? <>{p.signatureTypes.map(type=><span className="passport-signature-finish" key={type}><span aria-hidden="true"><GoalBall flags={flags[type]} size={20}/></span><span>{FINISH_LABELS[type]}</span></span>)}<small className="passport-overview-share" title="Share of recorded goals, including own goals">{share(p.types[p.signatureTypes[0]],p.goals+p.types.own_goal)}%{p.signatureTypes.length>1?' each':''}</small></> : 'Not set yet'}
       </p></section>
     </div>
+    <section className="passport-form" aria-label="Recent form">
+      <div><h3>Recent form</h3><span>Oldest → latest</span></div>
+      {p.recent.length ? <ol>{p.recent.map(result=><li key={result.game.id}><Link className={`form-stamp result-${result.result}`} to={`/game/${result.game.id}`} title={`${result.result === 'W' ? 'Won' : result.result === 'L' ? 'Lost' : 'Drew'} ${result.own}–${result.against} vs ${result.opponent} · ${gameDate(result.game.started_at)}, ${gameTime(result.game.started_at)}`} aria-label={`${result.result === 'W' ? 'Won' : result.result === 'L' ? 'Lost' : 'Drew'} ${result.own}–${result.against} against ${result.opponent}, ${gameDate(result.game.started_at)}, ${gameTime(result.game.started_at)}`}>{result.result}</Link></li>)}</ol> : <span className="passport-muted">No finished games</span>}
+    </section>
     {stamps.length>0&&<div className="passport-stamps" aria-label="Mastery highlights">{stamps.map(b=><button key={b.id} type="button" className={`medal-${b.level}`} title={`${TIERS[b.level-1]} · ${b.label}`} aria-label={`${TIERS[b.level-1]} ${b.label}. View badges`} onClick={()=>{selectPage('badges');document.getElementById(`${tabId}-badges`)?.focus({preventScroll:true});}}><Award size={16} aria-hidden="true"/><span>{b.label.replace(' proficiency','').replace('All four rungs mastered','All four rungs')}</span></button>)}</div>}
     <section className="passport-bests" aria-label="Personal bests"><div className="passport-bests-heading"><h3>Personal bests</h3><span>Best win streak <strong>{p.bestStreak}</strong></span></div>
-      <dl>{bests.map(({label,record,value})=><div key={label}><dt>{label}</dt><dd>{record ? <Link to={`/game/${record.game.id}`} aria-label={`${p.name}: ${label}, ${value}. View game`}>{value}<ArrowUpRight size={13}/></Link> : '—'}</dd></div>)}<div><dt>Average game length <small>· 1v1</small></dt><dd>{p.singlesTimedGames ? clock(Math.round(p.singlesTimedMs / p.singlesTimedGames)) : '—'}</dd></div>
-        <div className="passport-schedule">
-          <dt>Strength of schedule <small>· 1v1</small></dt>
-          <dd>{scheduleRank(schedule)}{schedule && <small> · {opponentElo(schedule)} avg. opponent Elo</small>}</dd>
-        </div>
+      <dl className="passport-records">
+        {bests.map(({label,caption,record,value})=><div key={label}>
+          <dt>{caption}</dt>
+          <dd>{record ? <Link to={`/game/${record.game.id}`} aria-label={`${p.name}: ${label}, ${value}. View game`}>{value}<ArrowUpRight size={13} aria-hidden="true"/></Link> : '—'}</dd>
+        </div>)}
       </dl>
+      <div className="passport-singles-context" aria-label="Singles statistics">
+        <span>1v1</span>
+        <span>Avg. game <strong>{p.singlesTimedGames ? clock(Math.round(p.singlesTimedMs / p.singlesTimedGames)) : '—'}</strong></span>
+        <span>Schedule strength <strong>{scheduleRank(schedule)}</strong>{schedule && ` · ${opponentElo(schedule)} avg. opponent Elo`}</span>
+      </div>
     </section>
       </>}
       {tab==='scoring'&&<>
@@ -170,7 +172,8 @@ export function Players() {
   const today=useAvailabilityDate();
   const profile=useProfile();
   const people = useMemo(()=>playerPassports(games,rivalries,players),[games,rivalries,players]);
-  const {notes}=useScoutingManager();
+  // Keep expired shared picks from reappearing after later game edits.
+  useScoutingManager();
   const chemistry=useMemo(()=>playerChemistry(games,rivalries),[games,rivalries]);
   const [creating,setCreating] = useState(false);
   const [tab,setTab] = useState<PassportTab>('overview');
@@ -195,7 +198,7 @@ export function Players() {
   const visible = profileFirst(ranked, p => p.key === profile || p.name.trim().toLowerCase() === profile);
   return <section ref={pageRef} className="players-page">
     <header className="players-heading"><div><h1>Players</h1></div><button className="button primary" onClick={()=>setCreating(true)}><Plus size={18}/>New player</button></header>
-    {visible.length ? <PlayerCarousel entries={visible.map(p=>({id:p.key,content:<PlayerPassportCard schedule={schedules.get(p.key)} player={p} players={people} tab={tab} setTab={setTab} note={notes[p.key]} chemistry={chemistry[p.key]} availability={activeAvailability(players?.find(player=>player.id===p.key)?.availability,today)}/>}))}/> : <div className="empty-state"><Users size={30}/><h2>No players yet</h2><p>Add your friends, then choose sides in a rivalry.</p></div>}
+    {visible.length ? <PlayerCarousel entries={visible.map(p=>({id:p.key,content:<PlayerPassportCard schedule={schedules.get(p.key)} player={p} players={people} tab={tab} setTab={setTab} chemistry={chemistry[p.key]} availability={activeAvailability(players?.find(player=>player.id===p.key)?.availability,today)}/>}))}/> : <div className="empty-state"><Users size={30}/><h2>No players yet</h2><p>Add your friends, then choose sides in a rivalry.</p></div>}
     {creating && <NewPlayer onClose={()=>setCreating(false)}/>}
   </section>;
 }

@@ -145,11 +145,13 @@ it('selects a shared scouting note in Backlog, keeps it after reload, and return
   expect(stored().players!.find(p=>p.name==='Ada')?.scouting_override?.noteId).toBe('outing');
   view.unmount();
   const profile=openApp('/players');
-  expect(await screen.findByRole('button',{name:/Scouting note for Ada: First chapter/})).toBeTruthy();
+  await screen.findByRole('article',{name:'Ada passport'});
+  expect(screen.queryByRole('button',{name:/Scouting note for Ada/})).toBeNull();
   profile.unmount();
   openApp('/backlog?tab=scouting');
   await screen.findByRole('region',{name:'Scouting notes'});
   fireEvent.click(screen.getByText('Ada',{selector:'summary strong'}).closest('summary')!);
+  expect(screen.getByText('First chapter · Manual')).toBeTruthy();
   fireEvent.click(screen.getByRole('button',{name:'Use automatic selection for Ada'}));
   await screen.findByText('Ada: automatic selection restored.');
   expect(stored().players!.find(p=>p.name==='Ada')?.scouting_override).toBeNull();
@@ -163,13 +165,13 @@ it('clears an ineligible shared pick so restoring old game data cannot revive it
   const override=makeScoutingOverride('outing',scoutingCandidates([first],[r]).ada);
   seed({players:[{...ada,scouting_override:override,scouting_revision:1},bea],rivalries:[r],games:[first,{...first,id:'second'}]});
   const view=openApp('/players');
-  await screen.findByRole('button',{name:/Scouting note for Ada: Bank branch/});
+  await screen.findByRole('article',{name:'Ada passport'});
   await waitFor(()=>expect(stored().players!.find(p=>p.id==='ada')?.scouting_override).toBeNull());
   expect(stored().players!.find(p=>p.id==='ada')?.scouting_revision).toBe(2);
   view.unmount();
   const data=stored();seed({...data,games:[first]});
   openApp('/players');
-  await screen.findByRole('button',{name:/Scouting note for Ada: Bank branch/});
+  await screen.findByRole('article',{name:'Ada passport'});
   expect(stored().players!.find(p=>p.id==='ada')?.scouting_override).toBeNull();
 });
 

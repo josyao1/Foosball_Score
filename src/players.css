@@ -53,11 +53,20 @@ html[data-design] .players-search input:focus-visible { outline:none; }
 .passport-bests-heading { display:flex;align-items:baseline;justify-content:space-between;gap:12px; }
 .passport-bests-heading > span { font-size:11px;color:var(--muted); }
 .passport-bests-heading strong { font-size:14px;color:var(--text);margin-left:4px; }
-.passport-bests dl { margin:8px 0 0; }
-.passport-bests dl > div { display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:13px; }
-.passport-bests dt { color:var(--muted); }
-.passport-bests dd { margin:0;font-weight:600;text-align:right; }
-.passport-bests a { min-height:44px;display:inline-flex;align-items:center;gap:5px; }
+.passport-records { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0 0;font-variant-numeric:tabular-nums; }
+.passport-records > div { position:relative;min-height:44px;display:flex;flex-direction:column;justify-content:center;gap:4px; }
+.passport-records > div + div { border-left:1px solid var(--line);padding-left:clamp(7px,3cqi,16px); }
+.passport-records dt { color:var(--muted);font-size:12px; }
+.passport-records dd { margin:0;font-size:clamp(13px,3.6cqi,17px);font-weight:650; }
+.passport-records a { display:inline-flex;align-items:center;gap:3px; }
+.passport-records a::after { content:"";position:absolute;inset:0; }
+.passport-records > div:focus-within { outline:2px solid var(--text);outline-offset:2px; }
+.passport-singles-context { display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:12px;color:var(--muted); }
+@container passport (max-width:460px) {
+  .passport-singles-context { display:grid;grid-template-columns:auto 1fr;column-gap:10px; }
+  .passport-singles-context > span:first-child { grid-row:span 2;align-self:center;padding-right:10px;border-right:1px solid var(--line);line-height:2.5; }
+}
+.passport-singles-context > span:first-child,.passport-singles-context strong { color:var(--text);font-weight:650; }
 .passport-bests a:hover,.passport-footer a:hover { text-decoration:underline;text-underline-offset:4px; }
 .passport-footer { margin-top:auto;padding:16px 22px;border-top:1px dashed var(--line);background:color-mix(in srgb,var(--panel-light) 30%,var(--panel));font-size:11px;color:var(--muted); }
 .passport-footer a { display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px; }
@@ -80,7 +89,7 @@ html[data-design] .players-search input:focus-visible { outline:none; }
   .passport-form { gap:8px; }
   .passport-form ol { gap:2px; }
   .form-stamp { min-width:28px; }
-  .passport-bests dl > div { font-size:12px; }
+  .passport-records dt,.passport-singles-context { font-size:11px; }
 }
 @media(max-width:760px) { .passport-grid { grid-template-columns:minmax(0,1fr);gap:20px; } }
 @media(max-width:400px) { .players-heading h1 { font-size:32px; } }
@@ -280,11 +289,11 @@ html[data-design] .player-create-dialog .roster-footer button { min-height: 44px
 @container passport (max-width: 300px) {
   .passport-tabs > button > span { display: none; }
 }
-.passport-overview-style { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; margin: 0 22px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.passport-overview-style { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; margin: 0 22px; padding: 12px 0; }
 .passport-overview-style > section { min-width: 0; }
 .passport-overview-style > section + section { border-left: 1px solid var(--line); padding-left: 14px; }
 .passport-overview-style .passport-specialty { font-size: 16px; margin: 5px 0 0; }
-.passport-page-overview .passport-form { margin: 0 22px; padding: 14px 0; }
+.passport-page-overview .passport-form { margin: 0 22px; padding: 8px 0; }
 .passport-page-overview .passport-form > div { display: flex; flex-direction: column; gap: 3px; }
 .passport-page-overview .passport-bests { padding-top: 16px; }
 .passport-page-badges { padding-top: 18px; }
@@ -345,4 +354,3 @@ html[data-design] .player-create-dialog .roster-footer button { min-height: 44px
 .passport-see-history:hover { color:var(--text);text-decoration:underline;text-underline-offset:3px; }
 .passport-see-history:focus-visible { outline:2px solid currentColor;outline-offset:3px; }
 @container passport (max-width:350px) { .passport-see-history { margin-inline:14px; } }
-.passport-schedule dd small { color:var(--muted);font-weight:400;white-space:nowrap; }
