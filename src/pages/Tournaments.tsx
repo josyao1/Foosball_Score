@@ -41,6 +41,7 @@ import { TournamentRecords } from "../components/TournamentRecords";
 import { TournamentGameScore } from "../components/TournamentGameScore";
 import { isTournamentScheduled, localDateTime, tournamentStartLabel } from '../lib/tournamentSchedule';
 import { useTournamentClock } from '../lib/useTournamentClock';
+import { activeAvailability, useAvailabilityDate } from '../lib/playerAvailability';
 import "./tournaments.css";
 
 function SlackDefault({
@@ -111,6 +112,8 @@ function Setup({
   const s = useStore(),
     nav = useNavigate(),
     elo = useElo();
+  const today = useAvailabilityDate();
+  const outPlayers = new Set((s.players ?? []).filter(p => activeAvailability(p.availability, today)).map(p => p.id));
   const ratings = new Map(elo.rows.map((x) => [x.player.id, x.rating]));
   const roster = (s.players ?? [])
     .map((p) => ({
@@ -128,7 +131,7 @@ function Setup({
         name: week(),
         created: new Date().toISOString(),
         entries: seedEntries(roster.filter(
-          (p) => !["emos", "alex"].includes(p.name.trim().toLowerCase()),
+          (p) => !outPlayers.has(p.id) && !["emos", "alex"].includes(p.name.trim().toLowerCase()),
         ), "Elo"),
         seeding: "Elo",
         double: false,
@@ -288,6 +291,7 @@ function Setup({
               </label>
             ))}
           </div>
+          {!!outPlayers.size && <small>Players marked out start unselected. You can still select them to include them.</small>}
           {roster.length < 2 && <Link to="/players">Add players first</Link>}
           <div className="cup-row">
             <label>
@@ -311,7 +315,7 @@ function Setup({
               </button>
             )}
           </div>
-          {mode === "Elo" && <small className="cup-seeding-note">{eloSeedDescription(count)}</small>}
+          {mode === "Elo" && <small className="cup-seeding-note">{eloSeedDescription()}</small>}
           <details className="cup-handicaps">
             <summary>
               Handicaps ·{" "}

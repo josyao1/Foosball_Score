@@ -1,0 +1,42 @@
+/* Keep the browser's native edge feedback. `contain` permits rubber-banding
+   while preventing gestures from escaping a scroll area; `none` suppresses it.
+   The browser/device owns the actual bounce effect. Do not simulate it by
+   intercepting wheel/touch events or translating the app and its fixed controls. */
+html,
+body {
+  overscroll-behavior-y: contain;
+}
+
+/* Horizontal rails should still let vertical gestures scroll the page. */
+:where(
+  .overview-strip,
+  .game-card-date,
+  .header-inner > nav,
+  .backlog-tabs,
+  .passport-tabs,
+  .comment-emoji-toolbar,
+  .archive-categories,
+  .leader-groups,
+  .book-chapters,
+  .league-columns,
+  .cup-scroll,
+  .cup-standings,
+  .rp-matrix-scroll,
+  .rc-table-wrap,
+  .rs-ledger-wrap,
+  .table-surface
+) {
+  overscroll-behavior-x: contain;
+}
+
+/* Scrollable popovers and lists keep their own vertical edge feedback. */
+:where(
+  .sc-score-popover,
+  .sc-missing-tickets,
+  .goal-actions-panel,
+  .comment-emoji-grid,
+  .compare-common-games .compare-matches,
+  textarea
+) {
+  overscroll-behavior-y: contain;
+}

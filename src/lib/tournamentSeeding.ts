@@ -1,4 +1,5 @@
 import type { Entry } from './tournaments';
+import { playerDivision } from './divisions';
 export type Seeding = 'Elo' | 'Random' | 'Manual';
 function shuffled(entries: Entry[], random: () => number) {
   const result = [...entries];
@@ -8,14 +9,19 @@ function shuffled(entries: Entry[], random: () => number) {
   }
   return result;
 }
-/** Rank within the selected field, then randomize only inside each Elo band. */
+/** Andrew leads the field; the remaining players shuffle within their divisions. */
 export function seedEntries(entries: Entry[], mode: Seeding, random = Math.random) {
   if (mode === 'Manual') return [...entries];
   if (mode === 'Random') return shuffled(entries, random);
   const ranked = [...entries].sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
-  return [...ranked.slice(0, 1), ...shuffled(ranked.slice(1, 5), random), ...shuffled(ranked.slice(5), random)];
+  const andrew = ranked.find(player => player.name.trim().toLowerCase() === 'andrew');
+  const remaining = ranked.filter(player => player !== andrew);
+  return [
+    ...(andrew ? [andrew] : []),
+    ...shuffled(remaining.filter(player => playerDivision(player) === 'd1'), random),
+    ...shuffled(remaining.filter(player => playerDivision(player) !== 'd1'), random),
+  ];
 }
-export function eloSeedDescription(count: number) {
-  if (count < 3) return 'The top Elo player stays #1. With two players, the order is fixed.';
-  return `Top Elo stays #1. Elo ranks #2–${Math.min(5, count)} shuffle among themselves${count > 6 ? `; #6–${count} shuffle separately` : count === 6 ? '; #6 stays in place' : ''}.`;
+export function eloSeedDescription() {
+  return 'Andrew stays #1 when selected. The remaining Division 1 players shuffle next, then everyone else shuffles after them.';
 }

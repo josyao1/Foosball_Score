@@ -4,13 +4,14 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Tournaments } from './Tournaments';
 import type { Tournament } from '../lib/tournaments';
+import type { Player } from '../lib/types';
 
 HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
 HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
 
 const state = vi.hoisted(() => ({ tournaments: [] as Tournament[], games: [], rivalries: [], players: [
   { id: 'a', name: 'Josh', created_at: '' }, { id: 'b', name: 'Chris', created_at: '' },
-], saveTournament: vi.fn().mockResolvedValue(undefined) }));
+] as Player[], saveTournament: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('../lib/store', () => ({ useStore: () => state }));
 vi.mock('../lib/profile', () => ({ useProfile: () => null }));
 vi.mock('../lib/useElo', () => ({ useElo: () => ({ rows: [] }) }));
@@ -25,7 +26,7 @@ function show(path = '/tournaments') {
     <Route path='/tournaments/:id' element={<Tournaments />} />
   </Routes></MemoryRouter>);
 }
-afterEach(() => { cleanup(); vi.useRealTimers(); state.tournaments = []; vi.clearAllMocks(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); state.tournaments = []; state.players.forEach(p => delete p.availability); vi.clearAllMocks(); });
 
 it('separates scheduled draws and moves them to Active when due without a reload', () => {
   vi.useFakeTimers(); vi.setSystemTime(new Date('2026-12-10T18:00:00Z'));
@@ -55,4 +56,28 @@ it('preserves the entered local time through review and saves it as UTC', async 
   expect(screen.getByText(/Starts Dec 15, 2099/)).toBeTruthy();
   await act(async () => fireEvent.click(screen.getByRole('button', {name:'Schedule tournament'})));
   expect(state.saveTournament).toHaveBeenCalledWith(expect.objectContaining({ starts_at: new Date('2099-12-15T18:30').toISOString() }));
+});
+
+it.each(['', '2026-12-11'])('starts an out player unselected but preserves manual reselection (return %s)', returnDate => {
+  vi.useFakeTimers(); vi.setSystemTime(new Date('2026-12-10T20:00:00Z'));
+  state.players[0].availability = { status: 'out', reason: 'Away', returnDate };
+  show();
+  fireEvent.click(screen.getByRole('button', { name: 'New' }));
+  const josh = screen.getByRole('checkbox', { name: 'Josh' }) as HTMLInputElement;
+  expect(josh.checked).toBe(false);
+  expect(josh.disabled).toBe(false);
+  expect((screen.getByRole('checkbox', { name: 'Chris' }) as HTMLInputElement).checked).toBe(true);
+  fireEvent.click(josh);
+  fireEvent.click(screen.getByRole('button', { name: 'Shuffle again' }));
+  expect(josh.checked).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Review draw' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit settings' }));
+  expect((screen.getByRole('checkbox', { name: 'Josh' }) as HTMLInputElement).checked).toBe(true);
+});
+it('selects a returning player again once the Pacific return date arrives', () => {
+  vi.useFakeTimers(); vi.setSystemTime(new Date('2026-12-10T08:00:00Z'));
+  state.players[0].availability = { status: 'out', reason: 'Away', returnDate: '2026-12-10' };
+  show();
+  fireEvent.click(screen.getByRole('button', { name: 'New' }));
+  expect((screen.getByRole('checkbox', { name: 'Josh' }) as HTMLInputElement).checked).toBe(true);
 });

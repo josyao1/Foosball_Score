@@ -1,24 +1,38 @@
 import { expect, it } from 'vitest';
 import { seedEntries } from './tournamentSeeding';
-const players = (count: number) => Array.from({length:count}, (_,i)=>({id:String(i+1),name:`Player ${i+1}`,rating:2000-i*20,penalty:0}));
-it.each([0,1,2,3,4,5,6,7,11,16])('keeps the first seed and Elo bands intact for %i players', count => {
-  const original=players(count), result=seedEntries([...original].reverse(),'Elo',()=>0);
-  expect(result).toHaveLength(count);
-  expect(new Set(result.map(e=>e.id)).size).toBe(count);
-  if(count) expect(result[0].id).toBe('1');
-  expect(result.slice(1,5).map(e=>e.id).sort()).toEqual(original.slice(1,5).map(e=>e.id).sort());
-  expect(result.slice(5).map(e=>e.id).sort()).toEqual(original.slice(5).map(e=>e.id).sort());
+import { playerDivision } from './divisions';
+const players = ['max', 'josh', 'frank', 'brooks', 'chris', 'kevin', 'andrew', 'jeremy']
+  .map((name, i) => ({id: name, name, rating: 2000 - i * 20, penalty: 0}));
+const ids = (entries: typeof players) => entries.map(p => p.id);
+
+it('keeps Andrew first even when he has a lower Elo, then shuffles D1 and everyone else separately', () => {
+  const before = structuredClone(players);
+  const result = seedEntries(players, 'Elo', () => 0);
+  expect(ids(result)).toEqual(['andrew', 'brooks', 'chris', 'kevin', 'josh', 'frank', 'jeremy', 'max']);
+  expect(players).toEqual(before);
 });
-it('shuffles each band without mutating the source or crossing bands',()=>{
-  const source=players(11), before=structuredClone(source);
-  const result=seedEntries(source,'Elo',()=>0);
-  expect(result.slice(1,5)).not.toEqual(source.slice(1,5));
-  expect(result.slice(5)).not.toEqual(source.slice(5));
-  expect(source).toEqual(before);
-  expect(seedEntries(result,'Manual')).toEqual(result);
-  expect(seedEntries(source,'Random',()=>0)[0].id).not.toBe('1');
+it('shuffles all selected D1 players when Andrew is absent, without fixing the highest Elo player', () => {
+  const result = seedEntries(players.filter(p => p.id !== 'andrew'), 'Elo', () => 0);
+  expect(ids(result)).toEqual(['brooks', 'chris', 'kevin', 'josh', 'frank', 'jeremy', 'max']);
 });
-it('resolves tied ratings consistently before shuffling',()=>{
-  const source=players(3).map(p=>({...p,rating:1500}));
-  expect(seedEntries(source.reverse(),'Elo',()=>0)[0].id).toBe('1');
+it('does not fill missing D1 places with high-rated D2 players', () => {
+  const result = seedEntries(players.filter(p => ['andrew', 'josh', 'max', 'frank', 'jeremy'].includes(p.id)), 'Elo', () => 0);
+  expect(ids(result)).toEqual(['andrew', 'josh', 'frank', 'jeremy', 'max']);
+});
+it.each([[], ['andrew'], ['josh'], ['max'], ['andrew', 'max'], ['josh', 'brooks'], ['max', 'frank']].map(names => ({ names: names as string[] })))('handles small or single-division fields: $names', ({ names }) => {
+  const selected = players.filter(p => names.includes(p.id));
+  const result = seedEntries(selected, 'Elo', () => 0);
+  expect([...ids(result)].sort()).toEqual([...ids(selected)].sort());
+  const divisions = result.map(playerDivision);
+  expect(divisions).toEqual([...divisions].sort());
+});
+it('shuffles the whole field when no D1 players are selected', () => {
+  const selected = players.filter(p => playerDivision(p) === 'd2');
+  expect(ids(seedEntries(selected, 'Elo', () => 0))).toEqual(['frank', 'jeremy', 'max']);
+});
+it('matches Andrew by normalized name and leaves Random and Manual unchanged', () => {
+  const selected = players.map(p => p.id === 'andrew' ? {...p, name: ' Andrew '} : p);
+  expect(seedEntries(selected, 'Elo', () => 0)[0].id).toBe('andrew');
+  expect(seedEntries(selected, 'Manual')).toEqual(selected);
+  expect(ids(seedEntries(selected, 'Random', () => 0))).toEqual([...ids(selected).slice(1), selected[0].id]);
 });

@@ -9,6 +9,7 @@ import "./game-scoreboards.css";
 import "./designs.css";
 import "./sides.css";
 import "./live-scoring.css";
+import "./scroll-behavior.css";
 retireRecordPreview();
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
