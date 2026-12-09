@@ -53,6 +53,10 @@ export function LiveWatch() {
   const scores=gameScore(game),point=matchPointSide(scores);
   const shot=burst?spectatorShot(burst.goal):null;
   const ended=Boolean(game.ended_at);
+  const tournamentName=game.tournament
+    ? store.tournaments?.find(t=>t.id===game.tournament?.id && !t.deleted_at)?.name.trim()
+    : undefined;
+  const heading=ended?'Final scoreboard':tournamentName || 'Live scoreboard';
   const elapsed=clock(duration(game,now));
 
 
@@ -62,7 +66,7 @@ export function LiveWatch() {
     </div>
     <WatchCommentsLayout arena={<section className="watch-arena" aria-label="Spectator scoreboard">
       <header className="watch-arena-header">
-        <h1>{ended?'Final scoreboard':'Live scoreboard'}</h1>
+        <h1 className={!ended && tournamentName ? "watch-tournament-name" : undefined}>{heading}</h1>
         <span className={'watch-broadcast-status'+(ended?' is-final':'')}><Radio size={14} aria-hidden="true"/>{ended?'Final':game.paused_at?'Paused':'Live'}</span>
       </header>
       <div className={'watch-table-plan'+(shot?' watch-table-is-playing watch-table-'+shot.kind+' watch-point-'+shot.credited:'')} aria-label={shot?shot.rod.rung+' rung '+GOAL_LABELS[shot.kind]+' animation':'Foosball table illustration'} role="img">

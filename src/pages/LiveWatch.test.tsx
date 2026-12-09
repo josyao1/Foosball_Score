@@ -9,7 +9,7 @@ const game:Game={id:'g',rivalry_id:'r',revision:1,started_at:'2026-12-01T20:00:0
   {id:'goal',actor_side:'a',rung:'attacker',flags:[],elapsed_ms:20000,occurred_at:'2026-12-01T20:00:20Z'}
 ]};
 let activeGame=game;
-vi.mock('../lib/store',()=>({useStore:()=>({games:[activeGame],rivalries:[rivalry],players:[]})}));
+vi.mock('../lib/store',()=>({useStore:()=>({games:[activeGame],tournaments:[{id:'cup',name:'Winter Doubles Championship'}],rivalries:[rivalry],players:[]})}));
 afterEach(()=>{cleanup();activeGame=game;});
 const route=<MemoryRouter initialEntries={['/game/g/watch']}><Routes><Route path="/game/:id/watch" element={<LiveWatch/>}/></Routes></MemoryRouter>;
 it('reuses the exact live scoring goal feed, without recording controls or sidebar copy',()=>{
@@ -83,4 +83,14 @@ it('keeps every credited goal type on the rail, including own goals and overtime
  expect(rail.querySelectorAll('.goal-ball')).toHaveLength(12);
  for(const kind of ['regular','bank','dunk','combo','own'])expect(rail.querySelector('.goal-ball-'+kind)).toBeTruthy();
  expect(document.querySelectorAll('.watch-team-b .watch-goal-progress .goal-ball')).toHaveLength(0);
+});
+
+it.each([
+  ['cup',null,'Winter Doubles Championship'],
+  ['missing',null,'Live scoreboard'],
+  ['cup','2026-12-01T20:15:00Z','Final scoreboard'],
+] as const)('shows the correct spectator heading for %s ending at %s',(id,ended_at,heading)=>{
+  activeGame={...game,ended_at,tournament:{id,match:'W1-0',a:'a',b:'b',start:{a:0,b:0},number:1}};
+  render(route);
+  expect(screen.getByRole('heading',{level:1,name:heading})).toBeTruthy();
 });
