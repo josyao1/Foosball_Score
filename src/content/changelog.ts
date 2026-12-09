@@ -10,6 +10,17 @@ export type ChangelogEntry = {
 };
 export const changelog: ChangelogEntry[] = [
   {
+    id: 'doubles-tournaments', date: '2026-12-09',
+    title: 'Run a doubles tournament',
+    bullets: [
+      'Choose Doubles when creating a tournament. Pick partners yourself, shuffle the players, or balance teams by pairing the highest Elo with the lowest.',
+      'Set the bracket seeds separately, choose single or double elimination, and start now or schedule for later. You can swap partners until play begins.',
+      'Track titles and streaks in the new Duos standings, both individually and with each partner. Solos keeps its own records.',
+    ],
+    links: [{ label: 'Open tournaments', to: '/tournaments' }],
+    commits: ['f3299e2', 'b291a0e', 'ae02d76'],
+  },
+  {
     id: 'tournaments', date: '2026-12-07',
     title: 'Run a singles tournament',
     bullets: [
