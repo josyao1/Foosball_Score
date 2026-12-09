@@ -10,8 +10,8 @@ import type { Game, Player, Rivalry } from './types';
 export const STANDARD_ELO_K = 32;
 // League-specific starting ratings follow player IDs through display-name changes.
 const startingRatings = new Map<string,number>([
-  ['73dd2179-bbb2-4948-948f-52f5b3d8a039',1100], // Senara
-  ['0301016f-64a9-4d7a-a4ba-1d235aec4b9a',1100], // Joanna
+  ['73dd2179-bbb2-4948-948f-52f5b3d8a039',1050], // Senara
+  ['0301016f-64a9-4d7a-a4ba-1d235aec4b9a',1050], // Joanna
 ]);
 export const startingElo = (id:string) => startingRatings.get(id) ?? ELO_RULES.initial;
 
