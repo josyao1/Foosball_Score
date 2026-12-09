@@ -199,67 +199,69 @@ function Records({
               </p>
             )}
           </section>
-          <section className="cup-dominant cup-upset">
-            <h3>Biggest upset</h3>
-            {records.upsets.length ? (
-              records.upsets.map((upset) => (
-                <div
-                  className="cup-upset-result"
-                  key={`${upset.tournament.id}-${upset.match.id}`}
-                >
-                  <div className="cup-lines cup-upset-scores">
-                    {[upset.winner, upset.loser].map((player, i) => (
-                      <span
-                        className="cup-upset-player"
-                        key={player.id}
-                        style={{ gridRow: i + 1, gridColumn: 1 }}
-                      >
-                        <small>
-                          #{i === 0 ? upset.winnerSeed : upset.loserSeed}
-                        </small>
-                        <Holder player={player} />
-                      </span>
-                    ))}
-                    {upset.match.games.map((game, i) => (
-                      <TournamentGameScore
-                        key={game.id}
-                        game={game}
-                        index={i}
-                        players={[upset.winner, upset.loser]}
-                      />
-                    ))}
-                  </div>
-                  <Link
-                    className="cup-upset-details"
-                    to={"/tournaments/" + upset.tournament.id}
+          {!doubles && (
+            <section className="cup-dominant cup-upset">
+              <h3>Biggest upset</h3>
+              {records.upsets.length ? (
+                records.upsets.map((upset) => (
+                  <div
+                    className="cup-upset-result"
+                    key={`${upset.tournament.id}-${upset.match.id}`}
                   >
-                    <span>
-                      {upset.tournament.name} · {roundLabel(upset.match.round)}{" "}
-                      ·{" "}
-                      {
-                        upset.match.wins[
-                          upset.match.a === upset.winner.id ? 0 : 1
-                        ]
-                      }
-                      –
-                      {
-                        upset.match.wins[
-                          upset.match.a === upset.winner.id ? 1 : 0
-                        ]
-                      }{" "}
-                      series
-                    </span>
-                    <ArrowUpRight size={17} />
-                  </Link>
-                </div>
-              ))
-            ) : (
-              <p className="dim">
-                The biggest series win over a higher seed in an Elo draw will
-                appear here.
-              </p>
-            )}
-          </section>
+                    <div className="cup-lines cup-upset-scores">
+                      {[upset.winner, upset.loser].map((player, i) => (
+                        <span
+                          className="cup-upset-player"
+                          key={player.id}
+                          style={{ gridRow: i + 1, gridColumn: 1 }}
+                        >
+                          <small>
+                            #{i === 0 ? upset.winnerSeed : upset.loserSeed}
+                          </small>
+                          <Holder player={player} />
+                        </span>
+                      ))}
+                      {upset.match.games.map((game, i) => (
+                        <TournamentGameScore
+                          key={game.id}
+                          game={game}
+                          index={i}
+                          players={[upset.winner, upset.loser]}
+                        />
+                      ))}
+                    </div>
+                    <Link
+                      className="cup-upset-details"
+                      to={"/tournaments/" + upset.tournament.id}
+                    >
+                      <span>
+                        {upset.tournament.name} ·{" "}
+                        {roundLabel(upset.match.round)} ·{" "}
+                        {
+                          upset.match.wins[
+                            upset.match.a === upset.winner.id ? 0 : 1
+                          ]
+                        }
+                        –
+                        {
+                          upset.match.wins[
+                            upset.match.a === upset.winner.id ? 1 : 0
+                          ]
+                        }{" "}
+                        series
+                      </span>
+                      <ArrowUpRight size={17} />
+                    </Link>
+                  </div>
+                ))
+              ) : (
+                <p className="dim">
+                  The biggest series win over a higher seed in an Elo draw will
+                  appear here.
+                </p>
+              )}
+            </section>
+          )}
         </>
       )}
     </section>

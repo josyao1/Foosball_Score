@@ -154,3 +154,12 @@ it.each([false, true])(
       expect(matches.some((m) => m.round === "Final reset")).toBe(true);
   },
 );
+
+it("excludes Elo-seeded doubles upsets while preserving the title", () => {
+  const t: Tournament = { ...draw(), seeding: "Elo" };
+  const games = [result(t, t.entries[1].id)];
+  const records = tournamentRecords([t], games);
+  expect(records.upsets).toEqual([]);
+  expect(tournamentRecords([t], games, true).upsets).toEqual([]);
+  expect(records.titles[0].player.id).toBe(t.entries[1].id);
+});

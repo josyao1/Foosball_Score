@@ -114,7 +114,7 @@ export function tournamentRecords(
     gap: number;
   }[] = [];
   for (const { t, matches } of draws) {
-    if (t.seeding !== "Elo") continue;
+    if (t.doubles || t.seeding !== "Elo") continue;
     for (const match of matches) {
       if (!match.winner || !match.loser || match.bye || match.forfeit) continue;
       const winnerIndex = t.entries.findIndex((e) => e.id === match.winner);
