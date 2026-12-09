@@ -17,7 +17,7 @@ import {
 import { Dialog, ConfirmDialog } from "../components/Dialog";
 
 import { useStore } from "../lib/store";
-import { startingElo } from "../lib/hybridElo";
+import { startingElo, type HybridEloFit } from "../lib/hybridElo";
 import { useElo } from "../lib/useElo";
 import { defaultLineup, sidePlayers } from "../lib/participants";
 import { gameScore } from "../lib/stats";
@@ -120,10 +120,15 @@ function Setup({
 }) {
   const s = useStore(),
     nav = useNavigate(),
-    elo = useElo();
+    elo = useElo(doubles ? "team" : "all");
   const today = useAvailabilityDate();
   const outPlayers = new Set((s.players ?? []).filter(p => activeAvailability(p.availability, today)).map(p => p.id));
   const ratings = new Map(elo.rows.map((x) => [x.player.id, x.rating]));
+  // Team-only players can have a rating before qualifying for the rankings table.
+  const fit: typeof elo.fit & Partial<Pick<HybridEloFit, "ratings">> = elo.fit;
+  if (doubles && fit?.ratings) {
+    for (const [id, rating] of Object.entries(fit.ratings)) ratings.set(id, rating);
+  }
   const roster = (s.players ?? [])
     .map((p) => ({
       id: p.id,
@@ -133,10 +138,16 @@ function Setup({
     }))
     .sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name));
   const defaults=roster.filter(p=>!outPlayers.has(p.id)&&!["emos","alex"].includes(p.name.trim().toLowerCase()));
-  const [pool,setPool]=useState<Entry[]>(()=>initial?initial.entries.flatMap(members):defaults);
+  // Refresh the displayed ratings when editing, keeping the saved pairs and seed order.
+  function refreshTeam(entry: Entry): Entry {
+    if (!entry.members) return entry;
+    const current = (p: Entry) => ({ ...p, rating: ratings.get(p.id) ?? startingElo(p.id) });
+    const a = current(entry.members[0]), b = current(entry.members[1]);
+    return { ...entry, members: [a,b], rating: a.rating + b.rating };
+  }
   const [t, set] = useState<Tournament>(
     () =>
-      initial ?? {
+      initial ? { ...initial, entries: initial.entries.map(refreshTeam) } : {
         id: crypto.randomUUID(),
         revision: 0,
         name: week(),
@@ -150,6 +161,7 @@ function Setup({
         forfeits: {},
       },
   );
+  const [pool,setPool]=useState<Entry[]>(()=>initial?t.entries.flatMap(members):defaults);
   const [mode, seed] = useState<Seeding>(t.seeding ?? "Manual"),
     [error, fail] = useState("");
   const [review, showReview] = useState(false),
@@ -328,7 +340,7 @@ function Setup({
               </button>
             )}
           </div>
-          {mode === "Elo" && <small className="cup-seeding-note">{doubles?"Higher combined Elo gets the higher seed.":eloSeedDescription()}</small>}
+          {mode === "Elo" && <small className="cup-seeding-note">{doubles?"Higher combined Team Elo gets the higher seed.":eloSeedDescription()}</small>}
           <details className="cup-handicaps">
             <summary>
               Handicaps ·{" "}

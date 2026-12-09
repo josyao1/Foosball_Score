@@ -14,7 +14,7 @@ const state = vi.hoisted(() => ({ tournaments: [] as Tournament[], games: [], ri
 ] as Player[], saveTournament: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('../lib/store', () => ({ useStore: () => state }));
 vi.mock('../lib/profile', () => ({ useProfile: () => null }));
-vi.mock('../lib/useElo', () => ({ useElo: () => ({ rows: [] }) }));
+vi.mock('../lib/useElo', () => ({ useElo: (mode:string) => ({ rows: [], fit: {ratings: mode==='team' ? {a:1900,b:1700,c:1200,d:1400} : {}} }) }));
 vi.mock('../components/TournamentRecords', () => ({ TournamentRecords: () => null }));
 const draw = (id: string, starts_at?: string): Tournament => ({
   id, starts_at, name: id, created: '2026-12-01', revision: 1, double: false, best: 1, rounds: {}, forfeits: {},
@@ -138,6 +138,8 @@ it('requires complete doubles teams and preserves a manual swap through review',
     expect(review().disabled).toBe(true);
     fireEvent.click(screen.getByRole('checkbox',{name:'Josh'}));
     fireEvent.click(screen.getByRole('button',{name:'Elo balanced'}));
+    // Team Elo pairs a+c and b+d, including players absent from the public rankings.
+    expect([...document.querySelectorAll('.duo-team')].map(el=>el.textContent?.split('· ')[1].split(' combined')[0]).sort()).toEqual(['3100','3100']);
     const chips=()=>document.querySelectorAll<HTMLButtonElement>('.duo-team .duo-chip');
     const names=[chips()[0].textContent,chips()[2].textContent];
     fireEvent.click(chips()[0]);

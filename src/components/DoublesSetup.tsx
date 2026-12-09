@@ -163,9 +163,11 @@ export function DoublesSetup({ roster, pool, teams, method, change }: Props) {
         </div>
         {method === "Balanced" && (
           <small>
-            Highest Elo pairs with lowest, then second highest with second
-            lowest.
+            Highest Team Elo pairs with lowest, then second highest with second lowest.
           </small>
+        )}
+        {method === "Balanced" && (
+          <button className="text-button" onClick={() => update(pool, method)}>Rebalance teams</button>
         )}
         {method === "Random" && (
           <button className="text-button" onClick={() => update(pool, method)}>
@@ -194,7 +196,7 @@ export function DoublesSetup({ roster, pool, teams, method, change }: Props) {
         {teams.map((t, i) => (
           <div className="duo-team" key={t.id}>
             <small>
-              Seed {i + 1} · {Math.round(t.rating)} combined Elo
+              Seed {i + 1} · {Math.round(t.rating)} combined Team Elo
             </small>
             <div>
               {members(t).map(chip)}
