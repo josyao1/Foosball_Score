@@ -50,8 +50,34 @@ it('sends a supplied image from the picker while preserving draft and supports r
  expect((screen.getByLabelText('Add a comment') as HTMLTextAreaElement).value).toBe('my draft');
  expect(screen.queryByRole('button',{name:'Edit comment'})).toBeNull();
  fireEvent.click(screen.getByRole('button',{name:'Delete comment'}));fireEvent.click(screen.getByRole('button',{name:'Remove'}));
- await screen.findByText('Comment removed');expect(screen.queryByRole('img',{name:':frank-good-boy:'})).toBeNull();
+ await screen.findByText('Be the first to comment.');expect(screen.queryByRole('article')).toBeNull();expect(screen.queryByRole('img',{name:':frank-good-boy:'})).toBeNull();
  fireEvent.click(screen.getByRole('button',{name:'More emojis'}));
  fireEvent.change(screen.getByLabelText('Find emoji'),{target:{value:'shell'}});
  expect(screen.getByRole('button',{name:'Send :max-shell:'})).toBeTruthy();
+});
+
+it('hides deleted parents and their quotes while keeping replies and drafts',async()=>{
+ localStorage.clear();selectProfile('p');
+ const game:Game={id:'thread',rivalry_id:'r',revision:1,started_at:new Date().toISOString(),ended_at:null,goals:[]};
+ const player:Player={id:'p',name:'josh',created_at:game.started_at},rivalry:Rivalry={id:'r',player_a:'josh',player_b:'brooks',created_at:game.started_at};
+ const repo=createLocalCommentsRepository(localStorage,'mine',()=>({game,player,rivalry}));
+ const parent=await repo.send({id:'a',gameId:game.id,authorPlayerId:'p',body:'parent',replyToId:null});
+ const other=createLocalCommentsRepository(localStorage,'other',()=>({game,player,rivalry}));
+ await other.send({id:'b',gameId:game.id,authorPlayerId:'p',body:'surviving reply',replyToId:parent.id});
+ const thread=<MemoryRouter><GameCommentsProvider game={game} rivalry={rivalry} players={[player]} repository={repo}><GameComments/></GameCommentsProvider></MemoryRouter>;
+ const view=render(thread);
+ await screen.findByText('surviving reply');
+ fireEvent.click(screen.getAllByText('Reply')[0]);
+ fireEvent.change(screen.getByLabelText('Add a comment'),{target:{value:'draft'}});
+ await repo.remove(parent.id,parent.revision);
+ await waitFor(()=>expect(screen.getAllByRole('article')).toHaveLength(1));
+ expect(screen.queryByLabelText('Cancel reply')).toBeNull();
+ expect(screen.getByDisplayValue('draft')).toBeTruthy();
+ expect(screen.queryByText('Comment removed')).toBeNull();
+ view.unmount();
+ render(thread);
+ await screen.findByText('surviving reply');
+ expect(screen.getAllByRole('article')).toHaveLength(1);
+ expect(screen.queryByText('Comment removed')).toBeNull();
+ expect(screen.getByRole('heading',{name:/Comments 1/})).toBeTruthy();
 });

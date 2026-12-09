@@ -37,7 +37,9 @@ function useController(game: Game, rivalry: Rivalry, players: Player[], provided
   const [latest, setLatest] = useState(true), latestRef = useRef(true);
   const sequence = useRef(0), ready = useRef(false), mounted = useRef(true);
   const [loading, setLoading] = useState(true), [error, setError] = useState(''), [syncError, setSyncError] = useState(''), [status, setStatus] = useState('connected');
-  const [draft, setDraft] = useState(''), [reply, setReply] = useState<GameComment | null>(null);
+  const [draft, setDraft] = useState(''), [selectedReply, setReply] = useState<GameComment | null>(null);
+  const parent = selectedReply && (rows.find(r => r.id === selectedReply.id) ?? references.find(r => r.id === selectedReply.id) ?? selectedReply);
+  const reply = parent?.deletedAt ? null : parent;
   const [pending, setPending] = useState<SendComment | null>(null), [sending, setSending] = useState(false);
   const sendLock = useRef(false), [lastRead, setLastRead] = useState<string | null>(null);
   const readKey = `tabletalk.comments.read:${game.id}`;

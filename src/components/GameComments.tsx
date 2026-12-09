@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState,type ReactNode} from 'react';
+import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {MessageCircle,Send,CornerUpLeft,ChevronDown,ArrowDown,X} from 'lucide-react';
 import {useGameComments,useOptionalGameComments} from '../lib/useGameComments';
 import {useProfile,openProfilePicker} from '../lib/profile';
@@ -11,7 +11,9 @@ import './game-comments.css';
 
 export function GameComments({archive=false}:{archive?:boolean}){
  const c=useGameComments(),profile=useProfile(),player=c.players.find(p=>p.id===profile||p.name.toLowerCase()===profile);
- const visible=useRef(false), list=useRef<HTMLDivElement>(null),atBottom=useRef(true),previousIds=useRef(new Set<string>()),[newBelow,setNewBelow]=useState(0);
+ // Keep removed rows in the sync cache so replies can identify deleted parents.
+ const visibleRows=useMemo(()=>c.rows.filter(row=>!row.deletedAt),[c.rows]);
+ const visible=useRef(false), list=useRef<HTMLDivElement>(null),atBottom=useRef(true),previousIds=useRef(new Set<string>()),[unseen,setUnseen]=useState<string[]>([]);
  const [fullTimeVisible,setFullTimeVisible]=useState(Boolean(c.game.ended_at));
  useEffect(()=>setFullTimeVisible(Boolean(c.game.ended_at)),[c.game.ended_at]);
  const current=useRef(c);current.current=c;
@@ -24,29 +26,30 @@ export function GameComments({archive=false}:{archive?:boolean}){
  },[]);
  useEffect(()=>{
   const el=list.current;if(!el)return;
-  const added=c.rows.filter(r=>!previousIds.current.has(r.id)).length;previousIds.current=new Set(c.rows.map(r=>r.id));
-  if(atBottom.current&&c.latest){el.scrollTop=el.scrollHeight;setNewBelow(0);if(!document.hidden&&visible.current)c.markRead();}
-  else if(added)setNewBelow(n=>n+added);
- },[c.rows,c.latest]);
- const onScroll=()=>{const el=list.current;if(!el)return;atBottom.current=el.scrollHeight-el.scrollTop-el.clientHeight<80;if(atBottom.current&&c.latest){setNewBelow(0);if(!document.hidden&&visible.current)c.markRead();}};
+  const added=visibleRows.filter(r=>!previousIds.current.has(r.id)).map(r=>r.id);previousIds.current=new Set(visibleRows.map(r=>r.id));
+  if(atBottom.current&&c.latest){el.scrollTop=el.scrollHeight;setUnseen([]);if(!document.hidden&&visible.current)c.markRead();}
+  else {const ids=previousIds.current;setUnseen(old=>old.filter(id=>ids.has(id)).concat(added));}
+ },[visibleRows,c.latest]);
+ const onScroll=()=>{const el=list.current;if(!el)return;atBottom.current=el.scrollHeight-el.scrollTop-el.clientHeight<80;if(atBottom.current&&c.latest){setUnseen([]);if(!document.hidden&&visible.current)c.markRead();}};
+ const newBelow=unseen.length;
  const finalScore=score(c.game.goals);
- const firstPostgame=c.rows.findIndex(r=>r.context.phase==='postgame');
+ const firstPostgame=visibleRows.findIndex(r=>r.context.phase==='postgame');
  async function earlier(){const el=list.current,height=el?.scrollHeight??0,top=el?.scrollTop??0;atBottom.current=false;await c.loadEarlier();requestAnimationFrame(()=>{if(el)el.scrollTop=top+el.scrollHeight-height;});}
  async function send(){if(!player&&!c.pending)return;atBottom.current=true;await c.send(c.pending?.authorPlayerId??player!.id);}
  return <section className={`game-comments${archive?' comments-archive':''}`} id={archive?'game-comments':undefined} aria-label="Game comments">
   <header className="comments-heading"><h2><MessageCircle size={18}/>Comments <span>{c.total}</span></h2>{c.status==='reconnecting'&&<small>Reconnecting…</small>}</header>
   {c.local&&<div className="comments-preview">Local preview · saved on this browser</div>}
   <div className="comments-list" ref={list} onScroll={onScroll} tabIndex={0} aria-label="Conversation">
-   {c.earlier&&<button className="comments-earlier" onClick={()=>void earlier()} disabled={c.loading}>Load earlier</button>}
-   {!c.rows.length&&!c.loading&&!c.error&&<div className="comments-empty"><MessageCircle size={27}/><strong>{c.game.ended_at?'Keep the conversation going.':'Got something to say?'}</strong><span>Be the first to comment.</span></div>}
-   {c.loading&&!c.rows.length&&<p className="comments-notice">Loading comments…</p>}
-   {c.rows.map((row,i)=><div key={row.id}>{fullTimeVisible&&i===firstPostgame&&<div className="comments-fulltime">Full time · {finalScore.a}–{finalScore.b}</div>}<CommentRow row={row}/></div>)}
-   {fullTimeVisible&&firstPostgame<0&&c.rows.length>0&&c.latest&&<div className="comments-fulltime">Full time · {finalScore.a}–{finalScore.b}</div>}
+   {c.earlier&&c.total>0&&<button className="comments-earlier" onClick={()=>void earlier()} disabled={c.loading}>Load earlier</button>}
+   {!visibleRows.length&&!c.total&&!c.loading&&!c.error&&<div className="comments-empty"><MessageCircle size={27}/><strong>{c.game.ended_at?'Keep the conversation going.':'Got something to say?'}</strong><span>Be the first to comment.</span></div>}
+   {c.loading&&!visibleRows.length&&<p className="comments-notice">Loading comments…</p>}
+   {visibleRows.map((row,i)=><div key={row.id}>{fullTimeVisible&&i===firstPostgame&&<div className="comments-fulltime">Full time · {finalScore.a}–{finalScore.b}</div>}<CommentRow row={row}/></div>)}
+   {fullTimeVisible&&firstPostgame<0&&visibleRows.length>0&&c.latest&&<div className="comments-fulltime">Full time · {finalScore.a}–{finalScore.b}</div>}
   </div>
-  {(newBelow>0||!c.latest)&&<button className="comments-new" onClick={()=>{atBottom.current=true;setNewBelow(0);void c.showLatest();}}><ArrowDown size={13}/>{c.latest?`${newBelow} new comments`:'Back to latest'}</button>}
+  {(newBelow>0||!c.latest)&&<button className="comments-new" onClick={()=>{atBottom.current=true;setUnseen([]);void c.showLatest();}}><ArrowDown size={13}/>{c.latest?`${newBelow} new comments`:'Back to latest'}</button>}
   <div className="comments-composer">
    {c.error&&<p role="alert" className="comments-error">{c.error}</p>}
-   {c.reply&&<div className="comments-replying"><CornerUpLeft size={13}/><span>Replying to <b>{c.reply.authorName}</b><small>{c.reply.deletedAt?'Comment removed':c.reply.body}</small></span><button aria-label="Cancel reply" disabled={Boolean(c.pending)} onClick={()=>c.setReply(null)}><X size={14}/></button></div>}
+   {c.reply&&<div className="comments-replying"><CornerUpLeft size={13}/><span>Replying to <b>{c.reply.authorName}</b><small>{c.reply.body}</small></span><button aria-label="Cancel reply" disabled={Boolean(c.pending)} onClick={()=>c.setReply(null)}><X size={14}/></button></div>}
    {player?<div className="comments-identity"><PlayerJersey name={player.name} decorative/><span>Posting as <b>{player.name}</b></span><button disabled={Boolean(c.pending)} onClick={openProfilePicker}>Change</button></div>:<button className="comments-choose" onClick={openProfilePicker}>Choose profile to comment</button>}
    <form onSubmit={e=>{e.preventDefault();void send();}}>
     <textarea aria-label="Add a comment" placeholder="Add a comment…" rows={2} value={c.draft} disabled={c.sending||Boolean(c.pending)} onChange={e=>c.setDraft(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();void send();}}}/>
