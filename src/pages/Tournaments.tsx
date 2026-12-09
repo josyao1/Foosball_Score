@@ -102,6 +102,16 @@ function lengths(n: number, set: (n: number) => void, inherit?: number) {
 function drawByes(n: number) {
   return n < 2 ? 0 : 2 ** Math.ceil(Math.log2(n)) - n;
 }
+function ScheduledStart({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  return (
+    <label>
+      Scheduled start (optional)
+      <input type="datetime-local" value={value} onInput={(e) => onChange(e.currentTarget.value)} />
+      <small>Your local time · {Intl.DateTimeFormat().resolvedOptions().timeZone}. Leave blank to start now.</small>
+    </label>
+  );
+}
+
 function Setup({
   initial,
   close,
@@ -190,19 +200,14 @@ function Setup({
               onChange={(e) => set({ ...t, name: e.target.value })}
             />
           </label>
-          <label>
-            Scheduled start (optional)
-            <input
-              type="datetime-local"
-              value={localDateTime(t.starts_at)}
-              onInput={(e) => {
-                const date = e.currentTarget.value ? new Date(e.currentTarget.value) : null;
-                if (!date || Number.isFinite(date.getTime()))
-                  set({ ...t, starts_at: date?.toISOString() });
-              }}
-            />
-            <small>Your local time · {Intl.DateTimeFormat().resolvedOptions().timeZone}. Leave blank to start now.</small>
-          </label>
+          <ScheduledStart
+            value={localDateTime(t.starts_at)}
+            onChange={(value) => {
+              const date = value ? new Date(value) : null;
+              if (!date || Number.isFinite(date.getTime()))
+                set({ ...t, starts_at: date?.toISOString() });
+            }}
+          />
           <div className="cup-row">
             <label>
               Format
@@ -736,19 +741,36 @@ function Cards({
     </>
   );
 }
-function Rename({ t, close }: { t: Tournament; close: () => void }) {
+function EditDetails({ t: initial, close }: { t: Tournament; close: () => void }) {
   const s = useStore(),
+    // Save against the revision that was open when editing began.
+    [t] = useState(initial),
+    [scheduled] = useState(() => isTournamentScheduled(initial)),
+    [start, setStart] = useState(() => localDateTime(initial.starts_at)),
     [name, set] = useState(t.name),
     [error, fail] = useState("");
   return (
-    <Dialog title="Rename tournament" onClose={close} dismissible={!s.busy}>
+    <Dialog title={scheduled ? "Edit tournament" : "Rename tournament"} onClose={close} dismissible={!s.busy}>
       <form
         className="cup"
         onSubmit={async (e) => {
           e.preventDefault();
           if (!name.trim() || s.busy) return;
           try {
-            await s.saveTournament({ ...t, name: name.trim() });
+            const updated = { ...t, name: name.trim() };
+            if (scheduled && start !== localDateTime(t.starts_at)) {
+              if (!isTournamentScheduled(t))
+                throw Error("This tournament has already started. Close and reopen to rename it.");
+              if (start) {
+                const date = new Date(start);
+                if (!(date.getTime() > Date.now()) || localDateTime(date.toISOString()) !== start)
+                  throw Error("Choose a valid future start time or clear the field to start now.");
+                updated.starts_at = date.toISOString();
+              } else {
+                delete updated.starts_at;
+              }
+            }
+            await s.saveTournament(updated);
             close();
           } catch (err) {
             fail(String(err));
@@ -764,9 +786,10 @@ function Rename({ t, close }: { t: Tournament; close: () => void }) {
             onChange={(e) => set(e.target.value)}
           />
         </label>
+        {scheduled && <ScheduledStart value={start} onChange={setStart} />}
         {error && <p role="alert">{error}</p>}
         <button className="button primary" disabled={s.busy || !name.trim()}>
-          Save name
+          {scheduled ? (start ? "Save changes" : "Save and start now") : "Save name"}
         </button>
       </form>
     </Dialog>
@@ -784,7 +807,7 @@ export function Tournaments() {
       save: () => Promise<unknown>;
       label?: string;
     } | null>(null);
-  const [renaming, rename] = useState(false);
+  const [editingDetails, setEditingDetails] = useState(false);
   const [forfeiting, setForfeiting] = useState<Match | null>(null);
   const profile = useProfile(),
     me = s.players?.find((p) => matchesProfile(p, profile))?.id;
@@ -894,13 +917,13 @@ export function Tournaments() {
         <>
           <Link to="/tournaments">← All tournaments</Link>
           <header>
-            <div className="cup-title"><h1>{t.name}</h1><button className="icon-button" aria-label="Rename tournament" onClick={() => rename(true)}><Pencil size={18} /></button></div>
+            <div className="cup-title"><h1>{t.name}</h1><button className="icon-button" aria-label={scheduled ? "Edit tournament name and start time" : "Rename tournament"} onClick={() => setEditingDetails(true)}><Pencil size={18} /></button></div>
             <small>
               {t.entries.length} players · Singles ·{" "}
               {t.double ? "Double" : "Single"} elimination
             </small>
           </header>
-          {renaming && <Rename t={t} close={() => rename(false)} />}
+          {editingDetails && <EditDetails key={t.id} t={t} close={() => setEditingDetails(false)} />}
           {current.champion ? (
             <>
               <FinalStandings

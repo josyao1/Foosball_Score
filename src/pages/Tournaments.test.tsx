@@ -81,3 +81,41 @@ it('selects a returning player again once the Pacific return date arrives', () =
   fireEvent.click(screen.getByRole('button', { name: 'New' }));
   expect((screen.getByRole('checkbox', { name: 'Josh' }) as HTMLInputElement).checked).toBe(true);
 });
+
+it('edits a scheduled name and local start together without changing the draw', async () => {
+  const t = draw('Later', '2099-12-10T18:30:00Z');
+  state.tournaments = [t];
+  show('/tournaments/Later');
+  fireEvent.click(screen.getByRole('button', {name:/Edit tournament name and start time/}));
+  const input = screen.getByLabelText(/Scheduled start/) as HTMLInputElement;
+  expect(new Date(input.value).toISOString()).toBe(new Date(t.starts_at!).toISOString());
+  fireEvent.change(screen.getByLabelText('Tournament name'), {target:{value:'Friday Cup'}});
+  fireEvent.input(input, {target:{value:'2099-12-11T15:45'}});
+  await act(async () => fireEvent.click(screen.getByRole('button', {name:'Save changes'})));
+  expect(state.saveTournament).toHaveBeenCalledWith({
+    ...t, name:'Friday Cup', starts_at:new Date('2099-12-11T15:45').toISOString(),
+  });
+});
+
+it('rejects a past start and allows explicitly starting now', async () => {
+  const t = draw('Later', '2099-12-10T18:30:00Z');
+  state.tournaments = [t];
+  show('/tournaments/Later');
+  fireEvent.click(screen.getByRole('button', {name:/Edit tournament name/}));
+  const input = screen.getByLabelText(/Scheduled start/);
+  fireEvent.input(input, {target:{value:'2000-01-01T12:00'}});
+  fireEvent.click(screen.getByRole('button', {name:'Save changes'}));
+  expect(screen.getByRole('alert').textContent).toMatch(/future start/);
+  expect(state.saveTournament).not.toHaveBeenCalled();
+  fireEvent.input(input, {target:{value:''}});
+  await act(async () => fireEvent.click(screen.getByRole('button', {name:'Save and start now'})));
+  expect(state.saveTournament).toHaveBeenCalledWith(draw('Later'));
+});
+
+it('keeps the pencil rename-only after the scheduled start', () => {
+  state.tournaments = [draw('Today', '2000-01-01T12:00:00Z')];
+  show('/tournaments/Today');
+  fireEvent.click(screen.getByRole('button', {name:'Rename tournament'}));
+  expect(screen.queryByLabelText(/Scheduled start/)).toBeNull();
+  expect(screen.getByRole('button', {name:'Save name'})).toBeTruthy();
+});
