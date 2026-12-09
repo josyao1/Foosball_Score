@@ -190,3 +190,18 @@ describe('Hybrid Elo frozen calibration and game-time settlement',()=>{
  );
 
 });
+
+it('starts Senara and Joanna at 1200 across formats and settles their first game from that rating',()=>{
+ const a='73dd2179-bbb2-4948-948f-52f5b3d8a039',b='0301016f-64a9-4d7a-a4ba-1d235aec4b9a';
+ const r=rivalry('new',[a],[b]);
+ for(const mode of ['all','solo','team'] as const){
+   const {fit}=hybridEloRatings([], [r], [player('other')],mode,now);
+   expect([fit.ratings[a],fit.ratings[b],fit.ratings.other]).toEqual([1200,1200,1500]);
+   expect(projectSoloElo(fit,a,'other',2)!.expected).toBeLessThan(.16);
+ }
+ const {rows}=hybridEloRatings([match('first','new',10,8)],[r],[],'solo',now);
+ const loser=rows.find(x=>x.player.id===b)!;
+ expect(loser.history[0].before).toBe(1200);
+ expect(loser.peak).toBe(1200);
+ expect(loser.rating).toBeLessThan(1200);
+});

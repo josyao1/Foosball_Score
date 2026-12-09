@@ -8,6 +8,13 @@ import type { EloCalibration, FrozenModePlayer } from './hybridEloTypes';
 import type { Game, Player, Rivalry } from './types';
 
 export const STANDARD_ELO_K = 32;
+// League-specific starting ratings follow player IDs through display-name changes.
+const startingRatings = new Map<string,number>([
+  ['73dd2179-bbb2-4948-948f-52f5b3d8a039',1200], // Senara
+  ['0301016f-64a9-4d7a-a4ba-1d235aec4b9a',1200], // Joanna
+]);
+export const startingElo = (id:string) => startingRatings.get(id) ?? ELO_RULES.initial;
+
 const emptyRecord=():FormatRecord=>({played:0,wins:0,losses:0,draws:0});
 function addResult(record:FormatRecord,outcome:number) {
   record.played++;
@@ -72,17 +79,18 @@ export function hybridEloRatings(
   const modeSnapshot=calibration.modes[mode];
   const rowById=new Map<string,EloRow>(roster.map(player=>{
     const frozen:FrozenModePlayer|undefined=modeSnapshot.rows[player.id];
+    const initial=startingElo(player.id);
     const trail=frozen?.history??[];
     const history=trail.map(([gameIndex,rating,participated],i)=>{
       const [gameId,at]=calibration.catalog[gameIndex];
-      const before=i?trail[i-1][1]:ELO_RULES.initial;
+      const before=i?trail[i-1][1]:initial;
       return {gameId,at,before,rating,delta:rating-before,participated:participated===1};
     });
     const fr=calibration.records[player.id];
     return [player.id,{
-      player,rating:frozen?.rating??ELO_RULES.initial,rank:null,
+      player,rating:frozen?.rating??initial,rank:null,
       played:frozen?.played??0,wins:frozen?.wins??0,losses:frozen?.losses??0,
-      draws:frozen?.draws??0,peak:frozen?.peak??ELO_RULES.initial,
+      draws:frozen?.draws??0,peak:frozen?.peak??initial,
       weekDelta:0,weekGames:0,history,
       records:{singles:{...(fr?.singles??emptyRecord())},
         doubles:{...(fr?.doubles??emptyRecord())},

@@ -14,10 +14,11 @@ import { Dialog } from '../components/Dialog';
 import './elo.css';
 
 export function RatingTrail({row}:{row:EloRow}) {
-  const values = [1500,...row.history.map(p=>p.rating)];
+  const initial = row.history[0]?.before ?? row.rating;
+  const values = [initial,...row.history.map(p=>p.rating)];
   const low = Math.min(...values)-20, high = Math.max(...values)+20;
   const points = values.map((n,i)=>`${8+i/(values.length-1 || 1)*304},${92-(n-low)/(high-low)*80}`).join(' ');
-  return <svg className="elo-trail" viewBox="0 0 320 104" role="img" aria-label={`Career Elo from 1500 to ${eloNumber(row.rating)}, peak ${eloNumber(row.peak)}`}><line x1="8" x2="312" y1={92-(1500-low)/(high-low)*80} y2={92-(1500-low)/(high-low)*80} className="elo-baseline"/><polyline points={points} fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"/><circle cx={values.length>1?312:8} cy={92-(row.rating-low)/(high-low)*80} r="5" fill="currentColor"/></svg>;
+  return <svg className="elo-trail" viewBox="0 0 320 104" role="img" aria-label={`Career Elo from ${initial} to ${eloNumber(row.rating)}, peak ${eloNumber(row.peak)}`}><line x1="8" x2="312" y1={92-(initial-low)/(high-low)*80} y2={92-(initial-low)/(high-low)*80} className="elo-baseline"/><polyline points={points} fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"/><circle cx={values.length>1?312:8} cy={92-(row.rating-low)/(high-low)*80} r="5" fill="currentColor"/></svg>;
 }
 function ScheduleLabel({schedule}:{schedule?:Schedule}) {
   if (!schedule) return null;

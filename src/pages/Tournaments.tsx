@@ -14,6 +14,7 @@ import {
 import { Dialog, ConfirmDialog } from "../components/Dialog";
 import { PlayerJersey } from "../components/PlayerJersey";
 import { useStore } from "../lib/store";
+import { startingElo } from "../lib/hybridElo";
 import { useElo } from "../lib/useElo";
 import { defaultLineup, sidePlayers } from "../lib/participants";
 import { gameScore } from "../lib/stats";
@@ -110,7 +111,7 @@ function Setup({
     .map((p) => ({
       id: p.id,
       name: p.name,
-      rating: ratings.get(p.id) ?? 1500,
+      rating: ratings.get(p.id) ?? startingElo(p.id),
       penalty: 0,
     }))
     .sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name));
