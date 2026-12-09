@@ -36,7 +36,7 @@ export function AttachTournamentGame({game,rivalry}:{game:Game;rivalry:Rivalry})
           <span><strong>{o.name}</strong><br/>{o.round} · Game {o.ticket.number} of BO{o.best}</span>
         </label>)}
         <p>This result will count toward the series. The score and league stats stay the same. No Slack alert will be sent.</p>
-      </>:<p>No matching series is open for this game. Both players must be due to play each other with an even start.</p>}
+      </>:<p>No matching series is open for this game. Both sides must be due to play each other with an even start.</p>}
       {error&&<p role="alert">{error}</p>}
       <div className="attach-actions">
         <button className="button secondary" disabled={store.busy} onClick={close}>{options.length?'Cancel':'Close'}</button>

@@ -1,3 +1,4 @@
+import { members } from '../lib/doubles';
 import { ChevronRight, Trophy } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useStore } from "../lib/store";
@@ -15,15 +16,16 @@ export function HomeTournaments() {
   const player = players.find((p) => matchesProfile(p, profile));
   if (!player) return null;
   const cards = tournaments.flatMap((t) => {
-    if (t.cancelled || t.deleted_at || isTournamentScheduled(t, now) || !t.entries.some((e) => e.id === player.id)) return [];
+    const entry=t.entries.find(e=>members(e).some(p=>p.id===player.id));
+    if (t.cancelled || t.deleted_at || isTournamentScheduled(t, now) || !entry) return [];
     const { matches, champion } = bracket(t, allGames ?? games);
     if (champion) return [];
-    const mine = matches.filter((m) => m.a === player.id || m.b === player.id);
-    if (mine.filter((m) => m.loser === player.id).length >= (t.double ? 2 : 1))
+    const mine = matches.filter((m) => m.a === entry.id || m.b === entry.id);
+    if (mine.filter((m) => m.loser === entry.id).length >= (t.double ? 2 : 1))
       return [];
     const next = mine.find((m) => !m.winner && !m.bye);
     const opponent = t.entries.find(
-      (e) => e.id === (next?.a === player.id ? next.b : next?.a),
+      (e) => e.id === (next?.a === entry.id ? next.b : next?.a),
     );
     const live = next?.games.find((g) => !g.ended_at);
     let status = opponent
@@ -36,7 +38,7 @@ export function HomeTournaments() {
       : "Waiting for opponent";
     if (live) {
       const score = gameScore(live),
-        me = live.tournament!.a === player.id ? "a" : "b";
+        me = live.tournament!.a === entry.id ? "a" : "b";
       status += " · Live " + score[me] + "–" + score[me === "a" ? "b" : "a"];
     }
     return [
@@ -44,7 +46,7 @@ export function HomeTournaments() {
         <Link className="home-cup-bracket" to={"/tournaments/" + t.id}>
           <Trophy size={20} aria-hidden="true" />
           <span>
-            <strong>{t.name}</strong>
+            <strong>{t.name}{t.doubles && " · Doubles"}</strong>
             <small>
               {roundLabel(next?.round ?? "Tournament")} · {status}
             </small>

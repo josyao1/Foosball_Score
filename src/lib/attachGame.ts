@@ -1,3 +1,4 @@
+import { sideId } from './doubles';
 import type { Data, Game } from './types';
 import { sidePlayers } from './participants';
 import { gameScore } from './stats';
@@ -14,8 +15,8 @@ export function attachmentOptions(game:Game, data:Data):Option[] {
   const rivalry=data.rivalries.find(r=>r.id===game.rivalry_id && !r.deleted_at);
   if (!rivalry || score.a===score.b) return [];
   const a=sidePlayers(rivalry,'a'), b=sidePlayers(rivalry,'b');
-  if (a.length!==1 || b.length!==1 || a[0].id===b[0].id) return [];
-  const ids=[a[0].id,b[0].id];
+  if (!a.length || a.length!==b.length || a.length>2) return [];
+  const ids=[sideId(a),sideId(b)];
   const choices:Option[]=[];
   for (const t of data.tournaments??[]) {
     if (t.cancelled || t.deleted_at || Date.parse(game.started_at)<Date.parse(t.created)) continue;

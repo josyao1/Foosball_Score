@@ -1,7 +1,7 @@
 import type { Entry } from './tournaments';
 import { playerDivision } from './divisions';
 export type Seeding = 'Elo' | 'Random' | 'Manual';
-function shuffled(entries: Entry[], random: () => number) {
+export function shuffled(entries: Entry[], random: () => number) {
   const result = [...entries];
   for (let i = result.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
@@ -14,6 +14,7 @@ export function seedEntries(entries: Entry[], mode: Seeding, random = Math.rando
   if (mode === 'Manual') return [...entries];
   if (mode === 'Random') return shuffled(entries, random);
   const ranked = [...entries].sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  if (entries[0]?.members) return ranked;
   const andrew = ranked.find(player => player.name.trim().toLowerCase() === 'andrew');
   const remaining = ranked.filter(player => player !== andrew);
   return [

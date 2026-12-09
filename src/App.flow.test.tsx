@@ -1059,6 +1059,7 @@ it('reviews tournament settings before saving and keeps handicaps when editing t
   seed({players,rivalries:[],games:[]});
   openApp('/tournaments');
   fireEvent.click(await screen.findByRole('button',{name:'New'}));
+  fireEvent.click(screen.getByRole('button',{name:/Solos/}));
   const dialog = within(await screen.findByRole('dialog'));
   expect((dialog.getByLabelText('Alex') as HTMLInputElement).checked).toBe(false);
   expect((dialog.getByLabelText('Emos') as HTMLInputElement).checked).toBe(false);

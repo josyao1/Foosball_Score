@@ -51,6 +51,7 @@ it('shows the future bracket without play controls, then opens them when due', (
 it('preserves the entered local time through review and saves it as UTC', async () => {
   show();
   fireEvent.click(screen.getByRole('button', {name:'New'}));
+  fireEvent.click(screen.getByRole('button',{name:/Solos/}));
   fireEvent.input(screen.getByLabelText(/Scheduled start/), {target: {value:'2099-12-15T18:30'}});
   fireEvent.click(screen.getByRole('button', {name:'Review draw'}));
   expect(screen.getByText(/Starts Dec 15, 2099/)).toBeTruthy();
@@ -63,6 +64,7 @@ it.each(['', '2026-12-11'])('starts an out player unselected but preserves manua
   state.players[0].availability = { status: 'out', reason: 'Away', returnDate };
   show();
   fireEvent.click(screen.getByRole('button', { name: 'New' }));
+  fireEvent.click(screen.getByRole('button',{name:/Solos/}));
   const josh = screen.getByRole('checkbox', { name: 'Josh' }) as HTMLInputElement;
   expect(josh.checked).toBe(false);
   expect(josh.disabled).toBe(false);
@@ -79,6 +81,7 @@ it('selects a returning player again once the Pacific return date arrives', () =
   state.players[0].availability = { status: 'out', reason: 'Away', returnDate: '2026-12-10' };
   show();
   fireEvent.click(screen.getByRole('button', { name: 'New' }));
+  fireEvent.click(screen.getByRole('button',{name:/Solos/}));
   expect((screen.getByRole('checkbox', { name: 'Josh' }) as HTMLInputElement).checked).toBe(true);
 });
 
@@ -118,4 +121,30 @@ it('keeps the pencil rename-only after the scheduled start', () => {
   fireEvent.click(screen.getByRole('button', {name:'Rename tournament'}));
   expect(screen.queryByLabelText(/Scheduled start/)).toBeNull();
   expect(screen.getByRole('button', {name:'Save name'})).toBeTruthy();
+});
+
+it('requires complete doubles teams and preserves a manual swap through review', async () => {
+  const original=state.players;
+  state.players=[...original,{id:'c',name:'Drew',created_at:''},{id:'d',name:'Frank',created_at:''}];
+  try {
+    show();
+    fireEvent.click(screen.getByRole('button',{name:'New'}));
+    fireEvent.click(screen.getByRole('button',{name:/Doubles/}));
+    const review=()=>screen.getByRole('button',{name:'Review draw'}) as HTMLButtonElement;
+    expect(review().disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button',{name:'Random'}));
+    expect(review().disabled).toBe(false);
+    fireEvent.click(screen.getByRole('checkbox',{name:'Josh'}));
+    expect(review().disabled).toBe(true);
+    fireEvent.click(screen.getByRole('checkbox',{name:'Josh'}));
+    fireEvent.click(screen.getByRole('button',{name:'Elo balanced'}));
+    const chips=()=>document.querySelectorAll<HTMLButtonElement>('.duo-team .duo-chip');
+    const names=[chips()[0].textContent,chips()[2].textContent];
+    fireEvent.click(chips()[0]);
+    fireEvent.click(chips()[2]);
+    expect([chips()[0].textContent,chips()[2].textContent]).toEqual(names.reverse());
+    fireEvent.click(review());
+    await act(async()=>fireEvent.click(screen.getByRole('button',{name:'Start tournament'})));
+    expect(state.saveTournament).toHaveBeenCalledWith(expect.objectContaining({doubles:true,pairing:'Manual',seeding:'Random',entries:expect.arrayContaining([expect.objectContaining({members:expect.any(Array)})])}));
+  } finally {state.players=original;}
 });

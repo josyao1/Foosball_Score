@@ -1,14 +1,18 @@
+import { members, sideId, type Pairing } from './doubles';
 import type { Game, Data, Rivalry } from "./types";
 import { sidePlayers } from "./participants";
 import { gameScore, clock, duration } from "./stats";
 import { isTournamentScheduled } from './tournamentSchedule';
 export type Entry = {
+  members?: [Entry, Entry];
   id: string;
   name: string;
   penalty: number;
   rating: number;
 };
 export type Tournament = {
+  doubles?: boolean;
+  pairing?: Pairing;
   id: string;
   name: string;
   revision: number;
@@ -217,13 +221,13 @@ export function bracket(t: Tournament, games: Game[]) {
   return { matches, champion: final.winner };
 }
 export function ticket(t: Tournament, m: Match, r: Rivalry): Ticket {
-  const [a, b] = (["a", "b"] as const).map((s) => sidePlayers(r, s)[0].id);
+  const [a, b] = (["a", "b"] as const).map((s) => sideId(sidePlayers(r, s)));
   if (
     !m.ready ||
     m.games.some((g) => !g.ended_at) ||
     !([m.a, m.b].includes(a) && [m.a, m.b].includes(b)) ||
     a === b ||
-    sidePlayers(r, "a").length + sidePlayers(r, "b").length !== 2
+    ![a,b].every(id=>t.entries.some(e=>e.id===id))
   )
     throw Error("Refresh the bracket before starting this game.");
   const delta =
@@ -246,6 +250,7 @@ export function validateTournament(t: Tournament, d: Data) {
   if ((old?.revision ?? 0) !== t.revision)
     throw Error("Tournament changed. Refresh and try again.");
   if (
+    new Set(t.entries.flatMap(members).map(p=>p.id)).size !== t.entries.length*(t.doubles?2:1) ||
     !t.name.trim() ||
     t.entries.length < 2 ||
     new Set(t.entries.map((e) => e.id)).size !== t.entries.length ||
@@ -254,7 +259,8 @@ export function validateTournament(t: Tournament, d: Data) {
         !Number.isInteger(e.penalty) ||
         e.penalty < 0 ||
         e.penalty > 9 ||
-        !d.players?.some((p) => p.id === e.id),
+        !!e.members !== !!t.doubles || members(e).length !== (t.doubles?2:1) || sideId(members(e))!==e.id ||
+        members(e).some(member=>!d.players?.some(p=>p.id===member.id)),
     ) ||
     [t.best, ...Object.values(t.rounds)].some((n) => ![1, 3, 5, 7].includes(n))
   )
@@ -263,7 +269,7 @@ export function validateTournament(t: Tournament, d: Data) {
   if (
     old &&
     (games.length || Object.keys(old.forfeits).length) &&
-    (["entries", "seeding", "double", "rounds", "best", "starts_at"] as const).some(
+    (["entries", "doubles", "pairing", "seeding", "double", "rounds", "best", "starts_at"] as const).some(
       (k) => JSON.stringify(old[k]) !== JSON.stringify(t[k]),
     )
   )

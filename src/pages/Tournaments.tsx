@@ -1,3 +1,5 @@
+import { ChooseFormat, DoublesSetup, Jerseys } from "../components/DoublesSetup";
+import { members, sideId } from "../lib/doubles";
 import { useState, useLayoutEffect, useRef } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import {
@@ -13,7 +15,7 @@ import {
   CalendarClock,
 } from "lucide-react";
 import { Dialog, ConfirmDialog } from "../components/Dialog";
-import { PlayerJersey } from "../components/PlayerJersey";
+
 import { useStore } from "../lib/store";
 import { startingElo } from "../lib/hybridElo";
 import { useElo } from "../lib/useElo";
@@ -68,13 +70,8 @@ function SlackDefault({
     </label>
   );
 }
-function Person({ name }: { name: string }) {
-  return (
-    <span className="cup-person">
-      <PlayerJersey name={name} decorative />
-      {name}
-    </span>
-  );
+function Person({entry}:{entry:Entry}) {
+  return <span className="cup-person"><Jerseys entry={entry}/>{entry.name}</span>;
 }
 
 function week() {
@@ -113,9 +110,11 @@ function ScheduledStart({ value, onChange }: { value: string; onChange: (value: 
 }
 
 function Setup({
+  doubles,
   initial,
   close,
 }: {
+  doubles:boolean;
   initial?: Tournament;
   close: () => void;
 }) {
@@ -133,6 +132,8 @@ function Setup({
       penalty: 0,
     }))
     .sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name));
+  const defaults=roster.filter(p=>!outPlayers.has(p.id)&&!["emos","alex"].includes(p.name.trim().toLowerCase()));
+  const [pool,setPool]=useState<Entry[]>(()=>initial?initial.entries.flatMap(members):defaults);
   const [t, set] = useState<Tournament>(
     () =>
       initial ?? {
@@ -140,17 +141,16 @@ function Setup({
         revision: 0,
         name: week(),
         created: new Date().toISOString(),
-        entries: seedEntries(roster.filter(
-          (p) => !outPlayers.has(p.id) && !["emos", "alex"].includes(p.name.trim().toLowerCase()),
-        ), "Elo"),
-        seeding: "Elo",
+        ...(doubles?{doubles:true,pairing:"Manual" as const}:{}),
+        entries: doubles?[]:seedEntries(defaults,"Elo"),
+        seeding: doubles?"Random":"Elo",
         double: false,
         best: 1,
         rounds: {},
         forfeits: {},
       },
   );
-  const [mode, seed] = useState<Seeding>(initial?.seeding ?? (initial ? "Manual" : "Elo")),
+  const [mode, seed] = useState<Seeding>(t.seeding ?? "Manual"),
     [error, fail] = useState("");
   const [review, showReview] = useState(false),
     [notify, setNotify] = useState(() => tournamentSlackDefault(t.id));
@@ -164,6 +164,7 @@ function Setup({
   }, [review]);
   const count = t.entries.length,
     series = Math.max(0, count - 1) * (t.double ? 2 : 1);
+  const incomplete=doubles&&pool.length!==count*2;
   const byes = drawByes(count);
   const drag = useRef(-1);
   function entries(list: Entry[], method: Seeding = mode) {
@@ -184,7 +185,7 @@ function Setup({
   return (
     <Dialog
       title={
-        review ? "Review draw" : initial ? "Edit tournament" : "New tournament"
+        review ? "Review draw" : initial ? "Edit tournament" : doubles ? "New doubles tournament" : "New solo tournament"
       }
       className="cup-dialog"
       onClose={close}
@@ -225,7 +226,7 @@ function Setup({
           </div>
           {t.double && (
             <small>
-              Two series losses eliminate a player. If the undefeated finalist
+              Two series losses eliminate a {doubles?"team":"player"}. If the undefeated finalist
               loses, both play a deciding series.
             </small>
           )}
@@ -247,6 +248,12 @@ function Setup({
               </label>
             ))}
           </details>
+          {doubles?<DoublesSetup roster={roster} pool={pool} teams={t.entries} method={t.pairing??"Manual"}
+            change={(next,teams,pairing)=>{
+              setPool(next);
+              const preserveOrder=pairing==="Manual" && mode==="Random" && teams.length<=t.entries.length;
+              set({...t,pairing,entries:preserveOrder?teams:seedEntries(teams,mode)});
+            }}/>:<>
           <div className="cup-row">
             <h3>Players · {t.entries.length}</h3>
             <button
@@ -284,7 +291,7 @@ function Setup({
                     )
                   }
                 />
-                <PlayerJersey name={p.name} decorative />
+                <Jerseys entry={p}/>
                 <span>{p.name}</span>
                 <span aria-hidden="true" className="cup-pick-mark">
                   {t.entries.some((x) => x.id === p.id) ? (
@@ -298,9 +305,10 @@ function Setup({
           </div>
           {!!outPlayers.size && <small>Players marked out start unselected. You can still select them to include them.</small>}
           {roster.length < 2 && <Link to="/players">Add players first</Link>}
+          </>}
           <div className="cup-row">
             <label>
-              Seeding
+              {doubles?"Bracket seeding":"Seeding"}
               <select
                 value={mode}
                 onChange={(e) => entries([...t.entries], e.target.value as Seeding)}
@@ -310,17 +318,17 @@ function Setup({
                 ))}
               </select>
             </label>
-            {mode !== "Manual" && (
+            {mode !== "Manual" && !(doubles && mode==="Elo") && (
               <button
                 className="button secondary"
                 onClick={() => entries([...t.entries])}
               >
                 <Shuffle size={15} />
-                Shuffle again
+                {doubles?"Shuffle seeds":"Shuffle again"}
               </button>
             )}
           </div>
-          {mode === "Elo" && <small className="cup-seeding-note">{eloSeedDescription()}</small>}
+          {mode === "Elo" && <small className="cup-seeding-note">{doubles?"Higher combined Elo gets the higher seed.":eloSeedDescription()}</small>}
           <details className="cup-handicaps">
             <summary>
               Handicaps ·{" "}
@@ -368,7 +376,7 @@ function Setup({
                   onDrop={() => move(drag.current, i)}
                 >
                   <span>{i + 1}</span>
-                  <PlayerJersey name={p.name} decorative />
+                  <Jerseys entry={p}/>
                   <b>
                     {p.name} <small>{Math.round(p.rating)}</small>
                   </b>
@@ -414,7 +422,7 @@ function Setup({
           {error && <p role="alert">{error}</p>}
           <div>
             <strong>
-              {count} players · {series}
+              {count} {doubles?"teams":"players"} · {series}
               {t.double && series > 0 ? "–" + (series + 1) : ""} series
             </strong>
             <small>
@@ -454,7 +462,7 @@ function Setup({
           ) : (
             <button
               className="button primary"
-              disabled={!t.name.trim() || count < 2}
+              disabled={!t.name.trim() || incomplete || count < 2}
               onClick={() => showReview(true)}
             >
               Review draw <ChevronRight size={17} />
@@ -544,7 +552,7 @@ function Draw({
                       key={c}
                       style={{
                         minWidth:
-                          146 +
+                          (t.doubles ? 220 : 146) +
                           36 * Math.max(...col.map((m) => m.games.length)),
                       }}
                     >
@@ -604,10 +612,7 @@ function Draw({
                                           <small>
                                             {t.entries.indexOf(p) + 1}
                                           </small>
-                                          <PlayerJersey
-                                            name={p.name}
-                                            decorative
-                                          />
+                                          <Jerseys entry={p}/>
                                         </>
                                       )}
                                       <span>
@@ -669,12 +674,12 @@ function points(g: Game, id: Match["a"]) {
 }
 function Pair({ t, m }: { t: Tournament; m: Match }) {
   const live = m.games.find((g) => !g.ended_at);
-  const name = (id: Match["a"]) => t.entries.find((p) => p.id === id)!.name;
+  const entry = (id: Match["a"]) => t.entries.find((p) => p.id === id)!;
   return (
     <span className="cup-pair">
-      <Person name={name(m.a)} />
+      <Person entry={entry(m.a)} />
       <b>{live ? points(live, m.a) + "–" + points(live, m.b) : "vs"}</b>
-      <Person name={name(m.b)} />
+      <Person entry={entry(m.b)} />
     </span>
   );
 }
@@ -697,7 +702,7 @@ function Cards({
             <div>
               <h3>{t.name}</h3>
               <small>
-                {t.entries.length} players · {t.double ? "Double" : "Single"}{" "}
+                <span className="cup-kind">{t.doubles?"Doubles":"Solos"}</span> · {t.entries.length} {t.doubles?"teams":"players"} · {t.double ? "Double" : "Single"}{" "}
                 elimination · {new Date(t.created).toLocaleDateString()}
               </small>
               {champion ? (
@@ -705,7 +710,7 @@ function Cards({
                   <Trophy size={19} />
                   Champion{" "}
                   <Person
-                    name={t.entries.find((p) => p.id === champion)!.name}
+                    entry={t.entries.find((p) => p.id === champion)!}
                   />
                 </span>
               ) : t.cancelled ? (
@@ -799,6 +804,7 @@ export function Tournaments() {
   const { id } = useParams(),
     s = useStore(),
     nav = useNavigate();
+  const [format,choose]=useState<boolean|null>(null);
   const [setup, show] = useState(false),
     [error, fail] = useState(""),
     [confirm, ask] = useState<{
@@ -825,17 +831,15 @@ export function Tournaments() {
     if (isTournamentScheduled(t)) return;
     fail("");
     try {
+      const ids=(id:string)=>members(t.entries.find(e=>e.id===id)!).map(p=>p.id);
       const r =
         s.rivalries.find((r) => {
           const a = sidePlayers(r, "a"),
             b = sidePlayers(r, "b");
           return (
-            a.length === 1 &&
-            b.length === 1 &&
-            [m.a, m.b].includes(a[0].id) &&
-            [m.a, m.b].includes(b[0].id)
+            [m.a,m.b].includes(sideId(a)) && [m.a,m.b].includes(sideId(b)) && sideId(a)!==sideId(b)
           );
-        }) ?? (await s.createTeamRivalry([m.a!], [m.b!]));
+        }) ?? (await s.createTeamRivalry(ids(m.a!), ids(m.b!)));
       const g = await s.saveGame({
         id: crypto.randomUUID(),
         rivalry_id: r.id,
@@ -855,7 +859,7 @@ export function Tournaments() {
   }
   const ready = current?.matches.filter((m) => m.ready) ?? [];
   const cancelled = list.filter((x) => x.t.cancelled);
-  const mine = (m: Match) => !!me && (m.a === me || m.b === me);
+  const mine = (m: Match) => !!me && !!t?.entries.some(e=>[m.a,m.b].includes(e.id)&&members(e).some(p=>p.id===me));
   const live = (m: Match) => m.games.find((g) => !g.ended_at);
   const groups = [
     { title: "Your series", items: ready.filter(mine) },
@@ -871,7 +875,7 @@ export function Tournaments() {
       {!id ? (
         <>
           <header className="cup-row">
-            <h1>Tournaments</h1>
+            <div><h1>Tournaments</h1>{import.meta.env.VITE_TOURNAMENT_SANDBOX==="yes" && <small>Sample players and ratings</small>}</div>
             <button className="button primary" onClick={() => show(true)}>
               <Plus size={17} />
               New
@@ -919,10 +923,11 @@ export function Tournaments() {
           <header>
             <div className="cup-title"><h1>{t.name}</h1><button className="icon-button" aria-label={scheduled ? "Edit tournament name and start time" : "Rename tournament"} onClick={() => setEditingDetails(true)}><Pencil size={18} /></button></div>
             <small>
-              {t.entries.length} players · Singles ·{" "}
+              {t.entries.length} {t.doubles?"teams · Doubles":"players · Solos"} ·{" "}
               {t.double ? "Double" : "Single"} elimination
             </small>
           </header>
+          {t.doubles && !t.cancelled && !Object.keys(t.forfeits).length && !games.some(g=>g.tournament?.id===t.id) && <button className="button secondary" onClick={()=>{choose(true);show(true)}}>Edit teams and draw</button>}
           {editingDetails && <EditDetails key={t.id} t={t} close={() => setEditingDetails(false)} />}
           {current.champion ? (
             <>
@@ -1008,7 +1013,7 @@ export function Tournaments() {
           />
           {t.double && (
             <small>
-              A second series loss eliminates a player. The grand final resets
+              A second series loss eliminates a {t.doubles?"team":"player"}. The grand final resets
               if the undefeated finalist loses.
             </small>
           )}
@@ -1021,14 +1026,14 @@ export function Tournaments() {
 
         </>
       )}
-      {setup && <Setup initial={t} close={() => show(false)} />}
+      {setup && (format===null?<ChooseFormat choose={choose} close={()=>show(false)}/>:<Setup doubles={format} initial={t} close={()=>{show(false);choose(null)}}/>)}
       {forfeiting && t && <Dialog title="Forfeit series" onClose={() => setForfeiting(null)}>
-        <p className="muted dialog-copy">Choose the player forfeiting this series.</p>
+        <p className="muted dialog-copy">Choose the {t.doubles?"team":"player"} forfeiting this series.</p>
         <div className="cup-forfeit-choices">{[forfeiting.a!, forfeiting.b!].map(id => <button key={id} className="button secondary" onClick={() => {
           const match = forfeiting;
           setForfeiting(null);
           ask({ title: name(id) + ' forfeits?', copy: 'This awards the series to the opponent. Played games stay on record. No extra game or Elo change is created.', label: 'Confirm forfeit', save: () => s.saveTournament({...t,forfeits:{...t.forfeits,[match.id]:id}}) });
-        }}><PlayerJersey name={name(id)!} decorative />{name(id)} forfeits</button>)}</div>
+        }}><Jerseys entry={t.entries.find(e=>e.id===id)!}/>{name(id)} forfeits</button>)}</div>
       </Dialog>}
       {confirm && (
         <ConfirmDialog
@@ -1065,9 +1070,9 @@ function FinalStandings({
       <div className="cup-champ">
         <img src="/tournament-cup.svg" alt="" />
         <div>
-          <small>Tournament champion</small>
+          <small>Tournament {t.doubles?"champions":"champion"}</small>
           <h2>
-            <Person name={top.player.name} />
+            <Person entry={top.player} />
           </h2>
           <small>
             {top.wins}–{top.losses} in series · {top.gameWins}–{top.gameLosses}{" "}
@@ -1086,7 +1091,7 @@ function FinalStandings({
           <thead>
             <tr>
               <th scope="col">Rank</th>
-              <th scope="col">Player</th>
+              <th scope="col">{t.doubles?"Team":"Player"}</th>
               <th scope="col">Series</th>
               <th scope="col">Games</th>
               <th scope="col">Goals</th>
@@ -1104,7 +1109,7 @@ function FinalStandings({
                 </td>
                 <th scope="row">
                   <div>
-                    <PlayerJersey name={r.player.name} decorative />
+                    <Jerseys entry={r.player}/>
                     {r.player.name}
                   </div>
                 </th>
@@ -1126,7 +1131,7 @@ function FinalStandings({
         <details>
           <summary>How placements work</summary>
           <small>
-            Players eliminated in the same round are ranked by head-to-head
+            {t.doubles?"Teams":"Players"} eliminated in the same round are ranked by head-to-head
             series record, then goals scored, then goal difference. Remaining
             ties share a rank. Handicap points are excluded.
           </small>

@@ -216,7 +216,7 @@ export function GamePage() {
           </p>
         </div>
         <div className="game-heading-actions">
-        {!live && !game.tournament && sidePlayers(r,'a').length===1 && sidePlayers(r,'b').length===1 &&
+        {!live && !game.tournament && sidePlayers(r,'a').length===sidePlayers(r,'b').length &&
           <AttachTournamentGame key={game.id} game={game} rivalry={r}/>}
         {!live && <><CommentsJump/><MatchTicketActions game={game} rivalry={r} mode="share"/></>}
         <span className={`status-pill ${live ? "live" : ""}`}>
