@@ -43,7 +43,7 @@ it('switches independent rankings, shows game counts, and opens a rating history
 it('shows each participant’s before and after rating for a finished team game',()=>{
  render(<MemoryRouter><GameEloImpact gameId="team"/></MemoryRouter>);
  const region=within(screen.getByRole('region',{name:'Elo changes'}));
- expect(region.getByRole('link',{name:'All-games rating ↗'}).getAttribute('href')).toBe('/elo');
+ expect(region.getByRole('link',{name:'All-games rating ↗'}).getAttribute('href')).toBe('/elo?mode=all');
  for(const name of ['Josh','Brooks','Chris'])expect(region.getByRole('link',{name:new RegExp(name)}).textContent).toContain('→');
  expect(region.getAllByRole('link')).toHaveLength(4);
 });
@@ -57,7 +57,7 @@ it('refreshes weekly changes at the next Pacific Monday without resetting Elo',(
 });
 it('shows an empty league safely and ignores unknown mode parameters',()=>{
  fixture.games=[];render(<MemoryRouter initialEntries={['/elo?mode=bogus']}><Elo/></MemoryRouter>);
- expect(screen.getByRole('button',{name:'All games'}).getAttribute('aria-pressed')).toBe('true');
+ expect(screen.getByRole('button',{name:'Solo · 1v1'}).getAttribute('aria-pressed')).toBe('true');
  expect(within(screen.getByRole('table')).queryAllByRole('button')).toHaveLength(0);
  expect(screen.getByText(/Complete a 1v1/)).toBeTruthy();
 });
@@ -85,6 +85,7 @@ it('shows indirect weekly movement in the ranking cell, even with no new persona
 });
 it('links weekly impact games and switches them with the rating format',()=>{
  render(<StrictMode><MemoryRouter><Elo/></MemoryRouter></StrictMode>);
+ fireEvent.click(screen.getByRole('button',{name:'All games'}));
  const section=within(screen.getByRole('region',{name:'Biggest swings this week'}));
  expect(section.getAllByRole('link')).toHaveLength(2);
  expect(section.getAllByRole('link').map(link=>link.getAttribute('href')).sort()).toEqual(['/game/solo','/game/team']);
@@ -137,7 +138,7 @@ it('explains actual historical factors under the post-game change without invent
 });
 
 it('keeps singles SOS in the record line on overall and solo standings',()=>{
- render(<MemoryRouter><Elo/></MemoryRouter>);
+ render(<MemoryRouter initialEntries={['/elo?mode=all']}><Elo/></MemoryRouter>);
  const check=()=>{
    expect(screen.queryByRole('columnheader',{name:'SOS'})).toBeNull();
    expect(document.querySelector('.elo-player small .elo-sos')?.textContent).toContain('SOS #1');

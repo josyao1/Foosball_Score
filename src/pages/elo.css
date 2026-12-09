@@ -56,7 +56,6 @@
 
 @container elo (max-width:600px) {
  .elo-player > span > small,.elo-mobile-records { display:none; }
- .elo-standings > header { flex-direction:column;align-items:center;text-align:center;gap:6px;padding:14px 12px; }
  .elo-standings th,.elo-standings td { padding:8px 6px; }
  .elo-standings th:first-child,.elo-standings td:first-child { width:12%;text-align:center; }
  .elo-standings th:nth-child(2) { width:44%; }
@@ -129,3 +128,14 @@
 .elo-why-verdict { margin:0 0 14px;font-weight:650;line-height:1.5; }
 .elo-player .elo-sos { white-space:nowrap; }
 @media(max-width:1023px) { .elo-player .elo-sos { display:none; } }
+
+.elo-standings > header > .elo-modes { margin-left:auto; flex-wrap:nowrap; border-bottom:0; }
+.elo-standings > header { align-items:center; }
+@container elo (max-width:600px) {
+ .elo-standings > header { flex-direction:column;align-items:stretch;text-align:left;gap:10px;padding:12px; }
+ .elo-standings > header h2 { font-size:20px; }
+ .elo-standings > header > .elo-modes { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin:0;padding:2px;border-radius:7px;background:color-mix(in srgb,var(--text) 7%,var(--panel)); }
+ .elo-standings > header .elo-modes button { padding:4px 6px;min-height:30px;border:0;border-radius:5px;font-size:11px; }
+ .elo-standings > header .elo-modes button[aria-pressed=true] { background:var(--text);color:var(--panel); }
+ .elo-standings > header .elo-mode-prefix { display:none; }
+}

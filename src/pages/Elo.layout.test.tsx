@@ -29,8 +29,8 @@ it.each([320,375,390,768,1024,1280,1440])('constrains ranking columns and profil
  const computed=(selector:string)=>getComputedStyle(result.container.querySelector(selector)!);
  expect(computed('.elo-standings table').tableLayout).toBe('fixed');
  expect(computed('.elo-movers').gridTemplateColumns.replaceAll(' ','')).toBe('repeat(2,minmax(0,1fr))');
- expect(computed('.elo-modes button').minHeight).toBe('44px');
  const pageWidth=width<1024?width-32:width-240;
+ expect(computed('.elo-modes button').minHeight).toBe(pageWidth<=600?'30px':'44px');
  expect(computed('.elo-format-col').display).toBe(pageWidth<=800?'none':'table-cell');
  expect(computed('.elo-mobile-records').display).toBe(pageWidth>600&&pageWidth<=800?'flex':'none');
  expect(computed('.elo-player > span > small').display).toBe(pageWidth<=600?'none':'block');

@@ -33,8 +33,8 @@ it('the shared-cloud Elo page renders frozen league baselines, not 1500 or demo 
  render(<MemoryRouter><Elo/></MemoryRouter>);
  const table=within(screen.getByRole('region',{name:'Elo standings'}));
  expect(screen.getByText(/Historical calibration/)).toBeTruthy();
- expect(table.getByText(ELO_CALIBRATION.modes.all.rows[andrew.id].rating.toFixed(1))).toBeTruthy();
- expect(table.getByText(ELO_CALIBRATION.modes.all.rows[byName('brooks').id].rating.toFixed(1))).toBeTruthy();
+ expect(table.getByText(ELO_CALIBRATION.modes.solo.rows[andrew.id].rating.toFixed(1))).toBeTruthy();
+ expect(table.getByText(ELO_CALIBRATION.modes.solo.rows[byName('brooks').id].rating.toFixed(1))).toBeTruthy();
  expect(screen.getByText(/Earlier ratings are frozen at the cutover/)).toBeTruthy();
  expect(screen.getByText('No gains this week.')).toBeTruthy();
 });

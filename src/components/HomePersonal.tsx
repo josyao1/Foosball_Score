@@ -15,7 +15,7 @@ function HomeWeeklyElo({ playerId }: { playerId: string }) {
   const { rows } = useElo();
   const row = rows.find(entry => entry.player.id === playerId);
   const direction = !row || Math.abs(row.weekDelta) < .05 ? 'flat' : row.weekDelta > 0 ? 'up' : 'down';
-  return <Link className="home-weekly-elo" to="/elo" data-direction={direction}>
+  return <Link className="home-weekly-elo" to="/elo?mode=all" data-direction={direction}>
     <span>Elo this week <ArrowUpRight size={14} aria-hidden="true"/></span>
     <strong>{row ? eloDelta(row.weekDelta) : '—'}</strong>
     <small>{row ? 'Since Monday · Pacific' : 'Play a 1v1 to join'}</small>
