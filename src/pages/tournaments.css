@@ -809,3 +809,7 @@
   .cup-upset-scores { grid-auto-columns:28px; }
   .cup-upset-player { gap:4px; }
 }
+
+.cup-scheduled { display: flex; align-items: center; gap: 10px; font-size: .9rem; }
+.cup-scheduled > svg { flex: none; color: var(--muted); }
+.cup-scheduled small { display: block; margin-top: 4px; }

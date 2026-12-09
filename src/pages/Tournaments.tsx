@@ -10,6 +10,7 @@ import {
   ArrowDown,
   Shuffle,
   ChevronRight,
+  CalendarClock,
 } from "lucide-react";
 import { Dialog, ConfirmDialog } from "../components/Dialog";
 import { PlayerJersey } from "../components/PlayerJersey";
@@ -38,6 +39,8 @@ import {
 import { seedEntries, eloSeedDescription, type Seeding } from "../lib/tournamentSeeding";
 import { TournamentRecords } from "../components/TournamentRecords";
 import { TournamentGameScore } from "../components/TournamentGameScore";
+import { isTournamentScheduled, localDateTime, tournamentStartLabel } from '../lib/tournamentSchedule';
+import { useTournamentClock } from '../lib/useTournamentClock';
 import "./tournaments.css";
 
 function SlackDefault({
@@ -183,6 +186,19 @@ function Setup({
               value={t.name}
               onChange={(e) => set({ ...t, name: e.target.value })}
             />
+          </label>
+          <label>
+            Scheduled start (optional)
+            <input
+              type="datetime-local"
+              value={localDateTime(t.starts_at)}
+              onInput={(e) => {
+                const date = e.currentTarget.value ? new Date(e.currentTarget.value) : null;
+                if (!date || Number.isFinite(date.getTime()))
+                  set({ ...t, starts_at: date?.toISOString() });
+              }}
+            />
+            <small>Your local time · {Intl.DateTimeFormat().resolvedOptions().timeZone}. Leave blank to start now.</small>
           </label>
           <div className="cup-row">
             <label>
@@ -371,6 +387,7 @@ function Setup({
         {review && (
           <>
             <h3>{t.name}</h3>
+            {t.starts_at && <p className="cup-scheduled"><CalendarClock size={18} />Starts {tournamentStartLabel(t.starts_at)}</p>}
             <small>
               {t.double ? "Double" : "Single"} elimination · Best of {t.best} ·{" "}
               {mode} seeds
@@ -422,7 +439,7 @@ function Setup({
                   }
                 }}
               >
-                {initial ? "Save changes" : "Start tournament"}
+                {initial ? "Save changes" : isTournamentScheduled(t) ? "Schedule tournament" : "Start tournament"}
               </button>
             </>
           ) : (
@@ -533,7 +550,7 @@ function Draw({
                               key={m.id}
                               data-match={m.id}
                               data-group={group}
-                              id={play ? "series-" + m.id : undefined}
+                              id={"series-" + m.id}
                               className={
                                 "cup-match " +
                                 (live ? "live" : m.ready ? "ready" : "")
@@ -654,8 +671,10 @@ function Pair({ t, m }: { t: Tournament; m: Match }) {
 }
 function Cards({
   items,
+  now,
 }: {
   items: ({ t: Tournament } & ReturnType<typeof bracket>)[];
+  now: number;
 }) {
   return (
     <>
@@ -682,6 +701,8 @@ function Cards({
                 </span>
               ) : t.cancelled ? (
                 <small>Cancelled</small>
+              ) : isTournamentScheduled(t, now) ? (
+                <span className="cup-scheduled"><CalendarClock size={18} />Starts {tournamentStartLabel(t.starts_at!)}</span>
               ) : (
                 <>
                   <progress
@@ -764,14 +785,17 @@ export function Tournaments() {
   const profile = useProfile(),
     me = s.players?.find((p) => matchesProfile(p, profile))?.id;
   const games = s.allGames ?? s.games;
+  const now = useTournamentClock(s.tournaments ?? []);
   const list = [...(s.tournaments ?? [])].filter(t => !t.deleted_at)
     .sort((a, b) => b.created.localeCompare(a.created))
     .map((t) => ({ t, ...bracket(t, games) }));
   const current = list.find((x) => x.t.id === id),
     t = current?.t;
+  const scheduled = !!t && isTournamentScheduled(t, now);
   const name = (id: Match["a"]) => t?.entries.find((p) => p.id === id)?.name;
   async function play(m: Match) {
     if (!t) return;
+    if (isTournamentScheduled(t)) return;
     fail("");
     try {
       const r =
@@ -826,24 +850,27 @@ export function Tournaments() {
               New
             </button>
           </header>
-          {[false, true].map((past) => {
+          {['Active', 'Scheduled', 'Past'].map((section) => {
             const items = list.filter(
-              (x) => !x.t.cancelled && !!x.champion === past,
+              (x) => !x.t.cancelled && (x.champion ? 'Past' : isTournamentScheduled(x.t, now) ? 'Scheduled' : 'Active') === section,
             );
+            if (section === 'Scheduled') items.sort((a, b) => Date.parse(a.t.starts_at!) - Date.parse(b.t.starts_at!));
             return (
-              <section key={String(past)}>
+              <section key={section}>
                 <h2>
-                  {past ? "Past" : "Active"} tournaments{" "}
+                  {section} tournaments{" "}
                   <small>{items.length}</small>
                 </h2>
                 {!items.length && (
                   <p className="cup-empty">
-                    {past
+                    {section === 'Past'
                       ? "Completed brackets and champions will appear here."
+                      : section === 'Scheduled'
+                      ? "No upcoming tournaments. Set a start date when creating a draw."
                       : "No active tournaments. Create a draw to get started."}
                   </p>
                 )}
-                <Cards items={items} />
+                <Cards items={items} now={now} />
               </section>
             );
           })}
@@ -851,7 +878,7 @@ export function Tournaments() {
           {!!cancelled.length && (
             <details>
               <summary>Cancelled tournaments · {cancelled.length}</summary>
-              <Cards items={cancelled} />
+              <Cards items={cancelled} now={now} />
             </details>
           )}
         </>
@@ -880,6 +907,8 @@ export function Tournaments() {
             </>
           ) : t.cancelled ? (
             <h2>Cancelled</h2>
+          ) : scheduled ? (
+            <p className="cup-scheduled cup-empty"><CalendarClock size={20} /><span><strong>Starts {tournamentStartLabel(t.starts_at!)}</strong><small>The draw is ready. Games open at the scheduled start.</small></span></p>
           ) : (
             <>
               {groups.map(({ title, items }) =>
@@ -947,7 +976,7 @@ export function Tournaments() {
           <Draw
             t={t}
             matches={current.matches}
-            play={play}
+            play={scheduled ? undefined : play}
             forfeit={setForfeiting}
           />
           {t.double && (

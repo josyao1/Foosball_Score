@@ -1,6 +1,7 @@
 import type { Game, Data, Rivalry } from "./types";
 import { sidePlayers } from "./participants";
 import { gameScore, clock, duration } from "./stats";
+import { isTournamentScheduled } from './tournamentSchedule';
 export type Entry = {
   id: string;
   name: string;
@@ -12,6 +13,7 @@ export type Tournament = {
   name: string;
   revision: number;
   created: string;
+  starts_at?: string;
   entries: Entry[];
   seeding?: import("./tournamentSeeding").Seeding;
   double: boolean;
@@ -238,6 +240,8 @@ export function ticket(t: Tournament, m: Match, r: Rivalry): Ticket {
 }
 export function validateTournament(t: Tournament, d: Data) {
   const old = d.tournaments?.find((x) => x.id === t.id);
+  if (t.starts_at && !Number.isFinite(Date.parse(t.starts_at)))
+    throw Error('Choose a valid tournament start time.');
   if (old?.deleted_at) throw Error('Tournament unavailable.');
   if ((old?.revision ?? 0) !== t.revision)
     throw Error("Tournament changed. Refresh and try again.");
@@ -259,7 +263,7 @@ export function validateTournament(t: Tournament, d: Data) {
   if (
     old &&
     (games.length || Object.keys(old.forfeits).length) &&
-    (["entries", "seeding", "double", "rounds", "best"] as const).some(
+    (["entries", "seeding", "double", "rounds", "best", "starts_at"] as const).some(
       (k) => JSON.stringify(old[k]) !== JSON.stringify(t[k]),
     )
   )
@@ -275,6 +279,7 @@ export function prepareGame(g: Game, d: Data, notify: boolean) {
   if (!t || t.cancelled) throw Error("Tournament unavailable.");
   const old = d.games.find((x) => x.id === g.id);
   if (!old) {
+    if (isTournamentScheduled(t)) throw Error('This tournament has not started yet.');
     const m = bracket(t, d.games).matches.find((x) => x.id === k.match);
     if (
       !m ||

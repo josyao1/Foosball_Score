@@ -5,14 +5,17 @@ import { bracket, roundLabel } from "../lib/tournaments";
 import { gameScore } from "../lib/stats";
 import { matchesProfile } from "../lib/participants";
 import { useProfile } from "../lib/profile";
+import { isTournamentScheduled } from '../lib/tournamentSchedule';
+import { useTournamentClock } from '../lib/useTournamentClock';
 
 export function HomeTournaments() {
   const { tournaments = [], games, allGames, players = [] } = useStore();
   const profile = useProfile();
+  const now = useTournamentClock(tournaments);
   const player = players.find((p) => matchesProfile(p, profile));
   if (!player) return null;
   const cards = tournaments.flatMap((t) => {
-    if (t.cancelled || !t.entries.some((e) => e.id === player.id)) return [];
+    if (t.cancelled || t.deleted_at || isTournamentScheduled(t, now) || !t.entries.some((e) => e.id === player.id)) return [];
     const { matches, champion } = bracket(t, allGames ?? games);
     if (champion) return [];
     const mine = matches.filter((m) => m.a === player.id || m.b === player.id);
