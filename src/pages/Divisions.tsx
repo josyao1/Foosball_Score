@@ -20,7 +20,7 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
   const records=useMemo(()=>{
     const result=divisionRecords(games,rivalries,players);
     // Roster display only; historical cross-division results still count.
-    const hidden=new Set(['alex','emos']);
+    const hidden=new Set(['alex','emos','senara','joanna']);
     return {...result,d2:result.d2.filter(row=>!hidden.has(row.player.name.trim().toLowerCase()))};
   },[games,rivalries,players]);
   const {totals}=records,decided=totals.d1+totals.d2;
