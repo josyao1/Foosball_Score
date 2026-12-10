@@ -6,14 +6,14 @@ import type { Game, Player, Rivalry, Side } from '../../lib/types';
 import RivalryPreviews from './RivalryPreviews';
 import { buildEntries, sortEntries } from './model';
 
-const { data } = vi.hoisted(() => ({ data: { rivalries: [] as Rivalry[], games: [] as Game[] } }));
+const { data } = vi.hoisted(() => ({ data: { profile: 'josh' as string | null, rivalries: [] as Rivalry[], games: [] as Game[] } }));
 vi.mock('../../lib/store', () => ({ useStore: () => data }));
-vi.mock('../../lib/profile', async importOriginal => ({ ...await importOriginal<typeof import('../../lib/profile')>(), useProfile: () => 'josh' }));
+vi.mock('../../lib/profile', async importOriginal => ({ ...await importOriginal<typeof import('../../lib/profile')>(), useProfile: () => data.profile }));
 const player = (name: string): Player => ({ id: name, name, created_at: '2026-12-01' });
 const josh = player('josh'), brooks = player('brooks'), chris = player('chris');
 const rivalry = (id: string, a: Player[], b: Player[]): Rivalry => ({ id, player_a: a.map(p => p.name).join(' & '), player_b: b.map(p => p.name).join(' & '), members: { a, b }, created_at: '2026-12-01' });
 const game = (id: string, rivalry_id: string, side: Side): Game => ({ id, rivalry_id, started_at: '2026-12-01T12:00:00Z', ended_at: '2026-12-01T12:10:00Z', revision: 1, goals: [{ id, actor_side: side, flags: [], rung: 'attacker', elapsed_ms: 600000, occurred_at: '2026-12-01T12:10:00Z' }] });
-afterEach(cleanup);
+afterEach(() => { cleanup(); data.profile = 'josh'; });
 function fixture() {
   data.rivalries = [rivalry('r', [josh], [brooks]), rivalry('team', [josh, chris], [brooks])];
   data.games = [game('a', 'r', 'a'), game('b', 'r', 'b'), game('c', 'r', 'b'), game('d', 'team', 'a')];
@@ -72,4 +72,22 @@ it('prioritizes the selected player in solo and team rivalries while preserving 
   data.games = entries.flatMap(e => e.history);
   rerender(<MemoryRouter><RivalryPreviews /></MemoryRouter>);
   expect(screen.getAllByRole('link').filter(e => e.getAttribute('href')?.startsWith('/rivalry/')).map(e => e.getAttribute('href'))).toEqual(['/rivalry/team', '/rivalry/solo', '/rivalry/other']);
+});
+
+it('moves the selected player first on both axes and restores the original order when cleared', () => {
+  fixture();
+  data.rivalries.push(rivalry('extra', [brooks], [chris]));
+  const grid = () => <MemoryRouter initialEntries={['/?view=grid']}><RivalryPreviews /></MemoryRouter>;
+  const { rerender } = render(grid());
+  function expectOrder(names: string[]) {
+    expect(screen.getAllByRole('rowheader').map(h => h.querySelector('b')?.textContent)).toEqual(names);
+    expect(screen.getAllByRole('columnheader').slice(1).map(h => h.querySelector('b')?.textContent)).toEqual(names);
+  }
+  expectOrder(['josh', 'brooks', 'chris']);
+  data.profile = 'chris';
+  rerender(grid());
+  expectOrder(['chris', 'brooks', 'josh']);
+  data.profile = null;
+  rerender(grid());
+  expectOrder(['brooks', 'josh', 'chris']);
 });

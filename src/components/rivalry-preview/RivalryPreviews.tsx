@@ -45,9 +45,11 @@ function Matchup({ entry, profile }: { entry: Entry; profile: string | null }) {
     <span className="rp-matchup-footer"><small>{entry.stats.completed} {entry.stats.completed === 1 ? 'game' : 'games'}{entry.stats.draws ? ` · ${entry.stats.draws} drawn` : ''}</small><Recent entry={entry} compact /><ArrowUpRight size={14} aria-hidden="true" /></span>
   </Link>;
 }
-function Matrix({ entries, people }: { entries: Entry[]; people: Player[] }) {
+function Matrix({ entries, people, profile }: { entries: Entry[]; people: Player[]; profile: string | null }) {
   const solo = entries.filter(e => e.solo);
   const roster = people.filter(p => solo.some(e => [...e.members.a, ...e.members.b].some(m => m.id === p.id)));
+  const selected = roster.findIndex(p => matchesProfile(p, profile));
+  if (selected > 0) roster.unshift(...roster.splice(selected, 1));
   const lookup = new Map<string, Entry>();
   for (const e of sortEntries(solo, 'played')) {
     const key = [e.members.a[0].id, e.members.b[0].id].sort().join('|');
@@ -80,7 +82,7 @@ export default function RivalryPreviews() {
     <Link className="rp-back" to="/rivalries"><ArrowLeft size={16} /> Featured rivalries</Link>
     <header className="rp-page-heading"><h1>All rivalries<span>{entries.length}</span></h1></header>
     <nav className="rp-views" aria-label="Rivalry views">{views.map(([id, label]) => <button key={id} aria-pressed={view === id} onClick={() => chooseView(id)}>{label}</button>)}</nav>
-    {view === 'grid' ? <Matrix entries={entries} people={people} /> : <>
+    {view === 'grid' ? <Matrix key={profile} entries={entries} people={people} profile={profile} /> : <>
       <div className="rp-tools"><nav aria-label="Filter matchups">{[['all', 'All'], ...(profile ? [['mine', 'Mine']] : []), ['solo', '1v1'], ['team', 'Teams']].map(([id, label]) => <button key={id} aria-pressed={scope === id} onClick={() => setScope(id)}>{label}</button>)}</nav>
         <div className="rp-search"><Search size={16} aria-hidden="true" /><input type="search" aria-label="Search matchups" placeholder="Find a matchup" value={query} onChange={e => setQuery(e.target.value)} />{query && <button aria-label="Clear search" onClick={() => setQuery('')}><X size={15} /></button>}</div>
         <select aria-label="Sort rivalries" value={sort} onChange={e => setSort(e.target.value)}><option value="played">Most played</option><option value="closest">Closest · 5+ games</option><option value="recent">Recently played</option></select>
