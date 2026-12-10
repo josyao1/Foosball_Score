@@ -66,6 +66,6 @@ export function divisionRecords(games:Game[], rivalries:Rivalry[], registry:Play
   }
   const roster=(division:Division)=>[...records.values()].filter(row=>playerDivision(row.player)===division)
     .sort((a,b)=>(division==='d2' ? b.losses-a.losses || b.wins-a.wins : b.wins-a.wins || a.losses-b.losses) || a.player.name.localeCompare(b.player.name));
-  const upsetWatch=nearMisses.sort(closestFirst).slice(0,3);
+  const upsetWatch=nearMisses.sort(closestFirst).slice(0,5);
   return {totals,d1:roster('d1'),d2:roster('d2'),upsetWatch};
 }

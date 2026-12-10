@@ -21,12 +21,12 @@ it('tracks own-division wins separately without altering cross-division totals o
   expect(result.d1.find(row=>row.player.name==='josh')!.matches.map(m=>m.game.id)).toEqual(['cross']);
 });
 it('ranks distinct matchups by smallest margin then highest score, keeping only the best loss per pair',()=>{
-  const rivals=[rivalry,...['andrew','chris','kevin'].map(name=>({...rivalry,id:name,player_a:name}))];
+  const rivals=[rivalry,...['andrew','chris','kevin','brooks'].map(name=>({...rivalry,id:name,player_a:name})),{...rivalry,id:'extra',player_b:'frank'}];
   const games=[game('wide','aaa'),game('closest','a'.repeat(10)+'b'.repeat(9)),
     game('close','a'.repeat(10)+'b'.repeat(8),'andrew'),game('overtime','a'.repeat(13)+'b'.repeat(11),'chris'),
-    game('fourth','aa','kevin'),game('draw','ab')];
+    game('fourth','aa','kevin'),game('fifth','aaa','brooks'),game('sixth','aaaa','extra'),game('draw','ab')];
   const result=divisionRecords(games,rivals,[],now);
-  expect(result.upsetWatch.map(row=>row.game.id)).toEqual(['closest','overtime','close']);
+  expect(result.upsetWatch.map(row=>row.game.id)).toEqual(['closest','overtime','close','fourth','fifth']);
   expect(result.upsetWatch[0]).toMatchObject({challenger:{name:'max'},opponent:{name:'josh'},challengerScore:9,opponentScore:10,margin:1});
 });
 it('retires only the beaten pairing across reversed sides and restores it if the win is deleted',()=>{
