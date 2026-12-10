@@ -9,7 +9,7 @@ import { useProfile } from '../lib/profile';
 import { matchesProfile } from '../lib/participants';
 import { playerAppearance } from '../lib/playerAppearance';
 import { DIVISION_PROMOTION_TARGET, divisionRecords } from '../lib/divisionRecords';
-import { playerDivision } from '../lib/divisions';
+import { playerDivision, visibleInDivisions } from '../lib/divisions';
 import { gameDate, gameTime } from '../lib/time';
 import './divisions.css';
 
@@ -19,9 +19,7 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
   const [selectedId,setSelectedId]=useState<string|null>(null);
   const records=useMemo(()=>{
     const result=divisionRecords(games,rivalries,players);
-    // Roster display only; historical cross-division results still count.
-    const hidden=new Set(['alex','emos','senara','joanna']);
-    return {...result,d2:result.d2.filter(row=>!hidden.has(row.player.name.trim().toLowerCase()))};
+    return {...result,d2:result.d2.filter(row=>visibleInDivisions(row.player))};
   },[games,rivalries,players]);
   const {totals}=records,decided=totals.d1+totals.d2;
   const ahead=totals.d1>totals.d2?'d1':'d2';
@@ -63,14 +61,17 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
     </div>
     <p className="division-promotion-note">Beat 4 unique Division 1 players for promotion. Andrew counts as 3.</p>
     <section className="division-upset-watch" aria-labelledby="upset-watch-title">
-      <header><h2 id="upset-watch-title">Closest games</h2></header>
+      <header>
+        <h2 id="upset-watch-title">Closest to a first upset</h2>
+        <p>Each D2 player’s closest loss against a D1 opponent they’ve yet to beat.</p>
+      </header>
       {records.upsetWatch.length ? <ol>{records.upsetWatch.map(entry=><li key={entry.game.id}>
         <Link to={`/game/${entry.game.id}`}>
           <PlayerJersey name={entry.challenger.name} appearance={playerAppearance(entry.challenger)} decorative/>
           <div className="upset-watch-matchup"><strong>{entry.challenger.name}<span> vs {entry.opponent.name}</span></strong><small>Lost by {entry.margin} {entry.margin===1?'goal':'goals'}</small></div>
           <strong className="upset-watch-score">{entry.challengerScore}–{entry.opponentScore}</strong><ArrowUpRight size={16} aria-hidden="true"/>
         </Link>
-      </li>)}</ol> : <p className="division-note">No Division 2 losses against Division 1 yet.</p>}
+      </li>)}</ol> : <p className="division-note">No first-upset chances to show yet.</p>}
     </section>
     {selected && <Dialog title={`${selected.player.name} · Cross-division matches`} className="division-matches-dialog" closeOnBackdrop onClose={()=>setSelectedId(null)}>
       <p className="division-matches-summary">vs Division {playerDivision(selected.player)==='d1'?2:1} · {selected.wins}W–{selected.losses}L{selected.draws?` · ${selected.draws} ${selected.draws===1?'draw':'draws'}`:''}</p>

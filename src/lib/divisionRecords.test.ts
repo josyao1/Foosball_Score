@@ -20,13 +20,24 @@ it('tracks own-division wins separately without altering cross-division totals o
   expect(result.d2.find(row=>row.player.name==='max')).toMatchObject({ownWins:0,ownLosses:1});
   expect(result.d1.find(row=>row.player.name==='josh')!.matches.map(m=>m.game.id)).toEqual(['cross']);
 });
-it('ranks the three closest D2 losses by margin then higher score, excluding wins and draws',()=>{
-  const games=[game('wide','a'.repeat(10)+'b'.repeat(3)),game('close','a'.repeat(10)+'b'.repeat(8)),
-    game('overtime','a'.repeat(13)+'b'.repeat(11)),game('closest','a'.repeat(10)+'b'.repeat(9)),
-    game('upset','a'.repeat(8)+'b'.repeat(10)),game('draw','ab')];
-  const result=divisionRecords(games,[rivalry],[],now);
+it('ranks distinct matchups by smallest margin then highest score, keeping only the best loss per pair',()=>{
+  const rivals=[rivalry,...['andrew','chris','kevin'].map(name=>({...rivalry,id:name,player_a:name}))];
+  const games=[game('wide','aaa'),game('closest','a'.repeat(10)+'b'.repeat(9)),
+    game('close','a'.repeat(10)+'b'.repeat(8),'andrew'),game('overtime','a'.repeat(13)+'b'.repeat(11),'chris'),
+    game('fourth','aa','kevin'),game('draw','ab')];
+  const result=divisionRecords(games,rivals,[],now);
   expect(result.upsetWatch.map(row=>row.game.id)).toEqual(['closest','overtime','close']);
   expect(result.upsetWatch[0]).toMatchObject({challenger:{name:'max'},opponent:{name:'josh'},challengerScore:9,opponentScore:10,margin:1});
+});
+it('retires only the beaten pairing across reversed sides and restores it if the win is deleted',()=>{
+  const rivals=[rivalry,{...rivalry,id:'reverse',player_a:'max',player_b:'josh'},
+    {...rivalry,id:'other',player_b:'frank'}];
+  const win=game('upset','aab','reverse');
+  const losses=[game('before','aab'),game('other','aa','other'),game('after','abb','reverse')];
+  const ids=(games:Game[])=>divisionRecords(games,rivals,[],now).upsetWatch.map(row=>row.game.id);
+  expect(ids([...losses,win])).toEqual(['other']);
+  expect(ids([win,...losses])).toEqual(['other']);
+  expect(ids([...losses,{...win,deleted_at:'2026-11-30'}])).toEqual(['after','other']);
 });
 it('orders Division 2 by most losses first',()=>{
   const rivals=[rivalry,{...rivalry,id:'other',player_b:'frank'}];
@@ -103,4 +114,11 @@ it('recomputes promotion only from valid completed singles wins, excluding delet
   const read=(all:Game[])=>divisionRecords(all,rivals,[],now).d2.find(r=>r.player.name==='max')!.promotionProgress;
   expect(read(games)).toBe(1);
   expect(read(games.filter(g=>g.id!=='valid'))).toBe(0);
+});
+
+it('keeps hidden players in historical totals but out of first-upset slots',()=>{
+  const rivals=[rivalry,{...rivalry,id:'hidden',player_b:'senara'}];
+  const records=divisionRecords([game('close','aab','hidden'),game('visible','aaa')],rivals,[],now);
+  expect(records.totals.d1).toBe(2);
+  expect(records.upsetWatch.map(row=>row.game.id)).toEqual(['visible']);
 });

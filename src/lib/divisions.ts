@@ -7,3 +7,9 @@ const divisionOne = new Set(['josh', 'joshua', 'brooks', 'andrew', 'kevin', 'chr
 export function playerDivision(player:Pick<Player,'name'>):Division {
   return divisionOne.has(player.name.trim().toLowerCase()) ? 'd1' : 'd2';
 }
+
+// Hidden players still contribute to historical division totals.
+const hidden = new Set(['alex', 'emos', 'senara', 'joanna']);
+export function visibleInDivisions(player:Pick<Player,'name'>):boolean {
+  return !hidden.has(player.name.trim().toLowerCase());
+}

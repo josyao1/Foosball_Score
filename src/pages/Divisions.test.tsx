@@ -53,7 +53,7 @@ it('links a near upset to its game with the Division 2 player and score first',(
     goals:[...('a'.repeat(10)+'b'.repeat(8))].map((side,i)=>({id:String(i),actor_side:side as 'a'|'b',rung:'attacker',flags:[],elapsed_ms:i*1000,occurred_at:''}))}];
   try {
     render(<MemoryRouter><Divisions/></MemoryRouter>);
-    const watch=within(screen.getByRole('region',{name:'Closest games'}));
+    const watch=within(screen.getByRole('region',{name:'Closest to a first upset'}));
     expect(screen.queryByText('Division 2’s closest calls against Division 1, chasing an upset.')).toBeNull();
     expect(watch.getByRole('link').getAttribute('href')).toBe('/game/near-upset');
     expect(watch.getByText('8–10')).toBeTruthy();

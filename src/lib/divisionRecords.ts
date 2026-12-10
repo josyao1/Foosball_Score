@@ -1,4 +1,4 @@
-import { playerDivision, type Division } from './divisions';
+import { playerDivision, visibleInDivisions, type Division } from './divisions';
 import { allPlayers, hasDistinctSides, sidePlayers } from './participants';
 import { score, winner } from './stats';
 import type { Game, Player, Rivalry } from './types';
@@ -7,6 +7,10 @@ export interface DivisionMatch { game:Game; opponent:Player; playerScore:number;
 export const DIVISION_PROMOTION_TARGET = 4;
 export interface DivisionRecord { player:Player; wins:number; losses:number; draws:number; ownWins:number; ownLosses:number; promotionProgress:number; matches:DivisionMatch[] }
 export interface UpsetWatchGame { game:Game; challenger:Player; opponent:Player; challengerScore:number; opponentScore:number; margin:number }
+function closestFirst(a:UpsetWatchGame,b:UpsetWatchGame) {
+  return a.margin-b.margin || b.challengerScore-a.challengerScore || Date.parse(b.game.ended_at!)-Date.parse(a.game.ended_at!) || a.game.id.localeCompare(b.game.id);
+}
+
 export function divisionRecords(games:Game[], rivalries:Rivalry[], registry:Player[]=[], now=Date.now()) {
   const active=rivalries.filter(r=>!r.deleted_at && hasDistinctSides(r));
   const people=allPlayers(active,registry);
@@ -30,11 +34,6 @@ export function divisionRecords(games:Game[], rivalries:Rivalry[], registry:Play
       continue;
     }
     totals.games++;
-    if(win && playerDivision(records.get(pair[win])!.player)==='d1') {
-      const losingSide=win==='a'?'b':'a';
-      nearMisses.push({game,challenger:records.get(pair[losingSide])!.player,opponent:records.get(pair[win])!.player,
-        challengerScore:scores[losingSide],opponentScore:scores[win],margin:scores[win]-scores[losingSide]});
-    }
     if(!win)totals.draws++;
     for(const side of ['a','b'] as const) {
       const record=records.get(pair[side])!;
@@ -54,9 +53,19 @@ export function divisionRecords(games:Game[], rivalries:Rivalry[], registry:Play
       .map(match=>[match.opponent.id,match.opponent]));
     record.promotionProgress=Math.min(DIVISION_PROMOTION_TARGET,[...beaten.values()].reduce((credits,opponent)=>
       credits+(opponent.name.trim().toLowerCase()==='andrew'?3:1),0));
+    if(!visibleInDivisions(record.player))continue;
+    // Use the full promotion history so a first win retires even earlier close losses.
+    const closest=new Map<string,UpsetWatchGame>();
+    for(const {game,opponent,playerScore,opponentScore,result} of record.matches) {
+      if(result!=='Loss' || beaten.has(opponent.id))continue;
+      const candidate={game,challenger:record.player,opponent,challengerScore:playerScore,opponentScore,margin:opponentScore-playerScore};
+      const previous=closest.get(opponent.id);
+      if(!previous || closestFirst(candidate,previous)<0)closest.set(opponent.id,candidate);
+    }
+    nearMisses.push(...closest.values());
   }
   const roster=(division:Division)=>[...records.values()].filter(row=>playerDivision(row.player)===division)
     .sort((a,b)=>(division==='d2' ? b.losses-a.losses || b.wins-a.wins : b.wins-a.wins || a.losses-b.losses) || a.player.name.localeCompare(b.player.name));
-  const upsetWatch=nearMisses.sort((a,b)=>a.margin-b.margin || b.challengerScore-a.challengerScore || Date.parse(b.game.ended_at!)-Date.parse(a.game.ended_at!) || a.game.id.localeCompare(b.game.id)).slice(0,3);
+  const upsetWatch=nearMisses.sort(closestFirst).slice(0,3);
   return {totals,d1:roster('d1'),d2:roster('d2'),upsetWatch};
 }
