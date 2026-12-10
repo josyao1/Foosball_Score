@@ -1,0 +1,16 @@
+.rivalry-time {
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  white-space:nowrap;
+  color:var(--muted);
+  font-size:12px;
+  font-weight:550;
+  font-variant-numeric:tabular-nums;
+}
+.rtp-time { display:flex;align-items:center;justify-content:center;gap:12px;margin:12px 0 0;color:var(--muted);font-size:12px; }
+.rtp-time .rivalry-time { border-left:1px solid var(--line);padding-left:12px; }
+.rivalry-mini-footer:has(.rivalry-time) { flex-wrap:wrap; }
+.rivalry-mini-footer .rivalry-time { font-size:11px; }
+.rc-played .rivalry-time { display:flex;margin-top:3px; }
+.rp-matchup-meta .rivalry-time { font-size:11px; }

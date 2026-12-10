@@ -1,3 +1,4 @@
+import { RivalryTime } from './RivalryTime';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Flame, Radio, Sparkles } from 'lucide-react';
 import { PlayerJersey } from './PlayerJersey';
@@ -48,6 +49,7 @@ export function MatchupTicket({rivalry,teams,games}:{rivalry:Rivalry;teams:Displ
             {identities()}{numbers(stats.wins[first.side],stats.wins[second.side])}
             <p className="rtp-lead">{lead}</p>
             {streak&&<span className="rtp-streak"><Flame size={13} aria-hidden="true"/>{streak.name} · {stats.streak.count}-win streak</span>}
+            <div className="rtp-time"><span>{stats.completed} {stats.completed===1?'game':'games'}</span><RivalryTime ms={stats.playingMs}/></div>
           </div>
           <section className="rtp-stub" aria-label="Recent games">{fact&&<p className="rtp-fact"><Sparkles size={14} aria-hidden="true"/>{fact}</p>}{recentRows(recent.slice(0,2))}{!recent.length&&<p className="rtp-empty">No finished games yet.</p>}</section>
         <footer className="rtp-footer">{live?<Link className="rtp-live" to={`/game/${live.id}`}><Radio size={13} aria-hidden="true"/>Resume game</Link>:<span/>}

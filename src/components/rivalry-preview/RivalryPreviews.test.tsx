@@ -33,6 +33,8 @@ it('defaults old preview links to the complete matchup directory with only two v
   const links = screen.getAllByRole('link').filter(e => e.getAttribute('href')?.startsWith('/rivalry/'));
   expect(links).toHaveLength(2);
   expect(links[0].textContent).toContain('1–2');
+  expect(links[0].textContent).toContain('30 min total');
+  expect(links[1].textContent).toContain('10 min total');
   expect(links[1].textContent).toContain('josh & chris');
   fireEvent.click(screen.getByRole('button', { name: 'H2H grid' }));
   expect(screen.queryByLabelText('Search matchups')).toBeNull();

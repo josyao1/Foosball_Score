@@ -22,7 +22,7 @@ export interface PlayerPassport {
   firstPlayed: string | null;
   recent: {game: Game; opponent: string; teammates: string[]; own: number; against: number; result: 'W'|'L'|'D'}[];
   bestRun: Best | null; bestComeback: Best | null; quickestWin: Best | null;
-  rivals: {rivalry: Rivalry; played: number; wins: number; losses: number}[];
+  rivals: {rivalry: Rivalry; playingMs: number; played: number; wins: number; losses: number}[];
 }
 const favorites = <T extends string>(keys: readonly T[], counts: Record<T, number>): T[] => {
   const max = Math.max(...keys.map(key => counts[key]));
@@ -110,7 +110,8 @@ export function playerPassports(games: Game[], rivalries: Rivalry[], registry:Pl
         if (quickest?.side === side && (!p.quickestWin || quickest.value < p.quickestWin.value)) p.quickestWin = {value:quickest.value,game};
       }
       let rival = p.rivals.find(entry => entry.rivalry.id === rivalry.id);
-      if (!rival) { rival = {rivalry,played:0,wins:0,losses:0}; p.rivals.push(rival); }
+      if (!rival) { rival = {rivalry,playingMs:0,played:0,wins:0,losses:0}; p.rivals.push(rival); }
+      rival.playingMs += highlights.totalMs;
       rival.played++; if (result === 'W') rival.wins++; if (result === 'L') rival.losses++;
     }
   }

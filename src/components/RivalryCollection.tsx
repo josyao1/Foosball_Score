@@ -1,3 +1,4 @@
+import { RivalryTime } from './RivalryTime';
 import { CarouselTrack, updateCarouselProgress } from './CarouselTrack';
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -6,7 +7,7 @@ import { displayTeams, sidePlayers, matchesProfile, type DisplayTeams } from "..
 import { PlayerJersey } from './PlayerJersey';
 import { Avatar } from "./Scoreboard";
 import { MatchupTicket } from './MatchupTicket';
-import { rivalryStats, score } from "../lib/stats";
+import { playingTimeLabel, rivalryStats, score } from "../lib/stats";
 import type { Game, Rivalry } from "../lib/types";
 import "../rivalry-layouts.css";
 
@@ -61,7 +62,7 @@ function Status({ entry }: { entry: Entry }) {
 }
 
 function Played({ entry }: { entry: Entry }) {
-  return <span className="rc-played">{entry.stats.completed} played</span>;
+  return <span className="rc-played">{entry.stats.completed} played<RivalryTime ms={entry.stats.playingMs}/></span>;
 }
 
 function Card({ entry }: { entry: Entry }) {
@@ -226,6 +227,7 @@ function Matrix({ entry }: { entry: Entry }) {
         <div><dt>Played</dt><dd>{entry.stats.completed}</dd></div>
         <div><dt>Draws</dt><dd>{entry.stats.draws}</dd></div>
       </dl>
+      <RivalryTime ms={entry.stats.playingMs}/>
       <Status entry={entry} />
     </Link>
   );
@@ -265,7 +267,7 @@ function RivalryTable({ entries }: { entries: Entry[] }) {
           <tr key={entry.rivalry.id}>
             <th scope="row"><Link to={`/rivalry/${entry.rivalry.id}`}><Names rivalry={entry.rivalry} /><ArrowUpRight size={15} aria-hidden="true" /></Link></th>
             <td data-label="Head to head"><Record entry={entry} label={false} /></td>
-            <td data-label="Played">{entry.stats.completed}</td>
+            <td data-label="Played"><Played entry={entry}/></td>
             <td data-label="Streak / live"><Status entry={entry} /></td>
           </tr>
         ))}</tbody>
@@ -279,7 +281,7 @@ function RivalryDirectory({ entries, profile }: { entries: Entry[]; profile: str
     <ul className="rivalry-mini-grid">
       {entries.map(({ rivalry, teams, stats, live }) => <li key={rivalry.id}>
         <Link className="rivalry-mini-card" to={`/rivalry/${rivalry.id}`}
-          aria-label={`${teams[0].name} vs ${teams[1].name}, ${stats.wins[teams[0].side]}–${stats.wins[teams[1].side]} wins${live ? ', live game' : ''}`}>
+          aria-label={`${teams[0].name} vs ${teams[1].name}, ${stats.wins[teams[0].side]}–${stats.wins[teams[1].side]} wins, ${playingTimeLabel(stats.playingMs)} total${live ? ', live game' : ''}`}>
           <div className="rivalry-mini-teams">
             {teams.map(team => {
               const members = [...sidePlayers(rivalry, team.side)].sort((a, b) =>
@@ -294,6 +296,7 @@ function RivalryDirectory({ entries, profile }: { entries: Entry[]; profile: str
           </div>
           <div className="rivalry-mini-footer">
             <span>{stats.completed} {stats.completed === 1 ? 'game' : 'games'}</span>
+            <RivalryTime ms={stats.playingMs}/>
             {live ? <span className="rivalry-mini-live"><Radio size={12} aria-hidden="true"/>Live</span>
               : <ArrowUpRight size={14} aria-hidden="true"/>}
           </div>
@@ -334,6 +337,7 @@ function FeaturedRivalries({ entries, profile }: { entries: Entry[]; profile: st
 export function RivalryCollection({ rivalries, games, layout, profile = null }: { rivalries: Rivalry[]; games: Game[]; layout: string; profile?: string | null }) {
   const grouped = new Map<string, Game[]>();
   for (const game of games) {
+    if (game.deleted_at) continue;
     const existing = grouped.get(game.rivalry_id);
     if (existing) existing.push(game);
     else grouped.set(game.rivalry_id, [game]);

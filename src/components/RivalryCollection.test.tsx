@@ -178,3 +178,12 @@ it('ranks personal matchups by completed games, selected-side win rate, then rec
     '/rivalry/busy', '/rivalry/win-new', '/rivalry/win-middle', '/rivalry/win-old', '/rivalry/loss-new', '/rivalry/loss-old',
   ]);
 });
+
+it.each(['tickets','directory','cards','list','forest','pitch','versus','matrix','tiles','broadcast','table'])('shows cumulative completed playing time in %s',layout=>{
+  const games=finishedGames(rivalries[0],3).map((g,i):Game=>({...g,goals:[
+    {id:String(i),actor_side:'a',flags:[],rung:'attacker',elapsed_ms:1250000,occurred_at:g.ended_at!}
+  ]}));
+  render(<MemoryRouter><RivalryCollection rivalries={[rivalries[0]]} layout={layout}
+    games={[...games,{...games[0],id:'live',ended_at:null},{...games[0],id:'deleted',deleted_at:games[0].ended_at}]}/></MemoryRouter>);
+  expect(screen.getByText('1h 3m total')).toBeTruthy();
+});

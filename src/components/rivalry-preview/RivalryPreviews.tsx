@@ -1,3 +1,4 @@
+import { RivalryTime } from '../RivalryTime';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, Search, X } from 'lucide-react';
@@ -34,7 +35,7 @@ function Matchup({ entry, profile }: { entry: Entry; profile: string | null }) {
   const colors = (side: Side) => entry.members[side].map(p => playerAppearance(p).color);
   const paint = (side: Side) => `linear-gradient(90deg, ${colors(side).join(', ')}, ${colors(side).at(-1)})`;
   return <Link className="rp-matchup" to={`/rivalry/${entry.rivalry.id}`}>
-    <span className="rp-matchup-meta"><span>{entry.members[left].length}v{entry.members[right].length}</span><span>{entry.live ? <b className="rp-live">Live</b> : entry.stats.completed ? date(entry.last) : 'Not played'}</span></span>
+    <span className="rp-matchup-meta"><span>{entry.members[left].length}v{entry.members[right].length}</span><RivalryTime ms={entry.stats.playingMs}/><span>{entry.live ? <b className="rp-live">Live</b> : entry.stats.completed ? date(entry.last) : 'Not played'}</span></span>
     <span className="rp-matchup-duel">
       <span className="rp-team"><Kits people={entry.members[left]} /><b>{names(entry.members[left])}</b></span>
       <span className="rp-record"><strong>{a}<span>–</span>{b}</strong><small>Series wins</small></span>

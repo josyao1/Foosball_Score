@@ -27,26 +27,31 @@ export function sampleLeague(): Data {
         player_b: b.name,
         members: { a: [a], b: [b] },
       });
-      const started_at = new Date(
-        Date.parse(created_at) + games.length * 600000,
-      ).toISOString();
-      games.push({
-        id: crypto.randomUUID(),
-        rivalry_id: id,
-        revision: 1,
-        started_at,
-        ended_at: new Date(Date.parse(started_at) + 300000).toISOString(),
-        goals: Array.from({ length: 7 }, (_, n) => ({
+      // Give the local preview both featured series and short matchups.
+      const rounds = i === 0 ? [0, 24, 11, 5][j] ?? 1 : 1;
+      for (let round = 0; round < rounds; round++) {
+        const interval = 30000 + ((i + j + round) % 6) * 7000;
+        const started_at = new Date(
+          Date.parse(created_at) + games.length * 1200000,
+        ).toISOString();
+        games.push({
           id: crypto.randomUUID(),
-          actor_side: n < 2 ? "b" : "a",
-          rung: "attacker",
-          flags: [],
-          elapsed_ms: (n + 1) * 40000,
-          occurred_at: new Date(
-            Date.parse(started_at) + (n + 1) * 40000,
-          ).toISOString(),
-        })),
-      });
+          rivalry_id: id,
+          revision: 1,
+          started_at,
+          ended_at: new Date(Date.parse(started_at) + 7 * interval + 10000).toISOString(),
+          goals: Array.from({ length: 7 }, (_, n) => ({
+            id: crypto.randomUUID(),
+            actor_side: (n < 2) !== (round % 3 === 1) ? "b" : "a",
+            rung: "attacker",
+            flags: [],
+            elapsed_ms: (n + 1) * interval,
+            occurred_at: new Date(
+              Date.parse(started_at) + (n + 1) * interval,
+            ).toISOString(),
+          })),
+        });
+      }
     }
   return { players, games, rivalries };
 }
