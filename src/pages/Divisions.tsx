@@ -4,6 +4,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { PlayerJersey } from '../components/PlayerJersey';
 import { CountUp } from '../components/CountUp';
 import { Dialog } from '../components/Dialog';
+import { DivisionPhotos } from '../components/division-photos/DivisionPhotos';
 import { useStore } from '../lib/store';
 import { useProfile } from '../lib/profile';
 import { matchesProfile } from '../lib/participants';
@@ -39,7 +40,10 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
     </section>
     <div className="division-rosters">
       {(['d1','d2'] as const).map((division,index)=><section className={`division-roster division-roster-${division}`} key={division} aria-label={`Division ${index+1} roster`}>
-        <header><div><h2>Division {index+1}</h2><span>{records[division].length} players</span></div><small>vs Division {index===0?2:1}</small></header>
+        <header>
+          <div><h2>Division {index+1}</h2><span>{records[division].length} players · vs Division {index===0?2:1}</span></div>
+          <DivisionPhotos division={division}/>
+        </header>
         <ul>{records[division].map(({player,wins,losses,draws,ownWins,ownLosses,promotionProgress})=>{
           const played=wins+losses+draws,rate=wins+losses?Math.round(wins/(wins+losses)*100):null;
           const kit=playerAppearance(player),mine=matchesProfile(player,profile);

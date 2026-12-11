@@ -1,0 +1,14 @@
+.division-photo { min-width:0;width:min(320px,100%);margin:0; }
+.division-photo .division-photo-open { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;position:relative;width:100%;box-sizing:border-box;padding:4px;border:0;border-radius:2px;background:#fffcf3;box-shadow:0 1px 5px #44271420;cursor:zoom-in; }
+.division-photo-open:focus-visible { outline:2px solid var(--text);outline-offset:4px; }
+.division-photo .division-photo-image { display:block;position:relative;overflow:hidden;aspect-ratio:560 / 380;background:#172c42; }
+.division-photo-image img { position:absolute;display:block;width:107.142857%;max-width:none;height:auto;left:-3.571429%; }
+.division-photo-frame-0 img { top:-27.631579%; }
+.division-photo-frame-1 img { top:-134.210526%; }
+.division-photo-frame-2 img { top:-242.105263%; }
+.division-photo .division-photo-expand { display:grid;place-items:center;position:absolute;right:5px;bottom:5px;width:20px;height:20px;border-radius:50%;color:#fff;background:rgb(0 0 0 / 55%);opacity:0; }
+.division-photo-open:is(:hover,:focus-visible) .division-photo-expand { opacity:1; }
+html[data-design] dialog.division-photo-dialog { width:min(500px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:20px;margin:auto;overflow-y:auto; }
+.division-photo-dialog .dialog-head { gap:16px;margin-bottom:16px; }
+.division-photo-dialog .dialog-head h2 { font-size:23px; }
+.division-photo-dialog > img { display:block;width:100%;max-width:360px;height:auto;margin:0 auto; }
