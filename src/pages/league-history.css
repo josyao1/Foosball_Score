@@ -1,6 +1,6 @@
 .league-archive { max-width:1040px;margin:0 auto;min-width:0; }
-.archive-heading { display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding-bottom:16px;border-bottom:2px solid var(--text); }
-.archive-eyebrow { font-size:10px;letter-spacing:.16em;color:var(--muted); }
+.archive-heading { display:flex;align-items:flex-end;justify-content:space-between;gap:14px;padding-bottom:4px; }
+
 .archive-heading h1 { font:600 clamp(30px,3.5vw,46px)/1.1 var(--heading-font);margin:8px 0 0; }
 .archive-heading-note { display:flex;align-items:center;gap:9px;font-size:12px;color:var(--muted);padding-bottom:5px; }
 .archive-filters { display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 4px; }
@@ -46,7 +46,7 @@
 .league-archive :is(a,button,select):focus-visible { outline:2px solid var(--text);outline-offset:3px; }
 @media(max-width:700px) {
  .archive-heading { align-items:flex-start;flex-direction:column;gap:10px;padding-bottom:12px; }
- .archive-heading-note { font-size:11px;padding:0; }.archive-eyebrow { font-size:9px; }
+ .archive-heading-note { font-size:11px;padding:0; }
  .archive-categories button { flex:1 0 auto;padding-inline:5px;font-size:10.5px; }
  .archive-entry { grid-template-columns:minmax(0,1fr);gap:5px; }
  .archive-date { padding-left:22px; }.archive-date h2 { font-size:20px;margin:4px 0 12px; }

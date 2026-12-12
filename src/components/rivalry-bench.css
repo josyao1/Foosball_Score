@@ -1,4 +1,4 @@
-html[data-design] dialog.roster-dialog:not(.player-create-dialog) { width:min(620px,calc(100% - 24px));padding:22px 22px 12px;overflow-y:auto; }
+html[data-design] dialog.roster-dialog:not(.player-create-dialog) { width:min(620px,calc(100% - 24px));--roster-bottom:12px;padding:22px 22px var(--roster-bottom);overflow-y:auto; }
 .roster-dialog:not(.player-create-dialog) .dialog-head { margin-bottom:18px; }
 .bench-sides { display:grid;grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr);gap:6px;margin:3px 3px 15px; }
 .bench-side { grid-row:1;min-width:0;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:0 8px 5px;text-align:center; }
@@ -30,14 +30,13 @@ html[data-design] dialog.roster-dialog:not(.player-create-dialog) { width:min(62
 @media(hover:hover) { .bench-player:not(.is-selected):hover { background:var(--bg); }.bench-member:hover .bench-remove { transform:scale(1.12); } }
 .rivalry-bench button { cursor:pointer; }.rivalry-bench button:disabled { opacity:.5;cursor:default; }.rivalry-bench button:focus-visible { outline:2px solid var(--text);outline-offset:2px; }
 @media(max-width:540px) {
- html[data-design] dialog.roster-dialog:not(.player-create-dialog) { padding:16px 16px 10px;max-height:calc(100dvh - 24px); }
+ html[data-design] dialog.roster-dialog:not(.player-create-dialog) { --roster-bottom:10px;padding:16px 16px var(--roster-bottom);max-height:calc(100dvh - 24px); }
  .roster-dialog:not(.player-create-dialog) .dialog-head h2 { font-size:24px; }
  .bench-players { grid-template-columns:repeat(4,minmax(0,1fr));gap:4px; }
  .bench-sides { grid-template-columns:minmax(0,1fr) 26px minmax(0,1fr); }.bench-side { padding-inline:5px; }.bench-selected { gap:3px; }
  .bench-player .player-jersey { width:40px; }.bench-player { padding-block:5px; }
  .bench-side-heading { min-height:34px; }
  .bench-member .player-jersey { width:34px; }
- .roster-dialog .roster-footer { position:sticky;bottom:-10px;background:var(--panel);padding:8px 0 0;z-index:2; }
  .roster-dialog .roster-footer .button { padding-inline:12px;font-size:13px; }
 }
 
@@ -62,9 +61,9 @@ html[data-design] dialog.roster-dialog:not(.player-create-dialog) { width:min(62
 @media(hover:hover) { .rivalry-format:hover { border-color:var(--text); }.bench-back:hover { text-decoration:underline;text-underline-offset:4px; } }
 @media(max-width:540px) { .rivalry-format { min-height:76px;padding:12px;gap:10px; }.bench-back { min-height:44px; }.bench-more summary { min-height:32px; } }
 
-.recent-matchups {margin:20px 0 6px}
+.recent-matchups {margin:14px 0 2px}
 .recent-matchups h3 {font:600 19px/1.2 var(--heading-font);margin:0 0 6px}
-.recent-matchup {display:grid;align-items:center;grid-template-columns:1fr auto 1fr 16px;gap:12px;background:none;width:100%;color:var(--text);border:0;border-radius:8px;min-height:54px;padding:6px 8px;font:inherit;font-size:14px}
+.recent-matchup {display:grid;align-items:center;grid-template-columns:1fr auto 1fr 16px;gap:12px;background:none;width:100%;color:var(--text);border:0;border-radius:8px;min-height:46px;padding:4px 8px;font:inherit;font-size:14px}
 .recent-matchup i {font:italic 14px Georgia,serif;color:var(--muted)}
 .recent-matchup:focus-visible,.recent-matchup:hover {background:var(--bg)}
 .recent-team,.recent-kits {display:flex;align-items:center}
@@ -84,4 +83,12 @@ html[data-design] dialog.roster-dialog:not(.player-create-dialog) { width:min(62
  .recent-team {gap:5px}
  .recent-kits .player-jersey {width:23px}
  .roster-dialog .roster-footer .button {min-width:44%;min-height:46px}
+}
+@media (max-width:640px), (max-height:550px) {
+  html[data-design] dialog.roster-dialog:not(.player-create-dialog) {
+    scroll-padding-bottom: 68px;
+    max-height: calc(100dvh - max(12px, env(safe-area-inset-top)) - max(12px, env(safe-area-inset-bottom)));
+  }
+  .roster-dialog .roster-footer { position:sticky; bottom:calc(-1 * var(--roster-bottom)); padding-block:8px; background:var(--panel); z-index:2; }
+  .roster-dialog .recent-matchup { grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) 14px; }
 }

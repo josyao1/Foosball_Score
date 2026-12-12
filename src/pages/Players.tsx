@@ -198,7 +198,7 @@ export function Players() {
   const visible = profileFirst(ranked, p => p.key === profile || p.name.trim().toLowerCase() === profile);
   return <section ref={pageRef} className="players-page">
     <header className="players-heading"><div><h1>Players</h1></div><button className="button primary" onClick={()=>setCreating(true)}><Plus size={18}/>New player</button></header>
-    {visible.length ? <PlayerCarousel entries={visible.map(p=>({id:p.key,content:<PlayerPassportCard schedule={schedules.get(p.key)} player={p} players={people} tab={tab} setTab={setTab} chemistry={chemistry[p.key]} availability={activeAvailability(players?.find(player=>player.id===p.key)?.availability,today)}/>}))}/> : <div className="empty-state"><Users size={30}/><h2>No players yet</h2><p>Add your friends, then choose sides in a rivalry.</p></div>}
+    {visible.length ? <PlayerCarousel entries={visible.map(p=>({id:p.key,content:<PlayerPassportCard schedule={schedules.get(p.key)} player={p} players={people} tab={tab} setTab={setTab} chemistry={chemistry[p.key]} availability={activeAvailability(players?.find(player=>player.id===p.key)?.availability,today)}/>}))}/> : <div className="empty-state"><Users size={30}/><h2>No players yet</h2><p>Add a player to get started.</p></div>}
     {creating && <NewPlayer onClose={()=>setCreating(false)}/>}
   </section>;
 }

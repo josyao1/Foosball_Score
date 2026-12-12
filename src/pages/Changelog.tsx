@@ -15,7 +15,7 @@ const months = [...new Set(changelog.map(entry => entry.date.slice(0, 7)))];
 export function Changelog() {
   return <section className="changelog-page" aria-labelledby="changelog-title">
     <header className="changelog-header">
-      <div><h1 id="changelog-title">Changelog</h1><p>New features. Major updates.</p></div>
+      <div><h1 id="changelog-title">Changelog</h1></div>
       <nav aria-label="Jump to month">{months.map(month => <a key={month} href={`#updates-${month}`}>{dateLabel(`${month}-01`, jumpFormat)}</a>)}</nav>
     </header>
     {months.map(month => <section className="changelog-month" key={month} id={`updates-${month}`} aria-labelledby={`month-${month}`}>

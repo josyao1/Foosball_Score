@@ -1,3 +1,4 @@
+import './team-positions.css';
 import { useGameColor } from '../lib/GameColors';
 import { duration } from '../lib/stats';
 import { PlayerJersey } from './PlayerJersey';

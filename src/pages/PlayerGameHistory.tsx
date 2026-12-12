@@ -29,7 +29,7 @@ export function PlayerGameHistory() {
     <BackLink className="rivalry-directory-back" to="/players">Players</BackLink>
     <header className="player-history-hero">
       <div className="player-history-jersey"><PlayerJersey name={player.name}/></div>
-      <div className="player-history-title"><span>Player archive</span><h1>{player.name}</h1></div>
+      <div className="player-history-title"><h1>{player.name}</h1></div>
       <dl className="player-history-record">
         <div><dt>Games</dt><dd>{player.played}</dd></div>
         <div><dt>Record</dt><dd>{player.wins}<small>W</small> {player.losses}<small>L</small>{player.draws>0&&<> {player.draws}<small>D</small></>}</dd></div>
@@ -38,7 +38,7 @@ export function PlayerGameHistory() {
     </header>
     <section className="player-history-log" aria-label={player.name+' game history'}>
       <div className="player-history-toolbar">
-        <div><h2>Game history</h2><p>{filtered.length} {filtered.length===1?'game':'games'} · Most recent first</p></div>
+        <div><h2>Game history</h2><p>{filtered.length} {filtered.length===1?'game':'games'}</p></div>
         <div className="player-history-filters" role="group" aria-label="Filter game type">
           {buttons.map(([value,label,count])=><button key={value} type="button" aria-pressed={filter===value} onClick={()=>{if(filter!==value){setFilter(value);setLimit(BATCH);}}}>{label}<small>{count}</small></button>)}
         </div>

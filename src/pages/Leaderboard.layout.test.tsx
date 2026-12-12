@@ -45,7 +45,8 @@ it.each([320,375,390,600,700,701,1024,1280,1440])('keeps filters, cards and navi
   expect(parseFloat(css('.leader-heading').gap)).toBe(0);
   if(width<=600) {
     expect(css('.leader-heading').marginTop).toBe('0px');
-    expect(css('.leader-scope').display).toBe('none');
+    expect(container.querySelector('.leader-scope')).toBeNull();
+    expect(screen.getByLabelText('Leaderboard period').getAttribute('aria-description')).toBe('Since Monday, Pacific time · All formats');
     expect(css('.profile-picker').maxWidth).toBe(width<=380?'116px':'145px');
   }
   expect(container.querySelectorAll('.shell-sidebar nav a')).toHaveLength(15);

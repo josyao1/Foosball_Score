@@ -27,7 +27,7 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
   const share=decided?Math.round(totals[ahead]/decided*100):0;
   const selected=[...records.d1,...records.d2].find(row=>row.player.id===selectedId);
   return <section className="divisions-page">
-    <header className="divisions-heading">{standalone ? <h1>Divisions</h1> : <h2>Divisions</h2>}<p>Across the divide · All-time 1v1 games</p></header>
+    <header className="divisions-heading">{standalone ? <h1>Divisions</h1> : <h2>Divisions</h2>}</header>
     <section className="division-matchup" aria-label="Division head-to-head">
       <div className="division-scoreline">
         <div><span>Division 1</span><strong><CountUp value={totals.d1}/></strong><small>wins</small></div>
@@ -36,7 +36,7 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
       </div>
       {decided>0 && <div className="division-balance" aria-hidden="true"><span style={{width:`${totals.d1/decided*100}%`}}/></div>}
       <p className="division-verdict">{!decided?'The first cross-division win is still to come.':totals.d1===totals.d2?'The divisions are level.':`Division ${ahead==='d1'?1:2} has won ${share}% of decided games.`}</p>
-      <p className="division-sample">{totals.games} cross-division {totals.games===1?'game':'games'}{totals.draws>0?` · ${totals.draws} ${totals.draws===1?'draw':'draws'}`:''}</p>
+      <p className="division-sample">All-time 1v1 · <span>{totals.games} cross-division {totals.games===1?'game':'games'}</span>{totals.draws>0?` · ${totals.draws} ${totals.draws===1?'draw':'draws'}`:''}</p>
     </section>
     <div className="division-rosters">
       {(['d1','d2'] as const).map((division,index)=><section className={`division-roster division-roster-${division}`} key={division} aria-label={`Division ${index+1} roster`}>

@@ -121,3 +121,13 @@ html[data-design] .live-table-timer .game-clock { font-size: 14px; gap: 6px; }
 }
 
 .live-spectator-count { display: flex; align-items: center; justify-content: center; gap: 5px; color: var(--muted); font-size: 12px; line-height: 1.4; padding: 2px 0; }
+.game-heading h1 .live-dot { display:inline-block; width:.25em; height:.25em; vertical-align:middle; margin:0 .28em .14em 0; background:var(--success, #488453); border-radius:50%; }
+.game-heading + .live-score-panel { margin-top:0; }
+.report-footer:has(> a:only-child) { justify-content:center; border-top:0; margin-top:12px; padding-top:0; }
+@media(min-width:860px) {
+  .live-score-panel.is-live .live-score-toolbar.has-central-clock {
+    grid-template-columns:minmax(0,1fr) repeat(4,auto);
+  }
+  .live-score-panel.is-live .live-score-toolbar.has-central-clock .screen-awake-control { grid-area:1/4; }
+  .live-score-panel.is-live .live-score-toolbar.has-central-clock .table-launch { grid-area:1/5; }
+}

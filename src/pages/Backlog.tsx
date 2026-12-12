@@ -83,11 +83,10 @@ function BacklogTrash() {
     </div>;
   }
   return <div>
-    <p className="muted">Removed from the table. Kept here until you decide.</p>
     {error&&<p role="alert" className="form-error">{error} <button className="text-button" onClick={()=>void refresh()}>Retry</button></p>}
     {notice&&<p role="status" className="backlog-notice">{notice}</p>}
     {loading?<p>Loading backlog…</p>:<>
-      {!archived.length&&!games.length?<div className="empty-state"><Archive size={30}/><h2>Nothing in the backlog</h2><p>Deleted rivalries and finished games will appear here.</p></div>:<>
+      {!archived.length&&!games.length?<div className="empty-state"><Archive size={30}/><h2>Nothing in the backlog</h2></div>:<>
         {archived.length>0&&<section aria-label="Deleted rivalries"><h2>Rivalries <small>{archived.length}</small></h2><div className="backlog-list">
           {archived.map(r=>{
             const children=data.games.filter(g=>g.rivalry_id===r.id),separate=children.filter(g=>g.deleted_at).length;

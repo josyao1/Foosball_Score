@@ -7,7 +7,7 @@
 .elo-week-head { display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px; }
 .elo-week-head h2,.elo-standings h2,.game-elo-impact h2 { margin:0;font:600 24px/1.2 var(--heading-font); }
 .elo-week-head > span,.elo-standings header > span { color:var(--muted);font-size:11px; }
-.elo-movers { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:24px; }
+.elo-movers { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:16px; }
 .elo-mover { background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:16px 18px;min-width:0; }
 .elo-mover header { display:flex;align-items:center;gap:8px;margin-bottom:8px; }.elo-mover h3 { font-size:13px;margin:0; }
 .elo-mover.is-up { border-top:3px solid #53714c; }.elo-mover.is-down { border-top:3px solid #a15448; }
@@ -28,7 +28,7 @@
 .elo-standings .is-you { background:color-mix(in srgb,var(--text) 5%,var(--panel)); }
 .elo-player { display:flex;align-items:center;gap:12px;border:0;background:none;padding:0;color:inherit;font:inherit;text-align:left;width:100%;min-height:44px;cursor:pointer; }
 .elo-player .player-jersey { width:32px;height:38px;flex-shrink:0; }.elo-player > span { min-width:0;overflow-wrap:anywhere; }.elo-player b { display:flex;gap:8px;align-items:center;flex-wrap:wrap; }.elo-player em { font-size:9px;font-weight:400;font-style:normal;color:var(--muted); }.elo-player small { display:block;font-size:10px;font-weight:400;color:var(--muted);margin-top:5px;line-height:1.5; }
-.elo-positive { color:#376342; }.elo-negative { color:#a04036; }.elo-method { margin-top:20px;font-size:12px;line-height:1.65;color:var(--muted);max-width:850px; }.elo-method summary { cursor:pointer;min-height:44px;align-content:center;color:var(--text); }.elo-empty { padding:20px;color:var(--muted); }
+.elo-positive { color:#376342; }.elo-negative { color:#a04036; }.elo-method { margin-top:8px;font-size:12px;line-height:1.65;color:var(--muted);max-width:850px; }.elo-method summary { cursor:pointer;min-height:44px;align-content:center;color:var(--text); }.elo-empty { padding:20px;color:var(--muted); }
 .elo-player-dialog { width:min(520px,calc(100% - 24px));box-sizing:border-box; }.elo-detail { color:var(--text); }.elo-detail-score { display:flex;gap:12px;align-items:baseline;flex-wrap:wrap; }.elo-detail-score strong { font:600 44px var(--heading-font); }.elo-detail-score > span { font-size:12px;color:var(--muted); }
 .elo-trail { width:100%;height:110px;margin:16px 0;color:color-mix(in srgb,var(--elo-color,var(--text)) 70%,var(--text)); }.elo-baseline { stroke:var(--line);stroke-dasharray:4 4; }
 .elo-detail-facts { display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--muted); }.elo-detail-facts b { display:block;font-size:16px;margin-top:5px;color:var(--text); }.elo-detail h3 { font-size:14px;margin-top:24px; }.elo-detail p { font-size:13px;line-height:1.5; }

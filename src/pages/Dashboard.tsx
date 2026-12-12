@@ -41,12 +41,6 @@ export function Dashboard() {
     <header className="league-home-heading"><div><h1>Home</h1><span>{homeDate(feature.now)}</span></div>
       <button className="button primary" onClick={() => setCreating(true)}><Swords size={17}/>New game</button>
     </header>
-    <HomeTournaments/>
-    <div className={`home-personal-grid${hasPlayer?' has-player':''}`}>
-      <HomePersonal eloRows={rows} weekStart={leaderPeriodStart('week',now)} now={now}/>
-      <HomeTrends now={now}/>
-    </div>
-    <div className="home-league-section">
     {live.length > 0 && <section className="home-live" aria-label="Live games">{live.map(({game,rivalry}) => {
       const s = gameScore(game), [black,white] = kitOrder(game);
       const idle = idleMinutes(game,now);
@@ -63,12 +57,18 @@ export function Dashboard() {
       </Link>
       <Link className="home-live-score-link" to={'/game/' + game.id}>{status?'Review game':'Score game'}</Link>
     </div>;})}</section>}
+    <HomeTournaments/>
+    <div className={`home-personal-grid${hasPlayer?' has-player':''}`}>
+      <HomePersonal eloRows={rows} weekStart={leaderPeriodStart('week',now)} now={now}/>
+      <HomeTrends now={now}/>
+    </div>
+    <div className="home-league-section">
     <div className={`home-briefing-grid${feature.settings.enabled ? ' has-weekly' : ''}`}>
       <HomeWeeklyGame feature={feature} rank={bestRank}/>
       <HomeActivity ranks={ranks} impacts={impacts} games={games} rivalries={rivalries} now={now}/>
     </div>
     </div>
-    {!games.length && <p className="home-first-game">Start a rivalry to score your first game. Results and achievements will appear here.</p>}
+    {!games.length && <p className="home-first-game">Choose <strong>New game</strong> to start scoring.</p>}
     {creating && <NewGameDialog onClose={() => setCreating(false)}/>}
   </div>;
 }

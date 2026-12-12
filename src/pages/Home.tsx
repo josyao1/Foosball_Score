@@ -100,13 +100,7 @@ export function Home() {
           <div className="empty-state">
             <Swords size={40} />
             <h3>No rivalries yet</h3>
-            <p>Add two players to start keeping score.</p>
-            <button
-              className="button primary"
-              onClick={() => setCreating(true)}
-            >
-              Create your first rivalry
-            </button>
+            <p>Choose <strong>Find or create</strong> to set up a matchup.</p>
           </div>
         )}
       </section>

@@ -20,10 +20,10 @@ const tint = (row:LeaderRow):CSSProperties => {
   return {'--leader-color':kit.color,'--leader-trim':kit.trim} as CSSProperties;
 };
 
-function LeaderFilter({label,value,options,onChange}:{label:string;value:string;options:readonly (readonly [string,string])[];onChange:(value:string)=>void}) {
-  return <label className="leader-filter-control">
+function LeaderFilter({label,value,options,onChange,hint}:{label:string;hint?:string;value:string;options:readonly (readonly [string,string])[];onChange:(value:string)=>void}) {
+  return <label className="leader-filter-control" title={hint}>
     <span aria-hidden="true">{options.find(([id])=>id===value)?.[1]}</span><ChevronDown size={12} aria-hidden="true"/>
-    <select className="leader-filter" aria-label={label} value={value} onChange={e=>onChange(e.target.value)}>
+    <select className="leader-filter" aria-label={label} aria-description={hint} value={value} onChange={e=>onChange(e.target.value)}>
       {options.map(([id,text])=><option key={id} value={id}>{text}</option>)}
     </select>
   </label>;
@@ -78,6 +78,7 @@ export function Leaderboard() {
   };
   const Icon=icons[group];
   const rows=metric ? boards[metric.id] : [];
+  const hasTies=rows.some((row,i)=>i>0 && row.rank===rows[i-1].rank);
   const mine=rows.find(row=>matchesProfile(row.player,profile));
   if (showDivisions) return <Navigate to="/divisions" replace/>;
   return <section className="leader-page">
@@ -87,7 +88,7 @@ export function Leaderboard() {
         <LeaderFilter label="Leaderboard division" value={division} options={[["all","All league"],["d1","D1"],["d2","D2"]]} onChange={value=>{
           const next=new URLSearchParams(params);next.set('division',value);setParams(next);
         }}/>
-        <LeaderFilter label="Leaderboard period" value={period} options={[["week","This week"],["month","This month"],["all","All time"]]} onChange={value=>{
+        <LeaderFilter label="Leaderboard period" hint={period==='week'?'Since Monday, Pacific time · All formats':period==='month'?'Since the 1st, Pacific time · All formats':'All completed games · All formats'} value={period} options={[["week","This week"],["month","This month"],["all","All time"]]} onChange={value=>{
           const next=new URLSearchParams(params);next.set('period',value);setParams(next);
         }}/>
       </div>
@@ -96,7 +97,6 @@ export function Leaderboard() {
       {LEADER_GROUPS.map(category=>{const CategoryIcon=icons[category];return <Link key={category} to={href(category)} aria-current={category===group?'page':undefined}><CategoryIcon size={16} aria-hidden="true"/>{category}</Link>;})}
       <TabUnderline selection={group}/>
     </nav>
-    <p className="leader-scope">{period==='all'?'All completed games':period==='week'?'Since Monday · Pacific time':'Since the 1st · Pacific time'} · All game formats</p>
     {metric ? <section className="leader-detail" aria-label={`${metric.label} rankings`}>
       <BackLink className="leader-back" to={href(group)}>{`All ${group.toLowerCase()} leaders`}</BackLink>
       <header className="leader-detail-heading"><Icon size={22} aria-hidden="true"/><h2 ref={heading} tabIndex={-1}>{metric.label}</h2></header>
@@ -111,7 +111,7 @@ export function Leaderboard() {
           <strong>{leaderValue(metric.id,row.value)}</strong>
         </li>)}
       </ol>}
-      <p className="leader-footnote">Equal totals share a rank.</p>
+      {hasTies && <p className="leader-footnote">Equal totals share a rank.</p>}
     </section> : <div ref={grid} className="leader-grid">
       {LEADER_METRICS.filter(m=>m.group===group).map(m=>{
         const standings=boards[m.id],ranking=standings.filter(row=>row.value>0),top=ranking[0],personal=standings.find(row=>matchesProfile(row.player,profile));

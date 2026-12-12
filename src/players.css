@@ -40,7 +40,7 @@ html[data-design] .players-search input:focus-visible { outline:none; }
 .passport-mini-rod i { width:6px;height:17px;flex-shrink:0;background:var(--passport-jersey,var(--text));background-image:linear-gradient(to bottom,transparent 3px,var(--passport-trim,var(--panel)) 3px 5px,transparent 5px 13px,var(--passport-trim,var(--panel)) 13px 14px,transparent 14px);position:relative;border-radius:2px;box-shadow:0 0 0 .5px color-mix(in oklab,var(--text) 20%,transparent); }
 @media(forced-colors:active) { .passport-mini-rod i { background:CanvasText; } }
 .passport-type-lineup > div > span:nth-child(2) { min-height:14px; }
-.passport-form { margin:0 22px;border-block:1px solid var(--line);padding:14px 0;display:flex;align-items:center;justify-content:space-between;gap:12px; }
+.passport-form { margin:0 22px;border-top:1px solid var(--line);padding:14px 0;display:flex;align-items:center;justify-content:space-between;gap:12px; }
 .passport-form > div > span { font-size:10px;display:block;margin-top:5px;color:var(--muted); }
 .passport-form ol { display:flex;gap:6px;padding:0;margin:0;list-style:none; }
 .form-stamp { display:flex;align-items:center;justify-content:center;min-width:36px;min-height:44px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;border-bottom:2px solid var(--line); }
@@ -53,7 +53,7 @@ html[data-design] .players-search input:focus-visible { outline:none; }
 .passport-bests-heading { display:flex;align-items:baseline;justify-content:space-between;gap:12px; }
 .passport-bests-heading > span { font-size:11px;color:var(--muted); }
 .passport-bests-heading strong { font-size:14px;color:var(--text);margin-left:4px; }
-.passport-records { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0 0;font-variant-numeric:tabular-nums; }
+.passport-records { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:6px 0 0;font-variant-numeric:tabular-nums; }
 .passport-records > div { position:relative;min-height:44px;display:flex;flex-direction:column;justify-content:center;gap:4px; }
 .passport-records > div + div { border-left:1px solid var(--line);padding-left:clamp(7px,3cqi,16px); }
 .passport-records dt { color:var(--muted);font-size:12px; }
@@ -226,14 +226,7 @@ html[data-design] .achievement-others h3 { font:500 12px var(--body-font);color:
 .achievement-history.is-scrollable:focus-visible { outline:2px solid var(--text);outline-offset:3px; }
 
 /* Shared player/team setup, intentionally scoped away from generic form labels. */
-.team-positions{margin:18px auto;max-width:720px;text-align:left}
-.team-position-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
-.position-side{font-size:12px;font-weight:600;flex:0 0 36px}
-.team-position-row>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;flex:1;min-width:0}
-.team-position-row strong{display:block;font-size:14px;overflow-wrap:anywhere}
-.team-position-row small{display:block;font-size:11px;margin-top:3px;color:var(--muted)}
-.position-swap{display:flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:7px;background:transparent;color:inherit;border:1px solid var(--line);border-radius:10px;font-size:12px}
-@media(max-width:480px){.team-position-row{gap:8px}.team-position-row>div{gap:8px}.position-swap span{display:inline}.team-position-row strong{font-size:13px}.players-heading>.button{font-size:13px;padding:10px 12px}}
+@media(max-width:480px){.players-heading>.button{font-size:13px;padding:10px 12px}}
 /* Passport pages keep the identity and totals visible while details stay focused. */
 .players-page { overflow-anchor: none; }
 .passport-tabs { display: flex; gap: clamp(8px, 2cqi, 20px); justify-content: space-between; margin: 0 22px; border-bottom: 1px solid var(--line); }
@@ -277,7 +270,7 @@ html[data-design] .achievement-others h3 { font:500 12px var(--body-font);color:
 .passport-overview-style .passport-specialty { font-size: 16px; margin: 5px 0 0; }
 .passport-page-overview .passport-form { margin: 0 22px; padding: 8px 0; }
 .passport-page-overview .passport-form > div { display: flex; flex-direction: column; gap: 3px; }
-.passport-page-overview .passport-bests { padding-top: 16px; }
+.passport-page-overview .passport-bests { padding-top:12px; padding-bottom:12px; }
 .passport-page-badges { padding-top: 18px; }
 .player-carousel .passport-grid { align-items: start; }
 @container passport (max-width:350px) {
@@ -294,7 +287,7 @@ html[data-design] .achievement-others h3 { font:500 12px var(--body-font);color:
 .passport-signature-finish > span:first-child { display:flex;flex-shrink:0; }
 .passport-signature-finish > span:last-child { white-space:nowrap; }
 .passport-signature.is-tied .passport-overview-share { flex-basis:100%;margin-left:0; }
-.passport-stamps { display: flex; gap: 6px; padding: 14px 22px 0; }
+.passport-stamps { display: flex; gap: 6px; padding: 6px 22px 0; }
 .passport-stamps button { display: flex; align-items: center; justify-content: center; flex: 1; min-width: 0; gap: 5px; padding: 7px 5px; min-height: 40px; border: 1px solid color-mix(in srgb,currentColor 25%,transparent); border-radius: 5px; font: inherit; font-size: 10px; cursor: pointer; }
 .passport-stamps button svg { flex-shrink: 0; }
 .passport-stamps button > span { overflow-wrap: anywhere; }
@@ -310,18 +303,6 @@ html[data-design] .achievement-others h3 { font:500 12px var(--body-font);color:
 .mastery-grid.has-selection .mastery-badge[aria-expanded="false"] { min-height: 44px; padding: 6px 8px; gap: 6px; align-self: center; }
 .mastery-grid.has-selection .mastery-badge[aria-expanded="false"] > svg { width: 18px; height: 18px; }
 .mastery-grid.has-selection .mastery-badge[aria-expanded="false"] small { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
-.team-positions .position-swap { background: var(--panel-light); border-color: var(--text); font-weight: 650; padding-inline: 10px; flex-shrink: 0; }
-
-.team-position-row > .position-lineup { --position-gap: 16px; gap: 0 var(--position-gap); align-items: start; }
-.position-name { grid-row: 1; }
-.position-lineup > small { grid-row: 2; }
-.position-name.shift-1 { transform: translateX(calc(100% + var(--position-gap))); }
-.position-name.shift--1 { transform: translateX(calc(-100% - var(--position-gap))); }
-@media (max-width: 480px) { .team-position-row > .position-lineup { --position-gap: 8px; } }
-@media (prefers-reduced-motion: no-preference) {
-  .position-name { transition: transform 180ms ease-in-out; }
-}
 
 .mastery-disclosure { grid-column: 1 / -1; display: grid; grid-template-rows: 0fr; min-width: 0; opacity: 0; }
 .mastery-disclosure[data-open="true"] { grid-template-rows: 1fr; opacity: 1; margin-top: 6px; }

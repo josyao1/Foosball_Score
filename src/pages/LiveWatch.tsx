@@ -114,9 +114,9 @@ export function LiveWatch() {
         </div>}
       </div>
       <footer className="watch-arena-footer">
-        <span><Timer size={16} aria-hidden="true"/><b><MatchClock game={game}/></b><small>{game.paused_at?'Clock stopped':ended?'Full time':'Match clock'}</small></span>
+        <span><Timer size={16} aria-label="Match clock"/><b><MatchClock game={game}/></b>{(game.paused_at || ended) && <small>{game.paused_at?'Clock stopped':'Full time'}</small>}</span>
         <span className="watch-ball-mark" aria-hidden="true"><GoalBall size={28}/></span>
-        <span><CircleDot size={15} aria-hidden="true"/><b>{goals.length}</b><small>{goals.length===1?'Goal recorded':'Goals recorded'}</small></span>
+        <span><CircleDot size={15} aria-hidden="true"/><b>{goals.length}</b><small>{goals.length===1?'Goal':'Goals'}</small></span>
       </footer>
       {!ended&&!game.tournament?.start.a&&!game.tournament?.start.b&&<LiveEloStakes key={game.id} rivalry={rivalry} scores={scores}/>}
     </section>} timeline={<Timeline game={game} rivalry={rivalry} compact confirmedId={burst?.goal.id}/>}/>

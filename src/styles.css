@@ -2349,3 +2349,9 @@ html[data-design] .goal-dialog .flag-option[aria-pressed="true"] {
 }
 @keyframes goal-countdown-drain { to { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .goal-countdown-track { display: none; } }
+:root { --section-gap:clamp(18px, 2.2vw, 26px); }
+.rivalry-sections { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--section-gap); margin-bottom:var(--section-gap); }
+.rivalry-sections > section { margin-block:0; }
+@media (max-width:700px) {
+  .rivalry-sections > .game-history { order:-1; }
+}

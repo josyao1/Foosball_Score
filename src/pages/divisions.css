@@ -1,8 +1,8 @@
 .divisions-page { min-width:0;max-width:960px;margin-inline:auto; }
-.divisions-heading { margin:16px 0 24px; }
+.divisions-heading { margin:12px 0 16px; }
 .divisions-heading h2 { margin:0; }
-.divisions-heading p { margin:8px 0 0;color:var(--muted);font-size:13px; }
-.division-matchup { padding:24px 28px;background:var(--panel);border:1px solid var(--line);border-radius:6px; }
+
+.division-matchup { padding:16px 20px;background:var(--panel);border:1px solid var(--line);border-radius:6px; }
 .division-scoreline { display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:20px;align-items:center;text-align:center; }
 .division-scoreline > div { display:flex;flex-direction:column;gap:4px;min-width:0; }
 .division-scoreline > div > span,.division-scoreline > span,.division-scoreline small { color:var(--muted);font-size:13px; }

@@ -39,13 +39,12 @@ import {
 } from "lucide-react";
 import { WinningGameDialog } from "../components/WinningGameDialog";
 import { selectedMoment } from "../lib/records";
-import { gameTime } from "../lib/time";
+import { gameDate, gameTime } from "../lib/time";
 import { useStore } from "../lib/store";
 import { changeGoal, removeGoal } from "../lib/mutations";
 import {
   clock,
   creditedSide,
-  dateLabel,
   duration,
   isWinningScore,
   orderedGoals,
@@ -242,30 +241,18 @@ function GameScreen({rematch,setRematch}:{rematch:Rematch|null;setRematch:(next:
       <BackLink to={`/rivalry/${r.id}`}>{`${r.player_a} vs ${r.player_b}`}</BackLink>
       <div className="section-heading game-heading">
         <div>
-          <h1>{live ? "Live game" : "Game result"}</h1>
+          <h1>{live && !game.paused_at && <i className="dot live-dot" aria-hidden="true"/>}{live ? "Live game" : "Game result"}</h1>
           <p>
-            {dateLabel(game.started_at)} ·{" "}
+            {gameDate(game.started_at)} ·{" "}
             {gameTime(game.started_at)}
           </p>
         </div>
-        <div className="game-heading-actions">
-        {!live && !game.tournament && sidePlayers(r,'a').length===sidePlayers(r,'b').length &&
-          <AttachTournamentGame key={game.id} game={game} rivalry={r}/>}
-        {!live && <><CommentsJump/><MatchTicketActions game={game} rivalry={r} mode="share"/></>}
-        <span className={`status-pill ${live ? "live" : ""}`}>
-          {live ? (
-            <>
-              <i className="dot live-dot" />
-              Live game
-            </>
-          ) : (
-            <>
-              <CircleCheck size={15} />
-              Finished
-            </>
-          )}
-        </span>
-        </div>
+        {!live && <div className="game-heading-actions">
+          {!game.tournament && sidePlayers(r,'a').length===sidePlayers(r,'b').length &&
+            <AttachTournamentGame key={game.id} game={game} rivalry={r}/>}
+          <CommentsJump/>
+          <MatchTicketActions game={game} rivalry={r} mode="share"/>
+        </div>}
       </div>
       {!live && unsynced && <ScoringNotice game={game} rivalry={r} recovery={recovery} busy={store.busy} otherScorer={false}/>}
       {!live ? <><GameResult key={game.id} game={game} rivalry={r} animate={lastLiveId === game.id}/>{eligible(game)&&<GameEloImpact gameId={game.id}/>}</>
@@ -345,7 +332,7 @@ function GameScreen({rematch,setRematch}:{rematch:Rematch|null;setRematch:(next:
             </p>
             </details>
             <span className="save-status">
-              <CircleCheck size={14} />
+              {!unsynced && !recovery.offline && !store.busy && <CircleCheck size={14} />}
               {unsynced ? "Waiting for confirmation" : recovery.offline ? "Offline" : store.busy
                 ? "Saving…"
                 : store.cloud
@@ -404,14 +391,9 @@ function GameScreen({rematch,setRematch}:{rematch:Rematch|null;setRematch:(next:
             />
           </FinishedGoalTimeline>
           <GameComments archive/>
-          <div className="report-footer">
-            <Link to={game.tournament?'/tournaments/'+game.tournament.id:`/rivalry/${r.id}`} className="button primary">
-              {game.tournament?'Return to bracket':'View rivalry'}
-            </Link>
-            <span className="muted">
-              {eligible(game)?'Corrections update the rivalry’s stats automatically.':'Only the bracket records this result.'}
-            </span>
-          </div>
+          {!game.tournament && <div className="report-footer">
+            <Link to={`/rivalry/${r.id}`} className="button secondary">View rivalry</Link>
+          </div>}
         </>
       )}
       {!live && !game.tournament && <div className="danger-actions"><button className="text-button muted" disabled={store.busy} onClick={()=>openConfirm('delete')}><Trash2 size={15}/>Delete game</button></div>}

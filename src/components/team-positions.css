@@ -1,0 +1,23 @@
+.team-positions { margin: 18px auto; max-width: 720px; text-align: left; }
+.team-position-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.position-side { font-size: 12px; font-weight: 600; flex: 0 0 36px; }
+.position-lineup {
+  --position-gap: 16px;
+  flex: 1; min-width: 0;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px var(--position-gap); align-items: start;
+}
+.position-name { grid-row: 1; display: flex; align-items: center; gap: 6px; font-size: 14px; overflow-wrap: anywhere; }
+.position-name .player-jersey { flex: none; width: 22px; height: 24px; }
+.position-lineup > small { grid-row: 2; font-size: 11px; color: var(--muted); }
+.position-name.shift-1 { transform: translateX(calc(100% + var(--position-gap))); }
+.position-name.shift--1 { transform: translateX(calc(-100% - var(--position-gap))); }
+.position-swap {
+  display: flex; align-items: center; justify-content: center; gap: 6px; flex-shrink: 0;
+  min-width: 44px; min-height: 44px; padding: 7px 10px;
+  background: var(--panel-light); color: inherit; border: 1px solid var(--text); border-radius: 10px;
+  font-size: 12px; font-weight: 650;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .position-name { transition: transform 180ms ease-in-out; }
+}

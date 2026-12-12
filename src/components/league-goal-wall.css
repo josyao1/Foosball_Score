@@ -1,4 +1,4 @@
-.league-goal-wall { margin-top:30px;padding-top:26px;border-top:1px solid var(--line); }
+.league-goal-wall { margin-top:var(--section-gap);padding-top:var(--section-gap);border-top:1px solid var(--line); }
 .league-goal-wall > header { display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-bottom:12px; }.league-goal-wall > header > span { font-size:12px;margin-right:auto;color:var(--muted); }
 .league-wall-definitions { position:absolute;pointer-events:none; }
 .league-ball-wall { display:grid;grid-template-columns:repeat(auto-fill,34px);justify-content:space-between;gap:5px 4px;list-style:none;margin:0;padding:0; }

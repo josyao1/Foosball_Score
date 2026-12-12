@@ -40,7 +40,7 @@ function Matchup({ entry, profile }: { entry: Entry; profile: string | null }) {
     <span className="rp-matchup-meta"><span>{entry.members[left].length}v{entry.members[right].length}</span><RivalryTime ms={entry.stats.playingMs}/><span>{entry.live ? <b className="rp-live">Live</b> : entry.stats.completed ? date(entry.last) : 'Not played'}</span></span>
     <span className="rp-matchup-duel">
       <span className="rp-team"><Kits people={entry.members[left]} /><b>{names(entry.members[left])}</b></span>
-      <span className="rp-record"><strong>{a}<span>–</span>{b}</strong><small>Series wins</small></span>
+      <span className="rp-record" aria-label={`${a}–${b} series wins`}><strong>{a}<span>–</span>{b}</strong></span>
       <span className="rp-team"><Kits people={entry.members[right]} /><b>{names(entry.members[right])}</b></span>
     </span>
     <span className="rp-balance" aria-hidden="true" style={{ '--rp-left': paint(left), '--rp-right': paint(right) } as CSSProperties}><i style={{ flex: total ? a : 1 }} /><i style={{ flex: total ? b : 1 }} /></span>
@@ -89,6 +89,7 @@ export default function RivalryPreviews() {
         <SearchField className="rp-search" label="Search matchups" placeholder="Find a matchup" value={query} onChange={setQuery}/>
         <select aria-label="Sort rivalries" value={sort} onChange={e => setSort(e.target.value)}><option value="played">Most played</option><option value="closest">Closest · 5+ games</option><option value="recent">Recently played</option></select>
       </div>
+      {ordered.length>0 && <h2 className="rp-series-label">Series wins</h2>}
       <div className="rp-matchups">{ordered.map(e => <Matchup key={e.rivalry.id} entry={e} profile={profile} />)}</div>
       {!ordered.length && <div className="rp-empty" role="status"><p>No rivalries match these filters.</p>
         <button type="button" className="text-button" onClick={()=>{setQuery('');setScope('all');setSort('played');}}>Reset filters</button></div>}
