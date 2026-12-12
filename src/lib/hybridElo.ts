@@ -1,5 +1,5 @@
 import { ELO_CALIBRATION } from './eloCalibration';
-import { ELO_RULES, eloMarginWeight, eloNumber, type EloMode, type EloRow, type EloGame, type EloChange, type FormatRecord } from './elo';
+import { weeklyMovers, ELO_RULES, eloMarginWeight, eloNumber, type EloMode, type EloRow, type EloGame, type EloChange, type FormatRecord } from './elo';
 import { probability, RATING_SCALE, type RatingEvidence } from './eloFit';
 import { leaderPeriodStart } from './leaderboard';
 import { allPlayers, hasDistinctSides, sidePlayers } from './participants';
@@ -157,6 +157,5 @@ export function hybridEloRatings(
     evidence:[]};
   return {fit,rows,impacts,gameCount,weekStart,
     calibrationCutoff:calibration.cutoff,
-    risers:rows.filter(r=>r.weekDelta>=.05).sort((a,b)=>b.weekDelta-a.weekDelta).slice(0,3),
-    fallers:rows.filter(r=>r.weekDelta<=-.05).sort((a,b)=>a.weekDelta-b.weekDelta).slice(0,3)};
+    ...weeklyMovers(rows)};
 }

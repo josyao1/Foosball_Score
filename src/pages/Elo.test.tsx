@@ -20,8 +20,12 @@ beforeEach(()=>{
  vi.useFakeTimers();vi.setSystemTime(new Date('2026-12-02T20:00:00Z'));
  fixture.games=[['solo',10,8],['team',6,10]].map(([id,a,b],i)=>({id:String(id),rivalry_id:String(id),revision:1,started_at:`2026-12-01T20:0${i}:00Z`,ended_at:`2026-12-01T20:0${i}:59Z`,goals:[...Array(Number(a)).fill('a'),...Array(Number(b)).fill('b')].map((side,n)=>({id:String(n),actor_side:side,rung:'attacker',flags:[],elapsed_ms:(n+1)*1000,occurred_at:''}))}));
 });
+function previousTeamGames(count:number) {
+ return Array.from({length:count},(_,i)=>({...fixture.games[0],id:`older-team-${i}`,rivalry_id:'team',started_at:'2026-11-01T20:00:00Z',ended_at:'2026-11-01T20:05:00Z'}));
+}
 afterEach(()=>{cleanup();vi.useRealTimers();vi.restoreAllMocks();});
 it('switches independent rankings, shows game counts, and opens a rating history',()=>{
+ fixture.games.push(...previousTeamGames(8));
  render(<MemoryRouter><Elo/></MemoryRouter>);
  fireEvent.click(screen.getByRole('button',{name:'Solo · 1v1'}));
  const table=within(screen.getByRole('table'));
@@ -59,7 +63,7 @@ it('shows an empty league safely and ignores unknown mode parameters',()=>{
  fixture.games=[];render(<MemoryRouter initialEntries={['/elo?mode=bogus']}><Elo/></MemoryRouter>);
  expect(screen.getByRole('button',{name:'Solo · 1v1'}).getAttribute('aria-pressed')).toBe('true');
  expect(within(screen.getByRole('table')).queryAllByRole('button')).toHaveLength(0);
- expect(screen.getByText(/Complete a 1v1/)).toBeTruthy();
+ expect(screen.getByText(/No players have qualified/)).toBeTruthy();
 });
 it('shows a newly finished game immediately, before the minute timer fires',()=>{
  const finished={...fixture.games[0],ended_at:'2026-12-02T20:00:05Z'};
@@ -77,7 +81,7 @@ it('shows indirect weekly movement in the ranking cell, even with no new persona
   fixture.rivalries.push({id:'cb',player_a:'Chris',player_b:'Brooks',created_at:''});
   const sunday={...fixture.games[0],started_at:'2026-11-29T20:00:00Z',ended_at:'2026-11-29T20:01:00Z'};
   const monday={...fixture.games[0],id:'cb',rivalry_id:'cb',started_at:'2026-11-30T20:00:00Z',ended_at:'2026-11-30T20:01:00Z'};
-  fixture.games=[sunday,monday];render(<MemoryRouter><Elo/></MemoryRouter>);
+  fixture.games=[...previousTeamGames(9),sunday,monday];render(<MemoryRouter><Elo/></MemoryRouter>);
   const row=within(screen.getByRole('table')).getByRole('button',{name:/josh/i}).closest('tr')!;
   expect(row.lastElementChild!.textContent).toMatch(/^\+/);
   expect(screen.getByText('Opponent results')).toBeTruthy();
@@ -102,7 +106,7 @@ it('defaults to the viewed player’s games before limiting history and resets o
  try {
   fixture.rivalries.push({id:'cb',player_a:'Chris',player_b:'Brooks',created_at:''});
   const personal=fixture.games[0];
-  fixture.games=[personal,...Array.from({length:9},(_,i)=>({...personal,id:`indirect-${i}`,rivalry_id:'cb',started_at:`2026-12-02T10:${String(i).padStart(2,'0')}:00Z`,ended_at:`2026-12-02T10:${String(i).padStart(2,'0')}:59Z`}))];
+  fixture.games=[...previousTeamGames(9),personal,...Array.from({length:9},(_,i)=>({...personal,id:`indirect-${i}`,rivalry_id:'cb',started_at:`2026-12-02T10:${String(i).padStart(2,'0')}:00Z`,ended_at:`2026-12-02T10:${String(i).padStart(2,'0')}:59Z`}))];
   render(<MemoryRouter><Elo/></MemoryRouter>);
   const open=()=>fireEvent.click(within(screen.getByRole('table')).getByRole('button',{name:/josh/i}));
   open();
@@ -138,6 +142,7 @@ it('explains actual historical factors under the post-game change without invent
 });
 
 it('keeps singles SOS in the record line on overall and solo standings',()=>{
+ fixture.games.push(...previousTeamGames(8));
  render(<MemoryRouter initialEntries={['/elo?mode=all']}><Elo/></MemoryRouter>);
  const check=()=>{
    expect(screen.queryByRole('columnheader',{name:'SOS'})).toBeNull();
@@ -148,4 +153,18 @@ it('keeps singles SOS in the record line on overall and solo standings',()=>{
  check();
  fireEvent.click(screen.getByRole('button',{name:"Team"}));
  expect(document.querySelector('.elo-sos')).toBeNull();
+});
+
+it('qualifies a player at ten completed games across formats',()=>{
+ fixture.games.push(...previousTeamGames(7));
+ const page=render(<MemoryRouter><Elo/></MemoryRouter>);
+ const table=within(screen.getByRole('table'));
+ expect(table.queryByRole('button',{name:/josh/i})).toBeNull();
+ expect(screen.getByText('No gains this week.')).toBeTruthy();
+ fixture.games=[...fixture.games,{...fixture.games[1],id:'tenth'}];
+ page.rerender(<MemoryRouter><Elo/></MemoryRouter>);
+ for(const mode of ['Solo · 1v1','Team','All games']){
+   fireEvent.click(screen.getByRole('button',{name:mode}));
+   expect(table.getByRole('button',{name:/josh/i})).toBeTruthy();
+ }
 });

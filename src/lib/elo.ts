@@ -12,6 +12,26 @@ export type EloGame={game:Game;rivalry:Rivalry;changes:EloChange[];marginMultipl
 export type EloPoint={gameId:string;at:string;before:number;rating:number;delta:number;participated:boolean};
 export type EloRow={player:Player;rating:number;rank:number|null;played:number;wins:number;losses:number;draws:number;peak:number;weekDelta:number;weekGames:number;history:EloPoint[];records:{singles:FormatRecord;doubles:FormatRecord;uneven:FormatRecord}};
 export const eloNumber=(n:number)=>n.toFixed(1);
+export function weeklyMovers(rows:EloRow[]) {
+  return {
+    risers:rows.filter(r=>r.weekDelta>=.05).sort((a,b)=>b.weekDelta-a.weekDelta).slice(0,3),
+    fallers:rows.filter(r=>r.weekDelta<=-.05).sort((a,b)=>a.weekDelta-b.weekDelta).slice(0,3)
+  };
+}
+
+export const MIN_ELO_STANDINGS_GAMES = 10;
+
+export function qualifiedStandings(rows:EloRow[]) {
+  const eligible = rows.filter(({records}) =>
+    records.singles.played + records.doubles.played + records.uneven.played >= MIN_ELO_STANDINGS_GAMES
+  );
+  let rank = 0;
+  return eligible.map((row, index) => {
+    if (index === 0 || row.rank !== eligible[index - 1].rank) rank = index + 1;
+    return {...row, rank: row.rank === null ? null : rank};
+  });
+}
+
 export const eloDelta=(n:number)=>`${Math.abs(n)<.05?'':n>0?'+':'−'}${Math.abs(n).toFixed(1)}`;
 export const formatRecord=(r:FormatRecord)=>r.played?`${r.wins}W–${r.losses}L${r.draws?` · ${r.draws}D`:''}`:'—';
 export const eloMarginWeight=(margin:number,draw=false)=>draw?1:1+Math.min(1,Math.max(0,margin-2)/8);
@@ -69,8 +89,7 @@ export function eloRatings(games:Game[],rivalries:Rivalry[],players:Player[]=[],
   const table=rows.filter(row=>row.records.singles.played>0).sort((a,b)=>Number(b.played>0)-Number(a.played>0)||Number(b.rating.toFixed(1))-Number(a.rating.toFixed(1))||a.player.name.localeCompare(b.player.name)||a.player.id.localeCompare(b.player.id));
   table.forEach((row,i)=>{row.rank=row.played?(i>0&&eloNumber(table[i-1].rating)===eloNumber(row.rating)?table[i-1].rank:i+1):null;});
   return {fit:{evidence,values,roster},rows:table,impacts,gameCount:eligible.length,weekStart:cutoff,
-    risers:table.filter(r=>r.weekDelta>=.05).sort((a,b)=>b.weekDelta-a.weekDelta).slice(0,3),
-    fallers:table.filter(r=>r.weekDelta<=-.05).sort((a,b)=>a.weekDelta-b.weekDelta).slice(0,3)};
+    ...weeklyMovers(table)};
 }
 
 /** Largest single-player swing, not the sum across a larger team's roster. */

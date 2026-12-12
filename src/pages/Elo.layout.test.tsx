@@ -7,7 +7,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { Elo } from './Elo';
 import { PlayerProfile } from './PlayerProfile';
 import { Route, Routes } from 'react-router-dom';
-vi.mock('../lib/store',()=>({useStore:()=>({games:[{id:'g',rivalry_id:'r',revision:1,started_at:'2026-01-01T00:00:00Z',ended_at:'2026-01-01T00:01:00Z',goals:[]}],rivalries:[{id:'r',player_a:'Josh',player_b:'Chris',created_at:''}],players:[{id:'josh',name:'Josh',created_at:''}]})}));
+vi.mock('../lib/store',()=>({useStore:()=>({games:Array.from({length:10},(_,i)=>({id:String(i),rivalry_id:'r',revision:1,started_at:'2026-01-01T00:00:00Z',ended_at:'2026-01-01T00:01:00Z',goals:[]})),rivalries:[{id:'r',player_a:'Josh',player_b:'Chris',created_at:''}],players:[{id:'josh',name:'Josh',created_at:''}]})}));
 const source=['src/pages/elo.css','src/pages/player-profile.css','src/components/profile-matchups.css','src/components/profile-overview.css','src/components/record-visual.css','src/players.css','src/components/chemistry.css','src/styles.css','src/game-scoreboards.css','src/designs.css','src/sides.css','src/live-scoring.css'].map(file=>readFileSync(file,'utf8')).join('\n');
 let sheet:HTMLStyleElement|undefined;
 afterEach(()=>{cleanup();sheet?.remove();});
