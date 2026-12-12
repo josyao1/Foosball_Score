@@ -49,21 +49,22 @@ it('shows regular and overtime distributions with one shared frequency scale',()
  expect(screen.getByRole('button',{name:'10–0: 0 games'}).style.getPropertyValue('--bar-share')).toBe('0%');
  expect(screen.queryByRole('grid')).toBeNull();
 });
-it('adds a working second navigation tab with only the active tab marked',()=>{
+it('adds a working second navigation tab with only the active tab marked',async()=>{
  vi.spyOn(window,'scrollTo').mockImplementation(()=>{});
  render(<MemoryRouter initialEntries={['/rivalries']}><App/></MemoryRouter>);
  const nav=screen.getByRole('navigation',{name:'Main navigation'});
  const rivalry=within(nav).getByRole('link',{name:'Rivalries'}), sc=within(nav).getByRole('link',{name:'Record book'});
  expect(rivalry.getAttribute('aria-current')).toBe('page');expect(sc.hasAttribute('aria-current')).toBe(false);
  fireEvent.click(sc);
- expect(screen.getByRole('heading',{name:'Record book.'})).toBeTruthy();
+ expect(await screen.findByRole('heading',{name:'Record book.'})).toBeTruthy();
  expect(sc.getAttribute('aria-current')).toBe('page');expect(rivalry.hasAttribute('aria-current')).toBe(false);
  expect(screen.getAllByText('Waiting for its first chapter').length).toBeGreaterThan(0);
 });
 
-it.each(['/scorigami/', '/Scorigami'])('matches the active tab to router matching at %s', path => {
+it.each(['/scorigami/', '/Scorigami'])('matches the active tab to router matching at %s', async path => {
  vi.spyOn(window,'scrollTo').mockImplementation(()=>{});
  render(<MemoryRouter initialEntries={[path]}><App/></MemoryRouter>);
+ await screen.findByRole('heading',{name:'Record book.'});
  const nav=screen.getByRole('navigation',{name:'Main navigation'});
  expect(within(nav).getByRole('link',{name:'Record book'}).getAttribute('aria-current')).toBe('page');
  expect(within(nav).getByRole('link',{name:'Rivalries'}).hasAttribute('aria-current')).toBe(false);

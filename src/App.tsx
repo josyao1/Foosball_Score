@@ -1,36 +1,59 @@
 import { SyncNotice } from "./components/SyncNotice";
 import { EntryMotion } from "./components/EntryMotion";
-import { Changelog } from "./pages/Changelog";
-import { LeagueHistory } from "./pages/LeagueHistory";
-import { Compare } from "./pages/Compare";
-import { Elo } from "./pages/Elo";
-import { LeagueStats } from "./pages/LeagueStats";
 import { AppNavigation } from "./components/AppNavigation";
-import { PlayerProfile } from "./pages/PlayerProfile";
-import { Divisions } from "./pages/Divisions";
-import { useEffect, useState } from "react";
+import { type ReactNode, lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { ArrowUpRight, RefreshCw, Wifi } from "lucide-react";
 import { useStore } from "./lib/store";
 import { SiteDesign } from "./components/SiteDesign";
-import { Rivalries } from "./pages/Rivalries";
 import { Home } from "./pages/Home";
 import { Dashboard } from "./pages/Dashboard";
 import { GameHistory } from "./pages/GameHistory";
-import { RecordBook } from "./pages/RecordBook";
-import { HallOfFame } from "./pages/HallOfFame";
-import { Backlog } from "./pages/Backlog";
-import { Players } from "./pages/Players";
-import { PlayerGameHistory } from "./pages/PlayerGameHistory";
-import { Leaderboard } from "./pages/Leaderboard";
-import { RivalryPage } from "./pages/Rivalry";
-import { GamePage } from "./pages/Game";
-import { LiveWatch } from "./pages/LiveWatch";
 import { ConfirmDialog } from "./components/Dialog";
 import { GameAchievementProvider } from "./components/GameAchievements";
 import { SeasonalDecorations } from "./components/SeasonalDecorations";
 import { seasonalPreview } from "./lib/seasonalTheme";
 import { JumpLink, PageHistory, BackLink } from "./components/PageHistory";
+
+// An older tab can point to a page bundle that disappeared after a deploy.
+// Keep navigation available and let the user choose when to reload.
+function lazyPage(load: () => Promise<{default: () => ReactNode}>) {
+  return lazy(async () => {
+    try {
+      return await load();
+    } catch (error) {
+      console.error("Page load failed", error);
+      return {default: PageUnavailable};
+    }
+  });
+}
+
+function PageUnavailable() {
+  return <div className="empty-state" role="alert">
+    <p>We couldn’t load this page. Check your connection and refresh to try again.</p>
+    <button className="button secondary" onClick={() => window.location.reload()}>Refresh page</button>
+  </div>;
+}
+
+const Changelog = lazyPage(() => import('./pages/Changelog').then(m => ({default:m.Changelog})));
+const LeagueHistory = lazyPage(() => import('./pages/LeagueHistory').then(m => ({default:m.LeagueHistory})));
+const Compare = lazyPage(() => import('./pages/Compare').then(m => ({default:m.Compare})));
+const Elo = lazyPage(() => import('./pages/Elo').then(m => ({default:m.Elo})));
+const LeagueStats = lazyPage(() => import('./pages/LeagueStats').then(m => ({default:m.LeagueStats})));
+const PlayerProfile = lazyPage(() => import('./pages/PlayerProfile').then(m => ({default:m.PlayerProfile})));
+const Divisions = lazyPage(() => import('./pages/Divisions').then(m => ({default: () => <m.Divisions standalone />})));
+const Rivalries = lazyPage(() => import('./pages/Rivalries').then(m => ({default:m.Rivalries})));
+const RecordBook = lazyPage(() => import('./pages/RecordBook').then(m => ({default:m.RecordBook})));
+const HallOfFame = lazyPage(() => import('./pages/HallOfFame').then(m => ({default:m.HallOfFame})));
+const Backlog = lazyPage(() => import('./pages/Backlog').then(m => ({default:m.Backlog})));
+const Players = lazyPage(() => import('./pages/Players').then(m => ({default:m.Players})));
+const PlayerGameHistory = lazyPage(() => import('./pages/PlayerGameHistory').then(m => ({default:m.PlayerGameHistory})));
+const Leaderboard = lazyPage(() => import('./pages/Leaderboard').then(m => ({default:m.Leaderboard})));
+const RivalryPage = lazyPage(() => import('./pages/Rivalry').then(m => ({default:m.RivalryPage})));
+const GamePage = lazyPage(() => import('./pages/Game').then(m => ({default:m.GamePage})));
+const LiveWatch = lazyPage(() => import('./pages/LiveWatch').then(m => ({default:m.LiveWatch})));
+const Tournaments = lazyPage(() => import('./pages/Tournaments').then(m => ({default:m.Tournaments})));
+
 function PageTransition() {
   const { pathname } = useLocation();
   useEffect(() => {
@@ -43,9 +66,14 @@ function PageTransition() {
   }, [pathname]);
   return null;
 }
-import {Tournaments} from './pages/Tournaments'
 export function App() {
   return <PageHistory><AppContent /></PageHistory>;
+}
+function LoadingPage() {
+  return <div className="empty-state" role="status">
+    <RefreshCw className="loading-spinner" />
+    <p>Loading…</p>
+  </div>;
 }
 
 function AppContent() {
@@ -74,46 +102,43 @@ function AppContent() {
         )}
         <SyncNotice error={store.error} kind={store.errorKind} hasLoaded={store.hasLoaded}
           refreshing={store.refreshing} busy={store.busy} onRetry={()=>void store.refresh()}/>
-        {store.loading ? (
-          <div className="empty-state">
-            <RefreshCw className="loading-spinner" />
-            <p>Loading…</p>
-          </div>
-        ) : (
-          <Routes>
-            <Route path="/" element={<Dashboard />} />
-            <Route path="/tournaments/:id?" element={<Tournaments/>}/>
-            <Route path="/games" element={<GameHistory />} />
-            <Route path="/league-history" element={<LeagueHistory />} />
-            <Route path="/rivalries" element={<Home />} />
-            <Route path="/rivalries/all" element={<Rivalries />} />
-            <Route path="/changelog" element={<Changelog />} />
-            <Route path="/scorigami" element={<Navigate to="/record-book" replace />} />
-            <Route path="/record-book" element={<RecordBook />} />
-            <Route path="/hall-of-fame" element={<HallOfFame />} />
-            <Route path="/backlog" element={<Backlog />} />
-            <Route path="/players" element={<Players />} />
-            <Route path="/profile" element={<PlayerProfile />} />
-            <Route path="/players/:playerId" element={<PlayerProfile />} />
-            <Route path="/players/:playerId/games" element={<PlayerGameHistory />} />
-            <Route path="/compare" element={<Compare />} />
-            <Route path="/elo" element={<Elo />} />
-            <Route path="/league-stats" element={<LeagueStats />} />
-            <Route path="/leaderboard" element={<Leaderboard />} />
-            <Route path="/divisions" element={<Divisions standalone />} />
-            <Route path="/rivalry/:id" element={<RivalryPage />} />
-            <Route path="/game/:id" element={<GamePage />} />
-            <Route path="/game/:id/watch" element={<LiveWatch />} />
-            <Route
-              path="*"
-              element={
-                <div className="empty-state">
-                  <h1>Page not found</h1>
-                  <BackLink className="button primary" to="/">Home</BackLink>
-                </div>
-              }
-            />
-          </Routes>
+        {store.loading ? <LoadingPage/> : (
+          <Suspense fallback={<LoadingPage/>}>
+            <Routes>
+              <Route path="/" element={<Dashboard />} />
+              <Route path="/tournaments/:id?" element={<Tournaments/>}/>
+              <Route path="/games" element={<GameHistory />} />
+              <Route path="/league-history" element={<LeagueHistory />} />
+              <Route path="/rivalries" element={<Home />} />
+              <Route path="/rivalries/all" element={<Rivalries />} />
+              <Route path="/changelog" element={<Changelog />} />
+              <Route path="/scorigami" element={<Navigate to="/record-book" replace />} />
+              <Route path="/record-book" element={<RecordBook />} />
+              <Route path="/hall-of-fame" element={<HallOfFame />} />
+              <Route path="/backlog" element={<Backlog />} />
+              <Route path="/players" element={<Players />} />
+              <Route path="/profile" element={<PlayerProfile />} />
+              <Route path="/players/:playerId" element={<PlayerProfile />} />
+              <Route path="/players/:playerId/games" element={<PlayerGameHistory />} />
+              <Route path="/compare" element={<Compare />} />
+              <Route path="/elo" element={<Elo />} />
+              <Route path="/league-stats" element={<LeagueStats />} />
+              <Route path="/leaderboard" element={<Leaderboard />} />
+              <Route path="/divisions" element={<Divisions />} />
+              <Route path="/rivalry/:id" element={<RivalryPage />} />
+              <Route path="/game/:id" element={<GamePage />} />
+              <Route path="/game/:id/watch" element={<LiveWatch />} />
+              <Route
+                path="*"
+                element={
+                  <div className="empty-state">
+                    <h1>Page not found</h1>
+                    <BackLink className="button primary" to="/">Home</BackLink>
+                  </div>
+                }
+              />
+            </Routes>
+          </Suspense>
         )}
       </main>
       <footer className="app-footer">

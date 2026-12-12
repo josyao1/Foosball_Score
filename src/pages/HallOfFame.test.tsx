@@ -95,13 +95,14 @@ it('shows a useful empty state without inventing ranked data', () => {
   expect(screen.getByText('No ranked games yet')).toBeTruthy();
   expect(screen.queryByRole('article')).toBeNull();
 });
-it.each(['/hall-of-fame', '/Hall-of-Fame/'])('selects only the third tab at %s', path => {
+it.each(['/hall-of-fame', '/Hall-of-Fame/'])('selects only the third tab at %s', async path => {
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   render(<MemoryRouter initialEntries={[path]}><App/></MemoryRouter>);
   const nav = screen.getByRole('navigation', { name: 'Main navigation' });
   expect(nav.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
   expect(within(nav).getByRole('link', { name: 'Hall of Fame' }).getAttribute('aria-current')).toBe('page');
   fireEvent.click(within(nav).getByRole('link', { name: 'Record book' }));
+  await screen.findByRole('heading',{name:'Record book.'});
   expect(within(nav).getByRole('link', { name: 'Record book' }).getAttribute('aria-current')).toBe('page');
 });
 

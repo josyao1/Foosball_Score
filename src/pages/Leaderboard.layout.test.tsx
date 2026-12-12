@@ -28,10 +28,11 @@ function applyWidth(width:number) {
   sheet=document.createElement('style');sheet.textContent=css.toString();document.head.append(sheet);
 }
 
-it.each([320,375,390,600,700,701,1024,1280,1440])('keeps filters, cards and navigation constrained at %ipx',width=>{
+it.each([320,375,390,600,700,701,1024,1280,1440])('keeps filters, cards and navigation constrained at %ipx',async width=>{
   vi.spyOn(window,'scrollTo').mockImplementation(()=>{});
   applyWidth(width);
   const {container}=render(<MemoryRouter initialEntries={['/leaderboard']}><App/></MemoryRouter>);
+  await screen.findByRole('heading',{name:'Leaderboard'});
   const css=(selector:string)=>getComputedStyle(container.querySelector(selector)!);
   expect(css('.leader-filters').flexDirection).toBe('row');
   expect(css('.leader-filters').flexWrap).toBe('nowrap');

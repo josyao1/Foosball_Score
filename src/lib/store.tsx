@@ -40,10 +40,14 @@ function useDataStore() {
   }, []);
   const pendingRead=useRef<Promise<void>|null>(null),lastAttempt=useRef(0),failures=useRef(0),currentData=useRef(data);
   currentData.current=data;
+  // Only the retry notice needs a refreshing indicator. Ordinary unchanged
+  // polls must not re-render every store consumer twice.
+  const hasError = useRef(false);
+  hasError.current = Boolean(error);
   const refresh = useCallback(():Promise<void> => {
     if (locked.current) return Promise.resolve();
     if (pendingRead.current) return pendingRead.current;
-    const gen=++generation.current;lastAttempt.current=Date.now();setRefreshing(true);
+    const gen=++generation.current;lastAttempt.current=Date.now();if(hasError.current)setRefreshing(true);
     const work=Promise.resolve().then(async()=>{
       try {
         const d=await getRepo().load();failures.current=0;

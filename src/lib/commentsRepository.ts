@@ -1,4 +1,4 @@
-import {createClient} from '@supabase/supabase-js';
+import {leagueClient} from './supabase';
 import {emojiBody} from './commentEmojis';
 import {duration,orderedGoals,score} from './stats';
 import {commentOrder,commentToken,ownerFingerprint,validateCommentBody,type CommentContext,type CommentsRepository,type GameComment,type SendComment} from './gameComments';
@@ -44,8 +44,11 @@ export function createLocalCommentsRepository(storage:Storage,owner:string,conte
  };
 }
 
+// A rapid remount can happen before the previous channel finishes leaving.
+// Postgres filters by game_id, so each listener can safely have its own topic.
+let listenerId = 0;
 export function createCloudCommentsRepository():CommentsRepository {
- const client=createClient(import.meta.env.VITE_SUPABASE_URL,import.meta.env.VITE_SUPABASE_ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+ const client = leagueClient();
  async function rpc<T>(name:string,args:Record<string,unknown>):Promise<T>{const {data,error}=await client.rpc(name,args);if(error)throw new Error(['PGRST202','42P01'].includes(error.code)?'Comments are not available yet. Scoring still works.':error.message);return data as T;}
  return {
   local:false,ownerId:()=>ownerFingerprint(commentToken()),
@@ -55,6 +58,6 @@ export function createCloudCommentsRepository():CommentsRepository {
   send:input=>rpc('foos_send_comment',{p_token:commentToken(),p_input:{...input,body:input.kind==='emoji'?emojiBody(input.emojiId??''):validateCommentBody(input.body)}}),
   edit:(id,revision,body)=>rpc('foos_change_comment',{p_token:commentToken(),p_id:id,p_revision:revision,p_body:validateCommentBody(body)}),
   remove:(id,revision)=>rpc('foos_change_comment',{p_token:commentToken(),p_id:id,p_revision:revision,p_body:null}),
-  subscribe(id,changed,status){const channel=client.channel(`comments:${id}`).on('postgres_changes',{event:'*',schema:'public',table:'foos_game_comments',filter:`game_id=eq.${id}`},changed).subscribe(state=>status(state==='SUBSCRIBED'?'connected':'reconnecting'));return ()=>{void client.removeChannel(channel);};},
+  subscribe(id,changed,status){const channel=client.channel(`comments:${id}:${++listenerId}`).on('postgres_changes',{event:'*',schema:'public',table:'foos_game_comments',filter:`game_id=eq.${id}`},changed).subscribe(state=>status(state==='SUBSCRIBED'?'connected':'reconnecting'));return ()=>{void client.removeChannel(channel);};},
  };
 }

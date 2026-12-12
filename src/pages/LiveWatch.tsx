@@ -1,3 +1,4 @@
+import { MatchClock } from '../components/MatchClock';
 import { BackLink } from '../components/PageHistory';
 import { useSpectatorCount } from '../lib/useSpectatorCount';
 import {GameCommentsProvider} from '../lib/useGameComments';
@@ -11,7 +12,7 @@ import { GoalBall, GOAL_LABELS, goalKind } from '../components/GoalBall';
 import { Timeline } from '../components/GameReport';
 import { TABLE_RODS, spectatorShot } from '../lib/spectatorShot';
 import { sidePlayers } from '../lib/participants';
-import { clock, creditedSide, duration, matchPointSide, orderedGoals, gameScore } from '../lib/stats';
+import { clock, creditedSide, matchPointSide, orderedGoals, gameScore } from '../lib/stats';
 import { playerName } from '../lib/types';
 import type { Goal, Side } from '../lib/types';
 import { useStore } from '../lib/store';
@@ -23,7 +24,6 @@ const SIDES:Side[]=['a','b'];
 export function LiveWatch() {
   const {id} = useParams();
   const store=useStore(),{rivalries,players=[]}=store,games=store.allGames??store.games;
-  const [now,setNow] = useState(Date.now());
   const [burst,setBurst] = useState<Burst|null>(null);
   const seen=useRef<{gameId:string;goalIds:Set<string>}|null>(null);
   const game=games.find(g=>g.id===id && !g.deleted_at);
@@ -31,10 +31,6 @@ export function LiveWatch() {
   useSpectatorCount(game && rivalry && !game.ended_at ? game.id : undefined, 'spectator');
   const goals=useMemo(()=>orderedGoals(game?.goals??[]),[game?.goals]);
   const goalIds=goals.map(g=>g.id).join('|');
-  useEffect(()=>{
-    const timer=window.setInterval(()=>setNow(Date.now()),1000);
-    return ()=>window.clearInterval(timer);
-  },[]);
   useEffect(()=>{
     if(!game)return;
     const known=seen.current?.gameId===game.id ? seen.current.goalIds : null;
@@ -58,7 +54,6 @@ export function LiveWatch() {
     ? store.tournaments?.find(t=>t.id===game.tournament?.id && !t.deleted_at)?.name.trim()
     : undefined;
   const heading=ended?'Final scoreboard':tournamentName || 'Live scoreboard';
-  const elapsed=clock(duration(game,now));
 
 
   return <GameCommentsProvider key={game.id} game={game} rivalry={rivalry} players={players}><div className="live-watch-page">
@@ -117,7 +112,7 @@ export function LiveWatch() {
         </div>}
       </div>
       <footer className="watch-arena-footer">
-        <span><Timer size={16} aria-hidden="true"/><b>{elapsed}</b><small>{game.paused_at?'Clock stopped':ended?'Full time':'Match clock'}</small></span>
+        <span><Timer size={16} aria-hidden="true"/><b><MatchClock game={game}/></b><small>{game.paused_at?'Clock stopped':ended?'Full time':'Match clock'}</small></span>
         <span className="watch-ball-mark" aria-hidden="true"><GoalBall size={28}/></span>
         <span><CircleDot size={15} aria-hidden="true"/><b>{goals.length}</b><small>{goals.length===1?'Goal recorded':'Goals recorded'}</small></span>
       </footer>

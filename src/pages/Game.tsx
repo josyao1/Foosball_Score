@@ -1,3 +1,4 @@
+import { MatchClock } from '../components/MatchClock';
 import { BackLink } from '../components/PageHistory';
 import {AttachTournamentGame} from '../components/AttachTournamentGame';
 import { useSpectatorCount } from '../lib/useSpectatorCount';
@@ -65,7 +66,6 @@ export function GamePage() {
   const { id } = useParams(),
     store = useStore(),
     navigate = useNavigate(),
-    [now, setNow] = useState(Date.now()),
     [draft, setDraft] = useState<Goal | null>(null),
     [editing, setEditing] = useState(false),
     [openingRevision, setOpeningRevision] = useState(0),
@@ -119,10 +119,6 @@ export function GamePage() {
   useEffect(() => {
     if (recordKey || watchReplay) document.getElementById("momentum")?.scrollIntoView?.({ block: "start" });
   }, [id, recordKey, watchReplay]);
-  useEffect(() => {
-    const i = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(i);
-  }, []);
   useEffect(() => {
     setDraft(null);
     setConfirm(null);
@@ -192,7 +188,7 @@ export function GamePage() {
   </button>{pauseError && <small role="alert">{pauseError}</small>}</div>;
   const gameClock = (<div className="game-clock">
           <Timer size={16} />
-          <span>{clock(duration(game, now))}</span>{game.paused_at && <strong className="paused-label">Paused</strong>}
+          <span><MatchClock game={game}/></span>{game.paused_at && <strong className="paused-label">Paused</strong>}
           <span className="clock-rule">First to 10 · win by 2</span>
         </div>);
 

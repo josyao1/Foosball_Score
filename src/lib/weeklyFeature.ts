@@ -15,8 +15,11 @@ export const DEFAULT_WEEKLY_SETTINGS: WeeklySettings = { revision: 0, enabled: t
 export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const ZONE = 'America/Los_Angeles';
 const DAY = 86_400_000;
+const dayFormat = new Intl.DateTimeFormat('en-US', { timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
+const offsetFormat = new Intl.DateTimeFormat('en-US', { timeZone: ZONE, timeZoneName: 'shortOffset' });
+const localFormat = new Intl.DateTimeFormat('en-US', { timeZone: ZONE, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 export function pacificDay(now: number) {
-  const parts = new Intl.DateTimeFormat('en-US', { timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
+  const parts = dayFormat.formatToParts(now);
   const part = (type: string) => parts.find(p => p.type === type)!.value;
   return `${part('year')}-${part('month')}-${part('day')}`;
 }
@@ -25,7 +28,7 @@ function shiftDay(day: string, delta: number) {
 }
 export function pacificMidnight(day: string) {
   const noon = Date.parse(`${day}T12:00:00Z`);
-  const offset = new Intl.DateTimeFormat('en-US', { timeZone: ZONE, timeZoneName: 'shortOffset' })
+  const offset = offsetFormat
     .formatToParts(noon).find(p => p.type === 'timeZoneName')!.value;
   const match = offset.match(/GMT([+-])(\d+)(?::(\d+))?/);
   const minutes = match ? (Number(match[2]) * 60 + Number(match[3] ?? 0)) * (match[1] === '-' ? -1 : 1) : 0;
@@ -33,7 +36,7 @@ export function pacificMidnight(day: string) {
   // midnight to obtain the offset at midnight itself.
   let result = Date.parse(`${day}T00:00:00Z`) - minutes * 60_000;
   for (let i = 0; i < 2; i++) {
-    const local = new Intl.DateTimeFormat('en-US', { timeZone: ZONE, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(result);
+    const local = localFormat.formatToParts(result);
     const get = (type: string) => local.find(p => p.type === type)!.value;
     const localMs = Date.parse(`${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}:00Z`);
     result += Date.parse(`${day}T00:00:00Z`) - localMs;
@@ -99,7 +102,7 @@ export function weeklyFeature(games: Game[], rivalries: Rivalry[], settings = DE
   const manualRivalry = overrides && settings.rivalry_id ? rivalries.find(r => r.id === settings.rivalry_id && !r.deleted_at) : null;
   const matchup = manualRivalry ?? automatic?.rivalry ?? null;
   const evidence = matchup ? candidates.find(c => c.rivalry.id === matchup.id) ?? null : null;
-  return { week, best, weekGames, candidates, matchup, evidence, manualMatchup: !!manualRivalry, manualGame: !!best && overrides && settings.game_id === best.game.id };
+  return { week, best, topGames: classics.slice(0,20), weekGames, candidates, matchup, evidence, manualMatchup: !!manualRivalry, manualGame: !!best && overrides && settings.game_id === best.game.id };
 }
 
 /** Keep score order while reserving four of ten suggestions for singles. */

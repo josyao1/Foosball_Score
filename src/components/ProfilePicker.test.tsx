@@ -31,8 +31,9 @@ it('lets visitors dismiss the reminder for the session while keeping the profile
  fireEvent.click(screen.getByRole('button',{name:'Select profile'}));
  expect(screen.getByRole('dialog')).toBeTruthy();
 });
-it('persists a selection, prioritizes its passport, and allows clearing the device preference',()=>{
+it('persists a selection, prioritizes its passport, and allows clearing the device preference',async()=>{
  const view=render(<MemoryRouter initialEntries={['/players']}><App/></MemoryRouter>);
+ await screen.findByRole('heading',{name:'Players'});
  fireEvent.click(screen.getByRole('button',{name:'Select profile'}));
  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'Josh'}));
  expect(localStorage.getItem(PROFILE_KEY)).toBe('josh');
@@ -40,24 +41,27 @@ it('persists a selection, prioritizes its passport, and allows clearing the devi
  expect(screen.getAllByRole('article')[0].getAttribute('aria-label')).toBe('Josh passport');
  view.unmount();
  render(<MemoryRouter initialEntries={['/players']}><App/></MemoryRouter>);
+ await screen.findByRole('heading',{name:'Players'});
  fireEvent.click(screen.getByRole('button',{name:/Your profile: Josh/}));
  fireEvent.click(screen.getByRole('button',{name:'Use without a profile'}));
  expect(localStorage.getItem(PROFILE_KEY)).toBeNull();
  expect(screen.getByRole('button',{name:'Select profile'})).toBeTruthy();
 });
-it('prioritizes matching rivalries including team memberships',()=>{
+it('prioritizes matching rivalries including team memberships',async()=>{
  selectProfile('JOSH');
  render(<MemoryRouter initialEntries={['/rivalries']}><App/></MemoryRouter>);
  expect(screen.queryByRole('complementary',{name:'Choose your profile'})).toBeNull();
  const cards = within(screen.getByRole('region',{name:'Rivalry cards'})).getAllByRole('link');
  expect(cards.map(card=>card.getAttribute('href'))).toEqual(['/rivalry/jb','/rivalry/team']);
  fireEvent.click(screen.getByText('Other rivalries'));
+ await screen.findByRole('heading',{name:/All rivalries/});
  expect(screen.getAllByRole('link').find(link=>link.getAttribute('href')==='/rivalry/ab')!.getAttribute('href')).toBe('/rivalry/ab');
  expect(profileFirst(rivalries,r=>isProfileRivalry(r,'josh')).map(r=>r.id)).toEqual(['jb','team','ab']);
  expect(rivalries.map(r=>r.id)).toEqual(['ab','jb','team']);
 });
-it('updates other tabs and handles unavailable storage without crashing',()=>{
+it('updates other tabs and handles unavailable storage without crashing',async()=>{
  render(<MemoryRouter initialEntries={['/players']}><App/></MemoryRouter>);
+ await screen.findByRole('heading',{name:'Players'});
  localStorage.setItem(PROFILE_KEY,'brooks');fireEvent(window,new StorageEvent('storage',{key:PROFILE_KEY}));
  expect(screen.getByRole('button',{name:/Your profile: Brooks/})).toBeTruthy();
  vi.spyOn(Storage.prototype,'setItem').mockImplementation(()=>{throw new Error('blocked');});

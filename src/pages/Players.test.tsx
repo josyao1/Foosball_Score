@@ -49,7 +49,7 @@ it('handles empty and unplayed profiles without made-up favorites or percentages
   expect(within(passport).queryAllByRole('link')).toHaveLength(0);
   expect(within(passport).queryByRole('link',{name:'Full profile'})).toBeNull();
 });
-it.each(['/players','/Players/'])('selects only the Players tab at %s',path=>{
+it.each(['/players','/Players/'])('selects only the Players tab at %s',async path=>{
   vi.spyOn(window,'scrollTo').mockImplementation(()=>{});
   render(<MemoryRouter initialEntries={[path]}><App/></MemoryRouter>);
   const nav=screen.getByRole('navigation',{name:'Main navigation'});
@@ -57,6 +57,7 @@ it.each(['/players','/Players/'])('selects only the Players tab at %s',path=>{
   expect(within(nav).getByRole('link',{name:'Players'}).getAttribute('aria-current')).toBe('page');
   expect(nav.querySelectorAll('[aria-current]')).toHaveLength(1);
   fireEvent.click(within(nav).getByRole('link',{name:'Hall of Fame'}));
+  await screen.findByRole('heading',{name:'Hall of Fame'});
   expect(within(nav).getByRole('link',{name:'Players'}).hasAttribute('aria-current')).toBe(false);
 });
 

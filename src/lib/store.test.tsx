@@ -88,3 +88,13 @@ it('can retry after a synchronous repository initialization/read failure',async(
  repository.load.mockResolvedValue({rivalries:[],games:[game]});
  await act(async()=>{await result.current.refresh();});expect(result.current.games).toEqual([game]);expect(result.current.error).toBe('');
 });
+
+it('keeps consumers stable across unchanged background reads',async()=>{
+ const consumer=vi.fn(useStore);
+ const {result}=renderHook(consumer,{wrapper});
+ await act(async()=>{});
+ const before=consumer.mock.calls.length;
+ await act(async()=>{await result.current.refresh();});
+ expect(repository.load).toHaveBeenCalledTimes(2);
+ expect(consumer.mock.calls.length).toBe(before);
+});

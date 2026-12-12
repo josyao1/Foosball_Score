@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
 
+let presenceId = 0;
+
 // Presence is ephemeral: only watch pages publish, scoring pages just listen.
 // Each open watch connection counts once; no names or player data are shared.
 export function useSpectatorCount(gameId: string | undefined, role: 'scorer' | 'spectator') {
@@ -13,7 +15,7 @@ export function useSpectatorCount(gameId: string | undefined, role: 'scorer' | '
     // An effect owns its client so cleanup cannot remove a new room during a
     // quick route change or React's development remount.
     const client = createClient(url, key, {
-      auth: {persistSession: false, autoRefreshToken: false, detectSessionInUrl: false},
+      auth: {storageKey: `table-presence-${++presenceId}`, persistSession: false, autoRefreshToken: false, detectSessionInUrl: false},
     });
     let disposed = false;
     let subscribed = false;

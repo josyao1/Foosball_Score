@@ -1,6 +1,6 @@
 import {prepareGame,validateTournament} from './tournaments'
 import { validateAvailability } from './playerAvailability';
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Game, BacklogData } from "./types";
 import type { Repository, SaveGameOptions } from "./storage";
 import { validatePlayerSettings } from './playerAppearance';
@@ -11,14 +11,20 @@ import { validateWeeklySettings } from './weeklyFeature';
 const url = import.meta.env.VITE_SUPABASE_URL?.trim();
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
 export const cloudConfigured = Boolean(url && key && (!import.meta.env.DEV || import.meta.env.VITE_USE_CLOUD === 'true'));
-export function createCloudRepository(): Repository {
-  const client = createClient(url!, key!, {
+// League sync and game comments use the same anonymous browser connection.
+let sharedClient: SupabaseClient | undefined;
+export function leagueClient() {
+  return sharedClient ??= createClient(url!, key!, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,
       detectSessionInUrl: false,
     },
   });
+}
+
+export function createCloudRepository(): Repository {
+  const client = leagueClient();
   function fail(error: { message: string; code?: string } | null) {
     if (error)
       throw new Error(

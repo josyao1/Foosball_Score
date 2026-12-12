@@ -13,6 +13,12 @@ export function EntryMotion() {
     const seen=new WeakSet<Element>(),pending=new Set<Element>();
     const animations=new Map<Element,Animation>();
     const observer=new IntersectionObserver(entries=>{
+      // Read every height before starting any animations that can affect layout.
+      const heights = new Map<Element,number>();
+      for(const {target,isIntersecting} of entries) {
+        if(isIntersecting && !seen.has(target) && target.matches(columns))
+          heights.set(target,target.getBoundingClientRect().height);
+      }
       let columnIndex=0;
       for(const entry of entries) {
         const element=entry.target as HTMLElement;
@@ -20,7 +26,7 @@ export function EntryMotion() {
         seen.add(element);pending.delete(element);observer.unobserve(element);
         if(preference.matches)continue;
         const column=element.matches(columns);
-        const frames:Keyframe[]=column ? [{height:'0px'},{height:`${element.getBoundingClientRect().height}px`}]
+        const frames:Keyframe[]=column ? [{height:'0px'},{height:`${heights.get(element)}px`}]
           : [{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)'}];
         const delay=column?Math.min(columnIndex++*30,180):0;
         const animation=element.animate(frames,{duration:550,delay,easing:'cubic-bezier(.22,.8,.25,1)',fill:'backwards'});
@@ -28,19 +34,32 @@ export function EntryMotion() {
         animation.addEventListener('finish',()=>animations.delete(element),{once:true});
       }
     },{threshold:0.08});
-    const scan=()=>{
+    function observe(element:Element){
+      if(!seen.has(element) && !pending.has(element)){
+        pending.add(element);
+        observer.observe(element);
+      }
+    }
+    function scan(node:Element){
+      if(node.matches(targets))observe(node);
+      node.querySelectorAll(targets).forEach(observe);
+    }
+    scan(root);
+    const mutations=new MutationObserver(changes=>{
+      let removed=false;
+      for(const change of changes){
+        const target=change.target;
+        if(!(target instanceof Element) || target.closest('.league-ball-wall, .game-history'))continue;
+        if(change.type==='attributes'){
+          if(target.matches(targets))observe(target);
+          continue;
+        }
+        for(const node of change.addedNodes)if(node instanceof Element)scan(node);
+        if(change.removedNodes.length)removed=true;
+      }
+      if(!removed)return;
       for(const element of pending)if(!element.isConnected){observer.unobserve(element);pending.delete(element);}
       for(const [element,animation] of animations)if(!element.isConnected){animation.cancel();animations.delete(element);}
-      root.querySelectorAll(targets).forEach(element=>{
-        if(!seen.has(element) && !pending.has(element)){pending.add(element);observer.observe(element);}
-      });
-    };
-    scan();
-    const mutations=new MutationObserver(changes=>{
-      // Windowed goal rows never contain animated bars. Avoid scanning the
-      // entire page as those rows enter and leave the viewport.
-      if(changes.every(change=>change.target instanceof Element && change.target.closest('.league-ball-wall')))return;
-      if(changes.some(change=>change.type==='attributes' || [...change.addedNodes,...change.removedNodes].some(node=>node.nodeType===1)))scan();
     });
     mutations.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
     const stop=()=>{observer.disconnect();mutations.disconnect();animations.forEach(animation=>animation.cancel());animations.clear();pending.clear();};

@@ -1077,10 +1077,12 @@ it('animates page changes without replaying for query changes and honors reduced
     await screen.findByRole('heading',{name:'Home'});
     const initial=animate.mock.calls.length;
     fireEvent.click(screen.getByRole('button',{name:'Test divisions'}));
+    await screen.findByRole('heading',{name:'Divisions'});
     expect(animate.mock.calls.length).toBe(initial+1);expect(cancel).toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button',{name:'Test query'}));
     expect(animate.mock.calls.length).toBe(initial+1);
     reduced=true;fireEvent.click(screen.getByRole('button',{name:'Test players'}));
+    await screen.findByRole('heading',{name:'Players'});
     expect(animate.mock.calls.length).toBe(initial+1);
     view.unmount();
   } finally {

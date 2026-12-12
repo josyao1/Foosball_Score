@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { memo, useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, Search, Timer, Trophy, X } from 'lucide-react';
@@ -11,9 +11,9 @@ import { PlayerJersey } from './PlayerJersey';
 import { rankedClassics } from '../lib/hallOfFame';
 import './recent-games.css';
 
-export function gameHistory(games: Game[], rivalries: Rivalry[]) {
+export function gameHistory(games: Game[], rivalries: Rivalry[], knownRanks?: ReadonlyMap<string,number>) {
   const parents = new Map(rivalries.filter(r => !r.deleted_at).map(r => [r.id, r]));
-  const ranks = new Map(rankedClassics(games, rivalries).slice(0,20).map((entry,index) => [entry.game.id,index+1]));
+  const ranks = knownRanks ?? new Map(rankedClassics(games, rivalries).slice(0,20).map((entry,index) => [entry.game.id,index+1]));
   return games.filter(g => g.ended_at && !g.deleted_at && parents.has(g.rivalry_id))
     .sort((a,b) => Date.parse(b.ended_at!) - Date.parse(a.ended_at!) || b.id.localeCompare(a.id))
     .map(game => ({game, rivalry: parents.get(game.rivalry_id)!, rank:ranks.get(game.id)}));
@@ -76,28 +76,35 @@ function ResultTeam({rivalry,side,won,changes}: {rivalry:Rivalry;side:Side;won:b
   </span>;
 }
 
-export function GameHistoryList({entries,annotations,impacts}: {entries:ReturnType<typeof gameHistory>;annotations?:ReadonlyMap<string,ReactNode>;impacts?:ReadonlyMap<string,EloGame>}) {
-  return <ol>{entries.map(({game,rivalry,rank}) => {
-      const result = score(game.goals), won = winner(game);
-      const changes = impacts?.get(game.id)?.changes;
-      const swing = changes && sharedSwing(changes, won);
-      const individual = swing ? undefined : changes;
-      return <li key={game.id}><Link to={`/game/${game.id}`}>
-        <time dateTime={game.started_at}><span>{gameDate(game.started_at)}</span><small>{gameTime(game.started_at)}</small>{game.tournament&&<span className="recent-tournament-badge"><Trophy size={11} aria-hidden="true"/>Tournament</span>}</time>
-        <div className="recent-result-match">
-          <ResultTeam rivalry={rivalry} side="a" won={won==='a'} changes={individual}/>
-          <strong aria-label={`${result.a} to ${result.b}`}><b className={won==='a'?'is-winner':''}>{result.a}</b><i>–</i><b className={won==='b'?'is-winner':''}>{result.b}</b></strong>
-          <ResultTeam rivalry={rivalry} side="b" won={won==='b'} changes={individual}/>
-        </div>
-        <span className="recent-result-meta">
-          {rank && <span className={`recent-rank-stamp${rank > 10 ? ' recent-rank-stamp-subtle' : ''}`} data-rank={rank} role="img" aria-label={`Hall of Fame #${rank}`} title={`Current all-time Hall of Fame rank: #${rank}`}><span>Hall of Fame</span><b>#{rank}</b></span>}
-          <span className="recent-result-details">
-            {swing && <span className="recent-result-elo">Elo <b>±{swing}</b></span>}
-            <span className="recent-result-duration" aria-label={`Game time ${clock(playingTime([game]))}`}><Timer size={13}/>{clock(playingTime([game]))}</span>
-          </span>
-        </span>
-        <ChevronRight className="recent-result-arrow" size={16} aria-hidden="true"/>
-        {annotations?.get(game.id) && <span className="recent-result-note">{annotations.get(game.id)}</span>}
-      </Link></li>;
-    })}</ol>;
-}
+export const GameHistoryList=memo(function GameHistoryList({entries,annotations,impacts}: {entries:ReturnType<typeof gameHistory>;annotations?:ReadonlyMap<string,ReactNode>;impacts?:ReadonlyMap<string,EloGame>}) {
+  return <ol>{entries.map(entry =>
+    <HistoryRow key={entry.game.id} entry={entry} changes={impacts?.get(entry.game.id)?.changes} note={annotations?.get(entry.game.id)}/>
+  )}</ol>;
+});
+
+const HistoryRow = memo(function HistoryRow({entry,changes,note}: {
+  entry:ReturnType<typeof gameHistory>[number]; changes?:EloChange[]; note?:ReactNode
+}) {
+  const {game,rivalry,rank} = entry;
+  const result = score(game.goals), won = winner(game);
+  const elapsed = clock(playingTime([game]));
+  const swing = changes && sharedSwing(changes, won);
+  const individual = swing ? undefined : changes;
+  return <li><Link to={`/game/${game.id}`}>
+    <time dateTime={game.started_at}><span>{gameDate(game.started_at)}</span><small>{gameTime(game.started_at)}</small>{game.tournament&&<span className="recent-tournament-badge"><Trophy size={11} aria-hidden="true"/>Tournament</span>}</time>
+    <div className="recent-result-match">
+      <ResultTeam rivalry={rivalry} side="a" won={won==='a'} changes={individual}/>
+      <strong aria-label={`${result.a} to ${result.b}`}><b className={won==='a'?'is-winner':''}>{result.a}</b><i>–</i><b className={won==='b'?'is-winner':''}>{result.b}</b></strong>
+      <ResultTeam rivalry={rivalry} side="b" won={won==='b'} changes={individual}/>
+    </div>
+    <span className="recent-result-meta">
+      {rank && <span className={`recent-rank-stamp${rank > 10 ? ' recent-rank-stamp-subtle' : ''}`} data-rank={rank} role="img" aria-label={`Hall of Fame #${rank}`} title={`Current all-time Hall of Fame rank: #${rank}`}><span>Hall of Fame</span><b>#{rank}</b></span>}
+      <span className="recent-result-details">
+        {swing && <span className="recent-result-elo">Elo <b>±{swing}</b></span>}
+        <span className="recent-result-duration" aria-label={`Game time ${elapsed}`}><Timer size={13}/>{elapsed}</span>
+      </span>
+    </span>
+    <ChevronRight className="recent-result-arrow" size={16} aria-hidden="true"/>
+    {note && <span className="recent-result-note">{note}</span>}
+  </Link></li>;
+});

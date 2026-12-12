@@ -10,11 +10,11 @@ import type { EloGame } from '../lib/elo';
 import type { Game, Rivalry } from '../lib/types';
 import './home-activity.css';
 
-export function HomeActivity({games,rivalries,now,impacts}:{games:Game[];rivalries:Rivalry[];now:number;impacts:ReadonlyMap<string,EloGame>}) {
+export function HomeActivity({games,rivalries,now,impacts,ranks}:{ranks?:ReadonlyMap<string,number>;games:Game[];rivalries:Rivalry[];now:number;impacts:ReadonlyMap<string,EloGame>}) {
   const {entries,annotations}=useMemo(()=>{
     const parents=rivalries.filter(r=>!r.deleted_at), ids=new Set(parents.map(r=>r.id));
     const finished=games.filter(g=>!g.deleted_at && g.ended_at && Date.parse(g.ended_at)<=now && ids.has(g.rivalry_id));
-    const entries=gameHistory(finished,parents).slice(0,5);
+    const entries=gameHistory(finished,parents,ranks).slice(0,5);
     const unlocks=recentAchievements(playerPassports(finished,parents),now,Infinity);
     const annotations=new Map<string,ReactNode>();
     for(const {game} of entries) {
@@ -25,7 +25,7 @@ export function HomeActivity({games,rivalries,now,impacts}:{games:Game[];rivalri
       </>);
     }
     return {entries,annotations};
-  },[games,rivalries,now]);
+  },[games,rivalries,now,ranks]);
   return <section className="recent-results home-activity" aria-label="Around the table">
     <header><h2>Around the table</h2><Link className="recent-see-all" to="/games">See all <ChevronRight size={15} aria-hidden="true"/></Link></header>
     {entries.length ? <GameHistoryList entries={entries} impacts={impacts} annotations={annotations}/> : <p className="home-activity-empty">The table is quiet. Your next result goes here.</p>}

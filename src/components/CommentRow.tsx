@@ -6,7 +6,7 @@ import type {GameComment} from '../lib/gameComments';
 import {PlayerJersey} from './PlayerJersey';
 import {CommentEmoji} from './CommentEmoji';
 
-const time=(value:string)=>new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',hour:'numeric',minute:'2-digit'}).format(new Date(value));
+import {shortTime as time} from '../lib/time';
 export function CommentRow({row}:{row:GameComment}){
  const c=useGameComments(),[editing,setEditing]=useState(false),[text,setText]=useState(row.body??''),[removing,setRemoving]=useState(false),[busy,setBusy]=useState(false),[editRevision,setEditRevision]=useState(row.revision),[deleteRevision,setDeleteRevision]=useState(row.revision);
  const reference=[...c.rows,...c.references].find(r=>r.id===row.replyToId);

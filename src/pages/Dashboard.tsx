@@ -12,10 +12,12 @@ import { HomeWeeklyGame } from '../components/HomeWeeklyGame';
 import { HomeTrends } from '../components/HomeTrends';
 import { allPlayers, matchesProfile } from '../lib/participants';
 import { leaderPeriodStart } from '../lib/leaderboard';
-import { gameHistory } from '../components/RecentGames';
+import { dateFormatter } from '../lib/time';
 import { HomeActivity } from '../components/HomeActivity';
 import { NewRivalry } from './Home';
 import './dashboard.css';
+
+const homeDate=dateFormatter({weekday:'long',month:'long',day:'numeric'});
 
 export function Dashboard() {
   const { games, rivalries, players } = useStore();
@@ -23,16 +25,17 @@ export function Dashboard() {
   const feature = useWeeklyFeature();
   const profile = useProfile();
   const hasPlayer=allPlayers(rivalries,players).some(p=>matchesProfile(p,profile));
-  const now=Math.max(feature.now,Date.now());
-  const bestRank = useMemo(() => feature.best ? gameHistory(games.filter(g => g.ended_at && Date.parse(g.ended_at) <= feature.now),rivalries)
-    .find(entry => entry.game.id === feature.best?.game.id)?.rank : undefined,[games,rivalries,feature.best,feature.now]);
+  const now=feature.now;
+  const ranks = useMemo(() => new Map(feature.topGames.map(({game},i) => [game.id,i+1])), [feature.topGames]);
+  const bestRank = feature.best ? ranks.get(feature.best.game.id) : undefined;
+
   const [creating, setCreating] = useState(false);
   const live = games.filter(g => !g.ended_at && !g.deleted_at && Date.parse(g.started_at) <= now).flatMap(game => {
     const rivalry = rivalries.find(r => r.id === game.rivalry_id && !r.deleted_at);
     return rivalry ? [{game, rivalry}] : [];
   });
   return <div className="league-home">
-    <header className="league-home-heading"><div><h1>Home</h1><span>{new Intl.DateTimeFormat('en-US', {timeZone:'America/Los_Angeles',weekday:'long',month:'long',day:'numeric'}).format(feature.now)}</span></div>
+    <header className="league-home-heading"><div><h1>Home</h1><span>{homeDate(feature.now)}</span></div>
       <button className="button primary" onClick={() => setCreating(true)}><Swords size={17}/>New game</button>
     </header>
     <HomeTournaments/>
@@ -51,7 +54,7 @@ export function Dashboard() {
     </div>;})}</section>}
     <div className={`home-briefing-grid${feature.settings.enabled ? ' has-weekly' : ''}`}>
       <HomeWeeklyGame feature={feature} rank={bestRank}/>
-      <HomeActivity impacts={impacts} games={games} rivalries={rivalries} now={now}/>
+      <HomeActivity ranks={ranks} impacts={impacts} games={games} rivalries={rivalries} now={now}/>
     </div>
     </div>
     {!games.length && <p className="home-first-game">Start a rivalry to score your first game. Results and achievements will appear here.</p>}

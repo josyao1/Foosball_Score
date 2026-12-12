@@ -100,3 +100,20 @@ it('stamps the current all-time top twenty with a quieter second tier',()=>{
  expect(screen.getByRole('img',{name:'Hall of Fame #1'}).closest('a')?.getAttribute('href')).toBe('/game/classic-1');
  expect(screen.getByRole('img',{name:'Hall of Fame #10'}).closest('a')?.getAttribute('href')).toBe('/game/classic-10');
 });
+
+it('loads history in batches while searching the full list including older games',()=>{
+ const extra=Array.from({length:50},(_,i)=>({...games[0],id:'extra'+i,ended_at:'2026-11-12T19:00:00Z'}));
+ games.push(...extra);
+ try {
+   render(<MemoryRouter><GameHistoryPage/></MemoryRouter>);
+   expect(screen.getByText('57 games')).toBeTruthy();
+   expect(screen.getAllByRole('listitem')).toHaveLength(24);
+   fireEvent.click(screen.getByRole('button',{name:'Show more games'}));
+   expect(screen.getAllByRole('listitem')).toHaveLength(48);
+   fireEvent.change(screen.getByRole('searchbox'),{target:{value:'Ada'}});
+   expect(screen.getAllByRole('listitem')).toHaveLength(3);
+   expect(screen.queryByRole('button',{name:'Show more games'})).toBeNull();
+   fireEvent.click(screen.getByRole('button',{name:'Clear player search'}));
+   expect(screen.getAllByRole('listitem')).toHaveLength(24);
+ } finally { games.splice(-extra.length); }
+});
