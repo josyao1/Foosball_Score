@@ -1,3 +1,4 @@
+import { usePageState } from '../components/PageHistory';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeftRight, ArrowUpRight, ChevronDown, Search } from 'lucide-react';
@@ -32,7 +33,7 @@ function StatRow({label,left,right,values,lower=false,bars=true}:{label:string;l
 export function Compare(){
  const {games,rivalries,players=[]}=useStore(),profile=useProfile(),[params,setParams]=useSearchParams();
  const [picking,setPicking]=useState<'a'|'b'|null>(null),[search,setSearch]=useState('');
- const [visibleGames,setVisibleGames]=useState(6);
+ const [visibleGames,setVisibleGames]=usePageState('comparison-limit',6);
  const people=useMemo(()=>allPlayers(rivalries.filter(r=>!r.deleted_at),players).sort((a,b)=>a.name.localeCompare(b.name)),[rivalries,players]);
  const left=people.find(p=>matchesProfile(p,params.get('a')))??people.find(p=>matchesProfile(p,profile))??people[0];
  const defaultOpponent=useMemo(()=>{

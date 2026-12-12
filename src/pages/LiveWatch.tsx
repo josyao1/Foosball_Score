@@ -1,9 +1,10 @@
+import { BackLink } from '../components/PageHistory';
 import { useSpectatorCount } from '../lib/useSpectatorCount';
 import {GameCommentsProvider} from '../lib/useGameComments';
 import {WatchCommentsLayout} from '../components/GameComments';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CircleDot, Radio, Timer, Flame } from 'lucide-react';
+import { CircleDot, Radio, Timer, Flame } from 'lucide-react';
 import { LiveEloStakes } from '../components/LiveEloStakes';
 import { PlayerJersey } from '../components/PlayerJersey';
 import { GoalBall, GOAL_LABELS, goalKind } from '../components/GoalBall';
@@ -62,7 +63,7 @@ export function LiveWatch() {
 
   return <GameCommentsProvider key={game.id} game={game} rivalry={rivalry} players={players}><div className="live-watch-page">
     <div className="watch-topline">
-      <Link className="rivalry-directory-back" to="/"><ArrowLeft size={16} aria-hidden="true"/>Home</Link>
+      <BackLink className="rivalry-directory-back" to="/">Home</BackLink>
     </div>
     <WatchCommentsLayout arena={<section className="watch-arena" aria-label="Spectator scoreboard">
       <header className="watch-arena-header">

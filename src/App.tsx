@@ -9,7 +9,7 @@ import { AppNavigation } from "./components/AppNavigation";
 import { PlayerProfile } from "./pages/PlayerProfile";
 import { Divisions } from "./pages/Divisions";
 import { useEffect, useState } from "react";
-import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { ArrowUpRight, RefreshCw, Wifi } from "lucide-react";
 import { useStore } from "./lib/store";
 import { SiteDesign } from "./components/SiteDesign";
@@ -30,10 +30,10 @@ import { ConfirmDialog } from "./components/Dialog";
 import { GameAchievementProvider } from "./components/GameAchievements";
 import { SeasonalDecorations } from "./components/SeasonalDecorations";
 import { seasonalPreview } from "./lib/seasonalTheme";
-function ScrollToTop() {
+import { JumpLink, PageHistory, BackLink } from "./components/PageHistory";
+function PageTransition() {
   const { pathname } = useLocation();
   useEffect(() => {
-    window.scrollTo(0, 0);
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const animation = document.getElementById('main')?.animate?.(
       [{ opacity: 0.65, transform: 'translateY(5px)' }, { opacity: 1, transform: 'translateY(0)' }],
@@ -45,17 +45,19 @@ function ScrollToTop() {
 }
 import {Tournaments} from './pages/Tournaments'
 export function App() {
+  return <PageHistory><AppContent /></PageHistory>;
+}
+
+function AppContent() {
   const { search } = useLocation();
   const store = useStore(),
     [clear, setClear] = useState(false);
   return (
     <GameAchievementProvider games={store.games} rivalries={store.rivalries}>
-      <ScrollToTop />
+      <PageTransition />
       <EntryMotion/>
       <SeasonalDecorations preview={seasonalPreview(import.meta.env.DEV, search)} />
-      <a href="#main" className="skip-link">
-        Skip to content
-      </a>
+      <JumpLink id="main" className="skip-link">Skip to content</JumpLink>
       <AppNavigation>
       <SiteDesign/>
       <main id="main" className="app-main">
@@ -107,9 +109,7 @@ export function App() {
               element={
                 <div className="empty-state">
                   <h1>Page not found</h1>
-                  <Link className="button primary" to="/">
-                    Back to rivalries
-                  </Link>
+                  <BackLink className="button primary" to="/">Home</BackLink>
                 </div>
               }
             />

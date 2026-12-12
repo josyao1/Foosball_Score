@@ -1031,6 +1031,40 @@ it('opens every finished game from the recent-games See all link', async () => {
   expect(await screen.findByRole('heading',{name:'Game result'})).toBeTruthy();
 });
 
+it('returns through filtered game history at the same scroll position without looping', async () => {
+  seed({rivalries:[rivalry],games:[{...baseGame, ended_at:'2026-01-01T00:01:00Z',goals:[goal]}]});
+  openApp();
+  fireEvent.click(await screen.findByRole('link',{name:'See all'}));
+  const search=await screen.findByRole('searchbox',{name:'Search games by player name'});
+  fireEvent.change(search,{target:{value:'Ada'}});
+  vi.stubGlobal('scrollY',470);
+  try {
+    fireEvent.scroll(window);
+    fireEvent.click(within(screen.getByRole('region',{name:'All games'})).getByRole('link'));
+    await screen.findByRole('heading',{name:'Game result'});
+    const back=within(screen.getByRole('main')).getByRole('link',{name:'Game history'});
+    expect(back.getAttribute('href')).toBe('/games?player=Ada');
+    fireEvent.click(back);
+    expect((await screen.findByRole('searchbox') as HTMLInputElement).value).toBe('Ada');
+    expect(window.scrollTo).toHaveBeenLastCalledWith(0,470);
+    fireEvent.click(within(screen.getByRole('main')).getByRole('link',{name:'Home'}));
+    await screen.findByRole('heading',{name:'Home'});
+  } finally { vi.unstubAllGlobals(); }
+});
+
+it('uses the previous page for games opened from home and a rivalry fallback for direct links',async()=>{
+  seed({rivalries:[rivalry],games:[{...baseGame, ended_at:'2026-01-01T00:01:00Z',goals:[goal]}]});
+  const view=openApp();
+  const feed=within(await screen.findByRole('region',{name:'Around the table'}));
+  fireEvent.click(within(feed.getByRole('list')).getByRole('link'));
+  await screen.findByRole('heading',{name:'Game result'});
+  fireEvent.click(within(screen.getByRole('main')).getByRole('link',{name:'Home'}));
+  await screen.findByRole('heading',{name:'Home'});
+  view.unmount();
+  openApp('/game/g');
+  expect((await screen.findByRole('link',{name:'Ada vs Bea'})).getAttribute('href')).toBe('/rivalry/r');
+});
+
 it('animates page changes without replaying for query changes and honors reduced motion', async () => {
   const cancel=vi.fn(),animate=vi.fn(()=>({cancel}));
   const originalAnimate=Object.getOwnPropertyDescriptor(HTMLElement.prototype,'animate');

@@ -1,3 +1,4 @@
+import { BackLink } from '../components/PageHistory';
 import {AttachTournamentGame} from '../components/AttachTournamentGame';
 import { useSpectatorCount } from '../lib/useSpectatorCount';
 import { FinishedGoalTimeline } from '../components/FinishedGoalTimeline';
@@ -17,7 +18,6 @@ import { matchesProfile, sidePlayers } from '../lib/participants';
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigationType, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
-  ArrowLeft,
   ArrowDownUp,
   Contrast,
   Flag,
@@ -199,14 +199,11 @@ export function GamePage() {
 
   return (
     <GameCommentsProvider key={game.id} game={game} rivalry={r} players={store.players??[]}><GameColors.Provider value={live && colorsFlipped}>
-      {game.tournament&&<aside className="cup-banner"><Link to={'/tournaments/'+game.tournament.id}>← Return to bracket · Game {game.tournament.number}</Link>
+      {game.tournament&&<aside className="cup-banner"><Link to={'/tournaments/'+game.tournament.id}>Return to bracket · Game {game.tournament.number}</Link>
       {!eligible(game)&&<div>Started {game.tournament.start.a}–{game.tournament.start.b} · Tournament only · No league stats or Elo</div>}
       {live&&<SlackNotificationChoice checked={notifySlack} onChange={setNotifySlack}/>}
       {!store.cloud&&game.tournament.notice&&<details open><summary>Slack preview · Nothing sent</summary><p style={{whiteSpace:'pre-line'}}>{game.tournament.notice}</p></details>}</aside>}
-      <Link className="back-link" to={`/rivalry/${r.id}`}>
-        <ArrowLeft size={16} />
-        {r.player_a} vs {r.player_b}
-      </Link>
+      <BackLink to={`/rivalry/${r.id}`}>{`${r.player_a} vs ${r.player_b}`}</BackLink>
       <div className="section-heading game-heading">
         <div>
           <h1>{live ? "Live game" : "Game result"}</h1>
@@ -363,7 +360,7 @@ export function GamePage() {
           <GameComments archive/>
           <div className="report-footer">
             <Link to={game.tournament?'/tournaments/'+game.tournament.id:`/rivalry/${r.id}`} className="button primary">
-              {game.tournament?'Return to bracket':'Back to rivalry'}
+              {game.tournament?'Return to bracket':'View rivalry'}
             </Link>
             <span className="muted">
               {eligible(game)?'Corrections update the rivalry’s stats automatically.':'Only the bracket records this result.'}
@@ -372,7 +369,7 @@ export function GamePage() {
         </>
       )}
       {!live && !game.tournament && <div className="danger-actions"><button className="text-button muted" disabled={store.busy} onClick={()=>openConfirm('delete')}><Trash2 size={15}/>Delete game</button></div>}
-      {confirm==='delete'&&<ConfirmDialog title="Delete game?" description={`Delete this game (${gameScore(cg).a}–${gameScore(cg).b})? It’ll move to the backlog and stop counting toward stats until restored.`} confirm="Delete game" danger onClose={()=>setConfirm(null)} onConfirm={async()=>{await store.deleteGame(cg);navigate(`/rivalry/${r.id}`)}}/>}
+      {confirm==='delete'&&<ConfirmDialog title="Delete game?" description={`Delete this game (${gameScore(cg).a}–${gameScore(cg).b})? It’ll move to the backlog and stop counting toward stats until restored.`} confirm="Delete game" danger onClose={()=>setConfirm(null)} onConfirm={async()=>{await store.deleteGame(cg);navigate(`/rivalry/${r.id}`, {replace:true})}}/>}
       {winningGame && winningGame.id === id && <WinningGameDialog
         autoFinishSeconds={autoFinishSeconds}
         notifySlack={notifySlack}
@@ -439,7 +436,7 @@ export function GamePage() {
           onClose={() => setConfirm(null)}
           onConfirm={async () => {
             await store.discardGame(cg);
-            navigate(cg.tournament?'/tournaments/'+cg.tournament.id:`/rivalry/${r.id}`);
+            navigate(cg.tournament?'/tournaments/'+cg.tournament.id:`/rivalry/${r.id}`, {replace:true});
           }}
         />
       )}

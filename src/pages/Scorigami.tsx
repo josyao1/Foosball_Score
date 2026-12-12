@@ -53,9 +53,9 @@ export function ScoreAtlas({games,rivalries,legacyChoices}:{games:Game[];rivalri
   const matches = selected?.games ?? [];
   const count = matches.length;
   const first = matches.at(-1);
-  const players = scorePlayerStats(matches, rivalries);
+  const players = useMemo(() => selected ? scorePlayerStats(selected.games, rivalries) : [], [selected, rivalries]);
   const peak = data.common?.games.length ?? 1;
-  const regularCount = data.completed.filter(g => { const s = score(g.goals); return Math.max(s.a, s.b) === 10; }).length;
+  const regularCount = REGULAR_SCORES.reduce((sum, [high,low]) => sum + (data.buckets.get(scoreKey(high,low))?.games.length ?? 0), 0);
   const overtimeCount = data.completed.length - regularCount;
   const select = (high: number, low: number, anchor: HTMLButtonElement) => {
     setSelection([high, low]); setDetailTab('players'); setPopupAnchor(anchor);

@@ -1,6 +1,7 @@
+import { BackLink } from '../components/PageHistory';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, Award, Activity, ChevronDown, Sparkles, Target } from 'lucide-react';
+import { ArrowUpRight, Award, Activity, ChevronDown, Sparkles, Target } from 'lucide-react';
 import { StatPodium } from '../components/StatPodium';
 import { PlayerJersey } from '../components/PlayerJersey';
 import { TabUnderline } from '../components/TabUnderline';
@@ -98,7 +99,7 @@ export function Leaderboard() {
     </nav>
     <p className="leader-scope">{period==='all'?'All completed games':period==='week'?'Since Monday · Pacific time':'Since the 1st · Pacific time'} · All game formats</p>
     {metric ? <section className="leader-detail" aria-label={`${metric.label} rankings`}>
-      <Link className="leader-back" to={href(group)}><ArrowLeft size={16} aria-hidden="true"/>All {group.toLowerCase()} leaders</Link>
+      <BackLink className="leader-back" to={href(group)}>{`All ${group.toLowerCase()} leaders`}</BackLink>
       <header className="leader-detail-heading"><Icon size={22} aria-hidden="true"/><h2 ref={heading} tabIndex={-1}>{metric.label}</h2></header>
       <p className="leader-rule">{metric.note}</p>
       {profile && <p className="leader-standing">{mine?`Your position: #${mine.rank} · ${leaderValue(metric.id,mine.value)}`:selectedPlayer && division!=='all' && playerDivision(selectedPlayer)!==division?'Your profile is in the other division.':'You have no entries for this stat in this period.'}</p>}

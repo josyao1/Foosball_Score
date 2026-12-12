@@ -1,3 +1,4 @@
+import { BackLink } from '../components/PageHistory';
 import { RecordSettings } from '../components/RecordSettings';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -5,7 +6,7 @@ import { PlayerSettings } from '../components/PlayerSettings';
 import { ScoutingSettings } from '../components/ScoutingSettings';
 import { WeeklySettings } from '../components/WeeklySettings';
 import { PlayerAvailabilitySettings } from '../components/PlayerAvailabilitySettings';
-import { Archive, ArrowLeft, RotateCcw, Trash2 } from 'lucide-react';
+import { Archive, RotateCcw, Trash2 } from 'lucide-react';
 import { useStore } from '../lib/store';
 import type { BacklogData, Game, Rivalry } from '../lib/types';
 import { gameDate, gameTime } from '../lib/time';
@@ -25,7 +26,7 @@ export function Backlog() {
  const [params,setParams]=useSearchParams();
  const tab=params.get('tab');
  return <div className="backlog-page">
-  <Link className="back-link" to="/"><ArrowLeft size={16}/>Home</Link>
+  <BackLink to="/">Home</BackLink>
   <div className="page-heading"><h1>Backlog</h1></div>
   <nav className="backlog-tabs" aria-label="Backlog sections">
    <button aria-current={!['players','scouting','weekly','availability','records'].includes(tab??'')?'page':undefined} onClick={()=>setParams({})}>Trash</button>

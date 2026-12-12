@@ -1,3 +1,4 @@
+import {usePageState} from '../components/PageHistory';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {ArrowLeft,ArrowRight,ArrowUpRight,BookOpen} from 'lucide-react';
@@ -44,10 +45,10 @@ function RecordEntry({record,hero=false,onOpen,games,rivalries,related}:{record:
 
 export function RecordBook(){
  const {games,rivalries,record_choices=NO_CHOICES}=useStore(),today=useAvailabilityDate();
- const [format,setFormat]=useState<BookFormat>('all'),[selected,setSelected]=useState<string|null>(null);
- const [page,setPage]=useState(0),[spread,setSpread]=useState(()=>typeof window!=='undefined'&&(window.matchMedia?.('(min-width: 900px)').matches??false));
+ const [format,setFormat]=usePageState<BookFormat>('book-format','all'),[selected,setSelected]=useState<string|null>(null);
+ const [page,setPage]=usePageState('book-page',0),[spread,setSpread]=useState(()=>typeof window!=='undefined'&&(window.matchMedia?.('(min-width: 900px)').matches??false));
  const [turn,setTurn]=useState<{from:number;to:number;direction:'forward'|'backward'}|null>(null);
- const track=useRef<HTMLDivElement>(null),pageRef=useRef(0),timer=useRef<ReturnType<typeof setTimeout>|null>(null);
+ const track=useRef<HTMLDivElement>(null),pageRef=useRef(page),timer=useRef<ReturnType<typeof setTimeout>|null>(null);
  const records=useMemo(()=>buildRecordBook(games,rivalries,record_choices,format,Date.now()),[games,rivalries,record_choices,format,today]);
  const byId=new Map(records.map(r=>[r.id,r])),detail=byId.get(selected??'');
  const byGame=useMemo(()=>new Map(games.map(g=>[g.id,g])),[games]),byRivalry=useMemo(()=>new Map(rivalries.map(r=>[r.id,r])),[rivalries]);
@@ -79,6 +80,7 @@ export function RecordBook(){
        if(el&&leaf)el.scrollTo({left:leaf.offsetLeft-el.offsetLeft,behavior:'instant'});
      });
    };
+   if(pageRef.current)resize();
    query.addEventListener('change',resize);return()=>query.removeEventListener('change',resize);
  },[]);
  useEffect(()=>()=>{if(timer.current)clearTimeout(timer.current);},[]);

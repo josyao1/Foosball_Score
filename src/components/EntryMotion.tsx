@@ -37,7 +37,9 @@ export function EntryMotion() {
     };
     scan();
     const mutations=new MutationObserver(changes=>{
-      // Ignore ticking number/text updates; only new elements or changed bar classes matter.
+      // Windowed goal rows never contain animated bars. Avoid scanning the
+      // entire page as those rows enter and leave the viewport.
+      if(changes.every(change=>change.target instanceof Element && change.target.closest('.league-ball-wall')))return;
       if(changes.some(change=>change.type==='attributes' || [...change.addedNodes,...change.removedNodes].some(node=>node.nodeType===1)))scan();
     });
     mutations.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});

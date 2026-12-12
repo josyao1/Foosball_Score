@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, Search, Timer, Trophy, X } from 'lucide-react';
-import type { Game, Rivalry } from '../lib/types';
+import type { Game, Rivalry, Side } from '../lib/types';
+import { eloDelta, eloNumber, type EloChange, type EloGame } from '../lib/elo';
 import { clock, playingTime, score, winner } from '../lib/stats';
 import { gameDate, gameTime } from '../lib/time';
 import { sidePlayers } from '../lib/participants';
@@ -50,19 +51,50 @@ export function RecentGames({games,rivalries}: {games:Game[];rivalries:Rivalry[]
   </section>;
 }
 
-export function GameHistoryList({entries,annotations}: {entries:ReturnType<typeof gameHistory>;annotations?:ReadonlyMap<string,ReactNode>}) {
+function sharedSwing(changes: EloChange[], won: Side | null) {
+  // Uneven teams split the swing differently, and legacy ratings varied by player.
+  const gain = changes.find(change => change.side === won)?.delta;
+  if (gain === undefined || gain < 0 || !changes.some(change => change.side !== won)) return null;
+  const equal = changes.every(({side,delta}) => eloDelta(delta) === eloDelta(side === won ? gain : -gain));
+  return equal ? eloNumber(gain) : null;
+}
+
+function ResultTeam({rivalry,side,won,changes}: {rivalry:Rivalry;side:Side;won:boolean;changes?:EloChange[]}) {
+  const players = sidePlayers(rivalry,side);
+  const moves = players.flatMap(player => {
+    const change = changes?.find(c => c.side === side && c.player.id === player.id);
+    return change ? [change] : [];
+  });
+  const deltas = [...new Set(moves.map(change => eloDelta(change.delta)))];
+  return <span className={`recent-result-team${won?' is-winner':''}`}>
+    <span className="recent-result-jerseys" aria-hidden="true">{players.map(player=><PlayerJersey key={player.id} name={player.name} decorative/>)}</span>
+    <span>{side === 'a' ? rivalry.player_a : rivalry.player_b}
+      {moves.length > 0 && <small className="recent-team-elo" aria-label={moves.map(c => `${c.player.name} Elo ${eloDelta(c.delta)}`).join(', ')}>
+        Elo {deltas.join(' / ')}
+      </small>}
+    </span>
+  </span>;
+}
+
+export function GameHistoryList({entries,annotations,impacts}: {entries:ReturnType<typeof gameHistory>;annotations?:ReadonlyMap<string,ReactNode>;impacts?:ReadonlyMap<string,EloGame>}) {
   return <ol>{entries.map(({game,rivalry,rank}) => {
       const result = score(game.goals), won = winner(game);
+      const changes = impacts?.get(game.id)?.changes;
+      const swing = changes && sharedSwing(changes, won);
+      const individual = swing ? undefined : changes;
       return <li key={game.id}><Link to={`/game/${game.id}`}>
         <time dateTime={game.started_at}><span>{gameDate(game.started_at)}</span><small>{gameTime(game.started_at)}</small>{game.tournament&&<span className="recent-tournament-badge"><Trophy size={11} aria-hidden="true"/>Tournament</span>}</time>
         <div className="recent-result-match">
-          <span className={`recent-result-team${won==='a'?' is-winner':''}`}><span className="recent-result-jerseys" aria-hidden="true">{sidePlayers(rivalry,'a').map(player=><PlayerJersey key={player.id} name={player.name} decorative/>)}</span><span>{rivalry.player_a}</span></span>
+          <ResultTeam rivalry={rivalry} side="a" won={won==='a'} changes={individual}/>
           <strong aria-label={`${result.a} to ${result.b}`}><b className={won==='a'?'is-winner':''}>{result.a}</b><i>–</i><b className={won==='b'?'is-winner':''}>{result.b}</b></strong>
-          <span className={`recent-result-team${won==='b'?' is-winner':''}`}><span className="recent-result-jerseys" aria-hidden="true">{sidePlayers(rivalry,'b').map(player=><PlayerJersey key={player.id} name={player.name} decorative/>)}</span><span>{rivalry.player_b}</span></span>
+          <ResultTeam rivalry={rivalry} side="b" won={won==='b'} changes={individual}/>
         </div>
         <span className="recent-result-meta">
           {rank && <span className={`recent-rank-stamp${rank > 10 ? ' recent-rank-stamp-subtle' : ''}`} data-rank={rank} role="img" aria-label={`Hall of Fame #${rank}`} title={`Current all-time Hall of Fame rank: #${rank}`}><span>Hall of Fame</span><b>#{rank}</b></span>}
-          <span className="recent-result-duration" aria-label={`Game time ${clock(playingTime([game]))}`}><Timer size={13}/>{clock(playingTime([game]))}</span>
+          <span className="recent-result-details">
+            {swing && <span className="recent-result-elo">Elo <b>±{swing}</b></span>}
+            <span className="recent-result-duration" aria-label={`Game time ${clock(playingTime([game]))}`}><Timer size={13}/>{clock(playingTime([game]))}</span>
+          </span>
         </span>
         <ChevronRight className="recent-result-arrow" size={16} aria-hidden="true"/>
         {annotations?.get(game.id) && <span className="recent-result-note">{annotations.get(game.id)}</span>}

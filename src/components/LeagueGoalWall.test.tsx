@@ -23,3 +23,27 @@ it('renders every goal with a jersey inside its correctly colored ball, supports
  expect(detail.getByRole('heading',{name:'Brooks'})).toBeTruthy();
  expect(detail.getByRole('link',{name:'View game'}).getAttribute('href')).toBe('/game/g');
 });
+
+it('keeps a large wall bounded and supports keyboard jumps to unmounted goals',()=>{
+ const goals=Array.from({length:5000},(_,i)=>({...game.goals[0],id:String(i),elapsed_ms:i}));
+ render(<MemoryRouter><LeagueGoalWall games={[{...game,goals}]} rivalries={rivals} players={[]}/></MemoryRouter>);
+ const list=screen.getByRole('list',{name:'Goals, newest first'});
+ const preview=list.childElementCount;
+ expect(preview).toBeLessThan(100);
+ const toggle=screen.getByRole('button',{name:/Show all/});
+ expect(list.nextElementSibling).toBe(toggle);
+ fireEvent.click(toggle);
+ expect(list.childElementCount).toBeGreaterThan(preview);
+ expect(list.childElementCount).toBeLessThan(500);
+ fireEvent.keyDown(within(list).getByRole('button',{name:/^Goal 1:/}),{key:'End'});
+ expect(document.activeElement?.getAttribute('aria-label')).toMatch(/^Goal 5000:/);
+ expect(list.childElementCount).toBeLessThan(500);
+ fireEvent.keyDown(document.activeElement!,{key:'Home'});
+ expect(document.activeElement?.getAttribute('aria-label')).toMatch(/^Goal 1:/);
+ fireEvent.click(screen.getByRole('button',{name:/Show fewer/}));
+ expect(list.childElementCount).toBe(preview);
+ expect(document.activeElement).toBe(toggle);
+ fireEvent.click(toggle);
+ fireEvent.click(screen.getByRole('button',{name:/Back to preview/}));
+ expect(list.childElementCount).toBe(preview);
+});

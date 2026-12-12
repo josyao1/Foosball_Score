@@ -1,3 +1,4 @@
+import {JumpLink} from './PageHistory';
 import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {MessageCircle,Send,CornerUpLeft,ChevronDown,ArrowDown,X} from 'lucide-react';
 import {useGameComments,useOptionalGameComments} from '../lib/useGameComments';
@@ -73,4 +74,4 @@ export function WatchCommentsLayout({arena,timeline}:{arena:ReactNode;timeline:R
   <aside className="watch-comments-rail"><GameComments/></aside><div className="watch-feed">{timeline}</div>
  </div>;
 }
-export function CommentsJump(){const c=useGameComments();return <a className="comments-jump" href="#game-comments"><MessageCircle size={15}/>Comments · {c.total}</a>;}
+export function CommentsJump(){const c=useGameComments();return <JumpLink className="comments-jump" id="game-comments"><MessageCircle size={15}/>Comments · {c.total}</JumpLink>;}

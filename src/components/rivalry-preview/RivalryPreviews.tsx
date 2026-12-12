@@ -1,7 +1,8 @@
+import { BackLink, usePageState } from '../PageHistory';
 import { RivalryTime } from '../RivalryTime';
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useMemo, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, Search, X } from 'lucide-react';
+import { ArrowUpRight, Search, X } from 'lucide-react';
 import { useStore } from '../../lib/store';
 import { useProfile } from '../../lib/profile';
 import { displayTeams, matchesProfile } from '../../lib/participants';
@@ -68,7 +69,7 @@ export default function RivalryPreviews() {
   const { rivalries, games } = useStore(), profile = useProfile();
   const [params, setParams] = useSearchParams();
   const view = (params.get('view') ?? params.get('preview')) === 'grid' ? 'grid' : 'matchups';
-  const [query, setQuery] = useState(''), [scope, setScope] = useState('all'), [sort, setSort] = useState('played');
+  const [query, setQuery] = usePageState('query',''), [scope, setScope] = usePageState('scope','all'), [sort, setSort] = usePageState('sort','played');
   const entries = useMemo(() => buildEntries(rivalries, games), [rivalries, games]);
   const people = useMemo(() => rivalryPeople(entries), [entries]);
   const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
@@ -79,7 +80,7 @@ export default function RivalryPreviews() {
   const ordered = sortEntries(filtered, sort, profile);
   function chooseView(id: string) { const next = new URLSearchParams(params); next.delete('preview'); next.set('view', id); setParams(next, { replace: true }); }
   return <div className="rp-preview">
-    <Link className="rp-back" to="/rivalries"><ArrowLeft size={16} /> Featured rivalries</Link>
+    <BackLink className="rp-back" to="/rivalries">Featured rivalries</BackLink>
     <header className="rp-page-heading"><h1>All rivalries<span>{entries.length}</span></h1></header>
     <nav className="rp-views" aria-label="Rivalry views">{views.map(([id, label]) => <button key={id} aria-pressed={view === id} onClick={() => chooseView(id)}>{label}</button>)}</nav>
     {view === 'grid' ? <Matrix key={profile} entries={entries} people={people} profile={profile} /> : <>

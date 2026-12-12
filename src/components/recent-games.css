@@ -24,18 +24,22 @@ html[data-design] .game-history-heading .game-search-toggle { display:none; }
 .recent-results time small { font-size:11px; }
 .recent-result-match { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:18px; font-size:13px;container-type:inline-size; }
 .recent-result-team { display:flex;align-items:center;gap:7px;min-width:0; }
-.recent-result-team:first-child { justify-content:flex-end; }
+.recent-result-team:first-child { justify-content:flex-end;text-align:right; }
 .recent-result-team > span:last-child { min-width:0;overflow-wrap:anywhere; }
 .recent-result-jerseys { display:flex;align-items:center;gap:1px;flex-shrink:0; }
 .recent-result-jerseys .player-jersey { width:22px;height:24px; }
 .recent-result-match > span { overflow-wrap:anywhere; }
-.recent-result-match > span:first-child { text-align:right; }
 .recent-result-match > strong { display:flex; align-items:baseline; gap:9px; white-space:nowrap; font-size:23px; font-variant-numeric:tabular-nums; }
 .recent-result-match b { color:var(--muted); font-weight:400; }
 .recent-result-match .is-winner { color:var(--text); font-weight:700; }
 .recent-result-match i { font-style:normal; font-size:14px; color:var(--muted); }
 .recent-result-duration { display:flex; gap:5px; align-items:center; justify-content:flex-end; color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums; white-space:nowrap; }
-.recent-result-meta { display:flex;align-items:center;justify-content:flex-end;gap:12px; }
+.recent-result-meta { display:flex;align-items:center;justify-content:flex-end;gap:10px; }
+.recent-result-details { display:grid;justify-items:center;gap:5px; }
+.recent-result-elo, .recent-team-elo { color:var(--muted);font-size:11px;font-weight:400;line-height:1.3;font-variant-numeric:tabular-nums; }
+.recent-result-elo { white-space:nowrap; }
+.recent-result-elo b { color:var(--text);font-size:12px; }
+.recent-team-elo { display:block;margin-top:2px;overflow-wrap:normal; }
 .recent-rank-stamp { display:inline-flex;flex-direction:column;align-items:center;gap:1px;padding:2px 5px;border:3px double currentColor;border-radius:2px;color:var(--muted);transform:rotate(-4deg);white-space:nowrap;line-height:1.1; }
 .recent-rank-stamp > span { font-size:7px;font-weight:650; }
 .recent-rank-stamp > b { font:700 13px/1.1 var(--heading-font); }

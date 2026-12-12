@@ -8,12 +8,9 @@ import { otherSide, type Game, type Rivalry } from '../lib/types';
 import { PlayerJersey } from './PlayerJersey';
 import { useId, useState, type CSSProperties } from 'react';
 import { usePlayerAppearance } from '../lib/PlayerAppearanceContext';
-import { useElo } from '../lib/useElo';
-import { eloDelta } from '../lib/elo';
+import { eloDelta, type EloRow } from '../lib/elo';
 
-function HomeWeeklyElo({ playerId }: { playerId: string }) {
-  const { rows } = useElo();
-  const row = rows.find(entry => entry.player.id === playerId);
+function HomeWeeklyElo({ row }: { row?: EloRow }) {
   const direction = !row || Math.abs(row.weekDelta) < .05 ? 'flat' : row.weekDelta > 0 ? 'up' : 'down';
   return <Link className="home-weekly-elo" to="/elo?mode=all" data-direction={direction}>
     <span>Elo this week <ArrowUpRight size={14} aria-hidden="true"/></span>
@@ -35,7 +32,7 @@ export function personalResults(games: Game[], rivalries: Rivalry[], profile: st
   }).sort((a, b) => Date.parse(b.game.ended_at!) - Date.parse(a.game.ended_at!) || b.game.id.localeCompare(a.game.id));
 }
 
-export function HomePersonal({ weekStart, now }: { weekStart: number; now: number }) {
+export function HomePersonal({ weekStart, now, eloRows }: { weekStart: number; now: number; eloRows: EloRow[] }) {
   const { games, rivalries, players } = useStore();
   const selected = useProfile();
   const player = allPlayers(rivalries, players).find(p => matchesProfile(p, selected));
@@ -83,7 +80,7 @@ export function HomePersonal({ weekStart, now }: { weekStart: number; now: numbe
     {careerGoals>0 && <div className="home-personal-milestone"><strong>{nextHundred-careerGoals} goals to {nextHundred.toLocaleString()}</strong><small>{careerGoals.toLocaleString()} recorded career goals</small>
       <div className="home-milestone-track" role="progressbar" aria-label={`Progress toward ${nextHundred} career goals`} aria-valuemin={nextHundred-100} aria-valuemax={nextHundred} aria-valuenow={careerGoals}><i style={{width:`${careerGoals%100}%`}}/></div>
     </div>}
-    <HomeWeeklyElo playerId={player.id}/>
+    <HomeWeeklyElo row={eloRows.find(row => row.player.id === player.id)}/>
     </div>
     <nav className="home-personal-shortcuts" aria-label="Your shortcuts">
       <Link to="/profile">My profile <ArrowUpRight size={14}/></Link>

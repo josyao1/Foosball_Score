@@ -2,6 +2,7 @@ import { HomeTournaments } from '../components/HomeTournaments';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Eye, Swords, Radio } from 'lucide-react';
+import { useElo } from '../lib/useElo';
 import { useStore } from '../lib/store';
 import { useWeeklyFeature } from '../lib/useWeeklyFeature';
 import { score } from '../lib/stats';
@@ -18,6 +19,7 @@ import './dashboard.css';
 
 export function Dashboard() {
   const { games, rivalries, players } = useStore();
+  const { rows, impacts } = useElo();
   const feature = useWeeklyFeature();
   const profile = useProfile();
   const hasPlayer=allPlayers(rivalries,players).some(p=>matchesProfile(p,profile));
@@ -35,7 +37,7 @@ export function Dashboard() {
     </header>
     <HomeTournaments/>
     <div className={`home-personal-grid${hasPlayer?' has-player':''}`}>
-      <HomePersonal weekStart={leaderPeriodStart('week',now)} now={now}/>
+      <HomePersonal eloRows={rows} weekStart={leaderPeriodStart('week',now)} now={now}/>
       <HomeTrends now={now}/>
     </div>
     <div className="home-league-section">
@@ -49,7 +51,7 @@ export function Dashboard() {
     </div>;})}</section>}
     <div className={`home-briefing-grid${feature.settings.enabled ? ' has-weekly' : ''}`}>
       <HomeWeeklyGame feature={feature} rank={bestRank}/>
-      <HomeActivity games={games} rivalries={rivalries} now={now}/>
+      <HomeActivity impacts={impacts} games={games} rivalries={rivalries} now={now}/>
     </div>
     </div>
     {!games.length && <p className="home-first-game">Start a rivalry to score your first game. Results and achievements will appear here.</p>}

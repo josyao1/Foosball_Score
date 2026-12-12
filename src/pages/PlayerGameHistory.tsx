@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { BackLink, usePageState } from '../components/PageHistory';
+import { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ChevronDown } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { PlayerJersey } from '../components/PlayerJersey';
 import { PassportGameList } from '../components/PassportGameList';
 import { playerGameHistory } from '../lib/playerGameHistory';
@@ -16,9 +17,8 @@ export function PlayerGameHistory() {
   const {games,rivalries,players} = useStore();
   const player = useMemo(()=>playerPassports(games,rivalries,players).find(p=>p.key===playerId),[games,rivalries,players,playerId]);
   const entries = useMemo(()=>playerGameHistory(games,rivalries,playerId??''),[games,rivalries,playerId]);
-  const [filter,setFilter]=useState<Filter>('all');
-  const [limit,setLimit]=useState(BATCH);
-  useEffect(()=>setLimit(BATCH),[filter,playerId]);
+  const [filter,setFilter]=usePageState<Filter>('game-filter','all');
+  const [limit,setLimit]=usePageState('game-limit',BATCH);
   if(!player)return <div className="empty-state"><h1>Player not found</h1><Link className="button secondary" to="/players">Back to players</Link></div>;
   const teamCount=entries.filter(entry=>entry.team).length;
   const soloCount=entries.length-teamCount;
@@ -26,7 +26,7 @@ export function PlayerGameHistory() {
   const visible=filtered.slice(0,limit);
   const buttons:[Filter,string,number][]=[['all','All games',entries.length],['solo','Solo',soloCount],['team','Team',teamCount]];
   return <div className="player-history-page">
-    <Link className="rivalry-directory-back" to="/players"><ArrowLeft size={16} aria-hidden="true"/>Players</Link>
+    <BackLink className="rivalry-directory-back" to="/players">Players</BackLink>
     <header className="player-history-hero">
       <div className="player-history-jersey"><PlayerJersey name={player.name}/></div>
       <div className="player-history-title"><span>Player archive</span><h1>{player.name}</h1><p>Every finished game. Every result.</p></div>
@@ -40,7 +40,7 @@ export function PlayerGameHistory() {
       <div className="player-history-toolbar">
         <div><h2>Game history</h2><p>{filtered.length} {filtered.length===1?'game':'games'} · Most recent first</p></div>
         <div className="player-history-filters" role="group" aria-label="Filter game type">
-          {buttons.map(([value,label,count])=><button key={value} type="button" aria-pressed={filter===value} onClick={()=>setFilter(value)}>{label}<small>{count}</small></button>)}
+          {buttons.map(([value,label,count])=><button key={value} type="button" aria-pressed={filter===value} onClick={()=>{if(filter!==value){setFilter(value);setLimit(BATCH);}}}>{label}<small>{count}</small></button>)}
         </div>
       </div>
       {visible.length ? <><PassportGameList entries={visible} showType label={player.name+' games'}/>

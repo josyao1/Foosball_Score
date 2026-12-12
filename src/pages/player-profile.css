@@ -150,3 +150,4 @@
 @container profile (max-width:350px) { .profile-special-rates { grid-template-columns:minmax(0,1fr); }.profile-hall li a { grid-template-columns:26px minmax(0,1fr) auto;gap:7px; }.profile-hall li a > svg { display:none; }.profile-rare-award { grid-template-columns:44px minmax(0,1fr) 14px;gap:8px; }.profile-award-emblem,.profile-award-emblem svg { width:42px; }.profile-hall-total > strong { font-size:60px; } }
 
 @container profile (max-width:720px) { .profile-special-rates { grid-template-columns:minmax(0,1fr);gap:16px; }.profile-special-rates > div + div { padding-top:16px;border-top:1px solid var(--line); } }
+.profile-breadcrumb .profile-back { display:inline-flex;align-items:center;gap:6px; }

@@ -1,3 +1,4 @@
+import { BackLink } from '../components/PageHistory';
 import { ChooseFormat, DoublesSetup, Jerseys } from "../components/DoublesSetup";
 import { members, sideId } from "../lib/doubles";
 import { useState, useLayoutEffect, useRef } from "react";
@@ -931,7 +932,7 @@ export function Tournaments() {
         </Link>
       ) : (
         <>
-          <Link to="/tournaments">← All tournaments</Link>
+          <BackLink className="rivalry-directory-back" to="/tournaments">All tournaments</BackLink>
           <header>
             <div className="cup-title"><h1>{t.name}</h1><button className="icon-button" aria-label={scheduled ? "Edit tournament name and start time" : "Rename tournament"} onClick={() => setEditingDetails(true)}><Pencil size={18} /></button></div>
             <small>
@@ -1033,7 +1034,7 @@ export function Tournaments() {
             title: 'Delete tournament?',
             copy: `Delete ${t.name} and all ${games.filter(g => g.tournament?.id === t.id).length} linked games? They will be removed from game history, league stats and Elo.`,
             label: 'Delete tournament',
-            save: async () => { await s.deleteTournament(t); nav('/tournaments'); },
+            save: async () => { await s.deleteTournament(t); nav('/tournaments', {replace:true}); },
           })}><Trash2 size={15} />Delete tournament</button>
 
         </>

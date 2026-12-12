@@ -4,6 +4,7 @@ import { cleanup,fireEvent,render,screen,within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { RecentGames,recentGames,gameHistory,GameHistoryList,filterGameHistory } from './RecentGames';
 import type { Game,Rivalry } from '../lib/types';
+import { eloRatings } from '../lib/elo';
 import { GameHistory as GameHistoryPage } from '../pages/GameHistory';
 vi.mock('../lib/store',()=>({useStore:()=>({games,rivalries:[r,{...r,id:'s',player_a:'Cy'}]})}));
 afterEach(cleanup);
@@ -25,6 +26,23 @@ it('shows the latest five completed games across all rivalries with date, durati
  expect(feed.getAllByText(/PST/)).toHaveLength(5);
  expect(feed.getAllByText('Cy').length).toBeGreaterThan(0);
  expect(feed.getAllByText('Ada').length).toBeGreaterThan(0);
+});
+it('shows one per-player swing, preserves unequal changes, and leaves unrated rows alone',()=>{
+ const finished=games.slice(0,3).map(game=>({...game,rivalry_id:r.id}));
+ const {impacts}=eloRatings(finished,[r],[],'all',Date.parse('2026-11-11'));
+ for(const [id,loss,gain] of [['g0',-5.8,5.8],['g1',-5.1,7.8]] as const) {
+   const [a,b]=impacts.get(id)!.changes;
+   a.delta=loss;
+   b.delta=gain;
+ }
+ impacts.delete('g2');
+ render(<MemoryRouter><GameHistoryList entries={gameHistory(finished,[r])} impacts={impacts}/></MemoryRouter>);
+ const [unrated,unequal,equal]=screen.getAllByRole('listitem');
+ expect(unrated.textContent).not.toContain('Elo');
+ expect(equal.textContent?.match(/Elo ±5\.8/g)).toHaveLength(1);
+ expect(within(unequal).getByLabelText('Ada Elo −5.1').textContent).toBe('Elo −5.1');
+ expect(within(unequal).getByLabelText('Bea Elo +7.8').textContent).toBe('Elo +7.8');
+ expect(unequal.textContent).not.toContain('±');
 });
 it('opens full history with the player search applied and restores every game when cleared',()=>{
  render(<MemoryRouter initialEntries={['/games?player=Ada']}><GameHistoryPage/></MemoryRouter>);

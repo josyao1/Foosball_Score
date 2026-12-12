@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { usePageState } from './PageHistory';
+import { useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Game, Rivalry } from '../lib/types';
 import { GameCard } from '../pages/Home';
 import './game-history.css';
 const PAGE_SIZE = 10;
 export function GameHistory({ games, rivalry, onStart, busy }: {games: Game[]; rivalry: Rivalry; onStart: () => void; busy: boolean}) {
-  const [requestedPage, setPage] = useState(1);
+  const [requestedPage, setPage] = usePageState('rivalry-page',1);
   const heading = useRef<HTMLHeadingElement>(null);
   const pages = Math.max(1, Math.ceil(games.length / PAGE_SIZE));
   useEffect(() => { setPage(current => Math.min(current, pages)); }, [pages]);

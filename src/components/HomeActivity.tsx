@@ -6,10 +6,11 @@ import { GameHistoryList, gameHistory } from './RecentGames';
 import { AchievementIcon } from './AchievementIcon';
 import { recentAchievements } from '../lib/achievementFeed';
 import { playerPassports } from '../lib/players';
+import type { EloGame } from '../lib/elo';
 import type { Game, Rivalry } from '../lib/types';
 import './home-activity.css';
 
-export function HomeActivity({games,rivalries,now}:{games:Game[];rivalries:Rivalry[];now:number}) {
+export function HomeActivity({games,rivalries,now,impacts}:{games:Game[];rivalries:Rivalry[];now:number;impacts:ReadonlyMap<string,EloGame>}) {
   const {entries,annotations}=useMemo(()=>{
     const parents=rivalries.filter(r=>!r.deleted_at), ids=new Set(parents.map(r=>r.id));
     const finished=games.filter(g=>!g.deleted_at && g.ended_at && Date.parse(g.ended_at)<=now && ids.has(g.rivalry_id));
@@ -27,6 +28,6 @@ export function HomeActivity({games,rivalries,now}:{games:Game[];rivalries:Rival
   },[games,rivalries,now]);
   return <section className="recent-results home-activity" aria-label="Around the table">
     <header><h2>Around the table</h2><Link className="recent-see-all" to="/games">See all <ChevronRight size={15} aria-hidden="true"/></Link></header>
-    {entries.length ? <GameHistoryList entries={entries} annotations={annotations}/> : <p className="home-activity-empty">The table is quiet. Your next result goes here.</p>}
+    {entries.length ? <GameHistoryList entries={entries} impacts={impacts} annotations={annotations}/> : <p className="home-activity-empty">The table is quiet. Your next result goes here.</p>}
   </section>;
 }
