@@ -288,21 +288,17 @@ export function prepareGame(g: Game, d: Data, notify: boolean) {
   const k = g.tournament;
   if (!k) return g;
   const t = d.tournaments?.find((x) => x.id === k.id);
-  if (!t || t.cancelled) throw Error("Tournament unavailable.");
+  if (!t || t.cancelled || t.deleted_at) throw Error("Tournament unavailable.");
   const old = d.games.find((x) => x.id === g.id);
   if (!old) {
     if (isTournamentScheduled(t)) throw Error('This tournament has not started yet.');
     const m = bracket(t, d.games).matches.find((x) => x.id === k.match);
-    if (
-      !m ||
-      JSON.stringify(
-        ticket(
-          t,
-          m,
-          d.rivalries.find((r) => r.id === g.rivalry_id)!,
-        ),
-      ) !== JSON.stringify(k)
-    )
+    const rivalry = d.rivalries.find(r => r.id === g.rivalry_id && !r.deleted_at);
+    // JSON key order can change when a saved ticket is restored.
+    const expected = m && rivalry && ticket(t, m, rivalry);
+    if (!expected || k.a !== expected.a || k.b !== expected.b ||
+        k.number !== expected.number || k.notice !== undefined ||
+        k.start?.a !== expected.start.a || k.start?.b !== expected.start.b)
       throw Error("The bracket changed. Refresh before starting.");
   }
   const state = bracket(t, [...d.games.filter((x) => x.id !== g.id), g]);

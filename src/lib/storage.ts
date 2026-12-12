@@ -12,6 +12,7 @@ import {eligible,prepareGame,validateTournament,type Tournament} from './tournam
 export interface Repository {
   attachGame?(request:Attachment):Promise<void>;
   saveTournament?(t:Tournament):Promise<void>;
+  saveTournamentGame?(game:Game, current:Data, options?:SaveGameOptions):Promise<{saved:Game; snapshot:Data}>;
   deleteTournament?(t:Tournament):Promise<void>;
   updateRecordChoice(choice: RecordChoice): Promise<void>;
   updateWeeklySettings(settings: import('./weeklyFeature').WeeklySettings): Promise<void>;

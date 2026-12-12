@@ -70,11 +70,23 @@ function useDataStore() {
       const delay=refreshDelay({live:currentData.current.games.some(g=>!g.ended_at&&!g.deleted_at),gamePage:/^\/(game|watch)\//.test(window.location.pathname),failures:failures.current});
       if(available()&&Date.now()-lastAttempt.current>=delay)void refresh();
     },1000);
-    const onFocus=()=>{if(available())void refresh();};
+    // One tab activation can dispatch visibilitychange and focus in succession.
+    // Always reconcile after a real absence or reconnect, even on a quick return.
+    let lastActivation = -Infinity;
+    const onFocus=()=>{
+      if (!available() || (Date.now()-lastActivation<500 && !failures.current)) return;
+      lastActivation=Date.now();
+      void refresh();
+    };
+    const onVisibility=()=>{
+      if(document.hidden) lastActivation = -Infinity;
+      else onFocus();
+    };
+    const onOnline=()=>{if(available())void refresh();};
     const onStorage=(event:StorageEvent)=>{if((event.key===STORAGE_KEY||event.key==null)&&available())void refresh();};
-    window.addEventListener('focus',onFocus);window.addEventListener('online',onFocus);
-    window.addEventListener('storage',onStorage);document.addEventListener('visibilitychange',onFocus);
-    return ()=>{clearInterval(id);window.removeEventListener('focus',onFocus);window.removeEventListener('online',onFocus);window.removeEventListener('storage',onStorage);document.removeEventListener('visibilitychange',onFocus);};
+    window.addEventListener('focus',onFocus);window.addEventListener('online',onOnline);
+    window.addEventListener('storage',onStorage);document.addEventListener('visibilitychange',onVisibility);
+    return ()=>{clearInterval(id);window.removeEventListener('focus',onFocus);window.removeEventListener('online',onOnline);window.removeEventListener('storage',onStorage);document.removeEventListener('visibilitychange',onVisibility);};
   },[refresh]);
   async function mutate<T>(
     fn: (repo: Repository) => Promise<T>,
@@ -151,7 +163,10 @@ function useDataStore() {
       ),
     saveGame: (g: Game, options?: SaveGameOptions) =>
       g.tournament&&cloudConfigured
-        ? mutate(async r=>{const saved=await r.saveGame(g,options);return {saved,snapshot:await r.load({fresh:true})}},(_old,result)=>result.snapshot).then(result=>result.saved)
+        ? mutate(async r=>{
+            if (!r.saveTournamentGame) throw Error('Tournament storage unavailable');
+            return r.saveTournamentGame(g,currentData.current,options);
+          },(_old,result)=>result.snapshot).then(result=>result.saved)
         : mutate(
         (r) => {
           const rivalry=data.rivalries.find(r=>r.id===g.rivalry_id);

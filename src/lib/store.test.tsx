@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { StoreProvider, useStore } from './store';
 import type { Data, Game } from './types';
 
-const repository = vi.hoisted(() => ({ load: vi.fn(), saveGame: vi.fn(), createRivalry: vi.fn(), discardGame: vi.fn(), deleteGame: vi.fn(), deleteRivalry: vi.fn() }));
+const repository = vi.hoisted(() => ({ load: vi.fn(), saveGame: vi.fn(), saveTournamentGame: vi.fn(), createRivalry: vi.fn(), discardGame: vi.fn(), deleteGame: vi.fn(), deleteRivalry: vi.fn() }));
 vi.mock('./supabase', () => ({ cloudConfigured: true, createCloudRepository: () => repository }));
 const empty: Data = { rivalries: [], games: [] };
 const game: Game = { id: 'game', rivalry_id: 'r', started_at: '2026-01-01T00:00:00Z', ended_at: null, revision: 1, goals: [] };
@@ -97,4 +97,42 @@ it('keeps consumers stable across unchanged background reads',async()=>{
  await act(async()=>{await result.current.refresh();});
  expect(repository.load).toHaveBeenCalledTimes(2);
  expect(consumer.mock.calls.length).toBe(before);
+});
+
+it('merges paired focus and visibility events without delaying reconnect or a new return', async()=>{
+  vi.useFakeTimers();
+  let hidden=false;
+  vi.spyOn(document,'hidden','get').mockImplementation(()=>hidden);
+  try {
+    renderHook(useStore,{wrapper});await act(async()=>{});
+    await act(async()=>{document.dispatchEvent(new Event('visibilitychange'));});
+    await act(async()=>{window.dispatchEvent(new Event('focus'));});
+    expect(repository.load).toHaveBeenCalledTimes(2);
+    await act(async()=>{window.dispatchEvent(new Event('online'));});
+    expect(repository.load).toHaveBeenCalledTimes(3);
+    hidden=true;document.dispatchEvent(new Event('visibilitychange'));
+    hidden=false;await act(async()=>{document.dispatchEvent(new Event('visibilitychange'));});
+    expect(repository.load).toHaveBeenCalledTimes(4);
+  }finally{vi.useRealTimers();vi.restoreAllMocks();}
+});
+
+it('publishes the confirmed tournament snapshot and refreshes only on a failed write',async()=>{
+  const live:Game={...game,tournament:{id:'cup',match:'W1-0',a:'a',b:'b',number:1,start:{a:0,b:0}}};
+  const current={...empty,games:[live]};
+  repository.load.mockResolvedValueOnce(current);
+  const {result}=renderHook(useStore,{wrapper});
+  await act(async()=>{});
+  const saved={...live,revision:2};
+  const snapshot={...current,games:[saved]};
+  repository.saveTournamentGame.mockResolvedValueOnce({saved,snapshot});
+  await act(async()=>{await result.current.saveGame(live);});
+  expect(repository.saveTournamentGame).toHaveBeenCalledWith(live,current,undefined);
+  expect(result.current.games).toEqual([saved]);
+  expect(repository.load).toHaveBeenCalledTimes(1);
+  repository.saveTournamentGame.mockRejectedValueOnce(new Error('timeout'));
+  const remote={...saved,revision:3};
+  repository.load.mockResolvedValueOnce({...current,games:[remote]});
+  await act(async()=>{await expect(result.current.saveGame(saved)).rejects.toThrow('timeout');});
+  expect(repository.load).toHaveBeenLastCalledWith({fresh:true});
+  expect(result.current.games).toEqual([remote]);
 });

@@ -1,7 +1,7 @@
 import {prepareGame,validateTournament} from './tournaments'
 import { validateAvailability } from './playerAvailability';
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { Game, BacklogData } from "./types";
+import type { Data, Game, BacklogData } from "./types";
 import type { Repository, SaveGameOptions } from "./storage";
 import { validatePlayerSettings } from './playerAppearance';
 import { validateScoutingOverride } from './scouting';
@@ -30,6 +30,8 @@ function scoringRequest<T extends {abortSignal(signal:AbortSignal):unknown}>(req
   return request;
 }
 
+class BracketChanged extends Error {}
+
 export function createCloudRepository(): Repository {
   const client = leagueClient();
   function fail(error: { message: string; code?: string } | null) {
@@ -47,8 +49,49 @@ export function createCloudRepository(): Repository {
     fail(error);
     return data as LeagueSyncResponse;
   },cache,url ?? 'unconfigured');
+  async function writeTournamentGame(game: Game, state: Data, options?: SaveGameOptions) {
+    const tournament = state.tournaments?.find(t=>t.id===game.tournament?.id);
+    if (!tournament || tournament.deleted_at) throw Error('Tournament unavailable.');
+    const notify = options?.notifySlack === true;
+    const saved = prepareGame(game, state, notify);
+    const {data,error} = await scoringRequest(client.rpc('foos_tournament_game',{
+      p_game:saved, p_version:tournament.revision, p_notify:notify,
+    }),10000);
+    if (error?.code === 'P0001' && error.message === 'Bracket changed. Refresh and try again.')
+      throw new BracketChanged(error.message);
+    fail(error);
+    if (!Number.isInteger(data) || data <= game.revision) throw Error('Could not confirm the tournament score.');
+    return {...saved, revision:data as number};
+  }
   return {
     load: options => options?.fresh ? sync.reload() : sync.load(),
+    async saveTournamentGame(game, current, options) {
+      const old = current.games.find(g => g.id === game.id);
+      const cup = current.tournaments?.find(t => t.id === game.tournament?.id);
+      // The RPC checks both revisions under lock. Between kickoff and finish
+      // it changes only this game and increments the tournament version by one.
+      if (cup && old && game.revision > 0 && !old.ended_at && !game.ended_at && old.revision === game.revision &&
+          old.tournament?.id === cup.id && old.tournament.match === game.tournament?.match) {
+        try {
+          const saved = await writeTournamentGame(game, current, options);
+          // Keep the persisted sync cursor paired with its original snapshot.
+          // The next periodic read still reconciles all remote changes.
+          return {saved, snapshot:{
+            ...current,
+            games:current.games.map(g=>g.id===saved.id ? saved : g),
+            tournaments:current.tournaments?.map(t=>t.id===cup.id ? {...t,revision:t.revision+1} : t),
+          }};
+        } catch (error) {
+          // Only a definitive rejection before the write is safe to retry.
+          if (!(error instanceof BracketChanged)) throw error;
+        }
+      }
+      const fresh = await sync.reload();
+      if (game.revision > 0 && fresh.games.find(g=>g.id===game.id)?.revision !== game.revision)
+        throw Error('Game changed. Refresh and try again.');
+      const saved = await writeTournamentGame(game, fresh, options);
+      return {saved, snapshot:await sync.reload()};
+    },
     async attachGame(request){
       const {error}=await client.rpc('foos_attach_tournament_game',{
         p_game:request.gameId,p_revision:request.gameRevision,p_tournament:request.tournamentId,
@@ -128,11 +171,7 @@ export function createCloudRepository(): Repository {
       return data;
     },
     async saveGame(game: Game, options?: SaveGameOptions) {
-      if(game.tournament){
-        const d=await sync.reload(),saved=prepareGame(game,d,options?.notifySlack===true)
-        const {data,error}=await scoringRequest(client.rpc('foos_tournament_game',{p_game:saved,p_version:d.tournaments!.find(t=>t.id===game.tournament!.id)!.revision,p_notify:options?.notifySlack===true}),10000)
-        fail(error);return {...saved,revision:data as number}
-      }
+      if(game.tournament) return writeTournamentGame(game,await sync.reload(),options);
       const request = client.rpc(options?.notifySlack === false ? "foos_save_game_v3" : "foos_save_game_v2", {
         ...(options?.notifySlack === false ? {p_notify_slack:false} : {}),
         p_id: game.id,
