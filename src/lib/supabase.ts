@@ -23,6 +23,13 @@ export function leagueClient() {
   });
 }
 
+// Bound waits on weak Wi-Fi. A timed-out write might still have committed,
+// so the scorer verifies goal IDs and the game revision before retrying.
+function scoringRequest<T extends {abortSignal(signal:AbortSignal):unknown}>(request:T, timeoutMs:number) {
+  if (typeof AbortSignal.timeout === 'function') request.abortSignal(AbortSignal.timeout(timeoutMs));
+  return request;
+}
+
 export function createCloudRepository(): Repository {
   const client = leagueClient();
   function fail(error: { message: string; code?: string } | null) {
@@ -36,7 +43,7 @@ export function createCloudRepository(): Repository {
   let cache: Storage | undefined;
   try { if (typeof window !== 'undefined') cache = window.localStorage; } catch { /* Optional device cache. */ }
   const sync = createLeagueSync(async args => {
-    const {data,error} = await client.rpc('foos_sync_state',args);
+    const {data,error} = await scoringRequest(client.rpc('foos_sync_state',args),15000);
     fail(error);
     return data as LeagueSyncResponse;
   },cache,url ?? 'unconfigured');
@@ -123,10 +130,10 @@ export function createCloudRepository(): Repository {
     async saveGame(game: Game, options?: SaveGameOptions) {
       if(game.tournament){
         const d=await sync.reload(),saved=prepareGame(game,d,options?.notifySlack===true)
-        const {data,error}=await client.rpc('foos_tournament_game',{p_game:saved,p_version:d.tournaments!.find(t=>t.id===game.tournament!.id)!.revision,p_notify:options?.notifySlack===true})
+        const {data,error}=await scoringRequest(client.rpc('foos_tournament_game',{p_game:saved,p_version:d.tournaments!.find(t=>t.id===game.tournament!.id)!.revision,p_notify:options?.notifySlack===true}),10000)
         fail(error);return {...saved,revision:data as number}
       }
-      const { data, error } = await client.rpc(options?.notifySlack === false ? "foos_save_game_v3" : "foos_save_game_v2", {
+      const request = client.rpc(options?.notifySlack === false ? "foos_save_game_v3" : "foos_save_game_v2", {
         ...(options?.notifySlack === false ? {p_notify_slack:false} : {}),
         p_id: game.id,
         p_rivalry_id: game.rivalry_id,
@@ -146,6 +153,7 @@ export function createCloudRepository(): Repository {
           }),
         ),
       });
+      const {data,error} = await (game.ended_at ? request : scoringRequest(request,10000));
       fail(error);
       return { ...game, revision: data as number };
     },

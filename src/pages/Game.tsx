@@ -1,7 +1,10 @@
 import { MatchClock } from '../components/MatchClock';
 import { BackLink } from '../components/PageHistory';
 import {AttachTournamentGame} from '../components/AttachTournamentGame';
-import { useSpectatorCount } from '../lib/useSpectatorCount';
+import { ScoringNotice } from '../components/ScoringNotice';
+import { useGoalRecovery } from '../lib/useGoalRecovery';
+import { lastScoringScreen, readAction, savedNear, saveSession, scoringKey } from '../lib/scoringSession';
+import { useGamePresence } from '../lib/useSpectatorCount';
 import { FinishedGoalTimeline } from '../components/FinishedGoalTimeline';
 import {GameCommentsProvider} from '../lib/useGameComments';
 import {CommentsDisclosure,CommentsJump,GameComments} from '../components/GameComments';
@@ -16,7 +19,7 @@ import { useProfile } from '../lib/profile';
 import {useAutoFinishGame} from '../lib/useAutoFinishGame';
 import {useGameSlackChoice} from '../lib/useGameSlackChoice';
 import { matchesProfile, sidePlayers } from '../lib/participants';
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigationType, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   ArrowDownUp,
@@ -56,7 +59,13 @@ import { ManageGoals } from "../components/ManageGoals";
 import { ConfirmDialog } from "../components/Dialog";
 import { Momentum, RungStats, Timeline } from "../components/GameReport";
 import {eligible} from '../lib/tournaments'
+type Rematch = {gameId:string;previous:Record<Side,number>};
 export function GamePage() {
+  const {id}=useParams();
+  const [rematch,setRematch]=useState<Rematch|null>(null);
+  return <GameScreen key={id} rematch={rematch} setRematch={setRematch}/>;
+}
+function GameScreen({rematch,setRematch}:{rematch:Rematch|null;setRematch:(next:Rematch|null)=>void}) {
   const design=useDesign();
   const location = useLocation();
   const kickoff = useNavigationType() === "PUSH" && location.state?.kickoff === true;
@@ -65,41 +74,67 @@ export function GamePage() {
   const watchReplay = searchParams.get("play") === "1";
   const { id } = useParams(),
     store = useStore(),
-    navigate = useNavigate(),
-    [draft, setDraft] = useState<Goal | null>(null),
-    [editing, setEditing] = useState(false),
-    [openingRevision, setOpeningRevision] = useState(0),
-    [confirmationGame, setConfirmationGame] = useState<Game | null>(null),
+    navigate = useNavigate();
+  const [fallback]=useState(()=>store.cloud && !store.hasLoaded ? lastScoringScreen(id) : null);
+  const cached=!store.hasLoaded ? fallback : null;
+  const shared = (store.allGames??store.games).find(g=>g.id===id) ?? cached?.game;
+  const [restored] = useState(()=>shared ? readAction(shared) : null);
+  const recoveredDraft = restored?.kind==='goal' ? restored : null;
+  const [draft, setDraft] = useState<Goal | null>(recoveredDraft?.goal ?? null);
+  const recovery = useGoalRecovery(shared, Boolean(draft));
+  const game = recovery.game;
+  const unsynced = recovery.pending.length > 0;
+  const blockChanges = store.busy || unsynced || recovery.offline;
+  const actionKey = game ? scoringKey(game)+':action' : '';
+  const [editing, setEditing] = useState(recoveredDraft?.editing ?? false),
+    [openingRevision, setOpeningRevision] = useState(restored?.revision ?? 0),
+    [confirmationGame, setConfirmationGame] = useState<Game | null>(restored ? game ?? null : null),
     [confirm, setConfirm] = useState<"finish" | "discard" | "undo" | "delete" | null>(
-      null,
+      restored && restored.kind!=='goal' && restored.kind!=='remove' ? restored.kind : null,
     ),
-    [removing, setRemoving] = useState<Goal | null>(null),
+    [removing, setRemoving] = useState<Goal | null>(restored?.kind==='remove' ? game?.goals.find(g=>g.id===restored.goalId) ?? null : null),
     [winningGame,setWinningGame] = useState<Game|null>(null),
     [dismissedWin,setDismissedWin] = useState<string|null>(null);
   const [notifySlack,setNotifySlack] = useGameSlackChoice(id??'');
-  const [tableDraft, setTableDraft] = useState(false);
+  const [tableDraft, setTableDraft] = useState(recoveredDraft?.table ?? false);
+  const keepDraft=useCallback((goal:Goal)=>{
+    if(shared && !shared.ended_at) saveSession(actionKey,{kind:'goal',goal,editing,table:tableDraft,revision:openingRevision});
+  },[actionKey,editing,tableDraft,openingRevision,shared]);
+  useLayoutEffect(()=>{
+    if (!actionKey || draft) return;
+    if (removing && !shared?.ended_at) saveSession(actionKey,{kind:'remove',goalId:removing.id,revision:openingRevision});
+    else if(confirm && confirm!=='delete' && !shared?.ended_at) saveSession(actionKey,{kind:confirm,revision:confirmationGame?.revision});
+    else saveSession(actionKey,null);
+  },[actionKey,confirm,confirmationGame,removing,draft,openingRevision,shared?.ended_at]);
   const [colorsFlipped, flipColors] = useLocalGameColors(id ?? '');
   const profile = useProfile();
   const [orientation, setOrientation] = useState<{context:string;near:Side}|null>(null);
   const [pauseError, setPauseError] = useState('');
   const [confirmation, setConfirmation] = useState<{gameId: string; goal: Goal} | null>(null);
-  const [rematch, setRematch] = useState<{gameId: string; previous: Record<Side, number>} | null>(null);
   const [lastLiveId, setLastLiveId] = useState<string | null>(null);
-  const game = (store.allGames??store.games).find((g) => g.id === id),
-    r = store.rivalries.find((r) => r.id === game?.rivalry_id);
+  const r = store.rivalries.find((r) => r.id === game?.rivalry_id) ?? cached?.rivalry;
+  useLayoutEffect(()=>{
+    if(!store.cloud || !store.hasLoaded) return;
+    if(shared && r && !shared.ended_at) saveSession('tabletalk.last-scorer',{game:shared,rivalry:r});
+    else if(lastScoringScreen(id)) saveSession('tabletalk.last-scorer',null);
+  },[store.cloud,store.hasLoaded,shared,r,id]);
   const preferredNear:Side = r && sidePlayers(r,'b').some(person=>matchesProfile(person,profile)) ? 'b' : 'a';
   const orientationContext = JSON.stringify([id,profile,preferredNear]);
   // A new game/profile gets its own default; score updates never undo a manual flip.
   if (orientation && orientation.context !== orientationContext) setOrientation(null);
-  const scoringNear = orientation?.context === orientationContext ? orientation.near : preferredNear;
-  const flipScoringSides = () => setOrientation({context:orientationContext,near:scoringNear === 'a' ? 'b' : 'a'});
-  const autoFinishSeconds = useAutoFinishGame(game,store.busy||Boolean(draft||removing||confirm==='undo'||confirm==='discard'||confirm==='delete'),notifySlack,async (finished,options)=>{
+  const scoringNear = orientation?.context === orientationContext ? orientation.near : savedNear(orientationContext,preferredNear);
+  const flipScoringSides = () => {
+    const near=scoringNear==='a'?'b':'a';
+    saveSession('tabletalk.near:'+orientationContext,near);
+    setOrientation({context:orientationContext,near});
+  };
+  const autoFinishSeconds = useAutoFinishGame(shared,blockChanges||Boolean(draft||removing||confirm),notifySlack,async (finished,options)=>{
     await store.saveGame(finished,options);
     setWinningGame(null);setConfirm(null);
   });
-  const spectatorCount = useSpectatorCount(game && r && !game.ended_at && !game.deleted_at && !r.deleted_at ? game.id : undefined, 'scorer');
+  const {count:spectatorCount,otherScorer} = useGamePresence(game && r && !game.ended_at && !game.deleted_at && !r.deleted_at ? game.id : undefined, 'scorer');
   const panel = useRef<HTMLElement>(null);
-  const startedGame = kickoff && game && !game.ended_at ? game.id : null;
+  const startedGame = (kickoff || restored || cached) && game && !game.ended_at ? game.id : null;
   useEffect(() => {
     if (!startedGame || !panel.current?.scrollIntoView) return;
     const frame = requestAnimationFrame(() => panel.current?.scrollIntoView({
@@ -120,18 +155,11 @@ export function GamePage() {
     if (recordKey || watchReplay) document.getElementById("momentum")?.scrollIntoView?.({ block: "start" });
   }, [id, recordKey, watchReplay]);
   useEffect(() => {
-    setDraft(null);
-    setConfirm(null);
-    setRemoving(null);
-    setWinningGame(null);
-    setDismissedWin(null);
-  }, [id]);
-  useEffect(() => {
     if (!game || game.ended_at || game.paused_at || !isWinningScore(gameScore(game)) ||
-      draft || confirm || removing || winningGame || store.busy ||
+      draft || confirm || removing || winningGame || blockChanges ||
       dismissedWin === `${game.id}:${game.revision}`) return;
     setWinningGame(game);
-  }, [game,draft,confirm,removing,winningGame,store.busy,dismissedWin]);
+  }, [game,draft,confirm,removing,winningGame,blockChanges,dismissedWin]);
   if (!game || !r)
     return (
       <div className="empty-state">
@@ -147,9 +175,9 @@ export function GamePage() {
     w = winner(game),
     won = isWinningScore(s),
     last = orderedGoals(game.goals).at(-1);
-  const scoringDisabled = store.busy || Boolean(game.paused_at) || (!game.lineup && (['a','b'] as const).some(side => sidePlayers(r, side).length === 2));
+  const scoringDisabled = store.busy || recovery.conflict || recovery.failed || Boolean(game.paused_at) || (!game.lineup && (['a','b'] as const).some(side => sidePlayers(r, side).length === 2));
   function beginGoal(side: Side, rung: Rung, fromTable = false) {
-    if (scoringDisabled) return;
+    if (scoringDisabled || draft || !live) return;
     setTableDraft(fromTable);
     const tapped = Date.now();
     setOpeningRevision(game!.revision);
@@ -167,9 +195,14 @@ export function GamePage() {
     });
   }
   async function saveGoal(goal: Goal) {
-    const updated = changeGoal(game!, openingRevision, goal, editing);
-    await store.saveGame(updated);
-    if (!editing) setConfirmation({gameId: updated.id, goal});
+    if (editing) {
+      if (recovery.offline) throw new Error('Reconnect to save this correction. Your draft is still here.');
+      await store.saveGame(changeGoal(game!,openingRevision,goal,true));
+    }
+    else {
+      await recovery.add(goal,openingRevision);
+      setConfirmation({gameId: game!.id, goal});
+    }
   }
   const confirmedGoal = live && confirmation?.gameId === game.id && last?.id === confirmation.goal.id
     ? confirmation.goal : undefined;
@@ -182,7 +215,7 @@ export function GamePage() {
     clast = orderedGoals(cg.goals).at(-1);
 
   const pauseControl = <div className="pause-action"><button type="button" className={`table-tool game-pause${game.paused_at ? ' is-paused' : ''}`}
-    disabled={store.busy || Boolean(draft || confirm || winningGame || removing)}
+    disabled={blockChanges || Boolean(draft || confirm || winningGame || removing)}
     onClick={()=>{setPauseError('');void store.setGamePaused(game,!game.paused_at).catch(e=>setPauseError(e instanceof Error ? e.message : 'Could not update pause.'));}}>
     {game.paused_at ? <Play size={15}/> : <Pause size={15}/>}{game.paused_at ? 'Resume game' : 'Pause game'}
   </button>{pauseError && <small role="alert">{pauseError}</small>}</div>;
@@ -194,7 +227,7 @@ export function GamePage() {
 
 
   return (
-    <GameCommentsProvider key={game.id} game={game} rivalry={r} players={store.players??[]}><GameColors.Provider value={live && colorsFlipped}>
+    <GameCommentsProvider key={game.id} game={shared!} rivalry={r} players={store.players??[]}><GameColors.Provider value={live && colorsFlipped}>
       {game.tournament&&<aside className="cup-banner"><Link to={'/tournaments/'+game.tournament.id}>Return to bracket · Game {game.tournament.number}</Link>
       {!eligible(game)&&<div>Started {game.tournament.start.a}–{game.tournament.start.b} · Tournament only · No league stats or Elo</div>}
       {live&&<SlackNotificationChoice checked={notifySlack} onChange={setNotifySlack}/>}
@@ -227,9 +260,11 @@ export function GamePage() {
         </span>
         </div>
       </div>
+      {!live && unsynced && <ScoringNotice game={game} rivalry={r} recovery={recovery} busy={store.busy} otherScorer={false}/>}
       {!live ? <><GameResult key={game.id} game={game} rivalry={r} animate={lastLiveId === game.id}/>{eligible(game)&&<GameEloImpact gameId={game.id}/>}</>
         : <section ref={panel} className={`live-score-panel scorer-layout-${design.scorerLayout} is-live`}>
-        <TableScorer spectatorCount={spectatorCount} key={game.id} game={game} rivalry={r} scores={s} disabled={scoringDisabled}
+        <ScoringNotice game={game} rivalry={r} recovery={recovery} busy={store.busy} otherScorer={otherScorer}/>
+        <TableScorer syncLabel={unsynced ? recovery.conflict ? 'Exit to review goals' : recovery.pending.length+' unsynced' : otherScorer ? 'Another scorer' : recovery.offline ? 'Offline' : undefined} spectatorCount={spectatorCount} key={game.id} game={game} rivalry={r} scores={s} disabled={scoringDisabled}
           centralClock near={scoringNear}
           colorControl={<button type="button" className="table-tool live-color-flip" aria-pressed={colorsFlipped}
             onClick={flipColors} title="Swap black and white for this game on this device">
@@ -238,14 +273,14 @@ export function GamePage() {
             onClick={flipScoringSides} title="Switch the top and bottom teams">
             <ArrowDownUp size={15} aria-hidden="true"/>Flip sides</button>}
           promptPaused={Boolean(draft || winningGame || confirm || removing)}
-          busy={store.busy} onSave={store.saveGame} pauseControl={pauseControl}
+          busy={blockChanges} onSave={store.saveGame} pauseControl={pauseControl}
           onGoal={(side, rung) => beginGoal(side, rung, true)}>{gameClock}</TableScorer>
         <LiveScoringLayout spectatorCount={spectatorCount} rivalry={r} lineup={game.lineup} scores={s}
             near={scoringNear}
             rematchFrom={rematch?.gameId === game.id && !game.goals.length ? rematch.previous : undefined}
             clock={gameClock}
-            whitePositions={<TeamPositions onlySide="b" defenseFirst={scoringNear === 'b'} game={game} rivalry={r} busy={store.busy || Boolean(game.paused_at)} onSave={store.saveGame}/>}
-            blackPositions={<TeamPositions onlySide="a" defenseFirst={scoringNear === 'a'} game={game} rivalry={r} busy={store.busy || Boolean(game.paused_at)} onSave={store.saveGame}/>}
+            whitePositions={<TeamPositions onlySide="b" defenseFirst={scoringNear === 'b'} game={game} rivalry={r} busy={blockChanges || Boolean(game.paused_at)} onSave={store.saveGame}/>}
+            blackPositions={<TeamPositions onlySide="a" defenseFirst={scoringNear === 'a'} game={game} rivalry={r} busy={blockChanges || Boolean(game.paused_at)} onSave={store.saveGame}/>}
             disabled={scoringDisabled} onGoal={beginGoal}
             pulse={confirmedGoal && {id: confirmedGoal.id, side: creditedSide(confirmedGoal)}}/>
             {won && (
@@ -257,7 +292,7 @@ export function GamePage() {
             <div className="scoring-actions">
               <button
                 className="button secondary"
-                disabled={!last || scoringDisabled}
+                disabled={!last || scoringDisabled || blockChanges}
                 onClick={() => openConfirm("undo")}
               >
                 <Undo2 size={17} />
@@ -265,14 +300,14 @@ export function GamePage() {
               </button>
               <button
                 className="button primary"
-                disabled={!game.goals.length || scoringDisabled}
+                disabled={!game.goals.length || scoringDisabled || blockChanges}
                 onClick={() => openConfirm("finish")}
               >
                 <Flag size={17} />
                 Finish game
               </button>
             </div>
-            <ManageGoals key={"manage-"+game.id} game={game} rivalry={r} disabled={store.busy}
+            <ManageGoals key={"manage-"+game.id} game={game} rivalry={r} disabled={blockChanges}
               onEdit={goal=>{setOpeningRevision(game.revision);setEditing(true);setDraft(goal);}}
               onRemove={goal=>{setOpeningRevision(game.revision);setRemoving(goal);}}/>
             <CommentsDisclosure/>
@@ -284,7 +319,7 @@ export function GamePage() {
             rivalry={r}
             compact
             confirmedId={confirmedGoal?.id}
-            onEdit={game.paused_at ? undefined : (g) => {
+            onEdit={game.paused_at || blockChanges ? undefined : (g) => {
               setOpeningRevision(game.revision);
               setEditing(true);
               setDraft(g);
@@ -304,7 +339,7 @@ export function GamePage() {
             </details>
             <span className="save-status">
               <CircleCheck size={14} />
-              {store.busy
+              {unsynced ? "Waiting for confirmation" : recovery.offline ? "Offline" : store.busy
                 ? "Saving…"
                 : store.cloud
                   ? "Saved to the shared table"
@@ -312,7 +347,7 @@ export function GamePage() {
             </span>
             <button
               className="text-button muted"
-              disabled={store.busy}
+              disabled={blockChanges}
               onClick={() => openConfirm("discard")}
             >
               <Trash2 size={14} />
@@ -386,6 +421,8 @@ export function GamePage() {
         <GoalDialog
           key={draft.id}
           goal={draft}
+          restored={recoveredDraft?.goal.id===draft.id}
+          onDraft={keepDraft}
           rivalry={r}
           editing={editing}
           currentScore={tableDraft && !editing ? s : undefined}

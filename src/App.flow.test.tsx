@@ -1136,3 +1136,148 @@ it('attaches the original finished game to the chosen bracket without replaying 
  expect(save).not.toHaveBeenCalled();
  expect(screen.queryByRole('button',{name:'Add to tournament'})).toBeNull();
 });
+
+async function openRecoveryGame() {
+  openApp('/game/g');
+  await screen.findByRole('heading',{name:'Live game'});
+}
+async function recordAttack(player='Ada') {
+  fireEvent.click(screen.getByRole('button',{name:player+' attacker goal'}));
+  await confirm('Add goal for '+player);
+}
+
+it('retains offline goals through refresh and sends one batch on repeated reconnects',async()=>{
+  seed({rivalries:[rivalry],games:[baseGame]});
+  const online=vi.spyOn(navigator,'onLine','get').mockReturnValue(false);
+  const write=vi.spyOn(LocalRepository.prototype,'saveGame');
+  await openRecoveryGame();
+  await recordAttack();
+  await recordAttack('Bea');
+  expect(write).not.toHaveBeenCalled();
+  cleanup();
+  await openRecoveryGame();
+  expect(screen.getByText(/2 unsynced goals/)).toBeTruthy();
+  expect(screen.getByRole('button',{name:'Finish game'}).hasAttribute('disabled')).toBe(true);
+  act(()=>{
+    online.mockReturnValue(true);
+    window.dispatchEvent(new Event('online'));
+    window.dispatchEvent(new Event('online'));
+  });
+  await waitFor(()=>expect(screen.queryByText(/2 unsynced goals/)).toBeNull());
+  await waitFor(()=>expect(stored().games[0].goals.map(g=>g.actor_side)).toEqual(['a','b']));
+  expect(write).toHaveBeenCalledTimes(1);
+  expect(new Set(stored().games[0].goals.map(g=>g.id)).size).toBe(2);
+});
+
+it('keeps a new draft open when reconnecting and includes it once when confirmed',async()=>{
+  seed({rivalries:[rivalry],games:[baseGame]});
+  const online=vi.spyOn(navigator,'onLine','get').mockReturnValue(false);
+  await openRecoveryGame();
+  await recordAttack();
+  fireEvent.click(screen.getByRole('button',{name:'Bea attacker goal'}));
+  act(()=>{online.mockReturnValue(true); window.dispatchEvent(new Event('online'));});
+  await screen.findByText(/Waiting to sync/);
+  expect(stored().games[0].goals).toHaveLength(0);
+  await confirm('Add goal for Bea');
+  expect(stored().games[0].goals.map(g=>g.actor_side)).toEqual(['a','b']);
+});
+
+it('recognizes a goal committed before its confirmation was lost',async()=>{
+  seed({rivalries:[rivalry],games:[baseGame]});
+  const original=LocalRepository.prototype.saveGame;
+  const write=vi.spyOn(LocalRepository.prototype,'saveGame').mockImplementationOnce(async function(this:LocalRepository,g){
+    await original.call(this,g);
+    throw new Error('Failed to fetch');
+  });
+  await openRecoveryGame();
+  await recordAttack();
+  cleanup();
+  await openRecoveryGame();
+  expect(screen.queryByText(/unsynced goal/)).toBeNull();
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(write).toHaveBeenCalledTimes(1);
+  expect(stored().games[0].goals).toHaveLength(1);
+});
+
+it('retries the same goal ID after a dropped write and rapid repeated taps',async()=>{
+  seed({rivalries:[rivalry],games:[baseGame]});
+  const write=vi.spyOn(LocalRepository.prototype,'saveGame').mockRejectedValueOnce(new Error('Failed to fetch'));
+  await openRecoveryGame();
+  await recordAttack();
+  const notice=screen.getByLabelText('Scoring status');
+  const retry=within(notice).getByRole('button',{name:'Retry'});
+  fireEvent.click(retry);
+  fireEvent.click(retry);
+  await waitFor(()=>expect(stored().games[0].goals).toHaveLength(1));
+  expect(write).toHaveBeenCalledTimes(2);
+  expect(stored().games[0].goals[0].id).toBe(write.mock.calls[0][0].goals[0].id);
+});
+
+it('requires review before merging a pending goal with another device’s score',async()=>{
+  seed({rivalries:[rivalry],games:[baseGame]});
+  const online=vi.spyOn(navigator,'onLine','get').mockReturnValue(false);
+  const write=vi.spyOn(LocalRepository.prototype,'saveGame');
+  await openRecoveryGame();
+  await recordAttack('Bea');
+  cleanup();
+  seed({rivalries:[rivalry],games:[{...baseGame,revision:2,goals:[goal]}]});
+  online.mockReturnValue(true);
+  await openRecoveryGame();
+  expect(screen.getByText('Score changed elsewhere')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:'Drop local copy'}));
+  expect(screen.getByRole('button',{name:'Confirm drop'})).toBeTruthy();
+  expect(write).not.toHaveBeenCalled();
+  fireEvent.click(within(screen.getByLabelText('Scoring status')).getByRole('button',{name:'Cancel'}));
+  fireEvent.click(screen.getByRole('button',{name:'Add missing goal'}));
+  await waitFor(()=>expect(stored().games[0].goals.map(g=>g.actor_side)).toEqual(['a','b']));
+  expect(write).toHaveBeenCalledTimes(1);
+});
+
+it('restores a flipped table, draft flags and an undo prompt without auto-confirming',async()=>{
+  seed({rivalries:[rivalry],games:[baseGame]});
+  await openRecoveryGame();
+  fireEvent.click(screen.getByRole('button',{name:'Flip sides'}));
+  fireEvent.click(screen.getByRole('button',{name:'Ada attacker goal'}));
+  fireEvent.click(screen.getByRole('button',{name:/Bank shot/}));
+  cleanup();
+  await openRecoveryGame();
+  expect(screen.getAllByRole('group',{name:/scoring rungs/})[0].getAttribute('aria-label')).toBe('Black scoring rungs');
+  expect(screen.getByText(/Restored draft/)).toBeTruthy();
+  expect(screen.getByRole('button',{name:/Bank shot/}).getAttribute('aria-pressed')).toBe('true');
+  expect(screen.getByText(/Auto-save stopped/)).toBeTruthy();
+  await confirm('Add goal for Ada');
+  fireEvent.click(screen.getByRole('button',{name:'Undo goal'}));
+  cleanup();
+  await openRecoveryGame();
+  expect(screen.getByRole('dialog',{name:'Undo the last goal?'})).toBeTruthy();
+  expect(stored().games[0].goals).toHaveLength(1);
+});
+
+it('lets a scorer remove only a duplicate from a batch before merging the remaining goal',async()=>{
+  seed({rivalries:[rivalry],games:[baseGame]});
+  const online=vi.spyOn(navigator,'onLine','get').mockReturnValue(false);
+  await openRecoveryGame();
+  await recordAttack('Bea');
+  await recordAttack('Ada');
+  cleanup();
+  seed({rivalries:[rivalry],games:[{...baseGame,revision:2,goals:[goal]}]});
+  online.mockReturnValue(true);
+  await openRecoveryGame();
+  const notice=within(screen.getByLabelText('Scoring status'));
+  fireEvent.click(notice.getAllByRole('button',{name:'Drop local copy'})[1]);
+  fireEvent.click(notice.getByRole('button',{name:'Confirm drop'}));
+  expect(stored().games[0].goals).toEqual([goal]);
+  fireEvent.click(notice.getByRole('button',{name:'Add missing goal'}));
+  await waitFor(()=>expect(stored().games[0].goals.map(g=>g.actor_side)).toEqual(['a','b']));
+});
+
+it('restores table mode after a page reload with no extra taps or goals',async()=>{
+  seed({rivalries:[rivalry],games:[baseGame]});
+  await openRecoveryGame();
+  fireEvent.click(screen.getByRole('button',{name:'Full screen'}));
+  act(()=>{window.dispatchEvent(new Event('pagehide'));});
+  cleanup();
+  await openRecoveryGame();
+  expect(await screen.findByRole('dialog',{name:'Full screen scoring'})).toBeTruthy();
+  expect(stored().games[0].goals).toEqual([]);
+});

@@ -1,3 +1,4 @@
+import {lastScoringScreen} from "./lib/scoringSession";
 import { SyncNotice } from "./components/SyncNotice";
 import { EntryMotion } from "./components/EntryMotion";
 import { AppNavigation } from "./components/AppNavigation";
@@ -77,7 +78,7 @@ function LoadingPage() {
 }
 
 function AppContent() {
-  const { search } = useLocation();
+  const { search, pathname } = useLocation();
   const store = useStore(),
     [clear, setClear] = useState(false);
   return (
@@ -102,7 +103,7 @@ function AppContent() {
         )}
         <SyncNotice error={store.error} kind={store.errorKind} hasLoaded={store.hasLoaded}
           refreshing={store.refreshing} busy={store.busy} onRetry={()=>void store.refresh()}/>
-        {store.loading ? <LoadingPage/> : (
+        {!store.hasLoaded && store.error && !lastScoringScreen(pathname.match(/^\/game\/([^/]+)\/?$/)?.[1]) ? null : store.loading ? <LoadingPage/> : (
           <Suspense fallback={<LoadingPage/>}>
             <Routes>
               <Route path="/" element={<Dashboard />} />

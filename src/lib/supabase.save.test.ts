@@ -23,3 +23,12 @@ it('does not retry through the notifying path if the opt-out save fails',async()
  await expect(createCloudRepository().saveGame(game,{notifySlack:false})).rejects.toThrow('Save unavailable');
  expect(rpc).toHaveBeenCalledTimes(1);
 });
+
+it('bounds live writes and keeps the original revision for safe recovery',async()=>{
+ const abortSignal=vi.fn();
+ rpc.mockReturnValue(Object.assign(Promise.resolve({data:3,error:null}),{abortSignal}));
+ const saved=await createCloudRepository().saveGame({...game,ended_at:null});
+ expect(saved.revision).toBe(3);
+ expect(abortSignal).toHaveBeenCalledWith(expect.any(AbortSignal));
+ expect(rpc).toHaveBeenCalledExactlyOnceWith('foos_save_game_v2',expect.objectContaining({p_expected_revision:2}));
+});

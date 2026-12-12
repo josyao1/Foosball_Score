@@ -1,3 +1,4 @@
+import {sessionValue,saveSession} from '../lib/scoringSession';
 import { SpectatorCount } from './SpectatorCount';
 import {CommentsDisclosure} from './GameComments';
 import { useGameColor } from '../lib/GameColors';
@@ -17,6 +18,7 @@ import './table-scorer.css';
 
 type Props = {
   spectatorCount?: number;
+  syncLabel?: string;
   near: Side;
   children: ReactNode;
   centralClock?: boolean;
@@ -34,7 +36,7 @@ type Props = {
 };
 const farRungs = [...RUNGS].reverse();
 
-export function TableScorer({near, spectatorCount = 0, game, rivalry, scores, disabled, onGoal, children, promptPaused, busy, onSave, pauseControl, centralClock = false, flipControl, colorControl}: Props) {
+export function TableScorer({syncLabel,near, spectatorCount = 0, game, rivalry, scores, disabled, onGoal, children, promptPaused, busy, onSave, pauseControl, centralClock = false, flipControl, colorControl}: Props) {
   const color = useGameColor();
   const [swapError, setSwapError] = useState('');
   const [swapping, setSwapping] = useState(false);
@@ -89,6 +91,18 @@ export function TableScorer({near, spectatorCount = 0, game, rivalry, scores, di
     }
   }, [active,near,game.lineup?.a.attack,game.lineup?.a.defense,game.lineup?.b.attack,game.lineup?.b.defense]);
   useEffect(() => () => nameAnimations.current.forEach(animation => animation.cancel()), []);
+
+  useEffect(()=>{
+    const key='tabletalk.table-mode';
+    if (sessionValue<string>(key)===game.id && !promptPaused && !dialog.current?.open) {
+      saveSession(key,null);
+      dialog.current?.showModal();
+      setActive(true);
+    }
+    const remember=()=>saveSession(key,dialog.current?.open ? game.id : null);
+    window.addEventListener('pagehide',remember);
+    return ()=>window.removeEventListener('pagehide',remember);
+  },[game.id,promptPaused]);
 
   function open() {
     const modal = dialog.current;
@@ -152,7 +166,7 @@ export function TableScorer({near, spectatorCount = 0, game, rivalry, scores, di
       {flipControl}
       {colorControl}
       <ScreenAwake {...lock}/>
-      <button type="button" className="table-launch" onClick={open} disabled={busy}
+      <button type="button" className="table-launch" onClick={open} disabled={busy && !syncLabel}
       aria-haspopup="dialog" aria-label="Full screen" title="Full screen"><Maximize size={16} aria-hidden="true"/><span>Full screen</span></button>
     </div>
     <dialog ref={dialog} className="table-mode" aria-label="Full screen scoring"
@@ -170,7 +184,7 @@ export function TableScorer({near, spectatorCount = 0, game, rivalry, scores, di
                 {point === side && <small className="match-point-label">Match point</small>}
               </span>)}
             </div>
-            <div className="table-clock">{children}</div></div>
+            <div className="table-clock">{children}</div>{syncLabel && <div className="table-sync" role="status">{syncLabel}</div>}</div>
             <div className="table-end-controls"><CommentsDisclosure fullscreen/>
             <button ref={closeButton} type="button" className="table-tool" aria-label="Exit full screen"
               onClick={() => dialog.current?.close()}><Minimize size={16} aria-hidden="true"/>Exit</button></div>

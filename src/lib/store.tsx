@@ -64,7 +64,8 @@ function useDataStore() {
   },[getRepo]);
   useEffect(()=>{
     const available=()=>!document.hidden&&navigator.onLine!==false;
-    if(available())void refresh();
+    if(available() || !cloudConfigured)void refresh();
+    else if (navigator.onLine === false) {setLoading(false);setError("Offline. Scores will refresh when you reconnect.");}
     const id=window.setInterval(()=>{
       const delay=refreshDelay({live:currentData.current.games.some(g=>!g.ended_at&&!g.deleted_at),gamePage:/^\/(game|watch)\//.test(window.location.pathname),failures:failures.current});
       if(available()&&Date.now()-lastAttempt.current>=delay)void refresh();
@@ -87,6 +88,7 @@ function useDataStore() {
     try {
       const result = await fn(getRepo());
       setData((old) => apply(old, result));
+      if (!cloudConfigured) setHasLoaded(true);
       return result;
     } catch (e) {
       setErrorKind('save');setError(e instanceof Error ? e.message : "Could not save.");

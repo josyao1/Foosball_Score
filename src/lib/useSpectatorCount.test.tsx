@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { useSpectatorCount } from './useSpectatorCount';
+import { useGamePresence, useSpectatorCount } from './useSpectatorCount';
 const mocks=vi.hoisted(()=>({clients:[] as any[]}));
 vi.mock('@supabase/supabase-js',()=>({createClient:()=>{
   const ch={on:vi.fn((_type,_filter,callback)=>{ch.sync=callback;return ch;}),
@@ -18,7 +18,7 @@ it('listens without counting the scorer, counts spectator keys once, and clears 
   const {ch,channel}=mocks.clients[0];
   expect(channel.mock.calls[0][0]).toBe('game-spectators:game-a');
   act(()=>ch.status('SUBSCRIBED'));
-  expect(ch.track).not.toHaveBeenCalled();
+  expect(ch.track).toHaveBeenCalledWith({role:'scorer',screenId:expect.any(String)});
   ch.presenceState.mockReturnValue({one:[{role:'spectator'},{role:'spectator'}],two:[{role:'spectator'}],scorer:[{role:'scorer'}]});
   act(()=>ch.sync());expect(result.current).toBe(2);
   act(()=>ch.status('CHANNEL_ERROR'));expect(result.current).toBe(0);
@@ -55,4 +55,20 @@ it('keeps development presence offline unless cloud testing is explicitly enable
  vi.stubEnv('DEV',true);vi.stubEnv('VITE_USE_CLOUD','false');
  renderHook(()=>useSpectatorCount('game-a','spectator'));
  expect(mocks.clients).toHaveLength(0);
+});
+
+it('warns only about other visible scoring screens and clears on disconnect',()=>{
+  const {result}=renderHook(()=>useGamePresence('game-a','scorer'));
+  const {ch}=mocks.clients[0];
+  act(()=>ch.status('SUBSCRIBED'));
+  const self=ch.track.mock.calls[0][0];
+  ch.presenceState.mockReturnValue({self:[self],viewer:[{role:'spectator'}]});
+  act(()=>ch.sync());expect(result.current).toMatchObject({otherScorer:false,count:1});
+  ch.presenceState.mockReturnValue({self:[self],other:[{role:'scorer',screenId:'second'}]});
+  act(()=>ch.sync());expect(result.current).toMatchObject({otherScorer:true,count:0});
+  const hidden=vi.spyOn(document,'hidden','get').mockReturnValue(true);
+  act(()=>document.dispatchEvent(new Event('visibilitychange')));
+  expect(ch.untrack).toHaveBeenCalledTimes(1);
+  hidden.mockRestore();
+  act(()=>ch.status('CHANNEL_ERROR'));expect(result.current.otherScorer).toBe(false);
 });

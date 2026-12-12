@@ -1,3 +1,4 @@
+import { idleMinutes, readBatch, scoringKey } from '../lib/scoringSession';
 import { HomeTournaments } from '../components/HomeTournaments';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -5,7 +6,8 @@ import { ArrowUpRight, Eye, Swords, Radio } from 'lucide-react';
 import { useElo } from '../lib/useElo';
 import { useStore } from '../lib/store';
 import { useWeeklyFeature } from '../lib/useWeeklyFeature';
-import { score } from '../lib/stats';
+import { gameScore } from '../lib/stats';
+import { playerName } from '../lib/types';
 import { useProfile } from '../lib/profile';
 import { HomePersonal } from '../components/HomePersonal';
 import { HomeWeeklyGame } from '../components/HomeWeeklyGame';
@@ -20,7 +22,7 @@ import './dashboard.css';
 const homeDate=dateFormatter({weekday:'long',month:'long',day:'numeric'});
 
 export function Dashboard() {
-  const { games, rivalries, players } = useStore();
+  const { games, allGames, rivalries, players } = useStore();
   const { rows, impacts } = useElo();
   const feature = useWeeklyFeature();
   const profile = useProfile();
@@ -30,7 +32,7 @@ export function Dashboard() {
   const bestRank = feature.best ? ranks.get(feature.best.game.id) : undefined;
 
   const [creating, setCreating] = useState(false);
-  const live = games.filter(g => !g.ended_at && !g.deleted_at && Date.parse(g.started_at) <= now).flatMap(game => {
+  const live = (allGames ?? games).filter(g => !g.ended_at && !g.deleted_at && Date.parse(g.started_at) <= now).flatMap(game => {
     const rivalry = rivalries.find(r => r.id === game.rivalry_id && !r.deleted_at);
     return rivalry ? [{game, rivalry}] : [];
   });
@@ -44,13 +46,21 @@ export function Dashboard() {
       <HomeTrends now={now}/>
     </div>
     <div className="home-league-section">
-    {live.length > 0 && <section className="home-live" aria-label="Live games">{live.map(({game,rivalry}) => {const s=score(game.goals);return <div className="home-live-card" key={game.id}>
-      <Link className="home-live-watch" to={'/game/' + game.id + '/watch'} aria-label={'Watch live: ' + rivalry.player_a + ' vs ' + rivalry.player_b}>
+    {live.length > 0 && <section className="home-live" aria-label="Live games">{live.map(({game,rivalry}) => {
+      const s = gameScore(game), black='a', white='b';
+      const idle = idleMinutes(game,now);
+      const waiting = readBatch(scoringKey(game))?.goals.some(goal=>!game.goals.some(g=>g.id===goal.id));
+      const status = waiting ? 'Unsynced goals on this tab' : idle>=60
+        ? (game.paused_at?'Paused':'No scoring')+' · '+(idle>=1440 ? Math.floor(idle/1440)+'d' : Math.floor(idle/60)+'h')
+        : null;
+      const first = playerName(rivalry,black), second = playerName(rivalry,white);
+      return <div className="home-live-card" key={game.id}>
+      <Link className="home-live-watch" to={'/game/' + game.id + '/watch'} aria-label={'Watch live: ' + first + ' vs ' + second}>
         <Radio className="home-live-radio" size={18} aria-hidden="true"/>
-        <span><strong>{rivalry.player_a} vs {rivalry.player_b}</strong><small><Eye size={13} aria-hidden="true"/> Watch live · Spectator scoreboard</small></span>
-        <b>{s.a}–{s.b}</b><ArrowUpRight size={16} aria-hidden="true"/>
+        <span><strong>{first} vs {second}</strong><small>{status ? <strong className="home-live-warning">{status}</strong> : <><Eye size={13} aria-hidden="true"/> Watch live</>}</small></span>
+        <b>{s[black]}–{s[white]}</b><ArrowUpRight size={16} aria-hidden="true"/>
       </Link>
-      <Link className="home-live-score-link" to={'/game/' + game.id}>Score game</Link>
+      <Link className="home-live-score-link" to={'/game/' + game.id}>{status?'Review game':'Score game'}</Link>
     </div>;})}</section>}
     <div className={`home-briefing-grid${feature.settings.enabled ? ' has-weekly' : ''}`}>
       <HomeWeeklyGame feature={feature} rank={bestRank}/>

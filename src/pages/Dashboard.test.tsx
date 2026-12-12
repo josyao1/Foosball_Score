@@ -50,11 +50,22 @@ it('does not display a future-dated game as live',()=>{
 });
 
 it('keeps spectator and scoring links separate',()=>{
- state.games=[...games,{...games[0],id:'live',ended_at:null}];
+ state.games=[...games,{...games[0],id:'live',started_at:'2026-11-24T19:55:00Z',ended_at:null}];
  try {
   render(<MemoryRouter><Dashboard/></MemoryRouter>);
   const live=within(screen.getByRole('region',{name:'Live games'}));
   expect(live.getByRole('link',{name:'Watch live: Ada vs Bea'}).getAttribute('href')).toBe('/game/live/watch');
   expect(live.getByRole('link',{name:'Score game'}).getAttribute('href')).toBe('/game/live');
+ } finally {state.games=games;}
+});
+
+it('flags an hour without scoring for review without ending or discarding the game',()=>{
+ const idle={...games[0],id:'idle',goals:[],ended_at:null};
+ state.games=[...games,idle];
+ try {
+   render(<MemoryRouter><Dashboard/></MemoryRouter>);
+   expect(screen.getByText('No scoring · 2h')).toBeTruthy();
+   expect(screen.getByRole('link',{name:'Review game'}).getAttribute('href')).toBe('/game/idle');
+   expect(idle.ended_at).toBeNull();
  } finally {state.games=games;}
 });

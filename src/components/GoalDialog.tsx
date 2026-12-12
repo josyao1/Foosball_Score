@@ -14,12 +14,16 @@ export function GoalDialog({
   rivalry,
   editing = false,
   currentScore,
+  restored = false,
+  onDraft,
   onSave,
   onClose,
 }: {
   goal: Goal;
   rivalry: Rivalry;
   editing?: boolean;
+  restored?: boolean;
+  onDraft?: (goal:Goal)=>void;
   currentScore?: Record<Side, number>;
   onSave: (goal: Goal) => Promise<void>;
   onClose: () => void;
@@ -28,7 +32,8 @@ export function GoalDialog({
   const [draft, setDraft] = useState(goal),
     [pending, setPending] = useState(false),
     [error, setError] = useState("");
-  const [autoEnabled, setAutoEnabled] = useState(!editing);
+  useLayoutEffect(()=>{onDraft?.(draft);},[draft,onDraft]);
+  const [autoEnabled, setAutoEnabled] = useState(!editing && !restored);
   const [autoVersion, setAutoVersion] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(3);
   const autoAllowed = useRef(autoEnabled), inFlight = useRef(false), dismissed = useRef(false), mounted = useRef(false);
@@ -38,7 +43,7 @@ export function GoalDialog({
     setAutoEnabled(false);
   }
   function restartAutoSave() {
-    if (editing || inFlight.current || dismissed.current || error) return;
+    if (editing || restored || inFlight.current || dismissed.current || error) return;
     // Block a timer already queued at the old deadline until the new effect runs.
     autoAllowed.current = false;
     setSecondsLeft(3);
@@ -110,6 +115,7 @@ export function GoalDialog({
           void save();
         }}
       >
+        {restored && <p className="muted">Restored draft. Check the score before saving.</p>}
         {currentScore && <p className="table-dialog-score" aria-label="Current score">
           {rivalry.player_a} <strong>{currentScore.a} – {currentScore.b}</strong> {rivalry.player_b}
         </p>}

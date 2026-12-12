@@ -1,0 +1,26 @@
+.scoring-notice {
+  padding: 8px 12px;
+  margin: 8px 0;
+  background: color-mix(in srgb, var(--panel) 85%, #d49c35);
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.scoring-notice button, .scoring-notice a {
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  padding: 6px 8px;
+  border: 0;
+}
+.scoring-review ol { max-height: 150px; overflow: auto; padding-left: 22px; }
+.scoring-review p { margin: 4px 0; }
+.scoring-notice button:disabled { opacity: .55; }
+.table-sync { font-size: 11px; color: var(--muted); text-align: center; }
+@media (max-width: 640px) {
+  .scoring-notice button { min-height: 44px; }
+}
