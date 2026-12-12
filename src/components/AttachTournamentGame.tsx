@@ -1,3 +1,4 @@
+import { roundLabel } from '../lib/tournaments';
 import {useState} from 'react';
 import {Trophy} from 'lucide-react';
 import {Dialog} from './Dialog';
@@ -33,7 +34,7 @@ export function AttachTournamentGame({game,rivalry}:{game:Game;rivalry:Rivalry})
         {options.map(o=><label key={o.tournamentId+o.match}>
           <input type="radio" name="series" checked={selected===o} disabled={store.busy}
             onChange={()=>{setChoice(o);setError('');}}/>
-          <span><strong>{o.name}</strong><br/>{o.round} · Game {o.ticket.number} of BO{o.best}</span>
+          <span><strong>{o.name}</strong><br/>{roundLabel(o.round)}{o.best > 1 && ' · Game ' + o.ticket.number + ' · Best of ' + o.best}</span>
         </label>)}
         <p>This result will count toward the series. The score and league stats stay the same. No Slack alert will be sent.</p>
       </>:<p>No matching series is open for this game. Both sides must be due to play each other with an even start.</p>}

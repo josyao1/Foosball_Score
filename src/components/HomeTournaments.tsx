@@ -1,9 +1,8 @@
-import { members } from '../lib/doubles';
+import { entryForPlayer, nextSeries } from '../lib/tournamentView';
 import { ChevronRight, Trophy } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useStore } from "../lib/store";
-import { bracket, roundLabel } from "../lib/tournaments";
-import { gameScore } from "../lib/stats";
+import { bracket } from "../lib/tournaments";
 import { matchesProfile } from "../lib/participants";
 import { useProfile } from "../lib/profile";
 import { isTournamentScheduled } from '../lib/tournamentSchedule';
@@ -16,31 +15,11 @@ export function HomeTournaments() {
   const player = players.find((p) => matchesProfile(p, profile));
   if (!player) return null;
   const cards = tournaments.flatMap((t) => {
-    const entry=t.entries.find(e=>members(e).some(p=>p.id===player.id));
-    if (t.cancelled || t.deleted_at || isTournamentScheduled(t, now) || !entry) return [];
+    if (t.cancelled || t.deleted_at || isTournamentScheduled(t, now) || !entryForPlayer(t, player.id)) return [];
     const { matches, champion } = bracket(t, allGames ?? games);
-    if (champion) return [];
-    const mine = matches.filter((m) => m.a === entry.id || m.b === entry.id);
-    if (mine.filter((m) => m.loser === entry.id).length >= (t.double ? 2 : 1))
-      return [];
-    const next = mine.find((m) => !m.winner && !m.bye);
-    const opponent = t.entries.find(
-      (e) => e.id === (next?.a === entry.id ? next.b : next?.a),
-    );
-    const live = next?.games.find((g) => !g.ended_at);
-    let status = opponent
-      ? "vs " +
-        opponent.name +
-        " · Game " +
-        (live?.tournament?.number ?? (next?.games.length ?? 0) + 1) +
-        " of BO" +
-        next!.best
-      : "Waiting for opponent";
-    if (live) {
-      const score = gameScore(live),
-        me = live.tournament!.a === entry.id ? "a" : "b";
-      status += " · Live " + score[me] + "–" + score[me === "a" ? "b" : "a"];
-    }
+    const series = !champion && nextSeries(t, matches, player.id);
+    if (!series) return [];
+    const live = series.game;
     return [
       <article className="home-cup" key={t.id}>
         <Link className="home-cup-bracket" to={"/tournaments/" + t.id}>
@@ -48,7 +27,7 @@ export function HomeTournaments() {
           <span>
             <strong>{t.name}{t.doubles && " · Doubles"}</strong>
             <small>
-              {roundLabel(next?.round ?? "Tournament")} · {status}
+              {series.round} · {series.summary}
             </small>
           </span>
           <ChevronRight size={18} aria-hidden="true" />

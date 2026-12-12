@@ -52,6 +52,7 @@ export type Match = {
   b: Slot;
   winner: Slot;
   loser: Slot;
+  eliminated?: string;
   wins: number[];
   games: Game[];
   best: number;
@@ -218,6 +219,11 @@ export function bracket(t: Tournament, games: Game[]) {
     Object.keys(t.forfeits).some((id) => !matches.some((m) => m.id === id))
   )
     throw Error("A later round depends on this result.");
+  // Only the deciding final eliminates a finalist when the bracket resets.
+  for (const m of matches) {
+    if (m.loser && (!t.double || m.group === "Lower" || m === final))
+      m.eliminated = m.loser;
+  }
   return { matches, champion: final.winner };
 }
 export function ticket(t: Tournament, m: Match, r: Rivalry): Ticket {
@@ -328,8 +334,8 @@ export function prepareGame(g: Game, d: Data, notify: boolean) {
     else if (m.group === "Grand")
       lines.push("Bracket reset. One more series decides the title.");
     else lines.push(name(m.winner) + " advances.");
-    if (!t.double || m.group === "Lower" || state.champion)
-      lines.push(name(m.loser) + " is eliminated.");
+    if (m.eliminated)
+      lines.push(name(m.eliminated) + " is eliminated.");
     else if (m.group === "Winners")
       lines.push(name(m.loser) + " enters the losers bracket.");
   } else

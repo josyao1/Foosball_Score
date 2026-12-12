@@ -1,3 +1,5 @@
+import { nextSeries, seriesLabel, startLabel } from "./tournamentView";
+import { team } from "./doubles";
 import {attachmentOptions,attachGame} from "./attachGame";
 import { it, expect } from "vitest";
 import {
@@ -78,6 +80,10 @@ it("finishes 2,100 deterministic draws including byes, simultaneous ready rounds
           losses.set(loser, (losses.get(loser) ?? 0) + 1);
           games.push(result(t, m, side));
           state = bracket(t, games);
+          const resolved = state.matches.find(x => x.id === m.id)!;
+          const out = losses.get(loser) === (double ? 2 : 1);
+          if (resolved.eliminated !== (out ? loser : undefined))
+            throw Error("Incorrect elimination marker in " + m.round);
         }
         expect(games.length).toBe(
           double
@@ -100,8 +106,10 @@ it("keeps ordinary rivalry games separate and stops BO3 at two wins", () => {
   expect(bracket(t, [ordinary]).matches[0].wins).toEqual([0, 0]);
   const next = bracket(t, [g]).matches[0];
   expect(next.ready).toBe(true);
+  expect(next.eliminated).toBeUndefined();
   const second = result(t, next, "a");
   expect(bracket(t, [g, second]).matches[0].winner).toBe("1");
+  expect(bracket(t, [g, second]).matches[0].eliminated).toBe("4");
   const d = {
     games: [g, { ...second, ended_at: null }],
     rivalries: [],
@@ -225,4 +233,41 @@ it('only offers a valid next game and rechecks stale selections',()=>{
    {...t,entries:[{...t.entries[0],penalty:2},t.entries[1]]}])
    expect(attachmentOptions(g,{...data,tournaments:[invalid]})).toEqual([]);
  expect(attachmentOptions(g,{...data,games:[{...first,ended_at:null},g]})).toEqual([]);
+});
+
+it('shows the deciding match after a bye and distinguishes a loser dropping into the lower bracket', () => {
+  const odd = draw(3, true);
+  const initial = bracket(odd, []);
+  const bye = nextSeries(odd, initial.matches, '1');
+  expect(bye?.summary).toBe('Plays the winner of P2 vs P3');
+  expect(bye?.source?.id).toBe('W1-1');
+  const lower = bracket(odd, [result(odd, bye!.source!, 'a')]);
+  const waiting = nextSeries(odd, lower.matches, '3');
+  expect(waiting?.summary).toBe('Plays the loser of P1 vs P2');
+  expect(waiting?.source?.id).toBe('W2-0');
+  expect(nextSeries(odd, lower.matches, '1')?.summary).toBe('vs P2');
+  expect(nextSeries(odd, lower.matches, 'absent')).toBeUndefined();
+});
+
+it('shows a live match from the profile perspective, even with reversed table sides', () => {
+  const t = { ...draw(2), best: 3 };
+  const first = result(t, bracket(t, []).matches[0], 'b');
+  const m = bracket(t, [first]).matches[0];
+  const second = result(t, m, 'a');
+  const live = { ...second, ended_at: null, tournament: { ...second.tournament!, a: '2', b: '1' } };
+  const {matches} = bracket(t, [first,live]);
+  expect(startLabel(m)).toBe('Start game 2');
+  expect(seriesLabel(matches[0])).toBe('Game 2 · Best of 3 · Series 0–1');
+  expect(nextSeries(t,matches,'2')?.summary).toBe('vs P1 · Live 1–0 · Game 2 · Best of 3 · Series 1–0');
+});
+
+it('finds both teammates, skips eliminated players and follows a grand final reset', () => {
+  const t = draw(4);
+  const [a,b,c,d] = t.entries;
+  const doubles = {...t, doubles:true, entries:[team(a,b),team(c,d)]};
+  const drawMatches = bracket(doubles,[]).matches;
+  expect(nextSeries(doubles,drawMatches,b.id)?.summary).toBe('vs P3 & P4');
+  expect(nextSeries(doubles,bracket({...doubles,forfeits:{'W1-0':'1+2'}},[]).matches,a.id)).toBeUndefined();
+  const reset = {...draw(2,true), forfeits:{'W1-0':'2','G1-0':'1'}};
+  expect(nextSeries(reset,bracket(reset,[]).matches,'1')?.round).toBe('Final reset');
 });

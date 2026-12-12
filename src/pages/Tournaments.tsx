@@ -45,6 +45,8 @@ import { TournamentGameScore } from "../components/TournamentGameScore";
 import { isTournamentScheduled, localDateTime, tournamentStartLabel } from '../lib/tournamentSchedule';
 import { useTournamentClock } from '../lib/useTournamentClock';
 import { activeAvailability, useAvailabilityDate } from '../lib/playerAvailability';
+import { gameDate } from '../lib/time';
+import { entryForPlayer, liveGame, nextSeries, seriesLabel, startLabel } from '../lib/tournamentView';
 import "./tournaments.css";
 
 function SlackDefault({
@@ -71,8 +73,11 @@ function SlackDefault({
     </label>
   );
 }
-function Person({entry}:{entry:Entry}) {
-  return <span className="cup-person"><Jerseys entry={entry}/>{entry.name}</span>;
+function YouMarker() {
+  return <small className="cup-you">You</small>;
+}
+function Person({entry, playerEntry}:{entry:Entry; playerEntry?:string}) {
+  return <span className="cup-person"><Jerseys entry={entry}/><span>{entry.name}{entry.id === playerEntry && <YouMarker/>}</span></span>;
 }
 
 function week() {
@@ -487,7 +492,14 @@ function Setup({
   );
 }
 
+function jumpToMatch(id: string) {
+  const match = document.getElementById('series-' + id);
+  match?.focus({ preventScroll: true });
+  match?.scrollIntoView({ block: "center", inline: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+}
+
 function Draw({
+  playerEntry,
   t,
   matches,
   play,
@@ -495,13 +507,14 @@ function Draw({
 }: {
   t: Tournament;
   matches: Match[];
+  playerEntry?: string;
   play?: (m: Match) => void;
   forfeit?: (m: Match) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null),
     [lines, setLines] = useState("");
   const key = matches
-    .map((m) => m.id + m.games.length + String(m.winner))
+    .map(m => [m.id, m.a, m.b, m.games.length, m.winner].join("/"))
     .join(",");
   useLayoutEffect(() => {
     const root = ref.current!;
@@ -538,7 +551,7 @@ function Draw({
   }, [key]);
   const entry = (id: Match["a"]) => t.entries.find((p) => p.id === id);
   return (
-    <div className="cup-scroll" tabIndex={0} aria-label="Tournament bracket">
+    <div className={matches.length === 1 ? "cup-scroll cup-single" : "cup-scroll"} tabIndex={0} aria-label="Tournament bracket">
       <div className="cup-tree" ref={ref}>
         <svg aria-hidden="true">
           <path d={lines} />
@@ -570,14 +583,16 @@ function Draw({
                       }}
                     >
                       <h4>
-                        {roundLabel(col[0].round)} · BO{col[0].best}
+                        {group === "Lower" ? col[0].round.replace(/^Losers · /, "").replace("Losers final", "Final") : roundLabel(col[0].round)}
+                        {col[0].best > 1 && <small> · Best of {col[0].best}</small>}
                       </h4>
                       <div>
                         {col.map((m) => {
-                          const live = m.games.find((g) => !g.ended_at);
+                          const live = liveGame(m);
                           return (
                             <article
                               key={m.id}
+                              tabIndex={-1}
                               data-match={m.id}
                               data-group={group}
                               id={"series-" + m.id}
@@ -586,22 +601,10 @@ function Draw({
                                 (live ? "live" : m.ready ? "ready" : "")
                               }
                             >
-                              {!m.bye && (
+                              {!m.bye && (live || (m.best > 1 && m.games.length > 0)) && (
                                 <div className="cup-row cup-state">
-                                  <small>
-                                    {live
-                                      ? "Live · Game " + m.games.length
-                                      : m.forfeit
-                                        ? "Forfeit"
-                                        : m.winner
-                                          ? "Complete"
-                                          : m.ready
-                                            ? "Ready"
-                                            : "Waiting"}
-                                  </small>
-                                  {!!m.games.length && (
-                                    <strong>Series {m.wins.join("–")}</strong>
-                                  )}
+                                  {live && <small>Live{m.best > 1 ? ' · Game ' + m.games.length : ''}</small>}
+                                  {m.best > 1 && <strong>Series {m.wins.join("–")}</strong>}
                                 </div>
                               )}
                               <div className="cup-lines">
@@ -629,11 +632,13 @@ function Draw({
                                         </>
                                       )}
                                       <span>
-                                        {p?.name ??
-                                          (id === null ? "Bye" : "TBD")}
+                                        {p && p.id === m.eliminated
+                                          ? <s title="Eliminated">{p.name}<span className="cup-sr">, eliminated</span></s>
+                                          : p?.name ?? (id === null ? "Bye" : "TBD")}
                                         {!!p?.penalty && (
                                           <small> −{p.penalty}</small>
                                         )}
+                                        {p && p.id === playerEntry && <YouMarker/>}
                                       </span>
                                     </div>
                                   );
@@ -642,15 +647,7 @@ function Draw({
                                   key={g.id} game={g} index={i} players={[entry(m.a), entry(m.b)]}
                                 />)}
                               </div>
-                              {live && (
-                                <Link
-                                  className="button primary"
-                                  to={"/game/" + live.id}
-                                >
-                                  Resume live game
-                                </Link>
-                              )}
-                              {m.bye && <small>Automatic bye</small>}
+                              {live && <LiveActions game={live} mine={!!playerEntry && [m.a,m.b].includes(playerEntry)} />}
                               {m.forfeit && (
                                 <small>
                                   {entry(m.forfeit)?.name} forfeited
@@ -662,7 +659,7 @@ function Draw({
                                     className="button primary"
                                     onClick={() => play(m)}
                                   >
-                                    Start game {m.games.length + 1}
+                                    {startLabel(m)}
                                   </button>
                                   <button type="button" className="cup-forfeit-trigger" onClick={() => forfeit?.(m)}>Forfeit series</button>
                                 </>
@@ -685,77 +682,65 @@ function Draw({
 function points(g: Game, id: Match["a"]) {
   return gameScore(g)[g.tournament!.a === id ? "a" : "b"];
 }
-function Pair({ t, m }: { t: Tournament; m: Match }) {
-  const live = m.games.find((g) => !g.ended_at);
+function Pair({ t, m, playerEntry }: { t: Tournament; m: Match; playerEntry?: string }) {
+  const live = liveGame(m);
   const entry = (id: Match["a"]) => t.entries.find((p) => p.id === id)!;
   return (
     <span className="cup-pair">
-      <Person entry={entry(m.a)} />
+      <Person entry={entry(m.a)} playerEntry={playerEntry} />
       <b>{live ? points(live, m.a) + "–" + points(live, m.b) : "vs"}</b>
-      <Person entry={entry(m.b)} />
+      <Person entry={entry(m.b)} playerEntry={playerEntry} />
     </span>
   );
 }
-function Cards({
-  items,
-  now,
-}: {
+function LiveActions({ game, mine }: { game: Game; mine: boolean }) {
+  const path = "/game/" + game.id;
+  return <span className="cup-live-actions">
+    <Link className={mine ? "button primary" : "button secondary"} to={path}>Resume</Link>
+    <Link className={mine ? "button secondary" : "button primary"} to={path + "/watch"}>Watch</Link>
+  </span>;
+}
+
+function Cards({ items, now, playerId }: {
   items: ({ t: Tournament } & ReturnType<typeof bracket>)[];
   now: number;
+  playerId?: string;
 }) {
-  return (
-    <>
-      {items.map(({ t, matches, champion }) => {
-        const played = matches.filter((m) => !m.bye),
-          done = played.filter((m) => m.winner).length;
-        const live = matches.filter((m) => m.games.some((g) => !g.ended_at));
-        const count = matches.filter((m) => m.ready).length - live.length;
-        return (
-          <Link className="cup-card" key={t.id} to={"/tournaments/" + t.id}>
-            <div>
-              <h3>{t.name}</h3>
-              <small>
-                <span className="cup-kind">{t.doubles?"Doubles":"Solos"}</span> · {t.entries.length} {t.doubles?"teams":"players"} · {t.double ? "Double" : "Single"}{" "}
-                elimination · {new Date(t.created).toLocaleDateString()}
-              </small>
-              {champion ? (
-                <span className="cup-person">
-                  <Trophy size={19} />
-                  Champion{" "}
-                  <Person
-                    entry={t.entries.find((p) => p.id === champion)!}
-                  />
-                </span>
-              ) : isTournamentScheduled(t, now) ? (
-                <span className="cup-scheduled"><CalendarClock size={18} />Starts {tournamentStartLabel(t.starts_at!)}</span>
-              ) : (
-                <>
-                  <progress
-                    aria-label="Completed series"
-                    value={done}
-                    max={played.length}
-                  />
-                  <small>
-                    {done}/{played.length} series · {count} ready ·{" "}
-                    {live.length} live
-                  </small>
-                  {live.map((m) => (
-                    <div key={m.id} className="cup-row">
-                      <small>
-                        Live · {roundLabel(m.round)} · Series {m.wins.join("–")}
-                      </small>
-                      <Pair t={t} m={m} />
-                    </div>
-                  ))}
-                </>
-              )}
-            </div>
-            <ChevronRight />
-          </Link>
-        );
-      })}
-    </>
-  );
+  return items.map(({ t, matches, champion }) => {
+    const played = matches.filter(m => !m.bye);
+    const done = played.filter(m => m.winner).length;
+    const live = matches.filter(liveGame);
+    const ready = matches.filter(m => m.ready && !liveGame(m)).length;
+    const scheduled = isTournamentScheduled(t, now);
+    const next = !champion && !scheduled ? nextSeries(t, matches, playerId) : undefined;
+    const winner = t.entries.find(e => e.id === champion);
+    return <Link className="cup-card" key={t.id} to={"/tournaments/" + t.id}>
+      <div>
+        <h3>{t.name}</h3>
+        {scheduled && <span className="cup-scheduled"><CalendarClock size={17}/>Starts {tournamentStartLabel(t.starts_at!)}</span>}
+        <small>
+          {t.entries.length} {t.doubles ? "teams" : "players"} · {t.double ? "Double" : "Single"} elimination
+          {!scheduled && <> · {gameDate(t.starts_at ?? t.created)}</>}
+        </small>
+        {winner ? <span className="cup-person"><Trophy size={18}/> {t.doubles ? "Champions" : "Champion"} <Person entry={winner}/></span>
+          : !scheduled && <>
+            {next && <span className="cup-next">
+              {next.opponent && <Jerseys entry={next.opponent}/>}
+              <span><strong>{next.round}</strong> · {next.summary}</span>
+            </span>}
+            {live.filter(m => m !== next?.next).map(m => <div key={m.id} className="cup-row">
+              <small>Live · {roundLabel(m.round)}{m.best > 1 && ' · ' + seriesLabel(m)}</small>
+              <Pair t={t} m={m}/>
+            </div>)}
+            <span className="cup-progress">
+              <progress aria-label="Completed series" value={done} max={played.length}/>
+              <small>{done}/{played.length} series{ready > 0 && ' · ' + ready + ' ready'}{live.length > 0 && ' · ' + live.length + ' live'}</small>
+            </span>
+          </>}
+      </div>
+      <ChevronRight aria-hidden="true"/>
+    </Link>;
+  });
 }
 function EditDetails({ t: initial, close }: { t: Tournament; close: () => void }) {
   const s = useStore(),
@@ -869,14 +854,16 @@ export function Tournaments() {
     }
   }
   const ready = current?.matches.filter((m) => m.ready) ?? [];
-  const mine = (m: Match) => !!me && !!t?.entries.some(e=>[m.a,m.b].includes(e.id)&&members(e).some(p=>p.id===me));
-  const live = (m: Match) => m.games.find((g) => !g.ended_at);
+  const playerEntry = t && entryForPlayer(t, me)?.id;
+  const mine = (m: Match) => !!playerEntry && (m.a === playerEntry || m.b === playerEntry);
+  const next = current && nextSeries(current.t, current.matches, me);
+  const rounds = current?.matches.filter(m => !m.index) ?? [];
   const groups = [
     { title: "Your series", items: ready.filter(mine) },
-    { title: "Live now", items: ready.filter((m) => !mine(m) && live(m)) },
+    { title: "Live now", items: ready.filter((m) => !mine(m) && liveGame(m)) },
     {
       title: "Ready to play",
-      items: ready.filter((m) => !mine(m) && !live(m)),
+      items: ready.filter((m) => !mine(m) && !liveGame(m)),
     },
   ];
   return (
@@ -902,16 +889,8 @@ export function Tournaments() {
                   {section} tournaments{" "}
                   <small>{items.length}</small>
                 </h2>
-                {!items.length && (
-                  <p className="cup-empty">
-                    {section === 'Past'
-                      ? "Completed brackets and champions will appear here."
-                      : section === 'Scheduled'
-                      ? "No upcoming tournaments. Set a start date when creating a draw."
-                      : "No active tournaments. Create a draw to get started."}
-                  </p>
-                )}
-                <Cards items={items} now={now} />
+                {!items.length && <p className="cup-none">No {section.toLowerCase()} tournaments.</p>}
+                <Cards items={items} now={now} playerId={me}/>
               </section>
             );
           })}
@@ -947,36 +926,31 @@ export function Tournaments() {
             <p className="cup-scheduled cup-empty"><CalendarClock size={20} /><span><strong>Starts {tournamentStartLabel(t.starts_at!)}</strong><small>The draw is ready. Games open at the scheduled start.</small></span></p>
           ) : (
             <>
+              {next && !next.opponent && <section className="cup-wait">
+                <h2>Your series</h2>
+                <div className="cup-fixture cup-mine">
+                  <div><small>{next.round}</small><strong>{next.summary}</strong></div>
+                  {next.source && (liveGame(next.source)
+                    ? <Link className="button secondary" to={'/game/' + liveGame(next.source)!.id + '/watch'}>Watch</Link>
+                    : <button className="button secondary" onClick={() => jumpToMatch(next.source!.id)}>See match</button>)}
+                </div>
+              </section>}
               {groups.map(({ title, items }) =>
                 items.length ? (
                   <section key={title}>
                     <h2>{title}</h2>
                     <div className="cup-queue">
                       {items.map((m) => {
-                        const game = live(m);
-                        return (
-                          <button
-                            key={m.id}
-                            className={mine(m) ? "cup-mine" : ""}
-                            disabled={s.busy}
-                            onClick={() =>
-                              game ? nav("/game/" + game.id) : play(m)
-                            }
-                          >
-                            <small>
-                              {game ? "Live · " : ""}
-                              {roundLabel(m.round)} · Best of {m.best}
-                            </small>
-                            <Pair t={t} m={m} />
-                            <small>Series {m.wins.join("–")}</small>
-                            <span>
-                              {game
-                                ? "Resume live game"
-                                : "Start game " + (m.games.length + 1)}{" "}
-                              →
-                            </span>
-                          </button>
-                        );
+                        const game = liveGame(m);
+                        return <div key={m.id} className={'cup-fixture' + (mine(m) ? ' cup-mine' : '')}>
+                          <div>
+                            <small>{game && 'Live · '}{roundLabel(m.round)}{m.best > 1 && ' · ' + seriesLabel(m)}</small>
+                            <Pair t={t} m={m} playerEntry={playerEntry}/>
+                          </div>
+                          {game ? <LiveActions game={game} mine={mine(m)}/> :
+                            <button className={mine(m) ? "button primary" : "button secondary"} disabled={s.busy}
+                              onClick={() => play(m)}>{startLabel(m)}</button>}
+                        </div>;
                       })}
                     </div>
                   </section>
@@ -986,40 +960,30 @@ export function Tournaments() {
           )}
           <div className="cup-row cup-bracket-heading">
             <h2>Bracket</h2>
-            <select
-              aria-label="Jump to round"
-              value=""
-              onChange={(e) =>
-                document
-                  .getElementById("series-" + e.target.value)
-                  ?.scrollIntoView({
-                    block: "center",
-                    inline: "start",
-                    behavior: "smooth",
-                  })
-              }
-            >
-              <option value="">Jump to round</option>
-              {current.matches
-                .filter((m) => !m.index)
-                .map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {roundLabel(m.round)}
-                  </option>
-                ))}
-            </select>
+            <div className="cup-jump">
+              {next && rounds.length > 1 && <button className="text-button" onClick={() => jumpToMatch(next.next.id)}>My match</button>}
+              {rounds.length > 1 && <select
+                aria-label="Jump to round"
+                value=""
+                onChange={e => jumpToMatch(e.target.value)}
+              >
+                <option value="">Jump to round</option>
+                {rounds.map(m => <option key={m.id} value={m.id}>{roundLabel(m.round)}</option>)}
+              </select>}
+            </div>
           </div>
           <Draw
             t={t}
+            playerEntry={playerEntry}
             matches={current.matches}
             play={scheduled ? undefined : play}
             forfeit={setForfeiting}
           />
           {t.double && (
-            <small>
+            <details><summary>Double elimination rules</summary><small>
               A second series loss eliminates a {t.doubles?"team":"player"}. The grand final resets
               if the undefeated finalist loses.
-            </small>
+            </small></details>
           )}
           <button className="cup-delete" onClick={() => ask({
             title: 'Delete tournament?',

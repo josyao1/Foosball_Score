@@ -1,3 +1,4 @@
+import { gameDate, gameTime } from './time';
 import type { Tournament } from './tournaments';
 
 export function isTournamentScheduled(t: Pick<Tournament, 'starts_at'>, now = Date.now()) {
@@ -5,9 +6,7 @@ export function isTournamentScheduled(t: Pick<Tournament, 'starts_at'>, now = Da
 }
 
 export function tournamentStartLabel(value: string) {
-  return new Date(value).toLocaleString(undefined, {
-    month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
-  });
+  return gameDate(value) + ' · ' + gameTime(value);
 }
 
 export function localDateTime(value?: string) {

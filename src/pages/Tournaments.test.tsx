@@ -4,16 +4,16 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Tournaments } from './Tournaments';
 import type { Tournament } from '../lib/tournaments';
-import type { Player } from '../lib/types';
+import type { Game, Player } from '../lib/types';
 
 HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
 HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
 
-const state = vi.hoisted(() => ({ tournaments: [] as Tournament[], games: [], rivalries: [], players: [
+const state = vi.hoisted(() => ({ profile: null as string | null, tournaments: [] as Tournament[], games: [] as Game[], rivalries: [], players: [
   { id: 'a', name: 'Josh', created_at: '' }, { id: 'b', name: 'Chris', created_at: '' },
 ] as Player[], saveTournament: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('../lib/store', () => ({ useStore: () => state }));
-vi.mock('../lib/profile', () => ({ useProfile: () => null }));
+vi.mock('../lib/profile', () => ({ useProfile: () => state.profile }));
 vi.mock('../lib/useElo', () => ({ useElo: (mode:string) => ({ rows: [], fit: {ratings: mode==='team' ? {a:1900,b:1700,c:1200,d:1400} : {}} }) }));
 vi.mock('../components/TournamentRecords', () => ({ TournamentRecords: () => null }));
 const draw = (id: string, starts_at?: string): Tournament => ({
@@ -26,7 +26,32 @@ function show(path = '/tournaments') {
     <Route path='/tournaments/:id' element={<Tournaments />} />
   </Routes></MemoryRouter>);
 }
-afterEach(() => { cleanup(); vi.useRealTimers(); state.tournaments = []; state.players.forEach(p => delete p.availability); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); state.profile = null; state.tournaments = []; state.games = []; state.players.forEach(p => delete p.availability); vi.clearAllMocks(); });
+
+it('marks only the selected player in their upcoming series and bracket', () => {
+  state.profile = 'chris';
+  state.tournaments = [draw('Winter')];
+  show('/tournaments/Winter');
+  const markers = screen.getAllByText('You');
+  expect(markers).toHaveLength(2);
+  for (const marker of markers) expect(marker.parentElement?.textContent).toContain('Chris');
+});
+
+it('strikes only the eliminated name in the deciding series, leaving the You badge intact', () => {
+  state.profile = 'chris';
+  const reset = { ...draw('Winter'), double: true, forfeits: { 'W1-0': 'b', 'G1-0': 'a' } };
+  state.tournaments = [reset];
+  show('/tournaments/Winter');
+  expect(screen.queryByTitle('Eliminated')).toBeNull();
+  cleanup();
+  state.tournaments = [{ ...reset, forfeits: { ...reset.forfeits, 'G2-0': 'b' } }];
+  show('/tournaments/Winter');
+  const out = screen.getByTitle('Eliminated');
+  expect(out.tagName).toBe('S');
+  expect(out.textContent).toBe('Chris, eliminated');
+  expect(out.closest('article')?.id).toBe('series-G2-0');
+  expect(out.parentElement?.textContent).toContain('You');
+});
 
 it('hides cancelled tournaments from the directory but retains their direct links', () => {
   state.tournaments = [{...draw('OldCup'), cancelled:true}, draw('CurrentCup')];
@@ -45,6 +70,9 @@ it('separates scheduled draws and moves them to Active when due without a reload
   show();
   const section = (name: string) => within(screen.getByRole('heading', {name}).closest('section')!);
   expect(section('Scheduled tournaments 1').getByRole('link', {name:/Later/})).toBeTruthy();
+  const scheduled = section('Scheduled tournaments 1').getByRole('link',{name:/Later/});
+  expect(scheduled.textContent).toContain('Dec 10, 2026 · 10:01 AM PST');
+  expect(scheduled.textContent).not.toContain('Dec 1, 2026');
   expect(section('Active tournaments 1').queryByRole('link', {name:/Later/})).toBeNull();
   act(() => vi.advanceTimersByTime(60_000));
   expect(section('Active tournaments 2').getByRole('link', {name:/Later/})).toBeTruthy();
@@ -54,10 +82,13 @@ it('shows the future bracket without play controls, then opens them when due', (
   vi.useFakeTimers(); vi.setSystemTime(new Date('2026-12-10T18:00:00Z'));
   state.tournaments = [draw('Later', '2026-12-10T18:01:00Z')];
   show('/tournaments/Later');
+  expect(screen.queryByText('You')).toBeNull();
   expect(screen.getByText(/Games open at the scheduled start/)).toBeTruthy();
-  expect(screen.queryByRole('button', {name:'Start game 1'})).toBeNull();
+  expect(screen.queryByRole('button', {name:/^Start game/})).toBeNull();
   act(() => vi.advanceTimersByTime(60_000));
-  expect(screen.getByRole('button', {name:'Start game 1'})).toBeTruthy();
+  expect(screen.getAllByRole('button', {name:'Start game'}).length).toBeGreaterThan(0);
+  expect(screen.queryByLabelText('Jump to round')).toBeNull();
+  expect(screen.queryByText(/BO1|Best of 1|Game 1/)).toBeNull();
 });
 it('preserves the entered local time through review and saves it as UTC', async () => {
   show();
@@ -160,4 +191,28 @@ it('requires complete doubles teams and preserves a manual swap through review',
     await act(async()=>fireEvent.click(screen.getByRole('button',{name:'Start tournament'})));
     expect(state.saveTournament).toHaveBeenCalledWith(expect.objectContaining({doubles:true,pairing:'Manual',seeding:'Random',entries:expect.arrayContaining([expect.objectContaining({members:expect.any(Array)})])}));
   } finally {state.players=original;}
+});
+
+it('separates watching from scoring, then keeps the final and standings accessible', () => {
+  const t = draw('Winter');
+  const time = '2026-12-10T18:00:00Z';
+  state.tournaments = [t];
+  state.games = [{
+    id:'final', rivalry_id:'r', revision:1, started_at:time, ended_at:null,
+    tournament:{id:t.id, match:'W1-0', a:'a', b:'b', number:1, start:{a:0,b:0}},
+    goals:[{id:'g',actor_side:'a',rung:'goalie',flags:[],elapsed_ms:1000,occurred_at:time}],
+  }];
+  show('/tournaments/Winter');
+  const queue = within(screen.getByRole('heading',{name:'Live now'}).closest('section')!);
+  expect(queue.getByRole('link',{name:'Watch'}).getAttribute('href')).toBe('/game/final/watch');
+  expect(queue.getByRole('link',{name:'Resume'}).getAttribute('href')).toBe('/game/final');
+  expect(screen.queryByRole('button',{name:/^Start game/})).toBeNull();
+  cleanup();
+  state.games[0].ended_at = '2026-12-10T18:01:00Z';
+  show('/tournaments/Winter');
+  expect(screen.getByRole('heading',{name:'Josh'})).toBeTruthy();
+  expect(screen.getByRole('table',{name:'Final standings'})).toBeTruthy();
+  expect(screen.getByRole('link',{name:'Revisit the final'}).getAttribute('href')).toBe('/game/final');
+  expect(screen.queryByLabelText('Jump to round')).toBeNull();
+  expect(screen.queryByRole('link',{name:'Resume'})).toBeNull();
 });
