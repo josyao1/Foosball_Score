@@ -10,6 +10,7 @@ import "./designs.css";
 import "./sides.css";
 import "./live-scoring.css";
 import "./scroll-behavior.css";
+import "./mobile.css";
 retireRecordPreview();
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

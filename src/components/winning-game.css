@@ -8,3 +8,9 @@
 .winning-game-actions .button{min-width:0;min-height:52px;padding:12px 8px;white-space:normal;overflow-wrap:anywhere;line-height:1.4;font-size:12px;gap:6px}
 .winning-game-actions svg{flex-shrink:0}
 @media(max-width:380px){.winning-game-actions{gap:8px}.winning-game-actions .button{font-size:11px;flex-direction:column;gap:4px}.winning-game-score strong{font-size:38px}}
+.winning-game-actions .winning-scramble {grid-column:1/-1;flex-direction:row}
+.result-replay-actions {display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:14px 0}
+.result-replay-actions .button {min-height:44px;font-size:13px;padding:8px 14px}
+@media(max-width:540px){
+ .result-replay-actions .button {flex:1 1 auto;padding-inline:9px;gap:6px}
+}

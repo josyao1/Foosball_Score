@@ -6,7 +6,7 @@ import { ProfilePicker } from './ProfilePicker';
 import { HeaderLiveGame } from './HeaderLiveGame';
 import { MovingNav } from './MovingNav';
 import { Dialog } from './Dialog';
-import { NewRivalry } from '../pages/Home';
+import { NewGameDialog } from './NewGameDialog';
 import './app-navigation.css';
 
 type Destination = { label: string; path: string; icon: LucideIcon; short?: string };
@@ -81,6 +81,6 @@ export function AppNavigation({ children }: { children: ReactNode }) {
     </div>
     <MovingNav className="shell-bottom-nav" label="Mobile navigation" activeKey={`${pathname}:${menu}`}>{primary.map(item => destination(item, true))}<button onClick={() => setMenu(true)} aria-label="Open navigation menu" aria-haspopup="dialog" aria-expanded={menu} className={secondaryActive || menu ? 'is-active' : undefined}><Menu size={20} aria-hidden="true"/><span>Menu</span></button></MovingNav>
     {menu && <Dialog title="Navigation" className="shell-menu-sheet" onClose={() => setMenu(false)} closeOnBackdrop><nav className="shell-nav" aria-label="All pages">{fullMenu}</nav></Dialog>}
-    {creating && <NewRivalry onClose={() => setCreating(false)}/>}
+    {creating && <NewGameDialog onClose={() => setCreating(false)}/>}
   </div>;
 }

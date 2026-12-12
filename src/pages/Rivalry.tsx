@@ -1,6 +1,7 @@
+import { freshGame, liveMatch } from '../lib/gameStart';
 import { BackLink } from '../components/PageHistory';
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   Play,
   Trash2,
@@ -14,6 +15,7 @@ import { GameHistory } from "../components/GameHistory";
 export function RivalryPage() {
   const { id } = useParams(),
     store = useStore(),
+    rosters = useLocation().state?.rosters,
     navigate = useNavigate(),
 [deleteSnapshot,setDeleteSnapshot]=useState<Record<string,number>|null>(null);
   const r = store.rivalries.find((r) => r.id === id);
@@ -29,23 +31,16 @@ export function RivalryPage() {
   const games = store.games
       .filter((g) => g.rivalry_id === id)
       .sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at) || b.id.localeCompare(a.id)),
-    live = games.find((g) => !g.ended_at);
+    live = liveMatch(store.allGames ?? games, r.id);
   async function start() {
     if (live) {
       navigate(`/game/${live.id}`);
       return;
     }
     try {
-      const newId = crypto.randomUUID();
-      const g = await store.saveGame({
-        id: newId,
-        rivalry_id: r!.id,
-        started_at: new Date().toISOString(),
-        ended_at: null,
-        revision: 0,
-        goals: [],
-      });
-      navigate(`/game/${g.id}`, {state: {kickoff: g.id === newId}});
+      const next = freshGame(r!, rosters);
+      const g = await store.saveGame(next);
+      navigate(`/game/${g.id}`, {state: {kickoff: g.id === next.id}});
     } catch {
       /* Store displays the error. */
     }

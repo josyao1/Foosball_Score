@@ -28,6 +28,17 @@ function show(path = '/tournaments') {
 }
 afterEach(() => { cleanup(); vi.useRealTimers(); state.tournaments = []; state.players.forEach(p => delete p.availability); vi.clearAllMocks(); });
 
+it('hides cancelled tournaments from the directory but retains their direct links', () => {
+  state.tournaments = [{...draw('OldCup'), cancelled:true}, draw('CurrentCup')];
+  show();
+  expect(screen.queryByText(/Cancelled tournaments/)).toBeNull();
+  expect(screen.queryByText('OldCup')).toBeNull();
+  expect(screen.getByRole('heading', {name:'Active tournaments 1'})).toBeTruthy();
+  cleanup();
+  show('/tournaments/OldCup');
+  expect(screen.getByRole('heading', {name:'Cancelled'})).toBeTruthy();
+});
+
 it('separates scheduled draws and moves them to Active when due without a reload', () => {
   vi.useFakeTimers(); vi.setSystemTime(new Date('2026-12-10T18:00:00Z'));
   state.tournaments = [draw('Today'), draw('Later', '2026-12-10T18:01:00Z')];

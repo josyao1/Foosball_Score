@@ -45,7 +45,8 @@ export function GameHistory() {
       {history.length > 0 && <GamePlayerSearch query={query} onChange={search}/>}
     </div>
     {history.length ? <section className="recent-results game-history" aria-label="All games">
-      {entries.length ? <GameHistoryList entries={visible} impacts={impacts}/> : <p role="status">No games found for this player.</p>}
+      {entries.length ? <GameHistoryList entries={visible} impacts={impacts}/> : <div className="empty-state" role="status"><p>No games found for this player.</p>
+        <button className="text-button" onClick={()=>search('')}>Show all games</button></div>}
       {limit < entries.length && <button ref={more} className="text-button history-more" onClick={() => setLimit(limit + BATCH)}>Show more games</button>}
     </section> : <div className="empty-state"><p>No finished games yet.</p><Link className="button secondary" to="/rivalries">Explore rivalries</Link></div>}
   </>;

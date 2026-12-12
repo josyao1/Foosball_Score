@@ -1,8 +1,9 @@
+import { SearchField } from '../SearchField';
 import { BackLink, usePageState } from '../PageHistory';
 import { RivalryTime } from '../RivalryTime';
 import { useMemo, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowUpRight, Search, X } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { useStore } from '../../lib/store';
 import { useProfile } from '../../lib/profile';
 import { displayTeams, matchesProfile } from '../../lib/participants';
@@ -85,11 +86,12 @@ export default function RivalryPreviews() {
     <nav className="rp-views" aria-label="Rivalry views">{views.map(([id, label]) => <button key={id} aria-pressed={view === id} onClick={() => chooseView(id)}>{label}</button>)}</nav>
     {view === 'grid' ? <Matrix key={profile} entries={entries} people={people} profile={profile} /> : <>
       <div className="rp-tools"><nav aria-label="Filter matchups">{[['all', 'All'], ...(profile ? [['mine', 'Mine']] : []), ['solo', '1v1'], ['team', 'Teams']].map(([id, label]) => <button key={id} aria-pressed={scope === id} onClick={() => setScope(id)}>{label}</button>)}</nav>
-        <div className="rp-search"><Search size={16} aria-hidden="true" /><input type="search" aria-label="Search matchups" placeholder="Find a matchup" value={query} onChange={e => setQuery(e.target.value)} />{query && <button aria-label="Clear search" onClick={() => setQuery('')}><X size={15} /></button>}</div>
+        <SearchField className="rp-search" label="Search matchups" placeholder="Find a matchup" value={query} onChange={setQuery}/>
         <select aria-label="Sort rivalries" value={sort} onChange={e => setSort(e.target.value)}><option value="played">Most played</option><option value="closest">Closest · 5+ games</option><option value="recent">Recently played</option></select>
       </div>
       <div className="rp-matchups">{ordered.map(e => <Matchup key={e.rivalry.id} entry={e} profile={profile} />)}</div>
-      {!ordered.length && <p className="rp-empty">No rivalries match these filters.</p>}
+      {!ordered.length && <div className="rp-empty" role="status"><p>No rivalries match these filters.</p>
+        <button type="button" className="text-button" onClick={()=>{setQuery('');setScope('all');setSort('played');}}>Reset filters</button></div>}
     </>}
   </div>;
 }

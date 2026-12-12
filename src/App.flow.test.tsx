@@ -183,12 +183,15 @@ it('creates, resumes, scores, finishes early, corrects, removes, and deletes a r
   let dialog = await screen.findByRole('dialog');
   fireEvent.click(within(dialog).getByRole('button',{name:'Select Ada'}));
   fireEvent.click(within(dialog).getByRole('button',{name:'Select Bea'}));
-  await confirm('Open rivalry');
-  fireEvent.click(await screen.findByRole('button', { name: 'Start a game' }));
+  expect(stored().games).toHaveLength(0);
+  expect(stored().rivalries).toHaveLength(0);
+  await confirm('Start game');
   await screen.findByRole('heading', { name: 'Live game' });
   expect((screen.getByRole('button', { name: 'Finish game' }) as HTMLButtonElement).disabled).toBe(true);
-  fireEvent.click(screen.getByRole('link', { name: 'Ada vs Bea' }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Resume game' }));
+  fireEvent.click(within(screen.getByRole('main')).getByRole('link',{name:'Home'}));
+  fireEvent.click(await within(screen.getByRole('main')).findByRole('button',{name:'New game'}));
+  fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button',{name:'Ada vs Bea'}));
+  await confirm('Resume game');
   await screen.findByRole('heading', { name: 'Live game' });
   expect(stored().games).toHaveLength(1);
 
@@ -305,8 +308,12 @@ it('keeps a pending destructive confirmation open', async () => {
 });
 
 it('keeps rivalry creation open and its names fixed while saving', async () => {
-  let resolve!: (rivalry: Rivalry) => void;
-  vi.spyOn(LocalRepository.prototype, 'createTeamRivalry').mockImplementation(() => new Promise(r => { resolve = r; }));
+  let resolve!: () => void;
+  const original = LocalRepository.prototype.createTeamRivalry;
+  vi.spyOn(LocalRepository.prototype, 'createTeamRivalry').mockImplementation(async function(this:LocalRepository,a,b) {
+    await new Promise<void>(done => { resolve=done; });
+    return original.call(this,a,b);
+  });
   seed({rivalries:[],games:[],players:[{id:'ada',name:'Ada',created_at:''},{id:'bea',name:'Bea',created_at:''}]});
   openApp();
   fireEvent.click(await screen.findByRole('button', { name: 'New game' }));
@@ -314,11 +321,11 @@ it('keeps rivalry creation open and its names fixed while saving', async () => {
   const dialog = await screen.findByRole('dialog');
   fireEvent.click(within(dialog).getByRole('button',{name:'Select Ada'}));
   fireEvent.click(within(dialog).getByRole('button',{name:'Select Bea'}));
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Open rivalry' }));
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Start game' }));
   expect((within(dialog).getByRole('button', { name: 'Close dialog' }) as HTMLButtonElement).disabled).toBe(true);
   expect(within(dialog).getAllByRole('button').every(el=>(el as HTMLButtonElement).disabled)).toBe(true);
-  await act(async () => resolve(rivalry));
-  expect(await screen.findByRole('button', { name: 'Start a game' })).toBeTruthy();
+  await act(async () => resolve());
+  expect(await screen.findByRole('heading', { name: 'Live game' })).toBeTruthy();
 });
 
 it('prompts at win by two, skips 10–9, and keeps scoring live when asked', async () => {
@@ -372,25 +379,26 @@ it('returns to format choice and starts a different format with a fresh lineup',
  const picker=within(screen.getByRole('dialog'));
  expect(picker.getByRole('button',{name:'Select Ada'}).getAttribute('aria-pressed')).toBe('false');
  for(const name of ['Ada','Bea','Cy'])fireEvent.click(picker.getByRole('button',{name:`Select ${name}`}));
- expect((picker.getByRole('button',{name:'Open rivalry'}) as HTMLButtonElement).disabled).toBe(true);
+ expect((picker.getByRole('button',{name:'Start game'}) as HTMLButtonElement).disabled).toBe(true);
  fireEvent.click(picker.getByRole('button',{name:'Select Dee'}));
- await confirm('Open rivalry');
+ await confirm('Start game');
  expect(stored().rivalries[0]).toMatchObject({player_a:'Ada and Bea',player_b:'Cy and Dee'});
 });
 
-it('starts both sides empty even when a profile is selected',async()=>{
+it('preselects the current player but lets the scorer remove and reselect them',async()=>{
  localStorage.setItem('tabletalk.profile.v1','ada');
  seed({rivalries:[],games:[],players:[{id:'ada',name:'Ada',created_at:''},{id:'bea',name:'Bea',created_at:''}]});
  openApp();fireEvent.click(await screen.findByRole('button',{name:'New game'}));
   fireEvent.click(await screen.findByRole('button',{name:'1v1'}));
  const dialog=within(await screen.findByRole('dialog'));
- expect(dialog.queryByRole('button',{name:'Remove Ada from Black'})).toBeNull();
+ expect(dialog.getByRole('button',{name:'Select Ada'}).getAttribute('aria-pressed')).toBe('true');
+ fireEvent.click(dialog.getByRole('button',{name:'Remove Ada from Black'}));
  expect(dialog.getByRole('button',{name:'Select Ada'}).getAttribute('aria-pressed')).toBe('false');
  expect(dialog.getByRole('button',{name:'Select Bea'}).getAttribute('aria-pressed')).toBe('false');
  fireEvent.click(dialog.getByRole('button',{name:'Select Ada'}));
  fireEvent.click(dialog.getByRole('button',{name:'Select Bea'}));
  expect(dialog.getByRole('button',{name:'Remove Bea from White'})).toBeTruthy();
- await confirm('Open rivalry');
+ await confirm('Start game');
  expect(stored().rivalries[0]).toMatchObject({player_a:'Ada',player_b:'Bea'});
 });
 
@@ -402,9 +410,9 @@ it('prevents selecting the same player on both sides', async () => {
   fireEvent.click(within(dialog).getByRole('button',{name:'Select Ada'}));
   expect(within(dialog).getByRole('button',{name:'Select Ada'}).getAttribute('aria-pressed')).toBe('true');
   expect(within(dialog).queryByRole('button',{name:'Remove Ada from White'})).toBeNull();
-  expect((within(dialog).getByRole('button',{name:'Open rivalry'}) as HTMLButtonElement).disabled).toBe(true);
+  expect((within(dialog).getByRole('button',{name:'Start game'}) as HTMLButtonElement).disabled).toBe(true);
   fireEvent.click(within(dialog).getByRole('button',{name:'Select Bea'}));
-  await confirm('Open rivalry');expect(stored().rivalries).toHaveLength(1);
+  await confirm('Start game');expect(stored().rivalries).toHaveLength(1);
 });
 
 it('recovers from unreadable local data through the visible reset control', async () => {
@@ -722,7 +730,7 @@ it('adds a player inside rivalry creation without losing selected sides or leavi
  expect(within(dialog).getByRole('button',{name:'Select Ada'}).getAttribute('aria-pressed')).toBe('true');
  expect(stored().rivalries).toHaveLength(0);
  fireEvent.click(within(dialog).getByRole('button',{name:'Select Cy'}));
- await confirm('Open rivalry');
+ await confirm('Start game');
  expect(stored().rivalries[0]).toMatchObject({player_a:'Ada',player_b:'Cy'});
 });
 
@@ -735,7 +743,7 @@ it.each([false, true])('opens a reversed team rivalry directly (created concurre
   openApp();
   fireEvent.click(await screen.findByRole('button',{name:'New game'}));
   fireEvent.click(await screen.findByRole('button',{name:'1v2'}));
-  const picker = within(await screen.findByRole('dialog',{name:'Find or create rivalry'}));
+  const picker = within(await screen.findByRole('dialog',{name:'New game'}));
   fireEvent.click(picker.getByRole('button',{name:'Select Cy'}));
   fireEvent.click(picker.getByRole('button',{name:'Select Bea'}));
   fireEvent.click(picker.getByRole('button',{name:'Select Ada'}));
@@ -744,12 +752,14 @@ it.each([false, true])('opens a reversed team rivalry directly (created concurre
     expect(picker.queryByText('Rivalry found')).toBeNull();
     expect(picker.queryByText('New matchup')).toBeNull();
     fireEvent.click(picker.getByRole('button',{name:'Select Ada'}));
-    expect((picker.getByRole('button',{name:'Open rivalry'}) as HTMLButtonElement).disabled).toBe(true);
+    expect((picker.getByRole('button',{name:'Start game'}) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(picker.getByRole('button',{name:'Select Ada'}));
   }
-  fireEvent.click(picker.getByRole('button',{name:'Open rivalry'}));
+  fireEvent.click(picker.getByRole('button',{name:'Start game'}));
   await waitFor(()=>expect(screen.queryByRole('dialog')).toBeNull());
-  expect(await screen.findByRole('button',{name:'Start a game'})).toBeTruthy();
+  await screen.findByRole('heading',{name:'Live game'});
+  expect(stored().games[0].lineup).toMatchObject({black_side:'b',a:{defense:'Bea',attack:'Ada'},b:{defense:'Cy',attack:'Cy'}});
+  expect(within(screen.getByRole('group',{name:'Black scoring rungs'})).getByRole('button',{name:'Cy attacker goal'})).toBeTruthy();
   expect(create).toHaveBeenCalledTimes(concurrent ? 1 : 0);
   expect(stored().rivalries).toEqual([existing]);
   expect(screen.queryByRole('alert')).toBeNull();
@@ -902,7 +912,7 @@ it('shows saved games inside a deleted rivalry and returns a duplicate creation 
  const dialog=await screen.findByRole('dialog');
  fireEvent.click(within(dialog).getByRole('button',{name:'Select Bea'}));
  fireEvent.click(within(dialog).getByRole('button',{name:'Select Ada'}));
- fireEvent.click(within(dialog).getByRole('button',{name:'Open rivalry'}));
+ fireEvent.click(within(dialog).getByRole('button',{name:'Start game'}));
  await screen.findByRole('heading',{name:'Rivalry is in the backlog'});
  expect(screen.queryByRole('link',{name:'Open backlog'})).toBeNull();
  cleanup();openApp('/backlog');
@@ -1135,6 +1145,138 @@ it('attaches the original finished game to the chosen bracket without replaying 
  expect(stored().tournaments?.map(t=>t.revision)).toEqual([2,1]);
  expect(save).not.toHaveBeenCalled();
  expect(screen.queryByRole('button',{name:'Add to tournament'})).toBeNull();
+});
+
+function doublesFixture() {
+ const players = ['Ada','Bea','Cy','Dee'].map(name=>({id:name,name,created_at:rivalry.created_at}));
+ const teams = {...rivalry,player_a:'Ada and Bea',player_b:'Cy and Dee',members:{a:players.slice(0,2),b:players.slice(2)}};
+ const game:Game={...scoredGame(10,8),lineup:{a:{defense:'Bea',attack:'Ada',swapped_at_ms:500},b:{defense:'Cy',attack:'Dee'},black_side:'b'}};
+ return {players,teams,game};
+}
+
+it('keeps the selected kits and last positions on a quick rematch, resetting swap time',async()=>{
+ const {players,teams,game}=doublesFixture();
+ seed({players,rivalries:[teams],games:[game]});
+ openApp('/game/g');
+ fireEvent.click(within(await winningPopup()).getByRole('button',{name:'Finish & rematch'}));
+ await waitFor(()=>expect(stored().games).toHaveLength(2));
+ expect(stored().games.find(g=>!g.ended_at)?.lineup).toEqual({a:{defense:'Bea',attack:'Ada'},b:{defense:'Cy',attack:'Dee'},black_side:'b'});
+});
+
+it('saves the previous game once and lets the four players preview both new teams before kickoff',async()=>{
+ const {players,teams,game}=doublesFixture();
+ seed({players,rivalries:[teams],games:[game]});
+ openApp('/game/g');
+ fireEvent.click(within(await winningPopup()).getByRole('button',{name:'Finish & scramble teams'}));
+ const preview=within(await screen.findByRole('dialog',{name:'Scramble teams'}));
+ expect(stored().games[0].ended_at).toBeTruthy();
+ expect(stored().games).toHaveLength(1);
+ const blackTeam = () => players.filter(p=>preview.queryByRole('button',{name:'Remove '+p.name+' from Black'})).map(p=>p.id);
+ const draws = [blackTeam()];
+ for(let i=1;i<4;i++){
+   fireEvent.click(preview.getByRole('button',{name:'Shuffle again'}));
+   const next = blackTeam();
+   expect(next.filter(id=>draws[i-1].includes(id))).toHaveLength(1);
+   if(i>=2) expect(next.filter(id=>draws[i-2].includes(id))).toHaveLength(0);
+   draws.push(next);
+ }
+ expect(draws.map(ids=>ids.join('+')).sort()).toEqual(['Ada+Cy','Ada+Dee','Bea+Cy','Bea+Dee']);
+ expect(stored().rivalries).toHaveLength(1);
+ await confirm('Start game');
+ await screen.findByRole('heading',{name:'Live game'});
+ const data=stored();
+ expect(data.games).toHaveLength(2);
+ expect(data.rivalries).toHaveLength(2);
+ expect(data.games.find(g=>!g.ended_at)).toMatchObject({rivalry_id:data.rivalries[1].id,goals:[],revision:1});
+ expect(data.games.find(g=>g.id==='g')).toMatchObject({revision:2,rivalry_id:'r'});
+ expect(data.rivalries[1].members!.a.map(p=>p.id).sort()).toEqual(draws[3]);
+});
+
+it('keeps reversed kits on both scoreboards and records goals against the original rivalry side',async()=>{
+ seed({rivalries:[rivalry],games:[]});
+ openApp();
+ fireEvent.click(await screen.findByRole('button',{name:'New game'}));
+ const picker=within(await screen.findByRole('dialog'));
+ for (const name of ['1v1','Select Bea','Select Ada']) fireEvent.click(picker.getByRole('button',{name}));
+ await confirm('Start game');
+ const black=await screen.findByRole('group',{name:'Black scoring rungs'});
+ fireEvent.click(within(black).getByRole('button',{name:'Bea attacker goal'}));
+ await confirm('Add goal for Bea');
+ const game=stored().games[0];
+ expect(game.goals[0].actor_side).toBe('b');
+ expect(game.lineup?.black_side).toBe('b');
+ expect(screen.getByRole('link',{name:'Watch live: Bea vs Ada, 1–0'})).toBeTruthy();
+ cleanup();
+ openApp('/game/'+game.id+'/watch');
+ await screen.findByRole('heading',{name:'Live scoreboard'});
+ const cards = document.querySelectorAll('.watch-team');
+ expect(cards[0].textContent).toMatch(/Black.*Bea.*1/);
+ expect(cards[1].textContent).toMatch(/White.*Ada.*0/);
+});
+
+it('skips a profile marked out and still allows a manual pick',async()=>{
+ const {players}=doublesFixture();
+ players[0].id='ada';
+ seed({players:[{...players[0],availability:{status:'out',reason:'Away',returnDate:''}},...players.slice(1)],games:[],rivalries:[]});
+ selectProfile('ada');
+ openApp();
+ fireEvent.click(await screen.findByRole('button',{name:'New game'}));
+ fireEvent.click(screen.getByRole('button',{name:'2v2'}));
+ const button=screen.getByRole('button',{name:'Select Ada'});
+ expect(button.getAttribute('aria-pressed')).toBe('false');
+ fireEvent.click(button);
+ expect(button.getAttribute('aria-pressed')).toBe('true');
+});
+
+it('preserves Black and White when starting through Find or create',async()=>{
+ seed({rivalries:[rivalry],games:[]});
+ openApp('/rivalries');
+ fireEvent.click(await screen.findByRole('button',{name:/Find or create/}));
+ const picker=within(await screen.findByRole('dialog'));
+ for (const name of ['1v1','Select Bea','Select Ada','Open rivalry']) fireEvent.click(picker.getByRole('button',{name}));
+ const start=await screen.findByRole('button',{name:'Start a game'});
+ expect(stored().games).toHaveLength(0);
+ fireEvent.click(start);
+ expect(within(await screen.findByRole('group',{name:'Black scoring rungs'})).getByRole('button',{name:'Bea attacker goal'})).toBeTruthy();
+});
+
+it('uses the latest saved colors from recent matchups and resumes an active game without duplicating it',async()=>{
+ const {players,teams,game}=doublesFixture();
+ const active={...game,goals:[],started_at:'2026-01-03T00:00:00Z'};
+ const older={...game,id:'old',lineup:defaultLineup(teams),started_at:'2026-01-02T00:00:00Z',ended_at:'2026-01-02T00:06:00Z'};
+ seed({players,rivalries:[teams],games:[active,older]});
+ openApp();
+ fireEvent.click(await screen.findByRole('button',{name:'New game'}));
+ const picker=within(await screen.findByRole('dialog'));
+ fireEvent.click(picker.getByRole('button',{name:'Cy and Dee vs Ada and Bea'}));
+ expect(picker.getByRole('button',{name:'Remove Cy from Black'})).toBeTruthy();
+ fireEvent.click(picker.getByRole('button',{name:'Resume game'}));
+ await screen.findByRole('heading',{name:'Live game'});
+ expect(stored().games).toEqual([active,older]);
+});
+
+it('reuses an existing shuffled rivalry even when it stores Black second',async()=>{
+ const {players,teams,game}=doublesFixture();
+ const [ada,bea,cy,dee]=players;
+ const ac={...teams,id:'ac',player_a:'Bea and Dee',player_b:'Ada and Cy',members:{a:[bea,dee],b:[ada,cy]}};
+ const ad={...teams,id:'ad',player_a:'Bea and Cy',player_b:'Ada and Dee',members:{a:[bea,cy],b:[ada,dee]}};
+ seed({players,rivalries:[teams,ac,ad],games:[game]});
+ openApp('/game/g');
+ fireEvent.click(within(await winningPopup()).getByRole('button',{name:'Finish & scramble teams'}));
+ const picker=within(await screen.findByRole('dialog',{name:'Scramble teams'}));
+ // Select the draw where the existing rivalry stores Black on side b.
+ for(let i=0;i<2 && !picker.queryByRole('button',{name:'Remove Ada from Black'});i++) {
+   fireEvent.click(picker.getByRole('button',{name:'Shuffle again'}));
+ }
+ const black=picker.getAllByRole('button',{name:/^Remove .* from Black$/})
+   .map(b=>b.getAttribute('aria-label')!.slice('Remove '.length,-' from Black'.length));
+ expect(black).toContain(ada.name);
+ fireEvent.click(picker.getByRole('button',{name:'Start game'}));
+ await waitFor(()=>expect(stored().games).toHaveLength(2));
+ expect(stored().rivalries).toHaveLength(3);
+ expect(stored().games.find(g=>!g.ended_at)).toMatchObject({
+   rivalry_id:black.includes(cy.name)?'ac':'ad', lineup:{black_side:'b',b:{defense:black[0],attack:black[1]}},
+ });
 });
 
 async function openRecoveryGame() {

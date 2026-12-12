@@ -1,3 +1,5 @@
+import { canScramble, repeatSetup, scrambleSetup, type Setup } from '../lib/gameStart';
+import { NewGameDialog } from '../components/NewGameDialog';
 import { MatchClock } from '../components/MatchClock';
 import { BackLink } from '../components/PageHistory';
 import {AttachTournamentGame} from '../components/AttachTournamentGame';
@@ -22,6 +24,7 @@ import { matchesProfile, sidePlayers } from '../lib/participants';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigationType, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
+  RotateCcw, Shuffle,
   ArrowDownUp,
   Contrast,
   Flag,
@@ -106,11 +109,12 @@ function GameScreen({rematch,setRematch}:{rematch:Rematch|null;setRematch:(next:
     else if(confirm && confirm!=='delete' && !shared?.ended_at) saveSession(actionKey,{kind:confirm,revision:confirmationGame?.revision});
     else saveSession(actionKey,null);
   },[actionKey,confirm,confirmationGame,removing,draft,openingRevision,shared?.ended_at]);
-  const [colorsFlipped, flipColors] = useLocalGameColors(id ?? '');
+  const [localFlip, flipColors] = useLocalGameColors(id ?? '');
   const profile = useProfile();
   const [orientation, setOrientation] = useState<{context:string;near:Side}|null>(null);
   const [pauseError, setPauseError] = useState('');
   const [confirmation, setConfirmation] = useState<{gameId: string; goal: Goal} | null>(null);
+  const [rerun, setRerun] = useState<{gameId:string; setup:Setup; shuffle:boolean} | null>(null);
   const [lastLiveId, setLastLiveId] = useState<string | null>(null);
   const r = store.rivalries.find((r) => r.id === game?.rivalry_id) ?? cached?.rivalry;
   useLayoutEffect(()=>{
@@ -118,7 +122,10 @@ function GameScreen({rematch,setRematch}:{rematch:Rematch|null;setRematch:(next:
     if(shared && r && !shared.ended_at) saveSession('tabletalk.last-scorer',{game:shared,rivalry:r});
     else if(lastScoringScreen(id)) saveSession('tabletalk.last-scorer',null);
   },[store.cloud,store.hasLoaded,shared,r,id]);
-  const preferredNear:Side = r && sidePlayers(r,'b').some(person=>matchesProfile(person,profile)) ? 'b' : 'a';
+  const blackSide = game?.lineup?.black_side ?? 'a';
+  const colorsFlipped = (blackSide === 'b') !== localFlip;
+  const preferredNear:Side = r && sidePlayers(r,'b').some(person=>matchesProfile(person,profile)) ? 'b'
+    : r && sidePlayers(r,'a').some(person=>matchesProfile(person,profile)) ? 'a' : blackSide;
   const orientationContext = JSON.stringify([id,profile,preferredNear]);
   // A new game/profile gets its own default; score updates never undo a manual flip.
   if (orientation && orientation.context !== orientationContext) setOrientation(null);
@@ -266,7 +273,7 @@ function GameScreen({rematch,setRematch}:{rematch:Rematch|null;setRematch:(next:
         <ScoringNotice game={game} rivalry={r} recovery={recovery} busy={store.busy} otherScorer={otherScorer}/>
         <TableScorer syncLabel={unsynced ? recovery.conflict ? 'Exit to review goals' : recovery.pending.length+' unsynced' : otherScorer ? 'Another scorer' : recovery.offline ? 'Offline' : undefined} spectatorCount={spectatorCount} key={game.id} game={game} rivalry={r} scores={s} disabled={scoringDisabled}
           centralClock near={scoringNear}
-          colorControl={<button type="button" className="table-tool live-color-flip" aria-pressed={colorsFlipped}
+          colorControl={<button type="button" className="table-tool live-color-flip" aria-pressed={localFlip}
             onClick={flipColors} title="Swap black and white for this game on this device">
             <Contrast size={15} aria-hidden="true"/><span>Flip colors</span></button>}
           flipControl={<button type="button" className="table-tool live-table-flip"
@@ -357,6 +364,14 @@ function GameScreen({rematch,setRematch}:{rematch:Rematch|null;setRematch:(next:
         </div>
       ) : (
         <>
+          {!game.tournament && <div className="result-replay-actions">
+            <button className="button secondary" onClick={()=>setRerun({gameId:game.id,setup:repeatSetup(r,game),shuffle:false})}>
+              <RotateCcw size={16}/>Rematch
+            </button>
+            {canScramble(r) && <button className="button secondary" onClick={()=>setRerun({gameId:game.id,setup:scrambleSetup(r),shuffle:true})}>
+              <Shuffle size={16}/>Scramble teams
+            </button>}
+          </div>}
           <div className="game-report-overview">
             <Momentum key={`${game.id}-${recordKey}`} game={game} rivalry={r} highlight={highlight} watchMoment={watchReplay} />
             <RungStats game={game} rivalry={r} />
@@ -401,6 +416,8 @@ function GameScreen({rematch,setRematch}:{rematch:Rematch|null;setRematch:(next:
       )}
       {!live && !game.tournament && <div className="danger-actions"><button className="text-button muted" disabled={store.busy} onClick={()=>openConfirm('delete')}><Trash2 size={15}/>Delete game</button></div>}
       {confirm==='delete'&&<ConfirmDialog title="Delete game?" description={`Delete this game (${gameScore(cg).a}–${gameScore(cg).b})? It’ll move to the backlog and stop counting toward stats until restored.`} confirm="Delete game" danger onClose={()=>setConfirm(null)} onConfirm={async()=>{await store.deleteGame(cg);navigate(`/rivalry/${r.id}`, {replace:true})}}/>}
+      {rerun && rerun.gameId === id && !live && !game.tournament && <NewGameDialog
+        initial={rerun.setup} scrambleFrom={rerun.shuffle ? r : undefined} onClose={()=>setRerun(null)}/>}
       {winningGame && winningGame.id === id && <WinningGameDialog
         autoFinishSeconds={autoFinishSeconds}
         notifySlack={notifySlack}
@@ -410,6 +427,10 @@ function GameScreen({rematch,setRematch}:{rematch:Rematch|null;setRematch:(next:
         onClose={acknowledged => {
           setDismissedWin(`${acknowledged.id}:${acknowledged.revision}`);
           setWinningGame(null);
+        }}
+        onScramble={() => {
+          setWinningGame(null);
+          setRerun({gameId:game.id,setup:scrambleSetup(r),shuffle:true});
         }}
         onRematch={(next, created) => {
           if (!next.goals.length) setRematch({gameId: next.id, previous: s});

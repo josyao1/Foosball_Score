@@ -56,9 +56,9 @@ it('filters the jersey picker and handles an unmatched query',()=>{
  setup();
  fireEvent.click(screen.getByRole('button',{name:'Change left player: Josh'}));
  const picker=screen.getByRole('dialog',{name:'Choose a player'});
- fireEvent.change(within(picker).getByRole('textbox',{name:'Find player'}),{target:{value:'zzzz'}});
+ fireEvent.change(within(picker).getByRole('searchbox',{name:'Find player'}),{target:{value:'zzzz'}});
  expect(within(picker).getByText('No players match “zzzz”.')).toBeTruthy();
- fireEvent.change(within(picker).getByRole('textbox',{name:'Find player'}),{target:{value:'chris'}});
+ fireEvent.change(within(picker).getByRole('searchbox',{name:'Find player'}),{target:{value:'chris'}});
  fireEvent.click(within(picker).getByRole('button',{name:'Chris'}));
  expect(screen.getByRole('button',{name:'Change left player: Chris'})).toBeTruthy();
  expect(screen.queryByRole('dialog')).toBeNull();

@@ -1,3 +1,4 @@
+import './roster.css';
 import { useState } from 'react';
 import { Dialog } from './Dialog';
 import { useStore } from '../lib/store';

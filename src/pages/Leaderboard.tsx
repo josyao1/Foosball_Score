@@ -91,7 +91,6 @@ export function Leaderboard() {
           const next=new URLSearchParams(params);next.set('period',value);setParams(next);
         }}/>
       </div>
-      <p>The people setting the pace.</p>
     </header>
     <nav className="leader-groups tab-underline-row" aria-label="Leaderboard categories">
       {LEADER_GROUPS.map(category=>{const CategoryIcon=icons[category];return <Link key={category} to={href(category)} aria-current={category===group?'page':undefined}><CategoryIcon size={16} aria-hidden="true"/>{category}</Link>;})}

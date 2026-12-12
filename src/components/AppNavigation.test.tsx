@@ -7,7 +7,7 @@ import type { Game, Rivalry } from '../lib/types';
 const state=vi.hoisted(()=>({rivalries:[] as Rivalry[],players:[],games:[] as Game[]}));
 vi.mock('../lib/store', () => ({ useStore: () => state }));
 vi.mock('./ProfilePicker', () => ({ ProfilePicker: () => <button>Choose player</button> }));
-vi.mock('../pages/Home', () => ({ NewRivalry: () => <div>Start a game</div> }));
+vi.mock('./NewGameDialog', () => ({ NewGameDialog: () => <div>Start a game</div> }));
 const originalShow = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'showModal');
 const originalClose = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'close');
 beforeAll(() => {

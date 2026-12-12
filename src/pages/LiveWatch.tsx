@@ -13,13 +13,13 @@ import { Timeline } from '../components/GameReport';
 import { TABLE_RODS, spectatorShot } from '../lib/spectatorShot';
 import { sidePlayers } from '../lib/participants';
 import { clock, creditedSide, matchPointSide, orderedGoals, gameScore } from '../lib/stats';
+import { kitOrder } from '../lib/gameStart';
 import { playerName } from '../lib/types';
 import type { Goal, Side } from '../lib/types';
 import { useStore } from '../lib/store';
 import './live-watch.css';
 
 type Burst = {goal:Goal;side:Side};
-const SIDES:Side[]=['a','b'];
 
 export function LiveWatch() {
   const {id} = useParams();
@@ -48,7 +48,9 @@ export function LiveWatch() {
   if(!game || !rivalry) return <div className="empty-state"><h1>Game not found</h1><Link className="button secondary" to="/">Back to home</Link></div>;
 
   const scores=gameScore(game),point=matchPointSide(scores);
-  const shot=burst?spectatorShot(burst.goal):null;
+  const sides = kitOrder(game), [black,white] = sides;
+  const color = (side: Side) => side === black ? 'a' : 'b';
+  const shot=burst?spectatorShot({...burst.goal,actor_side:color(burst.goal.actor_side)}):null;
   const ended=Boolean(game.ended_at);
   const tournamentName=game.tournament
     ? store.tournaments?.find(t=>t.id===game.tournament?.id && !t.deleted_at)?.name.trim()
@@ -88,10 +90,10 @@ export function LiveWatch() {
         </svg> : <span className="watch-table-ball"/>}
         {shot && <span className={'watch-shot-caption watch-shot-caption-'+shot.kind}>{shot.rod.rung} · {GOAL_LABELS[shot.kind]}</span>}
       </div>
-      <div className="watch-scoreboard" role="group" aria-label={'Score: '+rivalry.player_a+' '+scores.a+', '+rivalry.player_b+' '+scores.b}>
-        {SIDES.map(side=><div className={'watch-team watch-team-'+side+(burst?.side===side?' is-scoring':'')+(point===side&&!ended?' is-match-point':'')} key={side}>
+      <div className="watch-scoreboard" role="group" aria-label={'Score: '+playerName(rivalry,black)+' '+scores[black]+', '+playerName(rivalry,white)+' '+scores[white]}>
+        {sides.map(side=><div className={'watch-team watch-team-'+color(side)+(burst?.side===side?' is-scoring':'')+(point===side&&!ended?' is-match-point':'')} key={side}>
           <div className="watch-team-identity">
-            <span className={'watch-kit-badge watch-kit-'+side}>{side==='a'?'Black':'White'}</span>
+            <span className={'watch-kit-badge watch-kit-'+color(side)}>{side===black?'Black':'White'}</span>
             <div className="watch-team-jerseys" aria-hidden="true">{sidePlayers(rivalry,side).map(p=><PlayerJersey key={p.id} name={p.name} decorative/>)}</div>
             <strong className="watch-team-name">{playerName(rivalry,side)}</strong>
           </div>
@@ -105,7 +107,7 @@ export function LiveWatch() {
           </div>
         </div>)}
         <span className="watch-versus" aria-hidden="true">VS</span>
-        {burst && !ended && shot && <div key={burst.goal.id} className={'watch-goal-burst watch-goal-'+burst.side+' watch-burst-'+shot.kind} role="status">
+        {burst && !ended && shot && <div key={burst.goal.id} className={'watch-goal-burst watch-goal-'+color(burst.side)+' watch-burst-'+shot.kind} role="status">
           <GoalBall flags={burst.goal.flags} size={28}/>
           <strong>{shot.kind==='regular'?'GOAL!':shot.kind==='own'?'OWN GOAL!':GOAL_LABELS[shot.kind].toUpperCase()+'!'}</strong>
           <span>{playerName(rivalry,burst.side)} · {burst.goal.rung}</span>

@@ -726,8 +726,6 @@ function Cards({
                     entry={t.entries.find((p) => p.id === champion)!}
                   />
                 </span>
-              ) : t.cancelled ? (
-                <small>Cancelled</small>
               ) : isTournamentScheduled(t, now) ? (
                 <span className="cup-scheduled"><CalendarClock size={18} />Starts {tournamentStartLabel(t.starts_at!)}</span>
               ) : (
@@ -832,7 +830,7 @@ export function Tournaments() {
     me = s.players?.find((p) => matchesProfile(p, profile))?.id;
   const games = s.allGames ?? s.games;
   const now = useTournamentClock(s.tournaments ?? []);
-  const list = [...(s.tournaments ?? [])].filter(t => !t.deleted_at)
+  const list = (s.tournaments ?? []).filter(t => !t.deleted_at && (id ? t.id === id : !t.cancelled))
     .sort((a, b) => b.created.localeCompare(a.created))
     .map((t) => ({ t, ...bracket(t, games) }));
   const current = list.find((x) => x.t.id === id),
@@ -871,7 +869,6 @@ export function Tournaments() {
     }
   }
   const ready = current?.matches.filter((m) => m.ready) ?? [];
-  const cancelled = list.filter((x) => x.t.cancelled);
   const mine = (m: Match) => !!me && !!t?.entries.some(e=>[m.a,m.b].includes(e.id)&&members(e).some(p=>p.id===me));
   const live = (m: Match) => m.games.find((g) => !g.ended_at);
   const groups = [
@@ -896,7 +893,7 @@ export function Tournaments() {
           </header>
           {['Active', 'Scheduled', 'Past'].map((section) => {
             const items = list.filter(
-              (x) => !x.t.cancelled && (x.champion ? 'Past' : isTournamentScheduled(x.t, now) ? 'Scheduled' : 'Active') === section,
+              (x) => (x.champion ? 'Past' : isTournamentScheduled(x.t, now) ? 'Scheduled' : 'Active') === section,
             );
             if (section === 'Scheduled') items.sort((a, b) => Date.parse(a.t.starts_at!) - Date.parse(b.t.starts_at!));
             return (
@@ -919,12 +916,6 @@ export function Tournaments() {
             );
           })}
           <TournamentRecords tournaments={s.tournaments ?? []} games={games} />
-          {!!cancelled.length && (
-            <details>
-              <summary>Cancelled tournaments · {cancelled.length}</summary>
-              <Cards items={cancelled} now={now} />
-            </details>
-          )}
         </>
       ) : !current || !t ? (
         <Link to="/tournaments">

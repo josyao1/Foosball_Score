@@ -4,11 +4,12 @@ import {PlayerJersey} from './PlayerJersey';
 import {playerAppearance} from '../lib/playerAppearance';
 import './rivalry-bench.css';
 
-export type RivalryRosters = {Black:string[]; White:string[]};
+import type {GameFormat as RivalryFormat, Rosters as RivalryRosters} from '../lib/gameStart';
+export type {RivalryFormat, RivalryRosters};
 type Team = keyof RivalryRosters;
-export type RivalryFormat = '1v1'|'1v2'|'2v2';
+
 export const RIVALRY_CAPACITIES:Record<RivalryFormat,Record<Team,number>>={
-  '1v1':{Black:1,White:1},'1v2':{Black:1,White:2},'2v2':{Black:2,White:2},
+  '1v1':{Black:1,White:1},'1v2':{Black:1,White:2},'2v1':{Black:2,White:1},'2v2':{Black:2,White:2},
 };
 const teams:Team[]=['Black','White'];
 export function RivalryBench({players,rosters,onChange,busy,format}:{players:Player[];rosters:RivalryRosters;onChange:(rosters:RivalryRosters)=>void;busy:boolean;format:RivalryFormat}) {

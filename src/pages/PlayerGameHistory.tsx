@@ -29,7 +29,7 @@ export function PlayerGameHistory() {
     <BackLink className="rivalry-directory-back" to="/players">Players</BackLink>
     <header className="player-history-hero">
       <div className="player-history-jersey"><PlayerJersey name={player.name}/></div>
-      <div className="player-history-title"><span>Player archive</span><h1>{player.name}</h1><p>Every finished game. Every result.</p></div>
+      <div className="player-history-title"><span>Player archive</span><h1>{player.name}</h1></div>
       <dl className="player-history-record">
         <div><dt>Games</dt><dd>{player.played}</dd></div>
         <div><dt>Record</dt><dd>{player.wins}<small>W</small> {player.losses}<small>L</small>{player.draws>0&&<> {player.draws}<small>D</small></>}</dd></div>

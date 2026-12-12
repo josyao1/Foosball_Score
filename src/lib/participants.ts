@@ -35,6 +35,7 @@ export function defaultLineup(r:Rivalry):Lineup{
   return {a:position('a'),b:position('b')};
 }
 export function validateLineup(lineup:Lineup,r:Rivalry){
+  if (lineup?.black_side !== undefined && lineup.black_side !== 'a' && lineup.black_side !== 'b') throw new Error('Invalid team color.');
   for(const side of ['a','b'] as const){
     const ids=sidePlayers(r,side).map(p=>p.id),pos=lineup?.[side];
     if(pos?.swapped_at_ms !== undefined && (!Number.isSafeInteger(pos.swapped_at_ms)||pos.swapped_at_ms<0))throw new Error('Invalid swap time.');

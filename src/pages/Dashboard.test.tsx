@@ -12,7 +12,7 @@ const games:Game[]=[first,second].map(r=>({id:r.id,rivalry_id:r.id,revision:1,st
  goals:[...('ab'.repeat(8)+'aa')].map((side,i)=>({id:String(i),actor_side:side==='a'?'a':'b',rung:'attacker',flags:[],elapsed_ms:(i+1)*30000,occurred_at:'2026-11-24T18:00:00Z'}))}));
 const state={games,rivalries:[first,second],players:[],weekly_settings:{...DEFAULT_WEEKLY_SETTINGS},loading:false};
 vi.mock('../lib/store',()=>({useStore:()=>state}));
-vi.mock('./Home',()=>({NewRivalry:({onClose}:{onClose:()=>void})=><button onClick={onClose}>Close rivalry picker</button>}));
+vi.mock('../components/NewGameDialog',()=>({NewGameDialog:({onClose}:{onClose:()=>void})=><button onClick={onClose}>Close rivalry picker</button>}));
 beforeEach(()=>{vi.useFakeTimers();vi.setSystemTime(new Date('2026-11-24T20:00:00Z'));localStorage.clear();selectProfile(null);state.weekly_settings={...DEFAULT_WEEKLY_SETTINGS};});
 afterEach(()=>{cleanup();selectProfile(null);vi.useRealTimers();});
 it('keeps Home personal without duplicating League stats and updates player shortcuts',()=>{

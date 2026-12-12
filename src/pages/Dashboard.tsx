@@ -7,6 +7,7 @@ import { useElo } from '../lib/useElo';
 import { useStore } from '../lib/store';
 import { useWeeklyFeature } from '../lib/useWeeklyFeature';
 import { gameScore } from '../lib/stats';
+import { kitOrder } from '../lib/gameStart';
 import { playerName } from '../lib/types';
 import { useProfile } from '../lib/profile';
 import { HomePersonal } from '../components/HomePersonal';
@@ -16,7 +17,7 @@ import { allPlayers, matchesProfile } from '../lib/participants';
 import { leaderPeriodStart } from '../lib/leaderboard';
 import { dateFormatter } from '../lib/time';
 import { HomeActivity } from '../components/HomeActivity';
-import { NewRivalry } from './Home';
+import { NewGameDialog } from '../components/NewGameDialog';
 import './dashboard.css';
 
 const homeDate=dateFormatter({weekday:'long',month:'long',day:'numeric'});
@@ -47,7 +48,7 @@ export function Dashboard() {
     </div>
     <div className="home-league-section">
     {live.length > 0 && <section className="home-live" aria-label="Live games">{live.map(({game,rivalry}) => {
-      const s = gameScore(game), black='a', white='b';
+      const s = gameScore(game), [black,white] = kitOrder(game);
       const idle = idleMinutes(game,now);
       const waiting = readBatch(scoringKey(game))?.goals.some(goal=>!game.goals.some(g=>g.id===goal.id));
       const status = waiting ? 'Unsynced goals on this tab' : idle>=60
@@ -68,6 +69,6 @@ export function Dashboard() {
     </div>
     </div>
     {!games.length && <p className="home-first-game">Start a rivalry to score your first game. Results and achievements will appear here.</p>}
-    {creating && <NewRivalry onClose={() => setCreating(false)}/>}
+    {creating && <NewGameDialog onClose={() => setCreating(false)}/>}
   </div>;
 }

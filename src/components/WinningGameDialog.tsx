@@ -1,15 +1,18 @@
+import { canScramble, freshGame, kitOrder, liveMatch, repeatSetup } from '../lib/gameStart';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Flag, Play, RotateCcw, Undo2 } from 'lucide-react';
+import { Flag, Play, RotateCcw, Shuffle, Undo2 } from 'lucide-react';
 import { SlackNotificationChoice } from './SlackNotificationChoice';
 import { Dialog } from './Dialog';
 import { useStore } from '../lib/store';
 import { removeGoal } from '../lib/mutations';
 import { orderedGoals, gameScore } from '../lib/stats';
+import { sidePlayers } from '../lib/participants';
 import { playerName } from '../lib/types';
 import type { Game, Rivalry } from '../lib/types';
 import './winning-game.css';
 
-export function WinningGameDialog({snapshot,rivalry,onClose,onRematch,notifySlack,onNotifySlackChange,autoFinishSeconds}: {
+export function WinningGameDialog({snapshot,rivalry,onClose,onRematch,onScramble,notifySlack,onNotifySlackChange,autoFinishSeconds}: {
+ onScramble:()=>void;
  autoFinishSeconds?:number|null;
  notifySlack:boolean; onNotifySlackChange:(checked:boolean)=>void;
  snapshot:Game; rivalry:Rivalry; onClose:(game:Game)=>void; onRematch:(game:Game, created:boolean)=>void;
@@ -17,7 +20,7 @@ export function WinningGameDialog({snapshot,rivalry,onClose,onRematch,notifySlac
  const store = useStore();
  const latestStore = useRef(store);
  useLayoutEffect(() => { latestStore.current = store; });
- const [pending,setPending] = useState<'undo'|'finish'|'rematch'|null>(null);
+ const [pending,setPending] = useState<'undo'|'finish'|'rematch'|'scramble'|null>(null);
  const [error,setError] = useState('');
  const locked = useRef(false);
  const mounted = useRef(false);
@@ -28,10 +31,11 @@ export function WinningGameDialog({snapshot,rivalry,onClose,onRematch,notifySlac
  const stale = !current || (!saved && current.revision !== snapshot.revision);
  const shown = saved ? current! : snapshot;
  const scores = gameScore(shown);
+ const [black,white] = kitOrder(shown);
  const leader = scores.a > scores.b ? 'a' : 'b';
  const busy = pending !== null || store.busy;
 
- async function act(action:'undo'|'finish'|'rematch') {
+ async function act(action:'undo'|'finish'|'rematch'|'scramble') {
   if (locked.current || latestStore.current.busy) return;
   locked.current = true;
   setPending(action);
@@ -53,14 +57,13 @@ export function WinningGameDialog({snapshot,rivalry,onClose,onRematch,notifySlac
     game = await latestStore.current.saveGame({...game,ended_at:new Date(end).toISOString()}, {notifySlack});
    }
    if (!mounted.current) return;
+   if (action === 'scramble') { onScramble(); return; }
    if (action === 'finish') { onClose(game); return; }
    // Finishing and creating are separate guarded saves. If creation fails, the
    // result remains saved and this dialog offers a retry without finishing twice.
-   const active = (latestStore.current.allGames??latestStore.current.games).find(g => g.rivalry_id === snapshot.rivalry_id && g.id !== snapshot.id && !g.ended_at);
+   const active = liveMatch(latestStore.current.allGames ?? latestStore.current.games, rivalry.id, snapshot.id);
    if (active) { onRematch(active,false); return; }
-   if (!nextGame.current) nextGame.current = {
-    id:crypto.randomUUID(),rivalry_id:snapshot.rivalry_id,started_at:new Date().toISOString(),ended_at:null,revision:0,goals:[],
-   };
+   nextGame.current ??= freshGame(rivalry, repeatSetup(rivalry,game).rosters);
    const created = await latestStore.current.saveGame(nextGame.current);
    if (mounted.current) onRematch(created,created.id === nextGame.current.id);
   } catch (e) {
@@ -71,12 +74,12 @@ export function WinningGameDialog({snapshot,rivalry,onClose,onRematch,notifySlac
   }
  }
  return <Dialog title={saved ? 'Game saved' : 'Winning score'} onClose={() => onClose(shown)} dismissible={!busy}>
-  <div className="winning-game-score" aria-label={`${rivalry.player_a} ${scores.a}, ${rivalry.player_b} ${scores.b}`}>
-   <div><span>{rivalry.player_a}</span><strong>{scores.a}</strong></div>
+  <div className="winning-game-score" aria-label={`${playerName(rivalry,black)} ${scores[black]}, ${playerName(rivalry,white)} ${scores[white]}`}>
+   <div><span>{playerName(rivalry,black)}</span><strong>{scores[black]}</strong></div>
    <span aria-hidden="true">–</span>
-   <div><span>{rivalry.player_b}</span><strong>{scores.b}</strong></div>
+   <div><span>{playerName(rivalry,white)}</span><strong>{scores[white]}</strong></div>
   </div>
-  <p className="winning-game-copy">{saved ? 'Result saved. Ready for another?' : `${playerName(rivalry,leader)} has the winning score.`}</p>
+  <p className="winning-game-copy">{saved ? 'Result saved. Ready for another?' : `${playerName(rivalry,leader)} ${sidePlayers(rivalry,leader).length > 1 ? 'have' : 'has'} the winning score.`}</p>
   {!saved && !stale && autoFinishSeconds != null && <p className="muted">{autoFinishSeconds > 0 ? `Auto-finishing in ${autoFinishSeconds}s if the score stays final.` : "Finishing when ready…"}</p>}
   {stale && <p className="form-error" role="status">This game changed. Close this popup to review the latest score.</p>}
   {error && <p className="form-error" role="alert">{error}</p>}
@@ -88,6 +91,9 @@ export function WinningGameDialog({snapshot,rivalry,onClose,onRematch,notifySlac
    </>}
    <button type="button" className="button secondary" disabled={busy || stale} onClick={() => saved ? onClose(shown) : void act('finish')}><Flag size={17} aria-hidden="true"/>{pending === 'finish' ? 'Saving…' : saved ? 'View result' : 'Finish game'}</button>
    {!snapshot.tournament&&<button type="button" className="button primary" disabled={busy || stale} onClick={() => void act('rematch')}><RotateCcw size={17} aria-hidden="true"/>{pending === 'rematch' ? 'Starting…' : saved ? 'Start rematch' : 'Finish & rematch'}</button>}
+   {!snapshot.tournament && canScramble(rivalry) && <button type="button" className="button secondary winning-scramble" disabled={busy || stale} onClick={() => void act('scramble')}>
+    <Shuffle size={17} aria-hidden="true"/>{pending === 'scramble' ? 'Saving…' : saved ? 'Scramble teams' : 'Finish & scramble teams'}
+   </button>}
   </div>
  </Dialog>;
 }
