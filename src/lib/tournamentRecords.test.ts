@@ -1,3 +1,4 @@
+import { buildRecordBook } from './recordBook';
 import { expect, it } from 'vitest';
 import { tournamentRecords } from './tournamentRecords';
 import { bracket, ticket, type Tournament } from './tournaments';
@@ -82,4 +83,16 @@ it('selects the largest seed gap from finished series in active tournaments',()=
   expect(records.upsets.map(u=>[u.winner.id,u.loser.id,u.gap])).toEqual([['d','a',3]]);
   expect(tournamentRecords([t],[{...g,deleted_at:date}]).upsets).toEqual([]);
   expect(tournamentRecords([{...t,cancelled:true}],[g]).upsets).toEqual([]);
+});
+
+it('counts upset streaks by completed Elo series, carrying across tournaments and ending on a favorite win',()=>{
+  const cups=['one','two','three','four','five'].map(id=>({...draw(id),best:3,seeding:'Elo' as const}));
+  const games=cups.flatMap((cup,i)=>{
+    const g=result(cup,i===3?'a':'b',i+1);
+    return [g,{...g,id:g.id+'2',tournament:{...g.tournament!,number:2}}];
+  });
+  const streak=buildRecordBook(games.slice(0,-1),[{id:'r',player_a:'a',player_b:'b',created_at:date}],[],'all',Date.parse('2026-12-12'),cups)
+    .find(r=>r.id==='upsetStreak')!;
+  expect(streak.featured).toMatchObject({label:'b',value:3});
+  expect(streak.featured!.gameIds).toHaveLength(6);
 });

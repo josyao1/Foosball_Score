@@ -74,7 +74,7 @@ export function PlayerCarousel({ entries }: { entries: {id:string;content:ReactN
       <ul
         id={listId}
         ref={listRef}
-        className={`passport-grid player-carousel-list${entries.length === 1 ? " player-carousel-single" : ""}`}
+        className="passport-grid player-carousel-list"
         aria-label="Players"
         aria-describedby={carousel ? hintId : undefined}
         tabIndex={carousel ? 0 : undefined}

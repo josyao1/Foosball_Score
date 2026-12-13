@@ -129,3 +129,35 @@ html[data-design] dialog.compare-picker .compare-search input:focus-visible { ou
   .compare-controls .compare-options button { min-height:40px; padding-inline:8px; }
   .compare-controls nav button { min-height:44px; }
 }
+
+.compare-page .compare-filter-toggle { display:flex;gap:8px;align-items:center;border:0;background:none;color:var(--muted);padding:6px 0;font-size:13px;min-height:40px; }
+.compare-filter-toggle[aria-expanded=true] { color:var(--text);font-weight:650; }
+.compare-filter-panel[hidden] { display:none; }
+.compare-filter-panel { padding:0 0 16px; }
+.compare-stage { min-height:0; padding:16px 12px 22px; }
+.compare-big-jersey { width:min(100%,116px); }
+.compare-player-pick h2 { margin:6px 0 0; font-size:clamp(18px,2.4vw,30px); }
+.compare-duel-score { line-height:1.15; }
+.compare-swap { margin-top:8px; }
+.compare-balance { height:4px; }
+.compare-latest { display:flex; align-items:center; justify-content:center; gap:8px; margin-top:6px; }
+.compare-latest > span { color:var(--muted); font-size:12px; margin-right:6px; }
+.compare-latest a { text-align:center; font-variant-numeric:tabular-nums; font-size:14px; background:var(--panel); min-width:54px; padding:10px 5px; border-bottom:3px solid var(--line); }
+.compare-latest b { font-weight:400; }
+.compare-latest [data-side=a] { border-color:var(--compare-a); }
+.compare-latest [data-side=b] { border-color:var(--compare-b); }
+.compare-latest [data-side=a] b:first-child,.compare-latest [data-side=b] b:last-child { font-weight:750; }
+.compare-stat { padding-block:11px; }
+.compare-stat-bars { height:4px; }
+@media(max-width:700px) {
+ .compare-stage { padding-inline:5px; grid-template-columns:minmax(0,1fr) clamp(90px,26vw,130px) minmax(0,1fr); }
+ .compare-heading { gap:3px; }
+ .compare-page .compare-filter-toggle { font-size:12px; gap:5px; }
+ .compare-big-jersey { width:min(90%,84px); }
+ .compare-profile { padding-inline:1px; }
+ .compare-duel-score { font-size:clamp(25px,7.9vw,33px); gap:3px; }
+ .compare-controls nav button { font-size:clamp(10px,3vw,13px); }
+ .compare-latest { gap:4px; margin-top:0; }
+ .compare-latest > span { font-size:11px; white-space:nowrap; margin-right:2px; }
+ .compare-latest a { min-width:0; flex:0 1 56px; font-size:clamp(11px,3.2vw,14px); padding:12px 2px; white-space:nowrap; }
+}

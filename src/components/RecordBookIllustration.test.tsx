@@ -13,15 +13,17 @@ it('shows one tied rung performance rather than combining both sides',()=>{
  show('rung',g);
  expect(screen.getAllByRole('img')).toHaveLength(8);
 });
-it('uses attributed weekly goals and minutes, rather than game counts, in activity bars',()=>{
+it('shows attributed weekly goals and the time played on each daily dial',()=>{
  const result=show('playerGoals');
  expect(screen.getByLabelText('goals, Monday, Tuesday, Wednesday, Thursday, Friday: 0, 10, 0, 0, 0')).toBeTruthy();
  result.unmount();show('weekTime');
- expect(screen.getByLabelText('min, Monday, Tuesday, Wednesday, Thursday, Friday: 0, 3, 0, 0, 0')).toBeTruthy();
+ expect(screen.getAllByRole('img').map(dial=>dial.getAttribute('aria-label'))).toEqual(['Mon: 0 min','Tue: 3 min','Wed: 0 min','Thu: 0 min','Fri: 0 min']);
+ expect(screen.getByLabelText('Tue: 3 min').textContent).toContain('0:03');
 });
 it('includes games outside work hours in daily activity',()=>{
  show('dayGames',{...game,started_at:'2026-12-01T06:00:00Z',ended_at:'2026-12-01T07:00:00Z'});
- expect(screen.getByLabelText('games, by Pacific hour: 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1')).toBeTruthy();
+ expect(screen.getByLabelText('Games by Pacific hour, 11 pm: 1').children).toHaveLength(24);
+ expect(screen.getByText('Peak · 11 pm PT · 1 game per hour')).toBeTruthy();
 });
 
 it('shows only an active weekend day, including Sunday without Saturday',()=>{
@@ -29,7 +31,7 @@ it('shows only an active weekend day, including Sunday without Saturday',()=>{
  show('weekGames',sunday);
  expect(screen.queryByText('Sat')).toBeNull();
  expect(screen.getByText('Sun')).toBeTruthy();
- expect(screen.getByLabelText('games, Monday, Tuesday, Wednesday, Thursday, Friday, Sunday: 0, 0, 0, 0, 0, 1')).toBeTruthy();
+ expect(screen.getAllByRole('img').map(day=>day.getAttribute('aria-label'))).toEqual(['Mon: 0 games','Tue: 0 games','Wed: 0 games','Thu: 0 games','Fri: 0 games','Sun: 1 game']);
 });
 it('shows the actual opponent and winning score for each streak game',()=>{
  const second:Game={...game,id:'second',ended_at:'2026-12-02T19:00:00Z',rivalry_id:'other',goals:game.goals.map(g=>({...g,actor_side:g.actor_side==='a'?'b':'a'}))};

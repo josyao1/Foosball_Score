@@ -1,3 +1,5 @@
+import { careerRecords } from './careerRecords';
+import type { Tournament } from './tournaments';
 import type { Game, Player, Rivalry } from './types';
 import { goalPlayer, hasDistinctSides, sidePlayers } from './participants';
 import { clock, playingTimeLabel, score, winner } from './stats';
@@ -6,17 +8,21 @@ import { featuredRecordGames, scorigamiRecords } from './scorigamiDiscoveries';
 import type { OddityMatch, RecordChoice } from './scorigamiDiscoveries';
 
 export type BookFormat = 'all' | 'singles' | 'teams';
-export type BookChapter = 'matches' | 'scoring' | 'players' | 'league';
+export type BookChapter = 'matches' | 'scoring' | 'players' | 'league' | 'careers';
 export interface BookCandidate {
   key: string; value: number; at: string; label: string; players: Player[];
   gameIds: string[]; context?: string; match?: OddityMatch;
 }
 export interface BookRecord {
-  id: string; chapter: BookChapter; title: string; unit: 'count' | 'clock' | 'time' | 'seconds';
+  id: string; chapter: BookChapter; title: string; unit: 'count' | 'clock' | 'time' | 'seconds' | 'rate';
   explanation: string; lower?: boolean; candidates: BookCandidate[];
   holders: BookCandidate[]; featured?: BookCandidate; setAt?: string; previous?: number;
 }
 const definitions: Omit<BookRecord, 'candidates' | 'holders'>[] = [
+  {id:'winRate',chapter:'careers',title:'Highest career win rate',unit:'rate',explanation:'Current win percentage across at least 10 decided games in this format. Draws are excluded.'},
+  {id:'pairStreak',chapter:'careers',title:'Longest doubles win streak',unit:'count',explanation:'Consecutive 2v2 wins with the same partner. A loss or draw together ends the streak.'},
+  {id:'partners',chapter:'careers',title:'Most winning partners',unit:'count',explanation:'Different teammates a player has won with. Only the first win with each partner counts.'},
+  {id:'upsetStreak',chapter:'careers',title:'Consecutive tournament upsets',unit:'count',explanation:'Consecutive series won against higher seeds in Elo-seeded singles tournaments. Byes and forfeits are skipped.'},
   {id:'quickest',chapter:'matches',title:'Quickest win',unit:'clock',lower:true,explanation:'A full first-to-10, win-by-two game. Time runs to the final goal; early finishes and zero-duration games are excluded.'},
   {id:'longest',chapter:'matches',title:'Longest game',unit:'clock',explanation:'Recorded playing time through the final goal, excluding pauses and any delay before finishing.'},
   {id:'highest',chapter:'matches',title:'Highest combined score',unit:'count',explanation:'Goals by both sides in one completed game.'},
@@ -46,6 +52,7 @@ const definitions: Omit<BookRecord, 'candidates' | 'holders'>[] = [
 ];
 
 export function bookValue(record: Pick<BookRecord,'unit'>, value: number) {
+  if(record.unit === 'rate') return Number((value*100).toFixed(1))+'%';
   if(record.unit === 'seconds') return `${Math.round(value/100)/10}s`;
   return record.unit === 'time' ? playingTimeLabel(value) : record.unit === 'clock' ? clock(value) : value.toLocaleString();
 }
@@ -58,7 +65,7 @@ export function bookPeriod(day: string, weekly = false) {
 }
 
 /** A read-only rebuild: edits/deletions automatically repair every record and its evidence. */
-export function buildRecordBook(games: Game[], rivalries: Rivalry[], choices: RecordChoice[] = [], format: BookFormat = 'all', now = Date.now()): BookRecord[] {
+export function buildRecordBook(games: Game[], rivalries: Rivalry[], choices: RecordChoice[] = [], format: BookFormat = 'all', now = Date.now(), tournaments:Tournament[] = []): BookRecord[] {
   const parents = new Map(rivalries.filter(r => !r.deleted_at && hasDistinctSides(r)).map(r => [r.id,r]));
   const completed = games.filter(g => {
     const r=parents.get(g.rivalry_id), start=Date.parse(g.started_at), end=Date.parse(g.ended_at??'');
@@ -67,7 +74,7 @@ export function buildRecordBook(games: Game[], rivalries: Rivalry[], choices: Re
     return (format==='all'||(format==='singles'?singles:!singles)) && g.goals.every(goal=>Number.isFinite(goal.elapsed_ms)&&goal.elapsed_ms>=0);
   }).sort((a,b)=>Date.parse(a.ended_at!)-Date.parse(b.ended_at!)||a.id.localeCompare(b.id));
   const entries = new Map(definitions.map(d => [d.id,[] as BookCandidate[]]));
-  const add = (id:string,c:BookCandidate) => { if(c.value>0 || id==='triple') entries.get(id)!.push(c); };
+  const add = (id:string,c:BookCandidate) => { if(c.value>0 || id==='triple' || id==='winRate') entries.get(id)!.push(c); };
   const accumulated = new Map<string,BookCandidate>();
   const increase = (id:string,key:string,amount:number,game:Game,label:string,players:Player[]=[],context?:string) => {
     if(amount<=0)return;
@@ -119,6 +126,7 @@ export function buildRecordBook(games: Game[], rivalries: Rivalry[], choices: Re
       }else streaks.delete(p.id);
     }
   }
+  careerRecords(completed,parents,tournaments,format,add);
   const featured=featuredRecordGames(scorigamiRecords(legal),choices);
   return definitions.map(d=>{
     const snapshots=entries.get(d.id)!;
@@ -127,7 +135,7 @@ export function buildRecordBook(games: Game[], rivalries: Rivalry[], choices: Re
     const candidates=[...latest.values()].sort((a,b)=>(d.lower?a.value-b.value:b.value-a.value)||Date.parse(a.at)-Date.parse(b.at)||a.key.localeCompare(b.key));
     const value=candidates[0]?.value,holders=candidates.filter(c=>c.value===value);
     const attained=snapshots.find(c=>c.value===value);
-    const prior=attained?snapshots.filter(c=>Date.parse(c.at)<Date.parse(attained.at)&&(d.lower?c.value>attained.value:c.value<attained.value)):[];
+    const prior=attained && d.unit!=='rate'?snapshots.filter(c=>Date.parse(c.at)<Date.parse(attained.at)&&(d.lower?c.value>attained.value:c.value<attained.value)):[];
     const previous=prior.length?(d.lower?Math.min(...prior.map(c=>c.value)):Math.max(...prior.map(c=>c.value))):undefined;
     const chosen=featured[d.id as keyof typeof featured];
     return {...d,candidates,holders,featured:holders.find(c=>c.gameIds.length===1&&c.gameIds[0]===chosen?.game.id)??holders[0],setAt:attained?.at,previous};

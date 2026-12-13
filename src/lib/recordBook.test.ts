@@ -51,3 +51,19 @@ it('retains a zero-second three-goal record and reports no invented holders for 
  expect(records([g]).find(r=>r.id==='triple')!.featured!.value).toBe(0);
  expect(records([]).every(r=>!r.featured&&!r.setAt)).toBe(true);
 });
+it('uses the current career percentage and excludes draws and short careers',()=>{
+ const games=Array.from({length:10},(_,i)=>game('win'+i,'2026-12-01T19:00:00Z'));
+ const rate=(data:Game[])=>records(data).find(r=>r.id==='winRate')!;
+ expect(rate([...games.slice(1),game('draw','2026-12-02T19:00:00Z',2,2)]).featured).toBeUndefined();
+ expect(rate([...games,game('loss','2026-12-02T19:00:00Z',8,10)]).featured).toMatchObject({value:10/11,context:'10W–1L'});
+});
+it('keeps exact pairs across side changes, resets on a draw and counts each teammate once',()=>{
+ const roster=(name:string)=>name.split(' and ').map(name=>({name,id:name.toLowerCase(),created_at:''}));
+ const parents=[...rivals,...['Josh and Brooks','Andrew and Chris','Josh and Chris'].map((name,i)=>({
+   id:'pair'+i,player_a:name,player_b:['Andrew and Chris','Brooks and Josh','Andrew and Brooks'][i],created_at:''
+ })).map(r=>({...r,members:{a:roster(r.player_a),b:roster(r.player_b)}}))];
+ const data=[0,1,2,0,0].map((i,n)=>game(String(n),'2026-12-02T19:00:00Z',i===1?8:10,i===1||n===3?10:8,'pair'+i));
+ const result=buildRecordBook(data,parents,[],'teams',now);
+ expect(result.find(r=>r.id==='pairStreak')!.featured).toMatchObject({value:2,gameIds:['0','1']});
+ expect(result.find(r=>r.id==='partners')!.featured).toMatchObject({label:'Josh',value:2,gameIds:['0','2']});
+});

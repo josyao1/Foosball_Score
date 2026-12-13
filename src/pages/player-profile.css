@@ -157,3 +157,43 @@
   .profile-page :is(.profile-milestone,.profile-scoring) { background:transparent; border:0; padding:4px 0; }
   .profile-page .profile-hero-record { border-top:0; padding-top:0; }
 }
+
+.profile-card { --accent:color-mix(in srgb,var(--profile-color) 70%,var(--text)); background:var(--panel); border-radius:9px; overflow:hidden; box-shadow:inset 0 0 0 1px var(--line); }
+.profile-card .profile-hero { position:relative; isolation:isolate; gap:18px; padding:14px 22px 14px 12px; grid-template-columns:112px minmax(0,1fr) auto; background:none; border:0; border-radius:0; }
+.profile-card .profile-hero:has(.profile-rating) { grid-template-columns:112px minmax(0,1fr) auto minmax(140px,23%); }
+.profile-card .profile-hero::before { content:''; z-index:-1; position:absolute; inset:1px auto 0 1px; width:132px; border-radius:8px 0 0 0; background:linear-gradient(103deg,color-mix(in srgb,var(--profile-color) 16%,transparent) 76%,transparent 76% 78%,var(--accent) 78% 81%,transparent 81% 83%,var(--passport-trim) 83% 86%,transparent 86%); }
+.profile-card .profile-portrait { filter:drop-shadow(0 5px 4px #341b111a); }
+.profile-card .profile-identity h1 { font-size:clamp(30px,5cqi,50px); }
+.profile-rating { display:grid;gap:5px;min-width:0;margin-left:10px;color:var(--accent); }
+.profile-rating svg { width:100%;height:46px; }
+.profile-rating span { display:flex;justify-content:space-between;align-items:baseline;gap:4px;color:var(--muted);font-size:11px; }
+.profile-rating b { color:var(--text);font-size:13px; }
+.profile-rating span:first-child b { font-size:18px; }
+.profile-card .profile-career-strip { margin:0; background:none; padding:13px 20px; }
+.profile-card .profile-career-strip > div { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 9px; justify-content:center; border:0; padding-left:0; }
+.profile-card .profile-career-strip dt { margin:0; }
+.profile-card .profile-career-strip dd { font-size:17px; }
+.profile-section-nav { margin-top:5px; }
+.profile-win-mark { display:flex;align-items:center;gap:10px;color:var(--profile-ink);font-size:13px;padding-top:12px; }
+.profile-win-mark span { flex:1;min-width:0;overflow-wrap:anywhere; }
+.profile-win-mark svg { flex-shrink:0; }
+.profile-win-mark small { display:block;margin-top:3px;color:var(--muted); }
+.profile-page .profile-mastery-next a { padding-block:8px; }
+.profile-page .profile-milestone .profile-next-goal > strong { font-size:40px; }
+@container profile (max-width:720px) {
+ .profile-card .profile-hero,.profile-card .profile-hero:has(.profile-rating) { grid-template-columns:80px minmax(0,1fr); gap:6px 10px; padding:10px 14px; }
+ .profile-card .profile-hero::before { width:98px; height:104px; border-bottom-left-radius:8px; }
+ .profile-card .profile-portrait { height:84px; }
+ .profile-card .profile-identity h1 { margin:3px 0; }
+ .profile-card .profile-identity p { font-size:11px; }
+ .profile-card .profile-hero-record { padding-top:5px; }
+ .profile-card .profile-hero-record > strong { font-size:23px; }
+ .profile-rating { grid-column:1/-1; display:flex; margin:0; gap:10px; align-items:center; }
+ .profile-rating span { display:grid; gap:0; white-space:nowrap; }
+ .profile-rating span:first-child b,.profile-rating b { font-size:14px; }
+ .profile-rating svg { flex:1;min-width:0;height:34px; }
+ .profile-card .profile-career-strip { grid-template-columns:1fr 1fr 1.35fr 1fr; padding:10px 5px; gap:4px; }
+ .profile-card .profile-career-strip > div { display:grid;justify-content:center;text-align:center; }
+ .profile-card .profile-career-strip dt { font-size:10px; }
+ .profile-card .profile-career-strip dd { font-size:clamp(12px,4cqi,16px); }
+}

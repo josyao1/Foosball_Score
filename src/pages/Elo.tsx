@@ -1,8 +1,9 @@
+import { RatingTrail } from '../components/RatingTrail';
 import { EloWeeklyGames } from '../components/EloWeeklyGames';
 import { useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowDownRight, ArrowUpRight, TrendingUp } from 'lucide-react';
-import { ELO_MODES, MIN_ELO_STANDINGS_GAMES, qualifiedStandings, weeklyMovers, eloDelta, eloNumber, formatRecord, type EloRow } from '../lib/elo';
+import { ELO_MODES, MIN_ELO_STANDINGS_GAMES, qualifiedStandings, weeklyMovers, eloDelta, eloNumber, formatRecord } from '../lib/elo';
 import { opponentElo, scheduleRank, type Schedule } from '../lib/schedule';
 import { useElo, useSinglesSchedule } from '../lib/useElo';
 import { useProfile } from '../lib/profile';
@@ -13,13 +14,6 @@ import { PlayerJersey } from '../components/PlayerJersey';
 import { Dialog } from '../components/Dialog';
 import './elo.css';
 
-export function RatingTrail({row}:{row:EloRow}) {
-  const initial = row.history[0]?.before ?? row.rating;
-  const values = [initial,...row.history.map(p=>p.rating)];
-  const low = Math.min(...values)-20, high = Math.max(...values)+20;
-  const points = values.map((n,i)=>`${8+i/(values.length-1 || 1)*304},${92-(n-low)/(high-low)*80}`).join(' ');
-  return <svg className="elo-trail" viewBox="0 0 320 104" role="img" aria-label={`Career Elo from ${initial} to ${eloNumber(row.rating)}, peak ${eloNumber(row.peak)}`}><line x1="8" x2="312" y1={92-(initial-low)/(high-low)*80} y2={92-(initial-low)/(high-low)*80} className="elo-baseline"/><polyline points={points} fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"/><circle cx={values.length>1?312:8} cy={92-(row.rating-low)/(high-low)*80} r="5" fill="currentColor"/></svg>;
-}
 function ScheduleLabel({schedule}:{schedule?:Schedule}) {
   if (!schedule) return null;
   return <span className="elo-sos" title={`1v1 strength of schedule · ${opponentElo(schedule)} avg. opponent Elo · ${schedule.games} games`}> · SOS {scheduleRank(schedule)}</span>;

@@ -54,3 +54,8 @@ it('paginates long rivalry lists without dropping access to later matchups',()=>
   expect((screen.getByRole('button',{name:'Next rivalries'}) as HTMLButtonElement).disabled).toBe(true);
  } finally {fixture.rivalries.splice(0,fixture.rivalries.length,...originalRivalries);fixture.games.splice(0,fixture.games.length,...originalGames);}
 });
+it('shows the solo rating trail and links the last earned career marker to the right game',()=>{
+ open('/players/josh');
+ expect(screen.getByRole('img',{name:/Career Elo from/}).closest('a')?.getAttribute('href')).toBe('/elo?mode=solo');
+ expect(screen.getByRole('link',{name:/First win/}).getAttribute('href')).toBe('/game/g');
+});

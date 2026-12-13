@@ -14,6 +14,10 @@ function setup(){
 }
 it('switches normalization and scope without changing the selected matchup',()=>{
  setup();
+ expect(screen.getByRole('heading',{name:'Against each other'})).toBeTruthy();
+ expect(screen.getByLabelText('Latest head-to-head scores').textContent).toContain('10–2');
+ fireEvent.click(screen.getByRole('button',{name:'Overall'}));
+ fireEvent.click(screen.getByRole('button',{name:/1v1 · All time/}));
  expect(screen.getByRole('button',{name:'Per game'}).getAttribute('aria-pressed')).toBe('true');
  const stats=screen.getByLabelText('Player statistics');
  const goals=()=>Array.from(stats.querySelectorAll('.compare-stat')).find(el=>el.textContent?.includes('Goals'))!;
@@ -33,10 +37,13 @@ it('expands shared opponents into each player’s real games and handles empty f
  expect(shared).toBeTruthy();fireEvent.click(shared.querySelector('summary')!);
  expect(within(screen.getByRole('list',{name:'Josh against Chris'})).getByRole('link').getAttribute('href')).toBe('/game/ac');
  expect(within(screen.getByRole('list',{name:'Brooks against Chris'})).getByRole('link').getAttribute('href')).toBe('/game/bc');
+ fireEvent.click(screen.getByRole('button',{name:/1v1 · All time/}));
  fireEvent.click(screen.getByRole('button',{name:'2v2'}));expect(screen.getByText(/No shared opponents/)).toBeTruthy();
 });
 it('projects different score margins without changing records, and keeps current stakes across period filters',()=>{
  setup();
+ fireEvent.click(screen.getByRole('button',{name:'Overall'}));
+ fireEvent.click(screen.getByRole('button',{name:/1v1 · All time/}));
  const stakes=screen.getByRole('region',{name:'Hypothetical Elo stakes'});
  const deltas=()=>Array.from(stakes.querySelectorAll('.stakes-scenario strong')).map(el=>el.textContent);
  const close=deltas();

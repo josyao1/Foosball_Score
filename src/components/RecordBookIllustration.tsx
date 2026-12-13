@@ -1,3 +1,4 @@
+import {LeagueRecordArt} from './LeagueRecordArt';
 import {ShieldCheck} from 'lucide-react';
 import type {BookRecord} from '../lib/recordBook';
 import type {Game, Rivalry} from '../lib/types';
@@ -31,8 +32,9 @@ export function RecordBookIllustration({record,games,rivalries}:{record:BookReco
    const picked=m?goals.slice(m.start,m.end+1).filter(g=>creditedSide(g)===m.side):goals.filter(g=>id==='specials'?g.flags.length>0:id==='ownGoals'?g.flags.includes('own_goal'):id==='rung'?!g.flags.includes('own_goal')&&entry.match?.holders[0]?.side===g.actor_side&&entry.match?.holders[0]?.rung===g.rung:!g.flags.includes('own_goal')&&g.flags.includes(id==='dunks'?'dunk':'bank'));
    return <span className="book-goal-story" aria-label={`${picked.length} goals in the featured performance`}>{picked.slice(0,12).map(g=><GoalBall key={g.id} flags={g.flags} size={24}/>)}{picked.length>12&&<small>+{picked.length-12}</small>}</span>;
  }
- if(id.startsWith('week')||id.startsWith('day')||['playerWins','playerGoals','playerTime','playerGames','opponents'].includes(id)){
-   const daily=id.startsWith('day'),counts=Array(daily?24:7).fill(0) as number[],beaten=new Set<string>();
+ if(record.chapter==='league')return <LeagueRecordArt id={id} entry={entry} games={games} rivalries={rivalries}/>;
+ if(['playerWins','playerGoals','playerTime','playerGames','opponents'].includes(id)){
+   const counts=Array(7).fill(0) as number[],beaten=new Set<string>();
    const unit=id.includes('Time')?'min':id.includes('Goals')?'goals':id==='playerWins'?'wins':id==='opponents'?'new opponents':'games';
    entry.gameIds.forEach(key=>{
      const g=games.get(key);if(!g?.ended_at)return;
@@ -40,24 +42,28 @@ export function RecordBookIllustration({record,games,rivalries}:{record:BookReco
      let n=1;
      if(id.includes('Time'))n=Math.max(0,...g.goals.map(goal=>goal.elapsed_ms))/60000;
      else if(id==='playerGoals')n=g.goals.filter(goal=>!goal.flags.includes('own_goal')&&r&&goalPlayer(goal,r)===entry.players[0]?.id).length;
-     else if(id.includes('Goals'))n=g.goals.length;
      else if(id==='opponents'){
        const side=winner(g),before=beaten.size;
        if(r&&side)sidePlayers(r,side==='a'?'b':'a').forEach(p=>beaten.add(p.id));
        n=beaten.size-before;
      }
      const at=Date.parse(g.ended_at),day=new Date(`${pacificDay(at)}T12:00:00Z`).getUTCDay();
-     const index=daily?Number(new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',hour:'numeric',hourCycle:'h23'}).format(at)):(day+6)%7;
-     counts[index]+=n;
+     counts[(day+6)%7]+=n;
    });
-   const first=daily?Math.min(9,counts.findIndex(n=>n>0)):0,last=daily?Math.max(19,23-[...counts].reverse().findIndex(n=>n>0)):6;
-   const indices=counts.map((_,i)=>i).filter(i=>daily?i>=Math.max(0,first)&&i<=last:i<5||counts[i]>0);
+   const indices=counts.map((_,i)=>i).filter(i=>i<5||counts[i]>0);
    const visible=indices.map(i=>counts[i]),max=Math.max(1,...visible);
    const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
-   const labels=indices.map(i=>daily?(i===12?'12p':i>12?`${i-12}p`:`${i}a`):days[i]);
-   return <span className={`book-week-story${daily?' book-day-story':''}`} aria-label={`${unit}, ${daily?'by Pacific hour':labels.join(', ')}: ${visible.map(n=>Math.round(n)).join(', ')}`}><span className="book-week-bars">{visible.map((n,i)=><span key={i} title={`${labels[i]}: ${Math.round(n)} ${unit}`}><i style={{height:`${n/max*30}px`}}/><small>{daily&&i!==0&&i!==visible.length-1&&i%3!==0?'':daily?labels[i]:labels[i].slice(0,3)}</small></span>)}</span><small>{daily?'Through the day · Pacific':unit==='new opponents'?'First wins over each opponent':`${unit.charAt(0).toUpperCase()+unit.slice(1)} through the week`}</small></span>;
+   const labels=indices.map(i=>days[i]);
+   return <span className="book-week-story" aria-label={`${unit}, ${labels.join(', ')}: ${visible.map(n=>Math.round(n)).join(', ')}`}><span className="book-week-bars">{visible.map((n,i)=><span key={i} title={`${labels[i]}: ${Math.round(n)} ${unit}`}><i style={{height:`${n/max*30}px`}}/><small>{labels[i].slice(0,3)}</small></span>)}</span><small>{unit==='new opponents'?'First wins over each opponent':`${unit.charAt(0).toUpperCase()+unit.slice(1)} through the week`}</small></span>;
  }
- if(id==='streak'){
+ if(id==='partners'){
+   const teammates=entry.gameIds.flatMap(key=>{
+     const g=games.get(key),r=g?rivalries.get(g.rivalry_id):undefined,side=g?winner(g):null;
+     return r&&side?sidePlayers(r,side).filter(p=>p.id!==entry.players[0].id):[];
+   });
+   return <span className="book-partners">{teammates.map(p=><span key={p.id} title={p.name}><PlayerJersey name={p.name} decorative/></span>)}</span>;
+ }
+ if(id==='streak'||id==='pairStreak'){
    const wins=entry.gameIds.flatMap(key=>{
      const g=games.get(key),r=g?rivalries.get(g.rivalry_id):undefined,side=g?winner(g):null;
      if(!g||!r||!side)return [];

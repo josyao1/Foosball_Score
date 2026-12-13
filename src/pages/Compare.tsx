@@ -2,7 +2,7 @@ import { SearchField } from '../components/SearchField';
 import { usePageState } from '../components/PageHistory';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeftRight, ArrowUpRight, ChevronDown } from 'lucide-react';
+import { ArrowLeftRight, ArrowUpRight, ChevronDown, SlidersHorizontal } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { allPlayers, matchesProfile, sidePlayers } from '../lib/participants';
 import { useProfile } from '../lib/profile';
@@ -33,29 +33,34 @@ function StatRow({label,left,right,values,lower=false,bars=true}:{label:string;l
 }
 export function Compare(){
  const {games,rivalries,players=[]}=useStore(),profile=useProfile(),[params,setParams]=useSearchParams();
+ const [filters,setFilters]=useState(false);
  const [picking,setPicking]=useState<'a'|'b'|null>(null),[search,setSearch]=useState('');
  const [visibleGames,setVisibleGames]=usePageState('comparison-limit',6);
  const people=useMemo(()=>allPlayers(rivalries.filter(r=>!r.deleted_at),players).sort((a,b)=>a.name.localeCompare(b.name)),[rivalries,players]);
  const left=people.find(p=>matchesProfile(p,params.get('a')))??people.find(p=>matchesProfile(p,profile))??people[0];
+ const format=params.get('format')==='team'?'team':'solo',perGame=params.get('scale')!=='total';
  const defaultOpponent=useMemo(()=>{
   const counts=new Map<string,number>();
-  for(const r of rivalries.filter(r=>!r.deleted_at))for(const side of ['a','b'] as const)if(sidePlayers(r,side).some(p=>p.id===left?.id)){
-   const count=games.filter(g=>g.rivalry_id===r.id&&g.ended_at&&!g.deleted_at&&Date.parse(g.ended_at)<=Date.now()).length;
+  const size=format==='team'?2:1;
+  const played=new Map<string,number>();
+  for(const g of games)if(g.ended_at&&!g.deleted_at&&Date.parse(g.ended_at)<=Date.now())
+    played.set(g.rivalry_id,(played.get(g.rivalry_id)??0)+1);
+  for(const r of rivalries.filter(r=>!r.deleted_at&&sidePlayers(r,'a').length===size&&sidePlayers(r,'b').length===size))for(const side of ['a','b'] as const)if(sidePlayers(r,side).some(p=>p.id===left?.id)){
+   const count=played.get(r.id)??0;
    for(const p of sidePlayers(r,otherSide(side)))counts.set(p.id,(counts.get(p.id)??0)+count);
   }
   return [...people].filter(p=>p.id!==left?.id).sort((a,b)=>(counts.get(b.id)??0)-(counts.get(a.id)??0)||a.name.localeCompare(b.name))[0];
- },[people,rivalries,games,left?.id]);
+ },[people,rivalries,games,left?.id,format]);
  const right=people.find(p=>matchesProfile(p,params.get('b'))&&p.id!==left?.id)??defaultOpponent;
  const period=params.get('period')==='week'?'week':params.get('period')==='month'?'month':'all';
- const format=params.get('format')==='team'?'team':'solo',perGame=params.get('scale')!=='total';
- const tab=params.get('view')==='h2h'?'h2h':params.get('view')==='common'?'common':'overall';
+ const tab=params.get('view')==='overall'?'overall':params.get('view')==='common'?'common':'h2h';
  const now=Date.now();
  const model=useMemo(()=>comparePlayers(games,rivalries,left?.id??'',right?.id??'',period,format,now),[games,rivalries,left?.id,right?.id,period,format,now]);
  const elo=useElo();
  const schedules=useSinglesSchedule();
  const update=(key:string,value:string)=>{const next=new URLSearchParams(params);if(left)next.set('a',left.id);if(right)next.set('b',right.id);next.set(key,value);setParams(next);setVisibleGames(6);};
  function choose(player:Player){if(!picking)return;const next=new URLSearchParams(params);next.set('a',left?.id??player.id);next.set('b',right?.id??'');if((picking==='a'?right?.id:left?.id)===player.id){next.set(picking==='a'?'b':'a',picking==='a'?left?.id??'':right?.id??'');}next.set(picking,player.id);setParams(next);setPicking(null);setSearch('');setVisibleGames(6);}
- if(!left||!right)return <section className="compare-page"><h1>Head to head</h1><p>Add two players to start a comparison.</p><Link to="/players">Go to players</Link></section>;
+ if(!left||!right)return <section className="compare-page"><h1>Compare</h1><p>Add two players to start a comparison.</p><Link to="/players">Go to players</Link></section>;
  const kits=[playerAppearance(left),playerAppearance(right)],scope=tab==='h2h'?model.h2h:model;
  const l=scope.left,r=scope.right;
  const ls=schedules.get(left.id),rs=schedules.get(right.id);
@@ -64,20 +69,38 @@ export function Compare(){
  const countText=(n:number|null)=>n===null?'—':perGame?n.toFixed(2):n.toLocaleString();
  const totalMeetings=model.h2h.left.played;
  return <section className="compare-page" style={{'--compare-a':kits[0].color,'--compare-b':kits[1].color} as CSSProperties}>
-  <header className="compare-heading"><h1>Head to head</h1><div className="compare-period" role="group" aria-label="Comparison period">{[['all','All time'],['week','This week'],['month','This month']].map(([id,label])=><button key={id} aria-pressed={period===id} onClick={()=>update('period',id)}>{label}</button>)}</div></header>
+  <header className="compare-heading"><h1>Compare</h1>
+    <button className="compare-filter-toggle" aria-expanded={filters} aria-controls="comparison-filters" onClick={()=>setFilters(v=>!v)}>
+      <SlidersHorizontal size={15}/>{format==='solo'?'1v1':'2v2'} · {periodLabel}{!perGame?' · Totals':''}
+    </button>
+  </header>
+  <div className="compare-controls compare-filter-panel" id="comparison-filters" hidden={!filters}>
+    <div className="compare-period"  role="group" aria-label="Comparison period">{[['all','All time'],['week','This week'],['month','This month']].map(([id,label])=><button key={id} aria-pressed={period===id} onClick={()=>update('period',id)}>{label}</button>)}</div>
+    <div className="compare-options"><div role="group" aria-label="Comparison format">{[['solo','1v1'],['team','2v2']].map(([id,label])=><button key={id} aria-pressed={format===id} onClick={()=>update('format',id)}>{label}</button>)}</div><div role="group" aria-label="Comparison scale"><button aria-pressed={perGame} onClick={()=>update('scale','game')}>Per game</button><button aria-pressed={!perGame} onClick={()=>update('scale','total')}>Totals</button></div></div>
+  </div>
   <div className="compare-stage" key={`${left.id}:${right.id}`}>
    {[left,right].map((player,i)=><div className={`compare-contender contender-${i===0?'a':'b'}`} key={player.id}>
     <button className="compare-player-pick" onClick={()=>{setPicking(i===0?'a':'b');setSearch('');}} aria-label={`Change ${i===0?'left':'right'} player: ${player.name}`}>
      <div className="compare-big-jersey"><PlayerJersey name={player.name} appearance={kits[i]} decorative/></div><h2>{player.name}<ChevronDown size={18}/></h2>
     </button><Link className="compare-profile" to={`/players/${encodeURIComponent(player.id)}`}>Player profile <ArrowUpRight size={13}/></Link>
    </div>)}
-   <div className="compare-duel"><span>{format==='solo'?'1v1':'2v2'} meetings</span><div className="compare-duel-score" aria-label={`${left.name} ${model.h2h.left.wins} wins, ${right.name} ${model.h2h.right.wins} wins`}><strong>{model.h2h.left.wins}</strong><span>–</span><strong>{model.h2h.right.wins}</strong></div><b>{totalMeetings?model.h2h.left.wins===model.h2h.right.wins?'All square':`${model.h2h.left.wins>model.h2h.right.wins?left.name:right.name} leads`:'Yet to meet'}</b><small>{totalMeetings} {totalMeetings===1?'meeting':'meetings'}{model.h2h.left.draws?` · ${model.h2h.left.draws} drawn`:''} · {periodLabel.toLowerCase()}</small><button className="compare-swap" aria-label="Swap players" onClick={()=>{const next=new URLSearchParams(params);next.set('a',right.id);next.set('b',left.id);setParams(next);}}><ArrowLeftRight size={17}/></button></div>
-   <div className="compare-balance" aria-hidden="true"><i style={{flex:model.h2h.left.wins||.01}}/><i style={{flex:model.h2h.right.wins||.01}}/></div>
+   <div className="compare-duel"><span>Head-to-head wins</span><div className="compare-duel-score" aria-label={`${left.name} ${model.h2h.left.wins} wins, ${right.name} ${model.h2h.right.wins} wins`}><strong>{model.h2h.left.wins}</strong><span>–</span><strong>{model.h2h.right.wins}</strong></div><b>{totalMeetings?model.h2h.left.wins===model.h2h.right.wins?'All square':`${model.h2h.left.wins>model.h2h.right.wins?left.name:right.name} leads`:'Yet to meet'}</b><small>{totalMeetings} {totalMeetings===1?'meeting':'meetings'}{model.h2h.left.draws?` · ${model.h2h.left.draws} drawn`:''} · {periodLabel.toLowerCase()}</small><button className="compare-swap" aria-label="Swap players" onClick={()=>{const next=new URLSearchParams(params);next.set('a',right.id);next.set('b',left.id);setParams(next);}}><ArrowLeftRight size={17}/></button></div>
+   {totalMeetings>0&&<div className="compare-balance" aria-hidden="true"><i style={{flex:model.h2h.left.wins||.01}}/><i style={{flex:model.h2h.right.wins||.01}}/></div>}
   </div>
-  <div className="compare-controls"><nav aria-label="Comparison view">{[['overall','Overall'],['h2h','Head to head'],['common','Common opponents']].map(([id,label])=><button key={id} aria-current={tab===id?'page':undefined} onClick={()=>update('view',id)}>{label}</button>)}</nav><div className="compare-options"><div role="group" aria-label="Comparison format">{[['solo','1v1'],['team','2v2']].map(([id,label])=><button key={id} aria-pressed={format===id} onClick={()=>update('format',id)}>{label}</button>)}</div><div role="group" aria-label="Comparison scale"><button aria-pressed={perGame} onClick={()=>update('scale','game')}>Per game</button><button aria-pressed={!perGame} onClick={()=>update('scale','total')}>Totals</button></div></div></div>
+  <div className="compare-controls"><nav aria-label="Comparison view">{[['h2h','Head to head'],['overall','Overall'],['common','Common opponents']].map(([id,label])=><button key={id} aria-current={tab===id?'page':undefined} onClick={()=>update('view',id)}>{label}</button>)}</nav></div>
   {tab==='overall'&&format==='solo'&&<CompareStakes fit={elo.fit} left={left} right={right}/>}
   {tab!=='common'?<>
-   <CompareForm left={l} right={r} players={[left,right]}/>
+   {tab==='overall'?<CompareForm left={l} right={r} players={[left,right]}/>:totalMeetings>0&&
+    <div className="compare-latest" aria-label="Latest head-to-head scores">
+      <span>Latest {Math.min(5,totalMeetings)}</span>
+      {l.entries.slice(0,5).map(({game,side})=>{
+        const result=score(game.goals),a=result[side],b=result[otherSide(side)];
+        const summary=left.name+' '+a+'–'+b+' '+right.name+' · '+gameDate(game.ended_at!);
+        return <Link key={game.id} to={'/game/'+game.id} title={summary} aria-label={summary} data-side={a===b?'draw':a>b?'a':'b'}>
+          <b>{a}</b>–<b>{b}</b>
+        </Link>;
+      })}
+    </div>}
    <div className="compare-stat-heading"><span><b>{left.name}</b><small>{l.played} games</small></span><h2>{tab==='h2h'?'Against each other':'Against the field'}</h2><span><b>{right.name}</b><small>{r.played} games</small></span></div>
    <div className="compare-stats" aria-label="Player statistics">
     <StatRow label="Record" left={records(l)} right={records(r)}/>

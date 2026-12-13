@@ -14,7 +14,6 @@ html[data-design] .game-history-heading .game-search-toggle { display:none; }
 .recent-see-all:focus-visible { outline:2px solid var(--text);outline-offset:3px; }
 .game-history { margin-top:20px; }
 .game-history-heading { flex-wrap:wrap; }
-.game-history-heading > span { white-space:nowrap; }
 .recent-results ol { list-style:none; padding:0; margin:0; border-block:1px solid var(--line); }
 .recent-results li + li { border-top:1px solid var(--line); }
 .recent-results li > a { display:grid; grid-template-columns:140px minmax(0,1fr) 130px 16px; gap:20px; align-items:center; padding:14px 10px; color:var(--text); text-decoration:none; transition:background 150ms ease; }
@@ -52,7 +51,6 @@ html[data-design] .game-history-heading .game-search-toggle { display:none; }
 @media(max-width:760px) {
   html[data-design] .game-history-heading { display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:2px 12px;margin-bottom:12px; }
   html[data-design] .game-history-heading h1 { grid-column:1;grid-row:1;font-size:clamp(26px,6vw,32px);line-height:1.15; }
-  .game-history-heading > span { grid-column:1;grid-row:2;font-size:12px; }
   html[data-design] .game-history-heading .game-search-toggle { display:grid;place-items:center;grid-column:2;grid-row:1 / 3;width:44px;height:44px;padding:0;background:transparent;border:0;color:var(--muted); }
   html[data-design] .game-history-heading .game-player-search { display:none; }
   html[data-design] .game-history-heading .game-player-search.is-open { display:flex;grid-column:1 / -1;grid-row:3;width:100%;margin-top:8px; }

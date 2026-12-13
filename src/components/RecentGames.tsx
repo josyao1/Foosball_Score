@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { ChevronRight, Search, Timer, Trophy, X } from 'lucide-react';
 import type { Game, Rivalry, Side } from '../lib/types';
 import { eloDelta, eloNumber, type EloChange, type EloGame } from '../lib/elo';
-import { clock, playingTime, score, winner } from '../lib/stats';
+import { clock, playingTime, gameScore, winner } from '../lib/stats';
 import { gameDate, gameTime } from '../lib/time';
 import { sidePlayers } from '../lib/participants';
 import { PlayerJersey } from './PlayerJersey';
@@ -22,10 +22,19 @@ export function gameHistory(games: Game[], rivalries: Rivalry[], knownRanks?: Re
 export function recentGames(games: Game[], rivalries: Rivalry[]) {
   return gameHistory(games, rivalries).slice(0,5);
 }
-export function filterGameHistory(entries:ReturnType<typeof gameHistory>, query:string) {
+export function filterGameHistory<T extends ReturnType<typeof gameHistory>[number]>(entries:T[], query:string) {
   const name = query.trim().toLowerCase();
-  return name ? entries.filter(({rivalry}) => (['a','b'] as const).some(side =>
-    sidePlayers(rivalry,side).some(player => player.name.toLowerCase().includes(name)))) : entries;
+  if (!name) return entries;
+  const pair = name.split(/\s+vs\.?\s+|\s*[&,]\s*|\s+and\s+|\s+/).filter(Boolean);
+  const opposing = /\s+vs\.?\s+/.test(name);
+  const together = /&|\s+and\s+/.test(name);
+  return entries.filter(({rivalry}) => {
+    const players = (['a','b'] as const).flatMap(side =>
+      sidePlayers(rivalry,side).map(p=>({name:p.name.toLowerCase(),side})));
+    if (players.some(p=>p.name.includes(name))) return true;
+    return pair.length===2 && players.some(a=>a.name.includes(pair[0]) && players.some(b=>
+      b!==a && b.name.includes(pair[1]) && (!opposing || a.side!==b.side) && (!together || a.side===b.side)));
+  });
 }
 export function GamePlayerSearch({query,onChange}:{query:string;onChange:(query:string)=>void}) {
   const [opened,setOpened] = useState(false);
@@ -37,7 +46,7 @@ export function GamePlayerSearch({query,onChange}:{query:string;onChange:(query:
   <button ref={toggle} type="button" className="game-search-toggle" aria-label={expanded?'Close player search':'Search players'} aria-expanded={expanded} aria-controls={id}
     onClick={()=>expanded?close():setOpened(true)}>{expanded?<X size={20} aria-hidden="true"/>:<Search size={20} aria-hidden="true"/>}</button>
   <SearchField id={id} className={`game-player-search${expanded?' is-open':''}`} inputRef={input}
-    label="Search games by player name" placeholder="Search players…" clearLabel="Clear player search"
+    label="Search games by player name" placeholder="Player or A vs B…" clearLabel="Clear player search"
     value={query} onChange={onChange} onEscape={opened ? close : undefined}/></>;
 }
 export function RecentGames({games,rivalries}: {games:Game[];rivalries:Rivalry[]}) {
@@ -74,22 +83,23 @@ function ResultTeam({rivalry,side,won,changes}: {rivalry:Rivalry;side:Side;won:b
   </span>;
 }
 
-export const GameHistoryList=memo(function GameHistoryList({entries,annotations,impacts}: {entries:ReturnType<typeof gameHistory>;annotations?:ReadonlyMap<string,ReactNode>;impacts?:ReadonlyMap<string,EloGame>}) {
+export const GameHistoryList=memo(function GameHistoryList({entries,annotations,impacts,grouped=false}: {grouped?:boolean;entries:ReturnType<typeof gameHistory>;annotations?:ReadonlyMap<string,ReactNode>;impacts?:ReadonlyMap<string,EloGame>}) {
   return <ol>{entries.map(entry =>
-    <HistoryRow key={entry.game.id} entry={entry} changes={impacts?.get(entry.game.id)?.changes} note={annotations?.get(entry.game.id)}/>
+    <HistoryRow grouped={grouped} key={entry.game.id} entry={entry} changes={impacts?.get(entry.game.id)?.changes} note={annotations?.get(entry.game.id)}/>
   )}</ol>;
 });
 
-const HistoryRow = memo(function HistoryRow({entry,changes,note}: {
+const HistoryRow = memo(function HistoryRow({entry,changes,note,grouped}: {
+  grouped:boolean;
   entry:ReturnType<typeof gameHistory>[number]; changes?:EloChange[]; note?:ReactNode
 }) {
   const {game,rivalry,rank} = entry;
-  const result = score(game.goals), won = winner(game);
+  const result = gameScore(game), won = winner(game);
   const elapsed = clock(playingTime([game]));
   const swing = changes && sharedSwing(changes, won);
   const individual = swing ? undefined : changes;
   return <li><Link to={`/game/${game.id}`}>
-    <time dateTime={game.started_at}><span>{gameDate(game.started_at)}</span><small>{gameTime(game.started_at)}</small>{game.tournament&&<span className="recent-tournament-badge"><Trophy size={11} aria-hidden="true"/>Tournament</span>}</time>
+    <time dateTime={grouped?game.ended_at!:game.started_at}>{!grouped&&<span>{gameDate(game.started_at)}</span>}<small>{gameTime(grouped?game.ended_at!:game.started_at)}</small>{game.tournament&&<span className="recent-tournament-badge"><Trophy size={11} aria-hidden="true"/>Tournament</span>}</time>
     <div className="recent-result-match">
       <ResultTeam rivalry={rivalry} side="a" won={won==='a'} changes={individual}/>
       <strong aria-label={`${result.a} to ${result.b}`}><b className={won==='a'?'is-winner':''}>{result.a}</b><i>–</i><b className={won==='b'?'is-winner':''}>{result.b}</b></strong>

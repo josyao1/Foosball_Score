@@ -201,3 +201,15 @@ it('puts favorites before recent form and keeps record links without scouting no
  expect(josh.getByRole('link',{name:/Biggest run/}).getAttribute('href')).toBe('/game/g');
  expect(card.querySelectorAll('.passport-records dt')).toHaveLength(3);
 });
+
+it('shows full passports directly even with a previous preview URL',()=>{
+  fixture.games=[game];fixture.rivalries=[rivalry];
+  render(<MemoryRouter initialEntries={['/players?layout=roster']}><Players/></MemoryRouter>);
+  expect(screen.queryByRole('navigation',{name:'Preview player layouts'})).toBeNull();
+  const roster=within(screen.getByRole('list',{name:'Players'}));
+  expect(roster.getAllByRole('article')).toHaveLength(2);
+  const josh=within(roster.getByRole('article',{name:'Josh passport'}));
+  expect(josh.getAllByRole('tab')).toHaveLength(5);
+  fireEvent.click(josh.getByRole('tab',{name:'Recent games'}));
+  expect(josh.getByRole('link',{name:/Win\s*vs Brooks/}).getAttribute('href')).toBe('/game/g');
+});

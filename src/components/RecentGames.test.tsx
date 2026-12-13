@@ -4,6 +4,7 @@ import { cleanup,fireEvent,render,screen,within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { RecentGames,recentGames,gameHistory,GameHistoryList,filterGameHistory } from './RecentGames';
 import type { Game,Rivalry } from '../lib/types';
+import { selectProfile } from '../lib/profile';
 import { eloRatings } from '../lib/elo';
 import { GameHistory as GameHistoryPage } from '../pages/GameHistory';
 vi.mock('../lib/store',()=>({useStore:()=>({games,rivalries:[r,{...r,id:'s',player_a:'Cy'}]})}));
@@ -14,6 +15,10 @@ it('matches singles and team members by name without case or surrounding-space s
  const team:Rivalry={...r,id:'team',player_a:'Ada and Dee',members:{a:[{id:'ada',name:'Ada',created_at:''},{id:'dee',name:'Dee',created_at:''}],b:[{id:'bea',name:'Bea',created_at:''}]}};
  const history=gameHistory([...games,{...games[0],id:'team-game',rivalry_id:'team'}],[r,{...r,id:'s',player_a:'Cy'},team]);
  expect(filterGameHistory(history,' ADA ').map(entry=>entry.game.id)).toEqual(['g5','g3','g1','team-game']);
+ expect(filterGameHistory(history,'Ada & Dee')).toHaveLength(1);
+ expect(filterGameHistory(history,'Ada vs Dee')).toHaveLength(0);
+ expect(filterGameHistory(history,'Ada Dee')).toHaveLength(1);
+ expect(filterGameHistory(history,'Dee vs Bea')).toHaveLength(1);
  expect(filterGameHistory(history,'dee').map(entry=>entry.game.id)).toEqual(['team-game']);
 });
 it('shows the latest five completed games across all rivalries with date, duration, score and links',()=>{
@@ -116,4 +121,21 @@ it('loads history in batches while searching the full list including older games
    fireEvent.click(screen.getByRole('button',{name:'Clear player search'}));
    expect(screen.getAllByRole('listitem')).toHaveLength(24);
  } finally { games.splice(-extra.length); }
+});
+it('combines personal results with Pacific day and week filters across midnight',()=>{
+ selectProfile('ada');
+ games.push({...games[1],id:'late',started_at:'2026-11-09T07:55:00Z',ended_at:'2026-11-09T07:59:00Z'});
+ try {
+   render(<MemoryRouter><GameHistoryPage/></MemoryRouter>);
+   fireEvent.click(screen.getByRole('button',{name:'Mine'}));
+   expect(screen.getByText('0W–3L')).toBeTruthy();
+   expect(screen.getByText('Sun, Nov 8, 2026')).toBeTruthy();
+   fireEvent.change(screen.getByRole('combobox',{name:'Week of play'}),{target:{value:'2026-11-02'}});
+   expect(screen.getAllByRole('listitem')).toHaveLength(1);
+   expect(screen.getByText('0W–1L')).toBeTruthy();
+   fireEvent.click(screen.getByRole('button',{name:'Tournament'}));
+   expect(screen.getByRole('status').textContent).toContain('No games');
+   fireEvent.click(screen.getByRole('button',{name:'Show all games'}));
+   expect(screen.getAllByRole('listitem')).toHaveLength(8);
+ } finally { cleanup(); games.pop(); selectProfile(null); }
 });

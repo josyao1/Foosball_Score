@@ -18,6 +18,7 @@ export function recordTieSummary(record: BookRecord) {
   return `${players ? `${players} ${players===1?'player':'players'}${matchWide.has(record.id)?' involved':''} · `:''}${n} ${n===1?'performance':'performances'}`;
 }
 export const recordUnits: Record<string,string> = {
+  pairStreak:'wins together',partners:'partners',upsetStreak:'series',
   highest:'goals combined',comeback:'goals down',matchPoints:'match points saved',leadChanges:'lead changes',
   run:'unanswered goals',rung:'goals from one rung',dunks:'dunks',banks:'banks',ownGoals:'own goals',specials:'special goals',
   playerWins:'wins',playerGoals:'goals',playerGames:'games',opponents:'opponents beaten',streak:'wins in a row',

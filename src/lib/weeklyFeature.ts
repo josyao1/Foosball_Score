@@ -43,10 +43,13 @@ export function pacificMidnight(day: string) {
   }
   return result;
 }
+export function mondayOf(today: string) {
+  const dayOfWeek = new Date(`${today}T12:00:00Z`).getUTCDay();
+  return shiftDay(today, -((dayOfWeek + 6) % 7));
+}
 export function leagueWeek(now: number, weekday = 5) {
   const today = pacificDay(now);
-  const dayOfWeek = new Date(`${today}T12:00:00Z`).getUTCDay();
-  const key = shiftDay(today, -((dayOfWeek + 6) % 7));
+  const key = mondayOf(today);
   const featureDay = shiftDay(key, (weekday + 6) % 7);
   return { key, start: pacificMidnight(key), end: pacificMidnight(shiftDay(key, 7)), featureDay, isFeatureDay: today === featureDay };
 }

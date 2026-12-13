@@ -58,3 +58,10 @@
  .profile-record-art .home-best-goal-trail { grid-template-columns:repeat(3,19px);gap:3px; }
  .profile-game-journal a { grid-template-columns:24px minmax(0,1fr) auto auto;gap:7px; }.profile-game-journal a > svg { display:none; }.profile-journal-result { width:24px;height:29px; }.profile-journal-kits .player-jersey { width:18px;height:24px; }.profile-journal-score { font-size:21px; }.profile-journal-score > span { padding:0 3px; }.profile-journal-copy small { font-size:9px; }
 }
+.profile-record-art .home-best-goal-trail { transform:scale(.86) rotate(-7deg); }
+@container profile (max-width:380px) {
+ .profile-format-records > div { padding-inline:6px; }
+ .profile-format-records > div > strong { font-size:clamp(17px,5.8cqi,22px); }
+ .profile-format-form { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px; }
+ .profile-format-form a { width:100%; }
+}

@@ -48,7 +48,7 @@ it.each([false,true])('turns desktop leaves with reduced motion = %s and keeps d
  const scroll=vi.fn();Object.defineProperty(HTMLElement.prototype,'scrollTo',{configurable:true,value:scroll});
  const {container}=render(<MemoryRouter><RecordBook/></MemoryRouter>);
  fireEvent.click(screen.getByRole('button',{name:'Next book page'}));
- expect(screen.getByText('3–4 / 8')).toBeTruthy();
+ expect(screen.getByText('3–4 / 10')).toBeTruthy();
  expect(scroll).toHaveBeenCalledWith({left:0,behavior:'instant'});
  const turn=container.querySelector('.book-turn-layer');
  if(reduced)expect(turn).toBeNull();
@@ -59,7 +59,7 @@ it.each([false,true])('turns desktop leaves with reduced motion = %s and keeps d
    expect(container.querySelector('.book-turn-layer')).toBeNull();
  }
  fireEvent.click(screen.getByRole('button',{name:'Previous book page'}));
- expect(screen.getByText('1–2 / 8')).toBeTruthy();
+ expect(screen.getByText('1–2 / 10')).toBeTruthy();
 });
 
 it('groups repeated performances without hiding other joint holders or challengers',()=>{
@@ -91,4 +91,32 @@ it('shows the actual comeback score journey, not a decorative trend',()=>{
  const record=screen.getByRole('button',{name:'Biggest winning comeback: 8'});
  expect(within(record).getByLabelText('From 0–8 to 10–8')).toBeTruthy();
  expect(record.textContent).toContain('goals down');
+});
+it('opens Careers directly and scopes doubles and singles records by format',()=>{
+ Object.defineProperty(HTMLElement.prototype,'scrollTo',{configurable:true,value:vi.fn()});
+ render(<MemoryRouter initialEntries={['/record-book?chapter=careers']}><RecordBook/></MemoryRouter>);
+ expect(screen.getByRole('button',{name:/Careers/}).getAttribute('aria-current')).toBe('page');
+ const target=screen.getByRole('combobox',{name:'Record book match format'});
+ fireEvent.change(target,{target:{value:'teams'}});
+ expect(screen.queryByText('Consecutive tournament upsets')).toBeNull();
+ expect(screen.getByText('Longest doubles win streak')).toBeTruthy();
+ fireEvent.change(target,{target:{value:'singles'}});
+ expect(screen.getByText('Consecutive tournament upsets')).toBeTruthy();
+ expect(screen.queryByText('Longest doubles win streak')).toBeNull();
+});
+
+it('illustrates league periods from the counted games and labels the prior record',()=>{
+ const a=game('first'),b=game('next','r','2026-12-01T20:15:00Z');
+ a.goals[0].flags=['dunk','bank'];
+ b.goals[0].flags=['own_goal'];
+ state.games=[a,b];
+ const {container}=render(<MemoryRouter><RecordBook/></MemoryRouter>);
+ expect(container.querySelector('.book-calendar [data-peak]')?.textContent).toBe('Tue2');
+ expect(container.querySelector('.book-calendar')?.children).toHaveLength(5);
+ expect(container.querySelector('.book-dials [data-peak]')?.textContent).toBe('Tue0:06');
+ expect(container.querySelector('.book-hours')?.textContent).toContain('12 pm PT · 2 games');
+ expect(container.querySelector('.book-goal-mix')?.textContent).toContain('34Regular');
+ expect(container.querySelector('.book-day-scorers')?.textContent).toContain('Brooks15 goals');
+ expect(container.querySelector('.book-changes del')).toBeNull();
+ expect(container.querySelector('.book-changes strong small')?.textContent).toMatch(/Previous best/);
 });
