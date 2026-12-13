@@ -125,9 +125,65 @@
   .hc-layout-featured .hc-row .hc-rank svg { width:18px; height:22px; }
 }
 
-.hall-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; width: min(480px,55%); }
-.hall-filters .hall-filter { width:100%; max-width:none; min-width:0; }
 @media(max-width:700px) {
-  .hall-page-heading { flex-wrap:wrap; }
-  .hall-filters { width:100%; gap:10px; }
+  .hall-page-heading .hall-filter { width:min(38%,180px); min-width:116px; max-width:none; }
+  .hall-page-heading .hall-heading-title { flex:1 1 196px; }
+}
+@media(max-width:355px) {
+  .hall-page-heading .hall-filter { width:100%; }
+}
+
+/* The medal games share an illustrated spread, followed by a short results list. */
+.hc-gallery { container:classics / inline-size; }
+.hc-showcase { grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:16px; }
+.hc-showcase .hc-match { grid-column:1/-1; }
+.hc-gallery .hc-place-2 { background:#8295a21f; }
+.hc-gallery .hc-place-3 { background:#b469371a; }
+.hc-gallery .hc-row { padding:14px 12px; row-gap:5px; }
+.hc-gallery .hc-place-other:not(:has(.hc-chart-open)) {
+  grid-template-areas:"rank matchup highlight rating actions" "rank date highlight rating actions";
+  grid-template-columns:50px minmax(180px,1.2fr) minmax(120px,1fr) 80px 70px;
+}
+.hc-gallery .hc-place-other .hc-rank { font-size:17px; }
+.hc-place-other .hc-chart-preview { display:none; }
+.hc-gallery .hc-row .hc-matchup { gap:4px; }
+.hc-gallery .hc-row .hc-team > strong { font-size:20px; }
+@container classics (min-width:740px) {
+  .hc-showcase .hc-row:is(.hc-place-2,.hc-place-3) {
+    grid-column:auto; grid-template-columns:minmax(0,1fr) auto; align-self:stretch;
+    grid-template-areas:"head head" "matchup matchup" "highlight highlight" "chart actions";
+    padding:12px 18px; border-block:0; border-radius:6px; margin-bottom:12px; gap:10px;
+  }
+  .hc-showcase .hc-row:is(.hc-place-2,.hc-place-3) .hc-match-head { grid-area:head; display:flex; align-items:center; gap:12px; }
+  .hc-showcase .hc-row:is(.hc-place-2,.hc-place-3) .hc-rank { flex-direction:row; }
+  .hc-showcase .hc-row:is(.hc-place-2,.hc-place-3):has(.hc-chart-open) { grid-template-areas:"head head" "matchup matchup" "highlight highlight" "chart chart" "actions actions"; }
+  .hc-showcase .hc-row:is(.hc-place-2,.hc-place-3):has(.hc-chart-open) .hc-actions { flex-direction:row; }
+}
+@container classics (max-width:739px) {
+  html[data-christmas][data-design="clay"] .hc-gallery .hc-feature::after { width:68px; height:20px; right:calc(50% - 34px); }
+  .hc-gallery .hc-feature { padding:12px; gap:8px; margin-bottom:12px; }
+  .hc-gallery .hc-feature .hc-team { gap:4px; }
+  .hc-gallery .hc-feature .hc-team > strong { font-size:50px; letter-spacing:-2px; }
+  .hc-gallery .hc-feature .hc-team-name { min-height:0; }
+  .hc-gallery .hc-feature .hc-matchup { padding:4px 0; }
+  .hc-gallery .hc-feature .hc-rank { font-size:34px; gap:3px; letter-spacing:-1px; }
+  .hc-gallery .hc-feature .hc-rating strong { font-size:24px; }
+  .hc-gallery .hc-row, .hc-gallery .hc-row:not(:has(.hc-chart-open)) {
+    grid-template-columns:auto minmax(0,1fr) auto; grid-template-areas:"rank matchup rating" "date date actions" "highlight highlight highlight" "chart chart chart";
+    gap:4px 10px; padding:10px 8px;
+  }
+  .hc-gallery .hc-row .hc-match-head { display:contents; }
+  .hc-gallery .hc-row .hc-rank { flex-direction:column; gap:1px; font-size:16px; }
+  .hc-gallery .hc-row .hc-team { grid-template-columns:auto minmax(0,1fr) auto; gap:6px; }
+  .hc-gallery .hc-row .hc-team-name { font-size:12px; overflow-wrap:anywhere; }
+  .hc-gallery .hc-row .hc-kits .player-jersey { width:20px; }
+  .hc-gallery .hc-row .hc-rating strong { font-size:18px; }
+  .hc-gallery .hc-row .hc-rating small { display:none; }
+  .hc-gallery .hc-row .hc-actions { grid-area:actions; flex-direction:row; gap:6px; }
+  .hc-gallery .hc-row .hc-highlight { font-size:11px; }
+  .hc-gallery .hc-row .hc-actions .hc-play span { display:none; }
+  .hc-gallery .hc-row .hc-play { min-width:38px; justify-content:center; }
+  .hc-gallery .hc-row .hc-date span { display:none; }
+  .hc-gallery .hc-row:has(.hc-chart-open) { grid-template-areas:"rank matchup rating" "highlight highlight highlight" "chart chart chart" "date date actions"; }
+  .hc-gallery .hc-row:has(.hc-chart-open) .hc-date { white-space:nowrap; }
 }

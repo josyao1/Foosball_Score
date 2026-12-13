@@ -41,7 +41,7 @@ it.each([2,4])('keeps %i tied leaders on one podium step without assigning false
     expect(within(first as HTMLElement).getByRole('group').getAttribute('aria-label')).toBe(count===2 ? 'Tied rank 1: Brooks, Josh' : 'Tied rank 1: Brooks, Chris, Josh, Kevin');
     expect(first.querySelectorAll('.stat-podium-person')).toHaveLength(count);
     expect(card.querySelectorAll('.leader-shared-colors > span')).toHaveLength(count);
-    expect(card.querySelector('.stat-podium-place[data-place="2"] .stat-podium-step')?.classList.contains('is-empty')).toBe(true);
+    expect(card.querySelector('.stat-podium-place[data-place="2"]')).toBeNull();
     if(count===2)expect(card.querySelector('.stat-podium-place[data-place="3"]')?.textContent).toContain('Andrew');
     fireEvent.click(card);
     expect(screen.getAllByRole('listitem').filter(li=>li.querySelector('.leader-rank')?.textContent==='#1')).toHaveLength(count);

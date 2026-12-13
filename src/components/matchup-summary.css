@@ -55,3 +55,29 @@
   .rsp-jerseys .player-jersey { width:32px; }
   .rsp-identity > strong { font-size:14px; }
 }
+
+.rsp-summary { margin-bottom:22px; }
+.rsp-hero { padding:16px 18px 6px; }
+.rsp-hero .rsp-score { margin:7px 0; }
+.rsp-hero .rsp-score b { font-size:clamp(42px,6cqi,64px); }
+.rsp-lead { margin:6px 0 9px; }
+.rsp-comparison { align-self:stretch; align-content:center; padding:16px 20px; }
+.rsp-footer { padding:14px 18px; }
+.rsp-facts { margin-top:12px; }
+.series-form { margin:14px auto 0; max-width:410px; }
+.series-form figcaption { color:var(--muted); font-size:11px; font-weight:600; margin:0 0 6px; }
+.series-race svg { width:100%; height:58px; }
+.series-race div { display:flex; justify-content:space-between; gap:16px; font-size:11px; overflow-wrap:anywhere; }
+.series-race span { color:#28695e; font-weight:600; }
+.series-race span + span { color:#a04b28; text-align:right; }
+.rsp-hero nav { display:flex; justify-content:space-evenly; gap:10px; }
+.rsp-hero .series-jump { display:grid; align-items:center; min-height:42px; font-size:12px; font-weight:600; }
+.rsp-hero .series-jump:hover { text-decoration:underline; }
+.rsp-summary ~ .record-book .record-page { padding:14px 16px 8px; }
+.rsp-summary ~ .record-book .record-page h3 { margin-bottom:6px; font-size:18px; }
+.rsp-summary ~ .record-book .record-definition { margin-top:5px; }
+@container (max-width:480px) {
+  .rsp-hero, .rsp-comparison, .rsp-footer { padding-inline:12px; }
+  .rsp-identity { gap:5px; }
+  .rsp-jerseys .player-jersey { width:34px; }
+}

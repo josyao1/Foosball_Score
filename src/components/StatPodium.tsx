@@ -8,6 +8,7 @@ export function StatPodium({ entries, compact = false, unit }: { entries: Podium
   return <div className={`stat-podium${compact ? ' stat-podium-compact' : ''}`}>
     {[2,1,3].map(rank => {
       const group = entries.filter(row => row.rank === rank);
+      if (compact && !group.length) return null;
       const limit = compact ? 4 : 3;
       return <div className="stat-podium-place" data-place={rank} key={rank}>
         <div className={`stat-podium-people${group.length > 1 ? ' is-tied' : ''}`} role={group.length ? 'group' : undefined} aria-label={group.length ? `${group.length > 1 ? 'Tied ' : ''}rank ${rank}: ${group.map(row=>row.name).join(', ')}` : undefined}>

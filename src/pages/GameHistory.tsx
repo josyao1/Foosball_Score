@@ -3,17 +3,14 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { BackLink, usePageState } from '../components/PageHistory';
 import { GameHistoryList, GamePlayerSearch, filterGameHistory, gameHistory } from '../components/RecentGames';
 import { useElo } from '../lib/useElo';
-import { CalendarDays, ChevronDown } from 'lucide-react';
+import { HistoryWeek, historyDate } from '../components/HistoryWeek';
 import { useStore } from '../lib/store';
 import { matchesProfile, sidePlayers } from '../lib/participants';
 import { useProfile } from '../lib/profile';
 import { winner } from '../lib/stats';
-import { dateFormatter } from '../lib/time';
 import { mondayOf, pacificDay } from '../lib/weeklyFeature';
 import './game-history.css';
 
-const dateLabel = dateFormatter({ weekday:'short', month:'short', day:'numeric', year:'numeric' });
-const weekLabel = dateFormatter({ month:'short', day:'numeric', year:'numeric' });
 const scopes = [['','All'],['mine','Mine'],['solo','1v1'],['team','Teams'],['cup','Tournament']] as const;
 const BATCH = 24;
 
@@ -83,15 +80,7 @@ export function GameHistory() {
       <h1>Game history</h1>
       <div className="history-summary">
         <span>{entries.length} {entries.length === 1 ? 'game' : 'games'}</span>
-        {history.length > 0 && <label className="history-week">
-          <CalendarDays size={14} aria-hidden="true"/>
-          <span aria-hidden="true">{week && weeks.includes(week) ? `Week of ${weekLabel(week+'T12:00:00Z')}` : 'All weeks'}</span>
-          <ChevronDown size={14} aria-hidden="true"/>
-          <select aria-label="Week of play" value={week} onChange={e=>change('week',e.target.value)}>
-            <option value="">All weeks</option>
-            {weeks.map(key=><option key={key} value={key}>Week of {weekLabel(key+'T12:00:00Z')}</option>)}
-          </select>
-        </label>}
+        {history.length > 0 && <HistoryWeek week={week} weeks={weeks} onChange={value=>change('week',value)}/>}
       </div>
       {history.length > 0 && <GamePlayerSearch query={query} onChange={value=>change('player',value)}/>}
     </div>
@@ -101,7 +90,7 @@ export function GameHistory() {
       </div>
       {entries.length ? Array.from(days,([day,{rows,wins,losses,draws}])=>rows.length>0&&
         <section key={day} className="history-day">
-          <header><h2>{dateLabel(day+'T12:00:00Z')}</h2>
+          <header><h2>{historyDate(day)}</h2>
             {wins+losses+draws>0&&<span>You <b>{wins}W–{losses}L{draws>0&&' · '+draws+'D'}</b></span>}
           </header>
           <GameHistoryList grouped entries={rows} impacts={impacts}/>

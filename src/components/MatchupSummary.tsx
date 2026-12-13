@@ -1,9 +1,11 @@
+import { SeriesForm } from './SeriesForm';
+import { JumpLink } from './PageHistory';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Flame } from 'lucide-react';
 import { PlayerJersey } from './PlayerJersey';
 import { useProfile } from '../lib/profile';
 import { displayTeams, sidePlayers, matchesProfile } from '../lib/participants';
-import { rivalryStats, score, playingTimeLabel } from '../lib/stats';
+import { rivalryStats, gameScore, playingTimeLabel } from '../lib/stats';
 import { recordBook } from '../lib/records';
 import type { Game, Rivalry, Side } from '../lib/types';
 import './matchup-summary.css';
@@ -39,6 +41,11 @@ export function MatchupSummary({ rivalry, games }: { rivalry: Rivalry; games: Ga
       <div className="rsp-score" aria-label={`Series wins: ${first.name} ${stats.wins[first.side]}, ${second.name} ${stats.wins[second.side]}`}><b>{stats.wins[first.side]}</b><span>–</span><b>{stats.wins[second.side]}</b></div>
       <p className="rsp-lead">{stats.completed ? gap ? `${leader} leads by ${Math.abs(gap)}` : 'Series level' : 'No finished games yet'}</p>
       <div className="rsp-goals"><span><b>{stats.goals[first.side]}</b> goals</span><span><b>{stats.goals[second.side]}</b> goals</span></div>
+      <SeriesForm games={history} teams={teams}/>
+      <nav aria-label="Rivalry sections">
+        <JumpLink className="series-jump" id="game-history-title">Game history ↓</JumpLink>
+        <JumpLink className="series-jump" id="record-book-title">Record book ↓</JumpLink>
+      </nav>
     </div>;
   }
   function comparison() {
@@ -49,7 +56,7 @@ export function MatchupSummary({ rivalry, games }: { rivalry: Rivalry; games: Ga
   }
   function footer() {
     const blowout = stats.blowout, choke = stats.choke;
-    const result = blowout ? score(blowout.game.goals) : null;
+    const result = blowout ? gameScore(blowout.game) : null;
     return <footer className="rsp-footer"><div className="rsp-metrics"><span><b>{stats.completed}</b> played</span><span><b>{average}</b> goals / game</span><span><b>{playingTimeLabel(stats.playingMs)}</b> playing</span></div>
       <div className="rsp-facts"><div><span>Current streak</span><strong>{stats.streak.side ? <><Flame size={14} aria-hidden="true"/>{name(stats.streak.side)} · {stats.streak.count} {stats.streak.count===1?'win':'wins'}</> : 'None yet'}</strong></div>
       <div><span>Biggest blowout</span>{blowout&&result ? <Link to={`/game/${blowout.game.id}`} aria-label={`${result[first.side]}–${result[second.side]} ${name(blowout.side)} by ${blowout.margin}`}><b>{result[first.side]}–{result[second.side]}</b><span>{name(blowout.side)} by {blowout.margin}</span><ArrowUpRight size={13} aria-hidden="true"/></Link> : <strong>None yet</strong>}</div>

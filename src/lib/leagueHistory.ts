@@ -14,6 +14,7 @@ export interface LeagueHistoryEntry {
   game: Game; rivalry: Rivalry; players: Player[]; at: string;
   moments: HistoryMoment[]; score: {a:number;b:number};
 }
+const BREAKTHROUGH_LOSSES = 3;
 const count=(n:number)=>n.toLocaleString('en-US');
 
 /** Rebuild from completed results, ordered by completion, start, then stable ID.
@@ -55,8 +56,13 @@ export function leagueHistory(games:Game[],rivalries:Rivalry[],now=Date.now()):L
       const victor=sidePlayers(rivalry,w)[0],loser=sidePlayers(rivalry,otherSide(w))[0];
       const pair=JSON.stringify([victor.id,loser.id]),reverse=JSON.stringify([loser.id,victor.id]);
       if(!wins.has(pair)){
-        wins.add(pair);const losses=defeats.get(pair)??0;
-        add({kind:'first-win',category:'firsts',title:`${victor.name} beats ${loser.name} for the first time`,detail:losses?`After ${losses} previous defeat${losses===1?'':'s'} · 1v1`:'First 1v1 victory'});
+        // Remember even an unfeatured first win, so a later rematch cannot qualify.
+        wins.add(pair);
+        const losses=defeats.get(pair)??0;
+        if(losses>=BREAKTHROUGH_LOSSES){
+          add({kind:'first-win',category:'firsts',title:`${victor.name} beats ${loser.name} for the first time`,
+            detail:`After ${losses} previous defeats · 1v1`});
+        }
       }
       defeats.set(reverse,(defeats.get(reverse)??0)+1);
       if(!upset&&playerDivision(victor)==='d2'&&playerDivision(loser)==='d1'){

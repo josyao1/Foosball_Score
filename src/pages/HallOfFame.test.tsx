@@ -106,18 +106,18 @@ it.each(['/hall-of-fame', '/Hall-of-Fame/'])('selects only the third tab at %s',
   expect(within(nav).getByRole('link', { name: 'Record book' }).getAttribute('aria-current')).toBe('page');
 });
 
-it('shows only twenty posters and reranks within the selected rivalry', () => {
+it('shows only twenty posters and reranks for the selected player', () => {
   fixture.games = Array.from({ length: 22 }, (_, i) => game(`g-${i}`, 'aaaaaaaaaa'));
   fixture.games.push({ ...game('other-best', 'ababababbbbbb' + 'aaaaaaa'), rivalry_id: 'other' });
   render(<MemoryRouter><HallOfFame/></MemoryRouter>);
   expect(screen.getAllByRole('article')).toHaveLength(20);
   expect(screen.getByText(/Top 20 of 23 ranked games/)).toBeTruthy();
   expect(screen.getAllByRole('article')[0].getAttribute('aria-label')).toContain('Andrew versus Alex');
-  fireEvent.change(screen.getByLabelText('Rivalry'), { target: { value: 'r' } });
+  fireEvent.change(screen.getByLabelText('Player'), { target: { value: 'josh' } });
   expect(screen.getAllByRole('article')).toHaveLength(20);
   expect(screen.getAllByRole('article')[0].getAttribute('aria-label')).toBe('Rank 1: Josh versus Brooks');
   expect(screen.getByText(/Top 20 of 22 ranked games/)).toBeTruthy();
-  fireEvent.change(screen.getByLabelText('Rivalry'), { target: { value: 'other' } });
+  fireEvent.change(screen.getByLabelText('Player'), { target: { value: 'andrew' } });
   expect(screen.getAllByRole('article')).toHaveLength(1);
   expect(screen.getByText(/Top 1 of 1 ranked game/)).toBeTruthy();
 });
@@ -151,20 +151,15 @@ it('uses Featured classic permanently and filters solo and team games by exact p
   expect(container.querySelectorAll('.hc-feature')).toHaveLength(1);
   expect(container.querySelectorAll('.hc-row')).toHaveLength(3);
   const player = screen.getByLabelText('Player') as HTMLSelectElement;
-  const rivalry = screen.getByLabelText('Rivalry') as HTMLSelectElement;
-  fireEvent.change(rivalry, {target:{value:'other'}});
-  expect(screen.getAllByRole('article')).toHaveLength(1);
+  expect(screen.getAllByRole('combobox')).toHaveLength(1);
+  expect(screen.queryByLabelText('Rivalry')).toBeNull();
   fireEvent.change(player, {target:{value:'josh'}});
-  expect(rivalry.value).toBe('');
   expect(screen.getAllByRole('article')).toHaveLength(2);
   expect(within(screen.getAllByRole('article')[0]).getByRole('link',{name:/View game/}).getAttribute('href')).toBe('/game/team-best');
   expect(screen.queryByRole('link', {name:/Josh Jr.*View game/})).toBeNull();
   fireEvent.change(player, {target:{value:'andrew'}});
   expect(screen.getAllByRole('article')).toHaveLength(2); // Opposing team member also included.
-  fireEvent.change(rivalry, {target:{value:'r'}});
-  expect(player.value).toBe('');
-  expect(screen.getAllByRole('article')).toHaveLength(1);
-  fireEvent.change(rivalry, {target:{value:''}});
+  fireEvent.change(player, {target:{value:''}});
   expect(screen.getAllByRole('article')).toHaveLength(4);
 });
 it('caps player rankings at twenty and resets rating details when changing filters', () => {
@@ -242,4 +237,17 @@ it('celebrates the credited side of an own goal and clears sparkles when seeking
   fireEvent.keyDown(within(poster).getByRole('slider'),{key:'End'});
   expect(poster.querySelector('.hall-goal-sparkles')).toBeNull();
   expect(frames.size).toBe(0);
+});
+
+it('only mounts medal charts up front and opens lower replays on demand',()=>{
+  vi.stubGlobal('requestAnimationFrame',()=>1);
+  vi.stubGlobal('cancelAnimationFrame',()=>{});
+  fixture.games=Array.from({length:5},(_,i)=>game(String(i),'aaaaaaaaaa'));
+  render(<MemoryRouter><HallOfFame/></MemoryRouter>);
+  expect(screen.getAllByRole('slider')).toHaveLength(3);
+  const fourth=within(screen.getAllByRole('article')[3]);
+  fireEvent.click(fourth.getByRole('button',{name:/Play replay/}));
+  expect(fourth.getByRole('slider')).toBeTruthy();
+  fireEvent.click(fourth.getByRole('button',{name:/Collapse replay/}));
+  expect(fourth.queryByRole('slider')).toBeNull();
 });

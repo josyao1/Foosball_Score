@@ -1,7 +1,7 @@
 import { hasDistinctSides, sidePlayers } from './participants';
 import { otherSide, playerName } from './types';
 import type { Game, Rivalry, Side } from './types';
-import { score } from './stats';
+import { gameScore } from './stats';
 import type { PassportGameEntry } from '../components/PassportGameList';
 
 export type PlayerGameEntry = PassportGameEntry & {team: boolean};
@@ -16,7 +16,7 @@ export function playerGameHistory(games:Game[], rivalries:Rivalry[], playerId:st
     if(!rivalry)continue;
     const side:Side|undefined = (['a','b'] as const).find(s=>sidePlayers(rivalry,s).some(p=>p.id===playerId));
     if(!side)continue;
-    const opponent=otherSide(side), totals=score(game.goals);
+    const opponent=otherSide(side), totals=gameScore(game);
     entries.push({
       game,opponent:playerName(rivalry,opponent),
       teammates:sidePlayers(rivalry,side).filter(p=>p.id!==playerId).map(p=>p.name),

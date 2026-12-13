@@ -1,7 +1,8 @@
 import {dateFormatter, gameDate, shortTime} from '../lib/time';
-import { useMemo, useState } from 'react';
+import { usePageState } from '../components/PageHistory';
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDown, ArrowUpRight, Flag, Sparkles, Trophy } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, Flag, Sparkles, Trophy, Shirt, Swords, Timer, Goal, Medal } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { leagueHistory, type HistoryCategory, type HistoryMoment, type LeagueHistoryEntry } from '../lib/leagueHistory';
 import { sidePlayers } from '../lib/participants';
@@ -29,23 +30,29 @@ function Moment({moment,primary=false}:{moment:HistoryMoment;primary?:boolean}){
 }
 export function LeagueHistory(){
  const {games,rivalries}=useStore();
- const [category,setCategory]=useState<'all'|HistoryCategory>('all'),[limit,setLimit]=useState(24);
+ const [category,setCategory]=usePageState<'all'|HistoryCategory>('archive-category','all'),[limit,setLimit]=usePageState('archive-count',24);
  const entries=useMemo(()=>leagueHistory(games,rivalries),[games,rivalries]);
  const filtered=useMemo(()=>entries.map(e=>({...e,moments:e.moments.filter(m=>(category==='all'||category===m.category)).sort((a,b)=>priority(a)-priority(b))})).filter(e=>e.moments.length),[entries,category]);
+ const counts=new Map<string,number>();
+ filtered.forEach(e=>counts.set(month(e.at),(counts.get(month(e.at))??0)+e.moments.length));
  const shown=filtered.slice(0,limit),moments=filtered.reduce((n,e)=>n+e.moments.length,0);
  const reset=()=>{setCategory('all');setLimit(24);};
- return <section className="league-archive" aria-labelledby="archive-title">
+ return <section className="league-archive archive-journal" aria-labelledby="archive-title">
   <header className="archive-heading"><div><h1 id="archive-title">League history</h1></div><div className="archive-heading-note"><Flag size={18}/><span>{entries.length?<>Since {gameDate(entries.at(-1)!.at)}</>:'The story starts at the table'}</span></div></header>
   <div className="archive-filters"><div className="archive-categories" role="group" aria-label="Moment category">{categories.map(c=><button key={c.id} aria-pressed={category===c.id} onClick={()=>{setCategory(c.id);setLimit(24);}}>{c.label}</button>)}</div></div>
   <div className="archive-index"><span aria-live="polite">{moments} moment{moments===1?'':'s'}</span><span>Newest first <ArrowDown size={12}/></span></div>
   {!shown.length?<div className="archive-empty"><Flag size={30}/><h2>{entries.length?'No moments match these filters':'The first chapter is still to come'}</h2>{entries.length?<button onClick={reset}>Show all history</button>:<Link to="/rivalries">Find a rivalry <ArrowUpRight size={15}/></Link>}</div>:<ol className="archive-timeline" role="list">{shown.map((entry,i)=>{
     const lead=entry.moments[0],major=priority(lead)<=3,newMonth=i===0||month(entry.at)!==month(shown[i-1].at);
+    const Icon=lead.kind==='hours'?Timer:lead.kind==='goals'?Goal:lead.kind==='upset'?Medal:
+      {players:Shirt,milestones:Flag,rivalries:Swords,firsts:Sparkles,records:Trophy}[lead.category];
+    const chapter=month(entry.at);
     return <li key={entry.game.id} className={`archive-entry${major?' archive-featured':''}${lead.kind==='upset'?' archive-upset':''}`}>
-      <div className="archive-date">{newMonth&&<h2>{month(entry.at)}</h2>}<time dateTime={entry.at}>{day(entry.at)}<span>{shortTime(entry.at)}</span></time></div>
-      <article className="archive-story"><div className="archive-story-label">{major?<Trophy size={14}/>:<Sparkles size={14}/>}<span>{lead.kind==='upset'?'A league first':lead.category==='records'?'Record broken':categories.find(c=>c.id===lead.category)?.label}</span><Link to={`/game/${entry.game.id}`} aria-label={`Open game from ${stamp(entry.at)}`}><ArrowUpRight size={18}/></Link></div>
+      {newMonth&&<h2 className="archive-chapter">{chapter}<small>{counts.get(chapter)} {counts.get(chapter)===1?'moment':'moments'}</small></h2>}
+      <div className="archive-date"><time dateTime={entry.at}>{day(entry.at)}<span>{shortTime(entry.at)}</span></time></div>
+      <article className="archive-story"><div className="archive-story-label"><span className="archive-seal" aria-hidden="true"><Icon size={20}/></span><span>{lead.kind==='upset'?'A league first':lead.category==='records'?'Record broken':categories.find(c=>c.id===lead.category)?.label}</span><Link to={`/game/${entry.game.id}`} aria-label={`Open game from ${stamp(entry.at)}`}><ArrowUpRight size={18}/></Link></div>
         <Moment moment={lead} primary/>
         <Match entry={entry}/>
-        {entry.moments.length>1&&<ul className="archive-more-moments" role="list">{entry.moments.slice(1).map(m=><li key={`${m.kind}:${m.title}`}><Moment moment={m}/></li>)}</ul>}
+        {entry.moments.length>1&&<ul className="archive-more-moments" role="list">{entry.moments.slice(1).map(m=><li key={m.kind+':'+m.title}><Moment moment={m}/></li>)}</ul>}
       </article>
     </li>;
   })}</ol>}

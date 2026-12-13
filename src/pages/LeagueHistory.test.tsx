@@ -29,3 +29,13 @@ it('has an honest empty state and no fabricated impending upset',()=>{
  expect(screen.getByText('The first chapter is still to come')).toBeTruthy();
  expect(screen.queryByText('Division 2 breaks through')).toBeNull();
 });
+
+it('counts only the selected category in each journal chapter',()=>{
+ state.games=[game(1)];
+ render(<MemoryRouter><LeagueHistory/></MemoryRouter>);
+ fireEvent.click(screen.getByRole('button',{name:'Debuts'}));
+ expect(screen.getByRole('button',{name:'Debuts'}).getAttribute('aria-pressed')).toBe('true');
+ expect(screen.getByRole('heading',{name:/January 2026.*2 moments/})).toBeTruthy();
+ expect(screen.getByRole('heading',{name:'brooks joins the league'})).toBeTruthy();
+ expect(screen.getByRole('link',{name:/Open game from/}).getAttribute('href')).toBe('/game/1');
+});
