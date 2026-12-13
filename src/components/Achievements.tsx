@@ -1,3 +1,5 @@
+import { Cabinet } from './views/Cabinet';
+import type { fullPlayerProfile } from '../lib/playerProfile';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
@@ -11,7 +13,7 @@ import { clock, score } from '../lib/stats';
 import { Dialog } from './Dialog';
 import { AchievementIcon } from './AchievementIcon';
 
-export function Achievements({name,earned,history={},players=[]}:{name:string;earned:PlayerAchievements;history?:AchievementHistory;players?:Pick<PlayerPassport,'key'|'name'|'achievements'>[]}) {
+export function Achievements({name,earned,history={},players=[],cabinet}:{cabinet?:NonNullable<ReturnType<typeof fullPlayerProfile>>;name:string;earned:PlayerAchievements;history?:AchievementHistory;players?:Pick<PlayerPassport,'key'|'name'|'achievements'>[]}) {
   const [open,setOpen]=useState(false);
   const [selected,setSelected]=useState<AchievementId|null>(null);
   const lastTile=useRef<HTMLButtonElement>(null);
@@ -42,10 +44,10 @@ export function Achievements({name,earned,history={},players=[]}:{name:string;ea
   },[open,selected,earningGames]);
   function close(){setOpen(false);setSelected(null);trigger.current?.focus();}
   return <>
-    <div className="passport-achievements"><button type="button" ref={trigger} className="achievements-trigger" aria-haspopup="dialog" onClick={()=>{lastSelected.current=null;setSelected(null);setOpen(true);}}><Sparkles size={19} aria-hidden="true"/><span><strong>Achievements</strong><small>{Object.keys(earned).length} / {ACHIEVEMENTS.length} earned</small></span><ArrowRight size={18} aria-hidden="true"/></button></div>
+    {cabinet?<Cabinet model={cabinet} select={id=>{setSelected(id);setOpen(true);}}/>:<div className="passport-achievements"><button type="button" ref={trigger} className="achievements-trigger" aria-haspopup="dialog" onClick={()=>{lastSelected.current=null;setSelected(null);setOpen(true);}}><Sparkles size={19} aria-hidden="true"/><span><strong>Achievements</strong><small>{Object.keys(earned).length} / {ACHIEVEMENTS.length} earned</small></span><ArrowRight size={18} aria-hidden="true"/></button></div>}
     {open && createPortal(<Dialog className="achievement-dialog" title={badge ? badge.name : 'Achievements'} onClose={close} closeOnBackdrop>
       {badge ? <div className={`achievement-detail ${game ? 'is-earned' : 'is-locked'}`} style={{'--achievement-color':badge.color} as CSSProperties}>
-        <button type="button" autoFocus className="achievement-back" onClick={()=>setSelected(null)}><ArrowLeft size={15}/>All achievements</button>
+        <button type="button" autoFocus className="achievement-back" onClick={()=>cabinet?close():setSelected(null)}><ArrowLeft size={15}/>All achievements</button>
         <div className="achievement-emblem"><AchievementIcon id={badge.id}/></div>
         <p className="achievement-state">{game ? 'Earned' : 'Not earned'}</p>
         <p className="achievement-requirement">{badge.requirement}</p>

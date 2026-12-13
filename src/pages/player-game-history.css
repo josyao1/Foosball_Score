@@ -8,7 +8,6 @@
 .player-history-log { container:archive / inline-size; }
 .player-history-log > header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0 10px; margin-bottom:8px; }
 .player-history-log h2 { margin:0; font-size:21px; }
-.player-history-log .history-week { font-size:12px; }
 .player-history-log h3 { margin:0; font:650 16px var(--heading-font); }
 .personal-game { display:grid; grid-template-columns:32px minmax(0,1fr) auto; align-items:center; gap:3px 12px; padding:12px 0; border-top:1px solid var(--line); text-decoration:none; color:inherit; font-variant-numeric:tabular-nums; }
 .personal-game:hover { background:var(--panel); }

@@ -1,0 +1,59 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, expect, it, vi } from 'vitest';
+import { LeagueStats } from '../../pages/LeagueStats';
+import { Divisions } from '../../pages/Divisions';
+import { PlayerProfile } from '../../pages/PlayerProfile';
+import { RivalryCollection } from '../RivalryCollection';
+import type { Game, Rivalry } from '../../lib/types';
+
+const store=vi.hoisted(()=>({
+  rivalries:[{id:'r',player_a:'Josh',player_b:'Drew',created_at:''}] as Rivalry[],
+  games:[{id:'g',rivalry_id:'r',revision:1,started_at:'2026-11-02T19:00:00Z',ended_at:'2026-11-02T19:05:00Z',
+    goals:Array.from({length:10},(_,i)=>({id:String(i),actor_side:'b',flags:[],rung:'attacker',elapsed_ms:30000*(i+1),occurred_at:''}))}] as Game[]
+}));
+vi.mock('../../lib/store',()=>({useStore:()=>store}));
+vi.mock('../../lib/profile',()=>({useProfile:()=>'drew'}));
+afterEach(cleanup);
+const click=(name:string|RegExp)=>fireEvent.click(screen.getByRole('button',{name}));
+it('shows the selected side first and shows cumulative playing time on Matchday',()=>{
+  const games=[...store.games,{...store.games[0],id:'prior',ended_at:'2026-11-02T17:05:00Z'}, {...store.games[0],id:'live',ended_at:null}];
+  render(<MemoryRouter><RivalryCollection {...store} games={games} profile="drew" layout="matchday"/></MemoryRouter>);
+  expect(screen.getByRole('heading',{name:'Matchday'})).toBeTruthy();
+  const ticket=screen.getByText('10 min total').closest('a')!;
+  expect(ticket.querySelector('.rv-team b')?.textContent).toBe('Drew');
+  expect(within(ticket).getByText('10–0')).toBeTruthy();
+});
+it('maps the same D2 win to a promotion credit and matrix record',()=>{
+  render(<MemoryRouter><Divisions standalone/></MemoryRouter>);
+  expect(screen.getByText('1/4 beaten')).toBeTruthy();
+  click('Matrix');
+  expect(screen.getByText('Latest upset').closest('a')?.getAttribute('href')).toBe('/game/g');
+  expect(screen.getByRole('button',{name:/Drew vs Josh/}).textContent).toBe('1–0');
+});
+it('keeps Scorigami deep links and makes the correct Pacific activity cell accessible',()=>{
+  render(<MemoryRouter initialEntries={['/league-stats#scorelines']}><LeagueStats/></MemoryRouter>);
+  expect(screen.getByRole('heading',{name:'Scorigami'})).toBeTruthy();
+  click('Activity');
+  const map=screen.getByRole('slider');
+  expect(map.getAttribute('aria-valuetext')).toBe('Mon 10am to 12pm, 1 game');
+  expect(map.querySelectorAll('[data-empty]')).toHaveLength(83);
+  expect(map.querySelector('.current')?.textContent).toBe('1');
+  fireEvent.keyDown(map,{key:'ArrowDown'});
+  expect(map.getAttribute('aria-valuetext')).toContain('Tue 10am');
+  click('Goals');
+  expect(screen.getByRole('heading',{name:'Every kind of goal'})).toBeTruthy();
+});
+it('links milestones to the earning game and filters the inline cabinet',()=>{
+  render(<MemoryRouter initialEntries={['/profile']}><PlayerProfile/></MemoryRouter>);
+  expect(screen.getByText(/Debut/).closest('a')?.getAttribute('href')).toBe('/game/g');
+  fireEvent.click(screen.getByRole('link',{name:'Achievements'}));
+  expect(screen.queryByText('Medal rarity')).toBeNull();
+  click(/^Locked /);
+  const section=screen.getByRole('group',{name:'Filter badges'}).parentElement!;
+  expect(within(section).queryByText('Perfect paper')).toBeNull();
+  expect(within(section).getAllByText('Secret badge')).toHaveLength(2);
+  click(/^Earned /);
+  expect(within(section).getByText('Perfect paper')).toBeTruthy();
+});

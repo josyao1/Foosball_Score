@@ -51,9 +51,9 @@ it('prioritizes matching rivalries including team memberships',async()=>{
  selectProfile('JOSH');
  render(<MemoryRouter initialEntries={['/rivalries']}><App/></MemoryRouter>);
  expect(screen.queryByRole('complementary',{name:'Choose your profile'})).toBeNull();
- const cards = within(screen.getByRole('region',{name:'Rivalry cards'})).getAllByRole('link');
- expect(cards.map(card=>card.getAttribute('href'))).toEqual(['/rivalry/jb','/rivalry/team']);
- fireEvent.click(screen.getByText('Other rivalries'));
+ const cards = within(screen.getByRole('region',{name:'Featured rivalries'})).getAllByRole('link');
+ expect(cards.map(card=>card.getAttribute('href'))).toEqual(['/rivalry/jb','/rivalry/team','/rivalry/ab']);
+ fireEvent.click(screen.getByRole('link',{name:/All rivalries/}));
  await screen.findByRole('heading',{name:/All rivalries/});
  expect(screen.getAllByRole('link').find(link=>link.getAttribute('href')==='/rivalry/ab')!.getAttribute('href')).toBe('/rivalry/ab');
  expect(profileFirst(rivalries,r=>isProfileRivalry(r,'josh')).map(r=>r.id)).toEqual(['jb','team','ab']);

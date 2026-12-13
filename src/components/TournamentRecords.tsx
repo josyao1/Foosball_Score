@@ -36,6 +36,7 @@ function RecordPodium({
       (a, b) =>
         b[metric] - a[metric] || a.player.name.localeCompare(b.player.name),
     );
+  if (!ranked.length) return null;
   return (
     <section className="cup-mini-podium" aria-label={title}>
       <h3>{title}</h3>
@@ -83,7 +84,7 @@ export function TournamentRecords({
 }
 function Rankings({ rows, heading }: { rows: RecordRow[]; heading?: string }) {
   return (
-    <>
+    <div className="cup-ranking">
       {heading && <h3 className="duo-heading">{heading}</h3>}
       <div className="cup-record-podiums">
         <RecordPodium
@@ -132,9 +133,26 @@ function Rankings({ rows, heading }: { rows: RecordRow[]; heading?: string }) {
           </table>
         </details>
       )}
-    </>
+    </div>
   );
 }
+function PendingRecords({ doubles, hasWins }: { doubles: boolean; hasWins: boolean }) {
+  const format = doubles ? "doubles" : "singles";
+  return (
+    <div className="cup-record-pending">
+      <img src="/tournament-cup.svg" alt="" />
+      <div>
+        <h3>No {format} {hasWins ? "champion" : "results"} yet</h3>
+        <p>{hasWins
+          ? "Title records start when the first final is decided."
+          : doubles
+            ? "The first game win opens the player and team leaderboards."
+            : "The first game win opens the leaderboard."}</p>
+      </div>
+    </div>
+  );
+}
+
 function Records({
   title,
   tournaments,
@@ -147,19 +165,17 @@ function Records({
   doubles?: boolean;
 }) {
   const records = tournamentRecords(tournaments, games);
+  const hasTitles = records.titles.length > 0;
+  const hasWins = records.gameStreak.value > 0;
   return (
     <section className="cup-records" aria-label={title + " tournament stats"}>
       <header>
         <h2>{title}</h2>
         <small>All-time tournament stats</small>
       </header>
-      {doubles && !records.leaderboard.length ? (
-        <p className="cup-empty">
-          Player and team records will appear here after your first doubles
-          tournament.
-        </p>
-      ) : (
-        <>
+      {!hasTitles && <PendingRecords doubles={!!doubles} hasWins={hasWins} />}
+      {(hasTitles || hasWins) && (
+        <div className={!hasTitles ? "cup-early-records" : undefined}>
           {doubles && (
             <Rankings
               heading="Players"
@@ -170,7 +186,7 @@ function Records({
             heading={doubles ? "Teams" : undefined}
             rows={records.leaderboard}
           />
-          <section className="cup-dominant">
+          {hasTitles && <section className="cup-dominant">
             <h3>Most dominant title run</h3>
             {records.dominant.length ? (
               records.dominant.map((run) => (
@@ -198,7 +214,7 @@ function Records({
                 The first completed title run will appear here.
               </p>
             )}
-          </section>
+          </section>}
           {!doubles && (
             <section className="cup-dominant cup-upset">
               <h3>Biggest upset</h3>
@@ -262,7 +278,7 @@ function Records({
               )}
             </section>
           )}
-        </>
+        </div>
       )}
     </section>
   );

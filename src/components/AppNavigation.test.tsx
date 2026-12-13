@@ -78,13 +78,12 @@ it('can close the phone menu and closes it when switching to desktop', () => {
   act(() => resize?.());
   expect(screen.queryByRole('dialog')).toBeNull();
 });
-it('collapses and expands the sidebar while keeping accessible destination names', () => {
-  const { container } = open();
-  fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
-  expect(container.querySelector('.shell-compact')).toBeTruthy();
-  expect(within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('link', { name: 'Hall of Fame' })).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
-  expect(container.querySelector('.shell-compact')).toBeNull();
+it('always labels desktop destinations without a collapse toggle', () => {
+  open();
+  const sidebar = within(screen.getByRole('complementary', { name: 'Sidebar' }));
+  expect(sidebar.queryByRole('button', {name:/collapse|expand/i})).toBeNull();
+  expect(sidebar.getByRole('link', {name:'Hall of Fame'}).textContent).toBe('Hall of Fame');
+  expect(sidebar.getByRole('button', {name:'New game'})).toBeTruthy();
 });
 it.each(['/game/abc', '/game/abc/watch'])('keeps game history active on %s', path => {
   open(path);

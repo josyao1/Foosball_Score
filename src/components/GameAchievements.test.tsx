@@ -1,4 +1,5 @@
-import { GameAchievementProvider } from './GameAchievements';
+import { defaultLineup } from '../lib/participants';
+import { GameAchievementProvider, gameAwards } from './GameAchievements';
 // @vitest-environment jsdom
 import { afterEach,beforeEach,expect,it } from 'vitest';
 import { cleanup,fireEvent,render,screen } from '@testing-library/react';
@@ -56,4 +57,14 @@ it('names only the teammate whose personal streak reaches five',()=>{
  render(<MemoryRouter><GameAchievementProvider games={[...singles,fifth]} rivalries={[solo,team]}><GameHighlightTags game={fifth} rivalry={team}/></GameAchievementProvider></MemoryRouter>);
  expect(screen.getByRole('button',{name:'Josh: On a roll. Achievement details'})).toBeTruthy();
  expect(screen.queryByRole('button',{name:'Josh and Brooks: On a roll. Achievement details'})).toBeNull();
+});
+
+it('shows only the actual shooter on shot badges and the whole side on a shared result',()=>{
+ const team={...rivalry,player_a:'Josh and Brooks',player_b:'Andrew'};
+ const match:Game={...game,goals:game.goals.map((g,i)=>({...g,lineup:defaultLineup(team),flags:i===9?['dunk']:[]}))};
+ const awards=gameAwards(match,team);
+ expect(awards.find(a=>a.badge.id==='dunk')?.name).toBe('Brooks');
+ expect(awards.find(a=>a.badge.id==='perfect')?.name).toBe('Josh and Brooks');
+ match.goals[9].lineup=null;
+ expect(gameAwards(match,team).some(a=>a.badge.id==='dunk')).toBe(false);
 });

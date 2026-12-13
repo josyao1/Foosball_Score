@@ -1,3 +1,4 @@
+import { RivalryViews } from './views/RivalryViews';
 import { RivalryTime } from './RivalryTime';
 import { CarouselTrack, updateCarouselProgress } from './CarouselTrack';
 import { useEffect, useId, useRef, useState } from "react";
@@ -11,7 +12,7 @@ import { playingTimeLabel, rivalryStats, score } from "../lib/stats";
 import type { Game, Rivalry } from "../lib/types";
 import "../rivalry-layouts.css";
 
-type Entry = {
+export type Entry = {
   teams: DisplayTeams;
   rivalry: Rivalry;
   stats: ReturnType<typeof rivalryStats>;
@@ -350,6 +351,7 @@ export function RivalryCollection({ rivalries, games, layout, profile = null }: 
     return { rivalry, teams: displayTeams(rivalry, profile), stats: rivalryStats(rivalryGames), live: Boolean(liveGame), latest, recent: ordered.filter(game => game.ended_at).slice(0, 2), history: rivalryGames };
   });
   if (!entries.length) return null;
+  if (layout === "matchday") return <RivalryViews entries={orderEntries(entries)}/>;
   if (layout === "directory") return <RivalryDirectory entries={orderEntries(entries)} profile={profile}/>;
   if (layout === "tickets") return <FeaturedRivalries entries={entries} profile={profile} />;
   if (layout === "table") return <RivalryTable entries={entries} />;

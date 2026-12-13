@@ -1,16 +1,22 @@
+import { useState } from 'react';
+import { RatingDialog } from './RatingDialog';
 import { RatingTrail } from './RatingTrail';
-import { Link } from 'react-router-dom';
 import { eloNumber } from '../lib/elo';
 import { useElo } from '../lib/useElo';
 
 // Reuse the standings' series, including changes from the historical rating fit.
 export function ProfileRating({playerId}:{playerId:string}) {
-  const {rows} = useElo('solo');
+  const [open,setOpen]=useState(false);
+  const {rows,impacts} = useElo('solo');
   const row = rows.find(r=>r.player.id===playerId);
   if (!row?.played || !row.history.length) return null;
-  return <Link className="profile-rating" to="/elo?mode=solo">
+  const summary=<>
     <span>1v1 Elo <b>{eloNumber(row.rating)}</b></span>
     <RatingTrail row={row} compact/>
     <span>Peak <b>{eloNumber(row.peak)}</b></span>
-  </Link>;
+  </>;
+  return <>
+    <button className="profile-rating" aria-haspopup="dialog" aria-label={`Explore ${row.player.name}’s 1v1 Elo history`} onClick={()=>setOpen(true)}>{summary}</button>
+    {open&&<RatingDialog profile row={row} impacts={impacts} format="Solo · 1v1" onClose={()=>setOpen(false)}/>}
+  </>;
 }

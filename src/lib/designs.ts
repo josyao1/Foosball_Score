@@ -6,7 +6,7 @@ export const DESIGNS = [
   { id: "pitch", homeLayout: "pitch", statsLayout: "field", scorerLayout: "pitch", label: "Pitch", description: "Green playing field and bright score rails", swatches: ["#124b38", "#f3f9d8", "#ffd579"] },
   { id: "mono", homeLayout: "table", statsLayout: "table", scorerLayout: "grid", label: "Mono", description: "Black and white utility grid", swatches: ["#ffffff", "#121212", "#767676"] },
   { id: "arcade", homeLayout: "versus", statsLayout: "stacked", scorerLayout: "grid", label: "Arcade", description: "Violet cabinet and digital counters", swatches: ["#191429", "#7ce5ed", "#eab1ff"] },
-  { id: "clay", homeLayout: "tickets", statsLayout: "table", scorerLayout: "paired", label: "Clay", description: "Warm café table and rounded counters", swatches: ["#f5e9d6", "#573a2b", "#a64227"] },
+  { id: "clay", homeLayout: "matchday", statsLayout: "table", scorerLayout: "paired", label: "Clay", description: "Warm café table and rounded counters", swatches: ["#f5e9d6", "#573a2b", "#a64227"] },
   { id: "blueprint", homeLayout: "matrix", statsLayout: "table", scorerLayout: "rows", label: "Blueprint", description: "Blue table plan with precise ruled panels", swatches: ["#123c68", "#e9f6ff", "#9bdbff"] },
   { id: "coral", homeLayout: "tiles", statsLayout: "donut", scorerLayout: "grid", label: "Coral", description: "Coral and teal with pill controls", swatches: ["#fffcf9", "#b73539", "#006d6a"] },
   { id: "stadium", homeLayout: "broadcast", statsLayout: "stacked", scorerLayout: "broadcast", label: "Stadium", description: "Compact navy and red broadcast scorebar", swatches: ["#101a2a", "#f0f3f8", "#ff8a8a"] },

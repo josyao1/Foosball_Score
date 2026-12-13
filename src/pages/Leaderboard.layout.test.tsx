@@ -14,8 +14,9 @@ afterEach(()=>{cleanup();sheet?.remove();vi.restoreAllMocks();delete document.do
 
 // jsdom does not lay out pixels or evaluate media queries. Apply each width's
 // rules explicitly to check the cascade, including the real shared styles.
-function applyWidth(width:number) {
-  const css=postcss.parse(source);
+function applyWidth(width:number,height=640) {
+  const css=postcss.parse(source.replace(/clamp\((\d+)px, ([\d.]+)vh, (\d+)px\)/g,
+    (_,min,vh,max)=>Math.max(Number(min),Math.min(Number(max),height*Number(vh)/100))+'px'));
   css.walkAtRules(rule=>{
     if(rule.name==='media') {
       const matches=rule.params.split(',').some(query=>{
@@ -72,6 +73,6 @@ it('budgets every sidebar item within a 640px laptop viewport without shrinking 
  const brandStyle=style('.shell-sidebar-brand'),bottomStyle=style('.shell-sidebar-bottom'),sidebarStyle=style('.shell-sidebar');
  const rowHeight=px(style('.shell-sidebar .shell-nav a').minHeight);
  const total=links.length*rowHeight+groups.length*(px(groupStyle.marginTop)+px(labelStyle.lineHeight)+px(labelStyle.paddingBottom))+9*px(groupStyle.gap)+8
-  +px(brandStyle.minHeight)+px(brandStyle.marginBottom)+px(bottomStyle.paddingTop)+2*px(style('.shell-sidebar-bottom button').minHeight)+px(bottomStyle.gap)+px(sidebarStyle.paddingBottom)+4;
+  +px(brandStyle.minHeight)+px(brandStyle.marginBottom)+px(bottomStyle.paddingTop)+px(style('.shell-sidebar-bottom button').minHeight)+px(sidebarStyle.paddingBottom)+4;
  expect(total).toBeLessThan(640);
 });

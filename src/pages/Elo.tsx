@@ -1,17 +1,15 @@
-import { RatingTrail } from '../components/RatingTrail';
+import { RatingDialog } from '../components/RatingDialog';
 import { EloWeeklyGames } from '../components/EloWeeklyGames';
-import { useState, type CSSProperties } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowDownRight, ArrowUpRight, TrendingUp } from 'lucide-react';
+import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { ELO_MODES, MIN_ELO_STANDINGS_GAMES, qualifiedStandings, weeklyMovers, eloDelta, eloNumber, formatRecord } from '../lib/elo';
 import { opponentElo, scheduleRank, type Schedule } from '../lib/schedule';
 import { useElo, useSinglesSchedule } from '../lib/useElo';
 import { useProfile } from '../lib/profile';
 import { matchesProfile } from '../lib/participants';
 import { playerAppearance } from '../lib/playerAppearance';
-import { EloHistoryEntry } from '../components/EloExplanation';
 import { PlayerJersey } from '../components/PlayerJersey';
-import { Dialog } from '../components/Dialog';
 import './elo.css';
 
 function ScheduleLabel({schedule}:{schedule?:Schedule}) {
@@ -28,8 +26,7 @@ export function Elo() {
   const schedules = useSinglesSchedule();
   const calibrated='calibrationCutoff' in data;
   const [viewing,setViewing] = useState<string|null>(null);
-  const [showAllChanges,setShowAllChanges] = useState(false);
-  const openPlayer = (id:string) => { setShowAllChanges(false); setViewing(id); };
+  const openPlayer = (id:string) => { setViewing(id); };
   const row = standings.find(r=>r.player.id===viewing);
   return <section className="elo-page">
     <header className="elo-heading"><div><h1>Elo</h1></div></header>
@@ -42,6 +39,6 @@ export function Elo() {
     </section>
     <p className="elo-table-note">Rankings require {MIN_ELO_STANDINGS_GAMES} completed games, including at least one 1v1.</p>
     <details className="elo-method"><summary>How these ratings work</summary><p>Format records are all-time. 1v2 and 2v2 games count separately. {calibrated&&'Earlier ratings are frozen at the cutover. New Elo changes occur only when you play.'}</p><p>{calibrated?'Historical calibration · fixed game-time Elo from the cutover onward.':'Schedule-adjusted ratings · results, margins and opponents.'}</p>{calibrated?<><p>Ratings up to {new Date(data.calibrationCutoff as string).toLocaleString('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})} Pacific were calibrated using the original schedule-adjusted Bradley–Terry model. Those historical values, peaks and per-game adjustments are preserved as a fixed snapshot.</p><p>After the cutoff, every finished game uses the players’ Elo just before that match. K = 32 × margin weight × format weight, with a team’s point swing shared equally among its players. Only the participating players move. Results are never retroactively boosted when an old opponent becomes stronger.</p><p>1v1 counts fully; 2v2 counts half and 1v2 a quarter. A team with an extra player has a 100-point advantage in the win probability. The three format modes each have their own original calibration and independent subsequent ratings.</p><p>Weekly moves include only games completed since the cutover. Editing a post-cutover result replays the subsequent Elo sequence; changes to pre-cutover records do not silently alter the frozen calibration.</p></>:<><p>This is a schedule-adjusted rating on the Elo scale, using a regularized Bradley–Terry model. All completed results are fitted together, so beating someone who beats strong opponents improves the evidence for your own rating. Reordering the same results does not change the final table.</p><p>Everyone starts at 1,500 with a 200-point prior spread. Small samples stay closer to 1,500 rather than receiving a large beginner bonus. A win by two or fewer has normal weight; larger margins increase that weight up to 2× at a ten-goal margin. No one result guarantees a particular ranking.</p><p>1v1 is the strongest individual evidence. A 2v2 result gets half the weight, and a 1v2 gets a quarter. Team strength uses the average of its players, with a 100-point advantage for the extra player in 2v1. These weights and the team advantage are initial settings for review, not values validated against this league.</p><p>All games, Solo (strict 1v1), and Team (2v2 and 1v2) are separate fits. You must have a completed 1v1 to appear in any table; team-only players’ results still count for their opponents. The record columns always show all-time 1v1 and 2v2 records.</p><p>Weekly change compares the current rating with the fit before Monday in Pacific time. Opponents’ new results can move your rating even if you haven’t played. Game changes compare the whole fit immediately before and after that game finished, without using future games. Editing an old result recalculates subsequent history.</p></>}</details>
-    {row&&<Dialog title={`${row.player.name} · Elo`} onClose={()=>setViewing(null)} closeOnBackdrop className="elo-player-dialog"><div className="elo-detail" style={{'--elo-color':playerAppearance(row.player).color} as CSSProperties}><RatingTrail key={row.player.id} row={row} impacts={data.impacts} format={ELO_MODES.find(m=>m.id===mode)?.label}/><div className="elo-detail-facts"><span>Peak <b>{eloNumber(row.peak)}</b></span><span>This week <b>{eloDelta(row.weekDelta)}</b></span><span>Games <b>{row.played}</b></span></div><div className="elo-format-facts"><span>1v1 <b>{formatRecord(row.records.singles)}</b></span><span>2v2 <b>{formatRecord(row.records.doubles)}</b></span><span>1v2 / 2v1 <b>{formatRecord(row.records.uneven)}</b></span></div><div className="elo-changes-heading"><h3>Latest rating changes</h3><div className="elo-modes elo-changes-filter" role="group" aria-label="Rating history games"><button aria-pressed={!showAllChanges} onClick={()=>setShowAllChanges(false)}>Own games</button><button aria-pressed={showAllChanges} onClick={()=>setShowAllChanges(true)}>All games</button></div></div>{!row.played&&<p>Play a finished game in this format to enter the rankings.</p>}<ul className="elo-changes">{row.history.filter(point=>showAllChanges||point.participated).slice(-8).reverse().map(point=><EloHistoryEntry key={point.gameId} point={point} impact={data.impacts.get(point.gameId)} playerId={row.player.id}/>)}</ul><Link className="profile-panel-link" to={`/compare?a=${encodeURIComponent(row.player.id)}`}>Compare with another player <ArrowUpRight size={16}/></Link><Link className="profile-panel-link" to={`/players/${encodeURIComponent(row.player.id)}`}>Full player profile <TrendingUp size={16}/></Link></div></Dialog>}
+    {row&&<RatingDialog row={row} impacts={data.impacts} format={ELO_MODES.find(m=>m.id===mode)?.label} onClose={()=>setViewing(null)}/>}
   </section>;
 }

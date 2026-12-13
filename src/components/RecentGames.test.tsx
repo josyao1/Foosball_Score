@@ -122,16 +122,16 @@ it('loads history in batches while searching the full list including older games
    expect(screen.getAllByRole('listitem')).toHaveLength(24);
  } finally { games.splice(-extra.length); }
 });
-it('combines personal results with Pacific day and week filters across midnight',()=>{
+it('groups personal results by Pacific day and ignores old week links across midnight',()=>{
  selectProfile('ada');
  games.push({...games[1],id:'late',started_at:'2026-11-09T07:55:00Z',ended_at:'2026-11-09T07:59:00Z'});
  try {
-   render(<MemoryRouter><GameHistoryPage/></MemoryRouter>);
+   render(<MemoryRouter initialEntries={['/games?week=2026-11-02']}><GameHistoryPage/></MemoryRouter>);
    fireEvent.click(screen.getByRole('button',{name:'Mine'}));
    expect(screen.getByText('0W–3L')).toBeTruthy();
    expect(screen.getByText('Sun, Nov 8, 2026')).toBeTruthy();
-   fireEvent.change(screen.getByRole('combobox',{name:'Week of play'}),{target:{value:'2026-11-02'}});
-   expect(screen.getAllByRole('listitem')).toHaveLength(1);
+   expect(screen.queryByLabelText('Week of play')).toBeNull();
+   expect(screen.getAllByRole('listitem')).toHaveLength(4);
    expect(screen.getByText('0W–1L')).toBeTruthy();
    fireEvent.click(screen.getByRole('button',{name:'Tournament'}));
    expect(screen.getByRole('status').textContent).toContain('No games');

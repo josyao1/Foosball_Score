@@ -1,3 +1,4 @@
+import { trackBars } from '../components/views/trackBars';
 import { TabUnderline } from "../components/TabUnderline";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
@@ -83,7 +84,9 @@ export function ScoreAtlas({games,rivalries,legacyChoices}:{games:Game[];rivalri
     }
   }, [data, page, popupAnchor, closePopup]);
 
+  const [tracked,setTracked]=useState('');
   const bars = (scores: readonly (readonly [number, number])[], regular: boolean) => <div
+    {...(!legacyChoices?trackBars(i=>setTracked(scoreKey(...scores[i]))):{})}
     className={`sc-bars ${regular ? 'sc-bars--regular' : 'sc-bars--overtime'}`}
     style={{ '--bar-columns': scores.length } as CSSProperties}>
     {scores.map(([high, low]) => {
@@ -92,6 +95,7 @@ export function ScoreAtlas({games,rivalries,legacyChoices}:{games:Game[];rivalri
       return <button key={key} type="button" data-score={key} className="sc-bar-button"
         style={{ '--bar-share': `${n / peak * 100}%` } as CSSProperties}
         aria-label={`${high}–${low}: ${n} ${n === 1 ? 'game' : 'games'}`}
+        data-tracked={tracked===key||undefined} onFocus={()=>setTracked(key)}
         aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? 'sc-score-popup' : undefined}
         onClick={e => select(high, low, e.currentTarget)}>
         <span className="sc-bar-plot" aria-hidden="true"><span className={`sc-bar-fill${n ? '' : ' sc-bar-fill--empty'}`}><span className="sc-bar-count">{n || '–'}</span></span></span>

@@ -21,7 +21,7 @@ vi.mock('../lib/useElo',()=>({useElo:()=>({impacts:new Map([['teams',{changes:[
   {player:member('Ada'),delta:-9},{player:member('Bea'),delta:4.5}
 ]}]])})}));
 afterEach(cleanup);
-it('combines tournament and week filters and uses the viewed player’s Elo and Pacific day',()=>{
+it('filters tournaments across all weeks and uses the viewed player’s Elo and Pacific day',()=>{
   render(<MemoryRouter initialEntries={['/players/Bea/games']}><Routes>
     <Route path="/players/:playerId/games" element={<PlayerGameHistory/>}/>
   </Routes></MemoryRouter>);
@@ -31,8 +31,8 @@ it('combines tournament and week filters and uses the viewed player’s Elo and 
   expect(screen.getByText('with Cy')).toBeTruthy();
   expect(screen.getByText('vs Ada').closest('a')?.getAttribute('href')).toBe('/game/teams');
   expect(screen.getByRole('button',{name:'Tournament'}).getAttribute('aria-pressed')).toBe('true');
-  fireEvent.change(screen.getByLabelText('Week of play'),{target:{value:'2026-10-26'}});
-  expect(screen.getByText('No games match these filters.')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button',{name:'Show all games'}));
+  expect(screen.queryByLabelText('Week of play')).toBeNull();
+  expect(document.querySelectorAll('a.personal-game')).toHaveLength(1);
+  fireEvent.click(screen.getByRole('button',{name:'All games'}));
   expect(document.querySelectorAll('a.personal-game')).toHaveLength(2);
 });

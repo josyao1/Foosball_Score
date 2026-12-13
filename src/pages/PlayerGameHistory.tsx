@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ChevronDown, Trophy } from 'lucide-react';
 import { BackLink, usePageState } from '../components/PageHistory';
-import { HistoryWeek, historyDate } from '../components/HistoryWeek';
+import './game-history.css';
 import { PlayerJersey } from '../components/PlayerJersey';
 import { playerGameHistory } from '../lib/playerGameHistory';
 import { playerAppearance } from '../lib/playerAppearance';
@@ -10,8 +10,8 @@ import { useStore } from '../lib/store';
 import { useElo } from '../lib/useElo';
 import { eloDelta } from '../lib/elo';
 import { clock, duration } from '../lib/stats';
-import { gameTime } from '../lib/time';
-import { mondayOf, pacificDay } from '../lib/weeklyFeature';
+import { gameTime, historyDate } from '../lib/time';
+import { pacificDay } from '../lib/weeklyFeature';
 import { allPlayers } from '../lib/participants';
 import './player-game-history.css';
 
@@ -28,20 +28,18 @@ export function PlayerGameHistory() {
       const {game}=entry;
       const day=pacificDay(Date.parse(game.ended_at!));
       const delta=impacts.get(game.id)?.changes.find(change=>change.player.id===playerId)?.delta;
-      return {...entry,day,week:mondayOf(day),delta};
+      return {...entry,day,delta};
     });
   },[games,rivalries,playerId,impacts]);
   const [filter,setFilter]=usePageState<typeof filters[number]>('game-filter','All games');
-  const [week,setWeek]=usePageState('game-week','');
   const [limit,setLimit]=usePageState('game-limit',BATCH);
   if(!player)return <div className="empty-state"><h1>Player not found</h1><Link className="button secondary" to="/players">Back to players</Link></div>;
   const played=entries.length;
   const wins=entries.filter(e=>e.result==='W').length;
   const losses=entries.filter(e=>e.result==='L').length;
   const draws=played-wins-losses;
-  const weeks=[...new Set(entries.map(e=>e.week))];
-  const filtered=entries.filter(e=>(!week||week===e.week)&&(
-    filter==='1v1'?!e.team:filter==='Teams'?e.team:filter==='Tournament'?e.game.tournament:true));
+  const filtered=entries.filter(e=>
+    filter==='1v1'?!e.team:filter==='Teams'?e.team:filter==='Tournament'?e.game.tournament:true);
   const days=new Map<string,{rows:typeof entries;W:number;L:number;D:number}>();
   filtered.forEach((entry,i)=>{
     const group=days.get(entry.day)??{rows:[],W:0,L:0,D:0};
@@ -59,7 +57,6 @@ export function PlayerGameHistory() {
     </header>
     <section className="player-history-log" aria-label={player.name+' game history'}>
       <header><h2>Game history <small>{filtered.length}</small></h2>
-        <HistoryWeek week={week} weeks={weeks} onChange={value=>{setWeek(value);setLimit(BATCH)}}/>
       </header>
       <div className="history-filters" role="group" aria-label="Filter game type">
         {filters.map(value=><button key={value} type="button" aria-pressed={filter===value} onClick={()=>{setFilter(value);setLimit(BATCH)}}>{value}</button>)}
@@ -76,7 +73,7 @@ export function PlayerGameHistory() {
           </Link>)}
       </section>)}
       {!filtered.length&&<div className="empty-state"><p>{entries.length?'No games match these filters.':'No finished games yet.'}</p>
-        {entries.length>0&&<button className="text-button" onClick={()=>{setFilter('All games');setWeek('');setLimit(BATCH)}}>Show all games</button>}</div>}
+        {entries.length>0&&<button className="text-button" onClick={()=>{setFilter('All games');setLimit(BATCH)}}>Show all games</button>}</div>}
       {filtered.length>limit&&<button className="text-button player-history-load" onClick={()=>setLimit(n=>n+BATCH)}>Show more games <ChevronDown size={16}/></button>}
     </section>
   </div>;

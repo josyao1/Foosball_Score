@@ -3,12 +3,12 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { BackLink, usePageState } from '../components/PageHistory';
 import { GameHistoryList, GamePlayerSearch, filterGameHistory, gameHistory } from '../components/RecentGames';
 import { useElo } from '../lib/useElo';
-import { HistoryWeek, historyDate } from '../components/HistoryWeek';
+import { historyDate } from '../lib/time';
 import { useStore } from '../lib/store';
 import { matchesProfile, sidePlayers } from '../lib/participants';
 import { useProfile } from '../lib/profile';
 import { winner } from '../lib/stats';
-import { mondayOf, pacificDay } from '../lib/weeklyFeature';
+import { pacificDay } from '../lib/weeklyFeature';
 import './game-history.css';
 
 const scopes = [['','All'],['mine','Mine'],['solo','1v1'],['team','Teams'],['cup','Tournament']] as const;
@@ -22,18 +22,16 @@ export function GameHistory() {
   const [query,setQuery] = useState(()=>params.get('player') ?? '');
   const profile = useProfile();
   const scope = scopes.find(([id])=>id===params.get('scope') && (id!=='mine'||profile))?.[0] ?? '';
-  const week = params.get('week') ?? '';
   const history = useMemo(() => gameHistory(games, rivalries).map(entry=>{
     const day = pacificDay(Date.parse(entry.game.ended_at!));
     const sides = (['a','b'] as const).map(side=>sidePlayers(entry.rivalry,side));
     const mine = (['a','b'] as const).find((_,i)=>sides[i].some(p=>matchesProfile(p,profile)));
-    return {...entry,day,week:mondayOf(day),mine,team:sides.some(players=>players.length>1)};
+    return {...entry,day,mine,team:sides.some(players=>players.length>1)};
   }), [games,rivalries,profile]);
-  const weeks = useMemo(()=>Array.from(new Set(history.map(e=>e.week))),[history]);
   const [limit,setLimit] = usePageState('history-limit',BATCH);
   const {entries,days} = useMemo(()=>{
-    const filtered = history.filter(e=>(!week || e.week===week) &&
-      (scope==='mine'?e.mine:scope==='solo'?!e.team:scope==='team'?e.team:scope==='cup'?e.game.tournament:true));
+    const filtered = history.filter(e=>
+      scope==='mine'?e.mine:scope==='solo'?!e.team:scope==='team'?e.team:scope==='cup'?e.game.tournament:true);
     const entries = filterGameHistory(filtered,query);
     const days = new Map<string,{rows:typeof entries; wins:number;losses:number;draws:number}>();
     for (const [i,entry] of entries.entries()) {
@@ -47,7 +45,7 @@ export function GameHistory() {
       days.set(day,group);
     }
     return {entries,days};
-  },[history,query,limit,week,scope]);
+  },[history,query,limit,scope]);
   const more = useRef<HTMLButtonElement>(null);
 
   // Keep a real button for keyboard users and browsers without IntersectionObserver.
@@ -67,6 +65,7 @@ export function GameHistory() {
   function change(key:string,value:string) {
     setLimit(BATCH);
     const next = new URLSearchParams(params);
+    next.delete('week');
     if(key==='player') setQuery(value);
     else if(query) next.set('player',query);
     else next.delete('player');
@@ -80,7 +79,6 @@ export function GameHistory() {
       <h1>Game history</h1>
       <div className="history-summary">
         <span>{entries.length} {entries.length === 1 ? 'game' : 'games'}</span>
-        {history.length > 0 && <HistoryWeek week={week} weeks={weeks} onChange={value=>change('week',value)}/>}
       </div>
       {history.length > 0 && <GamePlayerSearch query={query} onChange={value=>change('player',value)}/>}
     </div>

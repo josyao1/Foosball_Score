@@ -2,7 +2,7 @@ import { sidePlayers, hasDistinctSides, goalPlayer } from './participants';
 import { gameHighlights } from './records';
 import { creditedSide, isWinningScore, matchPointSide, score } from './stats';
 import { otherSide } from './types';
-import type { Game, Rivalry, Rung, Side } from './types';
+import type { Game, Goal, Rivalry, Rung, Side } from './types';
 
 export const ACHIEVEMENTS = [
   {id:'escape',name:'Escape artist',requirement:'Save at least 3 match points in one game, then win.',color:'#417e76'},
@@ -43,7 +43,25 @@ export type AchievementHistory=Partial<Record<AchievementId,Game[]>>;
 export type PlayerAchievements=Partial<Record<AchievementId,Game>>;
 
 export function earnedAchievements(game:Game,side:Side,h=gameHighlights(game),rivalry?:Rivalry):AchievementId[] {
+  if(!rivalry)return evaluateBadges(game,side,h);
+  return [...new Set(sidePlayers(rivalry,side).flatMap(p=>evaluateBadges(game,side,h,rivalry,p.id)))];
+}
+
+// Replaying the snapshot on each goal keeps swaps and historical games accurate.
+// The current game lineup cannot identify a shooter on an older team goal.
+export function gameAchievementsByPlayer(game:Game,rivalry:Rivalry,h=gameHighlights(game)) {
+  const carry=hardCarryWinner(game,rivalry,h);
+  return (['a','b'] as const).flatMap(side=>sidePlayers(rivalry,side).map(player=>{
+    const ids=evaluateBadges(game,side,h,rivalry,player.id);
+    if(carry?.player.id===player.id)ids.push('hardCarry');
+    return {side,player,ids};
+  }));
+}
+
+function evaluateBadges(game:Game,side:Side,h:ReturnType<typeof gameHighlights>,rivalry?:Rivalry,playerId?:string):AchievementId[] {
   if (!game.ended_at) return [];
+  const team=!!rivalry && sidePlayers(rivalry,side).length>1;
+  const hit=(goal:Goal)=>goal.actor_side===side && (!team || goalPlayer(goal,rivalry)===playerId);
   const earned=new Set<AchievementId>();
   const opponent=otherSide(side);
   const validWin=h.moments.quickest?.side===side;
@@ -53,29 +71,31 @@ export function earnedAchievements(game:Game,side:Side,h=gameHighlights(game),ri
   let recentRungs:Rung[]=[];
   const specialTypes=new Set<string>();
   h.goals.forEach((goal,i)=>{
-    const scored=creditedSide(goal)===side;
+    const scored=creditedSide(goal)===side,personal=hit(goal);
     if (goal.elapsed_ms - lastPointMs >= 120_000) hadDrought = true;
     if (scored) lastPointMs = goal.elapsed_ms;
     const ownGoal=goal.flags.includes('own_goal');
     if(scored){
-      specialRun=goal.flags.some(flag=>['dunk','bank','own_goal'].includes(flag)) ? specialRun+1 : 0;
+      // A solo player keeps the original credited-goal rule. Teams must
+      // have three identifiable special shots by the same player.
+      specialRun=(!team||personal)&&goal.flags.some(flag=>['dunk','bank','own_goal'].includes(flag)) ? specialRun+1 : 0;
       if(specialRun>=3)earned.add('circus');
     }
-    if(goal.actor_side===side){
+    if(personal){
       if(ownGoal)specialTypes.add('own');
       else if(goal.flags.includes('dunk') && goal.flags.includes('bank'))specialTypes.add('combo');
       else if(goal.flags.includes('dunk'))specialTypes.add('dunk');
       else if(goal.flags.includes('bank'))specialTypes.add('bank');
     }
     const before=h.scores[i];
-    if (goal.actor_side===side && ownGoal && matchPointSide(before)===side) earned.add('wrongWay');
+    if (personal && ownGoal && matchPointSide(before)===side) earned.add('wrongWay');
     if (scored && !isWinningScore(before) && isWinningScore({...before,[opponent]:before[opponent]+1})) saved++;
-    if (goal.actor_side===side && ownGoal) own++;
-    if (goal.actor_side===side && !ownGoal) {
+    if (personal && ownGoal) own++;
+    if (personal && !ownGoal) {
       if(Math.floor(goal.elapsed_ms/1000)===67)earned.add('sixtySeven');
       if(Math.floor(goal.elapsed_ms/1000)===260)earned.add('fourTwenty');
       const swapped=goal.lineup?.[side].swapped_at_ms;
-      if(rivalry && sidePlayers(rivalry,side).length===2 && goalPlayer(goal,rivalry)
+      if(team
         && swapped!==undefined && Number.isSafeInteger(swapped) && swapped>=0
         && goal.elapsed_ms>=swapped && goal.elapsed_ms-swapped<=10000)earned.add('seatWarmer');
       if (opponentRun>=4) brokeRun=true;
@@ -102,7 +122,7 @@ export function earnedAchievements(game:Game,side:Side,h=gameHighlights(game),ri
     const final=h.scores.at(-1)!;
     if (saved>=3) earned.add('escape');
     if (last.flags.includes('own_goal')) earned.add('gift');
-    else {
+    else if(hit(last)) {
       if (last.flags.includes('dunk')) earned.add('dunk');
       if (last.flags.includes('bank')) earned.add('bank');
       if (last.rung==='goalie') earned.add('goalie');
@@ -114,29 +134,15 @@ export function earnedAchievements(game:Game,side:Side,h=gameHighlights(game),ri
     if (h.totalMs>=600000) earned.add('marathon');
     if (own>=2) earned.add('doubleAgent');
     if (brokeRun) earned.add('breaker');
-    if (h.goals.length>=5 && h.goals.slice(-5).every(g=>g.actor_side===side && !g.flags.includes('own_goal'))) earned.add('closing');
+    if (h.goals.length>=5 && h.goals.slice(-5).every(g=>hit(g) && !g.flags.includes('own_goal'))) earned.add('closing');
     if (h.scores.slice(1).every(s=>s[side]>s[opponent])) earned.add('neverDoubt');
     if (h.scores.every(s=>Math.abs(s.a-s.b)<=2)) earned.add('tightrope');
   }
   return [...earned];
 }
 
-/** Own-goal mishaps belong to the hitter saved on that goal, not their teammate. */
-export function wrongWayPlayers(game: Game, rivalry: Rivalry, h = gameHighlights(game)) {
-  if (!game.ended_at) return [];
-  const people = new Map<string, {side: Side; player: ReturnType<typeof sidePlayers>[number]}>();
-  h.goals.forEach((goal, i) => {
-    const side = goal.actor_side;
-    if (!goal.flags.includes('own_goal') || matchPointSide(h.scores[i]) !== side) return;
-    const id = goalPlayer(goal, rivalry);
-    const player = sidePlayers(rivalry, side).find(p => p.id === id);
-    if (player) people.set(player.id, {side, player});
-  });
-  return [...people.values()];
-}
-
 /** Hard carry is personal, even though most team achievements are shared. */
-export function hardCarryWinner(game: Game, rivalry: Rivalry, highlights = gameHighlights(game)) {
+function hardCarryWinner(game: Game, rivalry: Rivalry, highlights = gameHighlights(game)) {
   const side = highlights.moments.quickest?.side;
   if (!game.ended_at || !side) return;
   const teammates = sidePlayers(rivalry, side);

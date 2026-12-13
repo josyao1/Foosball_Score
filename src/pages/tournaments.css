@@ -741,6 +741,20 @@
 .cup-forfeit-choices .player-jersey { width: 30px; height: 32px; }
 .cup-records { margin-top: 16px; padding-top: 20px; border-top: 2px solid var(--text); }
 .cup-records > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.cup-record-pending {
+  display:flex; align-items:center; gap:16px; padding:14px 18px; margin-bottom:20px;
+  background:linear-gradient(105deg,#c9963321,transparent 75%),var(--panel);
+  border-left:3px solid #b5893c; border-radius:4px;
+}
+.cup-record-pending img { width:42px; flex:none; }
+.cup-record-pending h3 { margin:0; font-size:18px; }
+.cup-record-pending p { margin:4px 0 0; color:var(--muted); font-size:13px; line-height:1.45; }
+.cup-record-podiums:has(> :only-child) { grid-template-columns:minmax(0,1fr); }
+@media(min-width:761px){
+  .cup-early-records { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; }
+  .cup-early-records .cup-upset { border:0; padding-top:0; }
+  .cup-early-records :is(.cup-dominant,.duo-heading) { margin-top:0; }
+}
 /* Small medal podiums: second, first, third from left to right. */
 .cup-record-podiums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
 .cup-mini-podium h3 { text-align: center; font-size: 17px; margin: 0 0 18px; }

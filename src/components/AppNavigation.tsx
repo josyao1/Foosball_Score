@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Flag, ScrollText, ArrowLeftRight, House, UserRound, TrendingUp, ChartPie, Layers, Swords, History, ChartNoAxesColumnIncreasing, Users, Trophy, BookOpen, Menu, PanelLeftClose, PanelLeftOpen, type LucideIcon } from 'lucide-react';
+import { Flag, ScrollText, ArrowLeftRight, House, UserRound, TrendingUp, ChartPie, Layers, Swords, History, ChartNoAxesColumnIncreasing, Users, Trophy, BookOpen, Menu, type LucideIcon } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { ProfilePicker } from './ProfilePicker';
 import { HeaderLiveGame } from './HeaderLiveGame';
@@ -47,7 +47,6 @@ function Brand() {
 export function AppNavigation({ children }: { children: ReactNode }) {
   const { pathname, search } = useLocation();
   const { rivalries, players } = useStore();
-  const [compact, setCompact] = useState(false);
   const [menu, setMenu] = useState(false);
   const [creating, setCreating] = useState(false);
   useEffect(() => { setMenu(false); }, [pathname, search]);
@@ -61,13 +60,12 @@ export function AppNavigation({ children }: { children: ReactNode }) {
   const destination = (item: Destination, short = false) => <Link key={item.path} to={item.path} title={item.label} aria-label={item.label} aria-current={isCurrent(item.path, pathname) ? 'page' : undefined} onClick={() => setMenu(false)}><item.icon size={19} strokeWidth={1.7} aria-hidden="true"/><span>{short ? item.short ?? item.label : item.label}</span></Link>;
   const fullMenu = <>{destination(home)}{destination(myProfile)}{groups.map(group => <div className="shell-nav-group" key={group.label}><span className="shell-group-label">{group.label}</span>{group.items.map(item => destination(item))}</div>)}</>;
   const secondaryActive = !primary.some(item => isCurrent(item.path, pathname));
-  return <div className={`navigation-shell${compact ? ' shell-compact' : ''}`}>
+  return <div className="navigation-shell">
     <aside className="shell-sidebar" aria-label="Sidebar">
       <div className="shell-sidebar-brand"><Brand/></div>
-      <MovingNav className="shell-nav" label="Main navigation" activeKey={`${pathname}:${compact}`}>{fullMenu}</MovingNav>
+      <MovingNav className="shell-nav" label="Main navigation" activeKey={pathname}>{fullMenu}</MovingNav>
       <div className="shell-sidebar-bottom">
         <button className="shell-start" onClick={() => setCreating(true)} title="New game" aria-label="New game"><Swords size={18} aria-hidden="true"/><span>New game</span></button>
-        <button className="shell-collapse" onClick={() => setCompact(value => !value)} aria-label={compact ? 'Expand sidebar' : 'Collapse sidebar'} title={compact ? 'Expand sidebar' : 'Collapse sidebar'}>{compact ? <PanelLeftOpen size={18}/> : <PanelLeftClose size={18}/>}<span>Collapse</span></button>
       </div>
     </aside>
     <div className="shell-content">
