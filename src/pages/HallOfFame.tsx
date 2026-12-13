@@ -1,3 +1,4 @@
+import { ArchiveHeading } from '../components/ArchiveHeading';
 import { useId, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Award, ChevronDown, Flag, Pause, Play, Timer, Trophy, Undo2 } from 'lucide-react';
@@ -166,18 +167,12 @@ export function HallOfFame() {
     setRatingId(null);
   };
   return <section className="hall-page">
-    <div className="hall-page-heading">
-      <div className="hall-heading-title">
-        <h1>Hall of Fame</h1>
-        {entries.length > 0 && <span>Top {topEntries.length} of {entries.length} ranked {entries.length === 1 ? 'game' : 'games'}</span>}
-      </div>
-      <label className="hall-filter">Player
-        <select value={playerId} onChange={e => changePlayer(e.target.value)}>
-          <option value="">All players</option>
-          {people.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
-      </label>
-    </div>
+    <ArchiveHeading page="Hall of Fame" note={entries.length ? <>Top {topEntries.length} of {entries.length} ranked {entries.length === 1 ? 'game' : 'games'}</> : undefined}>
+      <select aria-label="Player" value={playerId} onChange={e => changePlayer(e.target.value)}>
+        <option value="">All players</option>
+        {people.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+      </select>
+    </ArchiveHeading>
     {entries.length ? <div className="hc-gallery hc-layout-featured hc-showcase">{topEntries.map((entry, i) =>
       <RankedMatch key={`${playerId}:${entry.game.id}:${entry.game.revision}`} entry={entry} rank={i + 1} variant={i === 0 ? 'feature' : 'row'} onRating={() => setRatingId(entry.game.id)}/>)}</div>
       : <div className="empty-state"><Trophy size={32}/><h2>No ranked games yet</h2><p>{!playerId ? 'Finish a first-to-10, win-by-two game at its first winning score to enter the rankings.' : 'No qualifying finished games for this selection.'}</p>{playerId ? <button className="button primary" onClick={() => changePlayer('')}>Show all games</button> : <Link className="button primary" to="/rivalries">Go to rivalries</Link>}</div>}

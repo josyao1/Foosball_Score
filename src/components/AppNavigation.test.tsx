@@ -59,7 +59,7 @@ it('opens the complete phone menu and closes it after navigating to Divisions', 
   fireEvent.click(screen.getByRole('button', { name: 'Open navigation menu' }));
   const sheet = within(screen.getByRole('dialog', { name: 'Navigation' }));
   expect(sheet.queryByRole('link', { name: 'Backlog' })).toBeNull();
-  expect(sheet.getAllByRole('link')).toHaveLength(15);
+  expect(sheet.getAllByRole('link')).toHaveLength(13);
   expect(sheet.getAllByRole('link').at(-1)?.getAttribute('href')).toBe('/changelog');
   expect(sheet.getByRole('link',{name:'League stats'}).getAttribute('href')).toBe('/league-stats');
   fireEvent.click(sheet.getByRole('link', { name: 'Divisions' }));
@@ -82,7 +82,7 @@ it('always labels desktop destinations without a collapse toggle', () => {
   open();
   const sidebar = within(screen.getByRole('complementary', { name: 'Sidebar' }));
   expect(sidebar.queryByRole('button', {name:/collapse|expand/i})).toBeNull();
-  expect(sidebar.getByRole('link', {name:'Hall of Fame'}).textContent).toBe('Hall of Fame');
+  expect(sidebar.getByRole('link', {name:'Archive'}).textContent).toBe('Archive');
   expect(sidebar.getByRole('button', {name:'New game'})).toBeTruthy();
 });
 it.each(['/game/abc', '/game/abc/watch'])('keeps game history active on %s', path => {
@@ -98,7 +98,7 @@ it('groups game history with matchups, keeps changelog last in the archive, and 
  expect(games.closest('.shell-nav-group')?.querySelector('.shell-group-label')?.textContent).toBe('Matchups');
  expect(games.previousElementSibling?.getAttribute('href')).toBe('/tournaments');
  const archive=within(nav).getByRole('link',{name:'League stats'}).closest('.shell-nav-group');
- expect(archive?.querySelector('.shell-group-label')?.textContent).toBe('Archive');
+ expect(archive?.querySelector('.shell-group-label')?.textContent).toBe('League');
  expect(archive?.querySelector('a:last-child')?.getAttribute('href')).toBe('/changelog');
  const divisions=within(nav).getByRole('link',{name:'Divisions'}).querySelector('svg')!;
  const players=within(nav).getByRole('link',{name:'Players'}).querySelector('svg')!;

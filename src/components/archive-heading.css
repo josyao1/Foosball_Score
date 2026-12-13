@@ -1,0 +1,72 @@
+.archive-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 18px;
+}
+html[data-design] .archive-title h1 {
+  margin: 0;
+  font-size: clamp(30px, 3.4vw, 42px);
+  line-height: 1.08;
+  letter-spacing: -.04em;
+}
+.archive-title {
+  min-height: calc(clamp(30px, 3.4vw, 42px) * 1.08 + 21px);
+}
+.archive-title span {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+}
+.archive-header > select {
+  justify-self: end;
+  width: min(100%, 172px);
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 26px 6px 10px;
+  font-size: 13px;
+}
+.archive-tabs {
+  align-self: center;
+  padding: 3px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--line) 30%, transparent);
+}
+.archive-tabs a {
+  position: relative;
+  justify-content: center;
+  gap: 6px;
+  height: auto;
+  min-height: 30px;
+  padding: 4px clamp(9px, 1vw, 15px);
+  border: 0;
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.archive-tabs a:hover { color: var(--text); }
+.archive-tabs a[aria-current] {
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 1px 3px #43291329;
+}
+.archive-tabs a:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+@media (pointer: coarse) {
+  .archive-tabs a::after { content: ''; position: absolute; inset: -7px 0; }
+}
+@media (max-width: 800px), (min-width: 1024px) and (max-width: 1060px) {
+  .archive-header { grid-template-columns: minmax(0, 1fr) 40%; gap: 12px 6px; margin-bottom: 12px; }
+  .archive-tabs { grid-column: 1 / -1; grid-row: 2; }
+  .archive-tabs a { flex: 1 1 auto; font-size: clamp(11px, 3.15vw, 13px); padding-inline: 3px; }
+  .archive-title span { font-size: 11px; }
+}
+@media (max-width: 440px) {
+  .archive-tabs a svg { display: none; }
+}

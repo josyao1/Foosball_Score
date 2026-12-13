@@ -1,3 +1,4 @@
+import { pageSurface } from './ArchiveHeading';
 import { createContext, useContext, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Link, useLocation, useNavigate, useNavigationType, type Location, type NavigationType } from 'react-router-dom';
@@ -47,10 +48,11 @@ export function PageHistory({children}: {children: ReactNode}) {
     return () => { window.history.scrollRestoration = original; };
   }, []);
   useLayoutEffect(() => {
+    const surface = pageSurface(current.page);
     const save = () => { current.scrollY = window.scrollY; };
     if (action === 'POP') window.scrollTo(0, current.scrollY);
-    else if (lastPage.current !== current.page) window.scrollTo(0, 0);
-    lastPage.current = current.page;
+    else if (lastPage.current !== surface) window.scrollTo(0, 0);
+    lastPage.current = surface;
     save();
     window.addEventListener('scroll', save, {passive:true});
     return () => window.removeEventListener('scroll', save);

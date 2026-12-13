@@ -125,13 +125,6 @@
   .hc-layout-featured .hc-row .hc-rank svg { width:18px; height:22px; }
 }
 
-@media(max-width:700px) {
-  .hall-page-heading .hall-filter { width:min(38%,180px); min-width:116px; max-width:none; }
-  .hall-page-heading .hall-heading-title { flex:1 1 196px; }
-}
-@media(max-width:355px) {
-  .hall-page-heading .hall-filter { width:100%; }
-}
 
 /* The medal games share an illustrated spread, followed by a short results list. */
 .hc-gallery { container:classics / inline-size; }

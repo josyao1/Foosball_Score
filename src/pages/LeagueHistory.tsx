@@ -1,3 +1,4 @@
+import { ArchiveHeading } from '../components/ArchiveHeading';
 import {dateFormatter, gameDate, shortTime} from '../lib/time';
 import { usePageState } from '../components/PageHistory';
 import { useMemo } from 'react';
@@ -38,7 +39,7 @@ export function LeagueHistory(){
  const shown=filtered.slice(0,limit),moments=filtered.reduce((n,e)=>n+e.moments.length,0);
  const reset=()=>{setCategory('all');setLimit(24);};
  return <section className="league-archive archive-journal" aria-labelledby="archive-title">
-  <header className="archive-heading"><div><h1 id="archive-title">League history</h1></div><div className="archive-heading-note"><Flag size={18}/><span>{entries.length?<>Since {gameDate(entries.at(-1)!.at)}</>:'The story starts at the table'}</span></div></header>
+  <ArchiveHeading page="League history" note={entries.length?<>Since {gameDate(entries.at(-1)!.at)}</>:'The story starts at the table'} />
   <div className="archive-filters"><div className="archive-categories" role="group" aria-label="Moment category">{categories.map(c=><button key={c.id} aria-pressed={category===c.id} onClick={()=>{setCategory(c.id);setLimit(24);}}>{c.label}</button>)}</div></div>
   <div className="archive-index"><span aria-live="polite">{moments} moment{moments===1?'':'s'}</span><span>Newest first <ArrowDown size={12}/></span></div>
   {!shown.length?<div className="archive-empty"><Flag size={30}/><h2>{entries.length?'No moments match these filters':'The first chapter is still to come'}</h2>{entries.length?<button onClick={reset}>Show all history</button>:<Link to="/rivalries">Find a rivalry <ArrowUpRight size={15}/></Link>}</div>:<ol className="archive-timeline" role="list">{shown.map((entry,i)=>{

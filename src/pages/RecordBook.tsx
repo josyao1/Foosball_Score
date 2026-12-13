@@ -1,3 +1,4 @@
+import { ArchiveHeading } from '../components/ArchiveHeading';
 import {usePageState} from '../components/PageHistory';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
@@ -138,7 +139,7 @@ export function RecordBook(){
    </article>;
  };
  return <section className="record-book-page">
-   <header className="book-heading"><div><h1>Record book<span>.</span></h1></div><label className="book-format"><span>All-time records</span><select aria-label="Record book match format" value={format} onChange={e=>setFormat(e.target.value as BookFormat)}><option value="all">All formats</option><option value="singles">1v1</option><option value="teams">Team games</option></select></label></header>
+   <ArchiveHeading page="Record book" note="All-time records"><select aria-label="Record book match format" value={format} onChange={e=>setFormat(e.target.value as BookFormat)}><option value="all">All formats</option><option value="singles">1v1</option><option value="teams">Team games</option></select></ArchiveHeading>
    <nav className="book-chapters" aria-label="Record book chapters">{chapters.map((c,i)=><button key={c.id} onClick={()=>go(i*2)} aria-current={chapter===i?'page':undefined}><span>0{i+1}</span>{c.title}</button>)}</nav>
    <div className="book-toolbar"><span><BookOpen size={16} aria-hidden="true"/> {chapters[chapter].title}</span><div><button className="icon-button" aria-label="Previous book page" aria-disabled={page===0} onClick={()=>{if(page>0)go(page-(spread?2:1));}}><ArrowLeft size={18}/></button><span aria-live="polite" aria-atomic="true">{spread?`${page+1}–${page+2}`:page+1} / {pageCount}</span><button className="icon-button" aria-label="Next book page" aria-disabled={page>=last} onClick={()=>{if(page<last)go(page+(spread?2:1));}}><ArrowRight size={18}/></button></div></div>
    <div className="book-binding" role="region" aria-roledescription="carousel" aria-label="League record book">

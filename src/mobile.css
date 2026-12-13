@@ -14,7 +14,7 @@ html[data-design] .search-field > button {
 
 @media (max-width: 640px) {
   html[data-design] body .search-field.search-field,
-  html[data-design] body :is(.rp-preview .rp-tools, .hall-filter, .league-stats-period, .cup-bracket-heading, .archive-filters) select,
+  html[data-design] body :is(.rp-preview .rp-tools, .archive-header, .league-stats-period, .cup-bracket-heading, .archive-filters) select,
   .leader-heading .leader-filter-control {
     box-sizing: border-box;
     min-width: 0;
@@ -46,7 +46,7 @@ html[data-design] .search-field > button {
   }
   html[data-design] body .search-field input:focus-visible { outline: none; }
   html[data-design] body .search-field > button { flex-basis: 44px; min-height: 44px; margin-right: -10px; }
-  html[data-design] body :is(.rp-preview .rp-tools, .hall-filter, .league-stats-period, .cup-bracket-heading, .archive-filters) select {
+  html[data-design] body :is(.rp-preview .rp-tools, .archive-header, .league-stats-period, .cup-bracket-heading, .archive-filters) select {
     appearance: none;
     text-overflow: ellipsis;
     padding-right: 28px;
@@ -65,13 +65,13 @@ html[data-design] .search-field > button {
   .dialog-head .icon-button, .dialog-actions .button { min-height: 44px; min-width: 44px; }
 
   html[data-design] :is(.league-home-heading, .league-stats-heading, .leader-heading,
-    .players-heading, .rp-page-heading, .hall-page-heading, .home-heading, .divisions-heading,
-    .elo-heading, .compare-heading, .archive-heading, .rivalry-directory-heading, .cup > header.cup-row) {
+    .players-heading, .rp-page-heading, .home-heading, .divisions-heading,
+    .elo-heading, .compare-heading, .rivalry-directory-heading, .cup > header.cup-row) {
     margin-block: 4px 14px;
   }
   html[data-design] :is(.league-home-heading, .league-stats-heading, .leader-heading,
-    .players-heading, .rp-page-heading, .hall-page-heading, .home-heading, .divisions-heading,
-    .elo-heading, .compare-heading, .archive-heading, .rivalry-directory-heading, .cup > header.cup-row) h1 {
+    .players-heading, .rp-page-heading, .home-heading, .divisions-heading,
+    .elo-heading, .compare-heading, .rivalry-directory-heading, .cup > header.cup-row) h1 {
     margin-block: 0;
     font-size: clamp(26px, 7.8vw, 34px);
     line-height: 1.15;

@@ -1,3 +1,4 @@
+import { pageSurface } from './components/ArchiveHeading';
 import {lastScoringScreen} from "./lib/scoringSession";
 import { SyncNotice } from "./components/SyncNotice";
 import { EntryMotion } from "./components/EntryMotion";
@@ -56,7 +57,7 @@ const LiveWatch = lazyPage(() => import('./pages/LiveWatch').then(m => ({default
 const Tournaments = lazyPage(() => import('./pages/Tournaments').then(m => ({default:m.Tournaments})));
 
 function PageTransition() {
-  const { pathname } = useLocation();
+  const page = pageSurface(useLocation().pathname);
   useEffect(() => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const animation = document.getElementById('main')?.animate?.(
@@ -64,7 +65,7 @@ function PageTransition() {
       { duration: 200, easing: 'ease-out' },
     );
     return () => animation?.cancel();
-  }, [pathname]);
+  }, [page]);
   return null;
 }
 export function App() {

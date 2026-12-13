@@ -95,15 +95,22 @@ it('shows a useful empty state without inventing ranked data', () => {
   expect(screen.getByText('No ranked games yet')).toBeTruthy();
   expect(screen.queryByRole('article')).toBeNull();
 });
-it.each(['/hall-of-fame', '/Hall-of-Fame/'])('selects only the third tab at %s', async path => {
+it.each(['/hall-of-fame', '/Hall-of-Fame/'])('keeps the Archive group active across all three pages from %s', async path => {
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   render(<MemoryRouter initialEntries={[path]}><App/></MemoryRouter>);
   const nav = screen.getByRole('navigation', { name: 'Main navigation' });
   expect(nav.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
-  expect(within(nav).getByRole('link', { name: 'Hall of Fame' }).getAttribute('aria-current')).toBe('page');
-  fireEvent.click(within(nav).getByRole('link', { name: 'Record book' }));
-  await screen.findByRole('heading',{name:'Record book.'});
-  expect(within(nav).getByRole('link', { name: 'Record book' }).getAttribute('aria-current')).toBe('page');
+  vi.mocked(window.scrollTo).mockClear();
+  for (const [name,next] of [['Hall of Fame','Record book'],['Record book','League history'],['League history','Hall of Fame']]){
+    await screen.findByRole('heading',{name:'Archive · '+name});
+    expect(within(nav).getByRole('link', { name: 'Archive' }).getAttribute('aria-current')).toBe('page');
+    const tabs=screen.getByRole('navigation',{name:'Archive'});
+    expect(tabs.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
+    expect(within(tabs).getByRole('link',{name}).getAttribute('aria-current')).toBe('page');
+    fireEvent.click(within(tabs).getByRole('link',{name:next}));
+  }
+  await screen.findByRole('heading',{name:'Archive · Hall of Fame'});
+  expect(window.scrollTo).not.toHaveBeenCalled();
 });
 
 it('shows only twenty posters and reranks for the selected player', () => {

@@ -1,6 +1,7 @@
+import { archiveHome, pageSurface } from './ArchiveHeading';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Flag, ScrollText, ArrowLeftRight, House, UserRound, TrendingUp, ChartPie, Layers, Swords, History, ChartNoAxesColumnIncreasing, Users, Trophy, BookOpen, Menu, type LucideIcon } from 'lucide-react';
+import { Archive, ScrollText, ArrowLeftRight, House, UserRound, TrendingUp, ChartPie, Layers, Swords, History, ChartNoAxesColumnIncreasing, Users, Trophy, Menu, type LucideIcon } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { ProfilePicker } from './ProfilePicker';
 import { HeaderLiveGame } from './HeaderLiveGame';
@@ -25,17 +26,16 @@ const groups: { label: string; items: Destination[] }[] = [
     { label: 'Divisions', path: '/divisions', icon: Layers },
     { label: 'Players', path: '/players', icon: Users },
   ] },
-  { label: 'Archive', items: [
+  { label: 'League', items: [
     { label: 'League stats', path: '/league-stats', icon: ChartPie },
-    { label: 'Record book', path: '/record-book', icon: BookOpen },
-    { label: 'Hall of Fame', path: '/hall-of-fame', icon: Trophy },
-    { label: 'League history', path: '/league-history', icon: Flag },
+    { label: 'Archive', path: archiveHome, icon: Archive },
     { label: 'Changelog', path: '/changelog', icon: ScrollText },
   ] },
 ];
 const primary = [home, groups[0].items[0], groups[1].items[1], groups[1].items[3]];
 function isCurrent(path: string, pathname: string) {
   pathname = pathname.toLowerCase().replace(/\/+$/, '') || '/';
+  if (path === archiveHome) return pageSurface(pathname) === archiveHome;
   if (path === '/') return pathname === '/';
   if (path === '/rivalries') return pathname.startsWith('/rivalr');
   if (path === '/games') return pathname === '/games' || pathname.startsWith('/game/');

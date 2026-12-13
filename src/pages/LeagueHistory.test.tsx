@@ -11,7 +11,7 @@ const game=(id:number):Game=>({id:String(id),rivalry_id:'r',revision:1,started_a
 it('groups a game’s firsts, links its source and filters moments by category',()=>{
  state.games=[game(1),game(2)];
  render(<MemoryRouter><LeagueHistory/></MemoryRouter>);
- expect(screen.getByRole('heading',{name:'League history'})).toBeTruthy();
+ expect(screen.getByRole('heading',{name:'Archive · League history'})).toBeTruthy();
  expect(screen.getAllByRole('article')).toHaveLength(1);
  expect(screen.getByRole('link',{name:/Open game from/}).getAttribute('href')).toBe('/game/1');
  fireEvent.click(screen.getByRole('button',{name:'Debuts'}));

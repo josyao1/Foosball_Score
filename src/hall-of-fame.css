@@ -1,11 +1,3 @@
-.hall-page-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.hall-page-heading h1 { min-width: 0; }
-.hall-filter { display: grid; gap: 5px; width: 250px; max-width: 45%; flex-shrink: 0; font-size: 11px; color: var(--muted); }
-.hall-filter select { width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); background: var(--panel); padding: 8px 28px 8px 10px; font-size: 13px; text-overflow: ellipsis; }
-.hall-page-heading h1 { margin: 12px 0 0; }
-.hall-heading-title > span { color: var(--muted); font-size: 14px; }
-.hall-heading-title { display:flex; align-items:baseline; gap:4px 14px; flex-wrap:wrap; }
-.hall-page-heading { margin-bottom:var(--section-gap);flex-wrap:wrap; }
 .hall-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .hall-poster { container: match-poster / inline-size; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-top: 5px solid var(--text); padding: 22px; display: flex; flex-direction: column; }
 .hall-feature { grid-column: 1 / -1; border-top-width: 8px; }
@@ -130,11 +122,6 @@ html[data-design] dialog.hall-rating-dialog { width: min(520px, calc(100% - 32px
   .hall-gallery { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .hall-poster { padding: 16px; }
 }
-@media (max-width: 600px) {
-  .hall-page-heading { gap: 12px; align-items: end; }
-  .hall-page-heading h1 { font-size: 30px; letter-spacing: -1px; }
-  .hall-filter { max-width: 43%; }
-}
 
 
 /* Phone posters reorganize into a score list and a small momentum graphic. */
@@ -173,7 +160,6 @@ html[data-design] dialog.hall-rating-dialog { width: min(520px, calc(100% - 32px
   .hall-moment-pill > svg { width: 13px; height: 13px; }
   .hall-poster-footer { padding-top: 0; }
   .hall-poster-footer a { font-size: 11px; }
-  .hall-heading-title > span { font-size:12px; }
 }
 
 .hall-momentum > svg { touch-action:pan-y; cursor:crosshair; -webkit-user-select:none; user-select:none; outline:none; }
