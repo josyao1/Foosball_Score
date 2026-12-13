@@ -2,7 +2,7 @@ import { SearchField } from '../components/SearchField';
 import { usePageState } from '../components/PageHistory';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeftRight, ArrowUpRight, ChevronDown, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeftRight, ArrowUpRight, ChevronDown, Check, SlidersHorizontal } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { allPlayers, matchesProfile, sidePlayers } from '../lib/participants';
 import { useProfile } from '../lib/profile';
@@ -12,7 +12,7 @@ import { eloNumber } from '../lib/elo';
 import { playerAppearance } from '../lib/playerAppearance';
 import { comparePlayers, type ComparisonStats, type ComparisonEntry } from '../lib/playerComparison';
 import { score } from '../lib/stats';
-import { gameDate } from '../lib/time';
+import { dateFormatter, gameDate } from '../lib/time';
 import { otherSide, type Player } from '../lib/types';
 import { PlayerJersey } from '../components/PlayerJersey';
 import { Dialog } from '../components/Dialog';
@@ -23,13 +23,29 @@ import './compare.css';
 const records=(s:ComparisonStats)=>`${s.wins}W–${s.losses}L${s.draws?` · ${s.draws}D`:''}`;
 const pct=(n:number|null)=>n===null?'—':`${Math.round(n)}%`;
 const decimal=(n:number|null,digits=1)=>n===null?'—':n.toFixed(digits);
+const margin=(n:number|null)=>n===null?'—':Math.abs(n)<.05?'0.0':(n>0?'+':'')+decimal(n);
 function Games({entries,label}:{entries:ComparisonEntry[];label:string}){
  return <ul className="compare-matches" aria-label={label}>{entries.map(e=>{const s=score(e.game.goals);return <li key={e.game.id}><Link to={`/game/${e.game.id}`}><span>{sidePlayers(e.rivalry,otherSide(e.side)).map(p=>p.name).join(' & ')}<small>{gameDate(e.game.ended_at!)}{sidePlayers(e.rivalry,e.side).length>1?` · with ${sidePlayers(e.rivalry,e.side).filter(p=>p.id!==e.playerId).map(p=>p.name).join(' & ')}`:''}</small></span><b>{s[e.side]}–{s[otherSide(e.side)]}</b><ArrowUpRight size={13}/></Link></li>;})}</ul>;
 }
+const meetingDate = dateFormatter({month:'short',day:'numeric'});
+
 function StatRow({label,left,right,values,lower=false,bars=true}:{label:string;left:string;right:string;values?:[number|null,number|null];lower?:boolean;bars?:boolean}){
- const winner=values&&values[0]!==null&&values[1]!==null&&values[0]!==values[1]?(values[0]>values[1]!==lower?'left':'right'):null;
- const maximum=values?Math.max(Math.abs(values[0]??0),Math.abs(values[1]??0)):0;
- return <div className="compare-stat"><strong data-leading={winner==='left'||undefined}>{left}</strong><span>{label}</span><strong data-leading={winner==='right'||undefined}>{right}</strong>{values&&bars&&<div className="compare-stat-bars" aria-hidden="true"><span><i style={{width:`${maximum?Math.abs(values[0]??0)/maximum*100:0}%`}}/></span><span><i style={{width:`${maximum?Math.abs(values[1]??0)/maximum*100:0}%`}}/></span></div>}</div>;
+ const [a,b]=values??[null,null];
+ const comparable=a!==null&&b!==null;
+ const leader=comparable&&left!==right&&a!==b ? (a>b)!==lower?'a':'b' : null;
+ // A negative goal margin should never look like a lead of the same size.
+ const maximum=comparable?Math.max(a,b):0;
+ const scale=bars&&comparable&&Math.min(a,b)>=0&&maximum>0;
+ const value=(side:'a'|'b',text:string,n:number|null)=>(
+   <strong data-side={side} data-leading={leader===side||undefined}>
+     {text}
+     {leader===side&&<Check role="img" aria-label="Advantage" size={14} strokeWidth={3}/>}
+     {scale&&n!==null&&<span className="compare-meter" aria-hidden="true"><i style={{width:n/maximum*100+'%'}}/></span>}
+   </strong>
+ );
+ return <div className="compare-stat">
+   {value('a',left,a)}<span>{label}</span>{value('b',right,b)}
+ </div>;
 }
 export function Compare(){
  const {games,rivalries,players=[]}=useStore(),profile=useProfile(),[params,setParams]=useSearchParams();
@@ -68,7 +84,8 @@ export function Compare(){
  const count=(s:ComparisonStats,key:'goals'|'dunks'|'banks'|'ownGoals')=>perGame?(s.scoringGames?s[({goals:'rateGoals',dunks:'rateDunks',banks:'rateBanks',ownGoals:'rateOwnGoals'} as const)[key]]/s.scoringGames:null):s[key];
  const countText=(n:number|null)=>n===null?'—':perGame?n.toFixed(2):n.toLocaleString();
  const totalMeetings=model.h2h.left.played;
- return <section className="compare-page" style={{'--compare-a':kits[0].color,'--compare-b':kits[1].color} as CSSProperties}>
+ const lead=model.h2h.left.wins-model.h2h.right.wins;
+ return <section className="compare-page" data-matching-kits={kits[0].color.toLowerCase()===kits[1].color.toLowerCase()||undefined} style={{'--compare-a':kits[0].color,'--compare-b':kits[1].color} as CSSProperties}>
   <header className="compare-heading"><h1>Compare</h1>
     <button className="compare-filter-toggle" aria-expanded={filters} aria-controls="comparison-filters" onClick={()=>setFilters(v=>!v)}>
       <SlidersHorizontal size={15}/>{format==='solo'?'1v1':'2v2'} · {periodLabel}{!perGame?' · Totals':''}
@@ -84,8 +101,8 @@ export function Compare(){
      <div className="compare-big-jersey"><PlayerJersey name={player.name} appearance={kits[i]} decorative/></div><h2>{player.name}<ChevronDown size={18}/></h2>
     </button><Link className="compare-profile" to={`/players/${encodeURIComponent(player.id)}`}>Player profile <ArrowUpRight size={13}/></Link>
    </div>)}
-   <div className="compare-duel"><span>Head-to-head wins</span><div className="compare-duel-score" aria-label={`${left.name} ${model.h2h.left.wins} wins, ${right.name} ${model.h2h.right.wins} wins`}><strong>{model.h2h.left.wins}</strong><span>–</span><strong>{model.h2h.right.wins}</strong></div><b>{totalMeetings?model.h2h.left.wins===model.h2h.right.wins?'All square':`${model.h2h.left.wins>model.h2h.right.wins?left.name:right.name} leads`:'Yet to meet'}</b><small>{totalMeetings} {totalMeetings===1?'meeting':'meetings'}{model.h2h.left.draws?` · ${model.h2h.left.draws} drawn`:''} · {periodLabel.toLowerCase()}</small><button className="compare-swap" aria-label="Swap players" onClick={()=>{const next=new URLSearchParams(params);next.set('a',right.id);next.set('b',left.id);setParams(next);}}><ArrowLeftRight size={17}/></button></div>
-   {totalMeetings>0&&<div className="compare-balance" aria-hidden="true"><i style={{flex:model.h2h.left.wins||.01}}/><i style={{flex:model.h2h.right.wins||.01}}/></div>}
+   <div className="compare-duel"><span>Head-to-head wins</span><div className="compare-duel-score" aria-label={`${left.name} ${model.h2h.left.wins} wins, ${right.name} ${model.h2h.right.wins} wins`}><strong>{model.h2h.left.wins}</strong><span>–</span><strong>{model.h2h.right.wins}</strong></div><b>{totalMeetings?lead===0?'All square':`${lead>0?left.name:right.name} leads by ${Math.abs(lead)}`:'Yet to meet'}</b><small>{totalMeetings} {totalMeetings===1?'meeting':'meetings'}{model.h2h.left.draws?` · ${model.h2h.left.draws} drawn`:''} · {periodLabel.toLowerCase()}</small><button className="compare-swap" aria-label="Swap players" onClick={()=>{const next=new URLSearchParams(params);next.set('a',right.id);next.set('b',left.id);setParams(next);}}><ArrowLeftRight size={17}/></button></div>
+   {totalMeetings>0&&<div className="compare-balance" aria-hidden="true"><i style={{flex:model.h2h.left.wins}}/><i style={{flex:model.h2h.right.wins}}/></div>}
   </div>
   <div className="compare-controls"><nav aria-label="Comparison view">{[['h2h','Head to head'],['overall','Overall'],['common','Common opponents']].map(([id,label])=><button key={id} aria-current={tab===id?'page':undefined} onClick={()=>update('view',id)}>{label}</button>)}</nav></div>
   {tab==='overall'&&format==='solo'&&<CompareStakes fit={elo.fit} left={left} right={right}/>}
@@ -97,11 +114,13 @@ export function Compare(){
         const result=score(game.goals),a=result[side],b=result[otherSide(side)];
         const summary=left.name+' '+a+'–'+b+' '+right.name+' · '+gameDate(game.ended_at!);
         return <Link key={game.id} to={'/game/'+game.id} title={summary} aria-label={summary} data-side={a===b?'draw':a>b?'a':'b'}>
-          <b>{a}</b>–<b>{b}</b>
+          {a===b?<span className="compare-draw">Draw</span>:<PlayerJersey name={a>b?left.name:right.name} appearance={kits[a>b?0:1]} decorative/>}
+          <span><b>{a}</b>–<b>{b}</b></span>
+          <small>{meetingDate(game.ended_at!)}</small>
         </Link>;
       })}
     </div>}
-   <div className="compare-stat-heading"><span><b>{left.name}</b><small>{l.played} games</small></span><h2>{tab==='h2h'?'Against each other':'Against the field'}</h2><span><b>{right.name}</b><small>{r.played} games</small></span></div>
+   <div className="compare-stat-heading"><span><PlayerJersey name={left.name} appearance={kits[0]} decorative/><b>{left.name}</b><small>{l.played} games</small></span><h2>{tab==='h2h'?'Against each other':'Against the field'}</h2><span><PlayerJersey name={right.name} appearance={kits[1]} decorative/><b>{right.name}</b><small>{r.played} games</small></span></div>
    <div className="compare-stats" aria-label="Player statistics">
     <StatRow label="Record" left={records(l)} right={records(r)}/>
     <StatRow label="Win rate" left={pct(l.winRate)} right={pct(r.winRate)} values={[l.winRate,r.winRate]}/>
@@ -113,7 +132,7 @@ export function Compare(){
     <StatRow label={`Goals${perGame?' / game':''}`} left={countText(count(l,'goals'))} right={countText(count(r,'goals'))} values={[count(l,'goals'),count(r,'goals')]}/>
     <StatRow label={`${format==='team'?'Team conceded':'Conceded'}${perGame?' / game':''}`} left={l.played?perGame?decimal(l.against/l.played):String(l.against):'—'} right={r.played?perGame?decimal(r.against/r.played):String(r.against):'—'} values={[l.played?l.against/(perGame?l.played:1):null,r.played?r.against/(perGame?r.played:1):null]} lower/>
     {format==='solo'&&<StatRow label="Goals / minute" left={decimal(l.gpm,2)} right={decimal(r.gpm,2)} values={[l.gpm,r.gpm]}/>}
-    <StatRow label="Avg. score margin" left={decimal(l.averageMargin)} right={decimal(r.averageMargin)} values={[l.averageMargin,r.averageMargin]}/>
+    <StatRow label="Avg. score margin" left={margin(l.averageMargin)} right={margin(r.averageMargin)} values={[l.averageMargin,r.averageMargin]} bars={false}/>
     {(['dunks','banks','ownGoals'] as const).map(key=><StatRow key={key} label={`${key==='ownGoals'?'Own goals':key==='dunks'?'Dunks':'Banks'}${perGame?' / game':''}`} left={countText(count(l,key))} right={countText(count(r,key))} values={[count(l,key),count(r,key)]} lower={key==='ownGoals'}/>)}
    </div>
    <CompareStyle left={l} right={r} players={[left,right]}/>

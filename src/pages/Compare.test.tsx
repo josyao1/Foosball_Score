@@ -70,3 +70,15 @@ it('filters the jersey picker and handles an unmatched query',()=>{
  expect(screen.getByRole('button',{name:'Change left player: Chris'})).toBeTruthy();
  expect(screen.queryByRole('dialog')).toBeNull();
 });
+
+it('marks advantages for lower conceded goals, avoids ties and keeps identical jerseys distinct',()=>{
+ setup();
+ const stats=screen.getByLabelText('Player statistics');
+ const leader=(label:string)=>within(stats).getByText(label).parentElement!.querySelector('[data-leading]');
+ expect(stats.closest('[data-matching-kits]')).toBeTruthy();
+ expect(leader('Conceded / game')?.getAttribute('data-side')).toBe('a');
+ expect(leader('Own goals / game')).toBeNull();
+ expect(leader('Avg. score margin')?.textContent).toBe('+8.0');
+ fireEvent.click(screen.getByRole('button',{name:'Swap players'}));
+ expect(leader('Conceded / game')?.getAttribute('data-side')).toBe('b');
+});

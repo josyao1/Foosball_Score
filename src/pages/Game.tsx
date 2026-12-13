@@ -255,7 +255,7 @@ function GameScreen({rematch,setRematch}:{rematch:Rematch|null;setRematch:(next:
         </div>}
       </div>
       {!live && unsynced && <ScoringNotice game={game} rivalry={r} recovery={recovery} busy={store.busy} otherScorer={false}/>}
-      {!live ? <><GameResult key={game.id} game={game} rivalry={r} animate={lastLiveId === game.id}/>{eligible(game)&&<GameEloImpact gameId={game.id}/>}</>
+      {!live ? <><GameResult key={game.id} game={game} rivalry={r} tournament={game.tournament && store.tournaments?.find(t=>t.id===game.tournament?.id)} games={store.allGames??store.games} animate={lastLiveId === game.id}/>{eligible(game)&&<GameEloImpact gameId={game.id}/>}</>
         : <section ref={panel} className={`live-score-panel scorer-layout-${design.scorerLayout} is-live`}>
         <ScoringNotice game={game} rivalry={r} recovery={recovery} busy={store.busy} otherScorer={otherScorer}/>
         <TableScorer syncLabel={unsynced ? recovery.conflict ? 'Exit to review goals' : recovery.pending.length+' unsynced' : otherScorer ? 'Another scorer' : recovery.offline ? 'Offline' : undefined} spectatorCount={spectatorCount} key={game.id} game={game} rivalry={r} scores={s} disabled={scoringDisabled}

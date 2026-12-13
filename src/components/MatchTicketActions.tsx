@@ -43,11 +43,11 @@ export function MatchTicketActions({game,rivalry,mode='both'}:{game:Game;rivalry
  const [open,setOpen]=useState(false);
  const classics=useMemo(()=>rankedClassics(games,rivalries),[games,rivalries]);
  const index=classics.findIndex(row=>row.game.id===game.id),rank=index>=0?index+1:null;
- const story=useMemo(()=>matchStory(game,rivalry,games,players??noPlayers),[game,rivalry,games,players]);
+ const story=useMemo(()=>open ? matchStory(game,rivalry,games,players??noPlayers) : null,[open,game,rivalry,games,players]);
  return <div className="match-ticket-actions">
    {mode!=='share'&&rank!==null&&<Link className={rank<=10?`hall-rank-stamp hall-rank-${Math.min(rank,4)}`:"all-time-rank"} to="/hall-of-fame" aria-label={`${rank<=10?'Hall of Fame':'All-time'} #${rank}`} title="Current all-time rank across all rivalries"><span className="hall-rank-label">{rank<=10?'Hall of Fame':'All-time'}</span><b>#{rank}</b></Link>}
    {mode!=='share'&&rank===null&&<span className="all-time-rank" title="This game does not qualify for the Hall of Fame ranking">Unranked</span>}
    {mode!=='stamp'&&<button type="button" className="share-match-button" aria-label="Share ticket" title="Share ticket" onClick={()=>setOpen(true)}><Send size={16} aria-hidden="true"/><span>Share</span></button>}
-   {open&&<ShareTicket game={game} rivalry={rivalry} players={players??noPlayers} story={story} rank={rank} onClose={()=>setOpen(false)}/>}
+   {story&&<ShareTicket game={game} rivalry={rivalry} players={players??noPlayers} story={story} rank={rank} onClose={()=>setOpen(false)}/>}
  </div>;
 }

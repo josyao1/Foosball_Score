@@ -8,6 +8,46 @@ import {
 import { gameScore } from "./stats";
 import type { Game } from "./types";
 
+export function seriesUpset(t: Tournament, match: Match) {
+  if (t.doubles || t.seeding !== "Elo" || t.cancelled || t.deleted_at ||
+      !match.winner || !match.loser || match.bye || match.forfeit) return;
+  const winnerIndex = t.entries.findIndex((e) => e.id === match.winner);
+  const loserIndex = t.entries.findIndex((e) => e.id === match.loser);
+  if (winnerIndex <= loserIndex || loserIndex < 0) return;
+  return {
+    tournament: t, match,
+    winner: t.entries[winnerIndex],
+    loser: t.entries[loserIndex],
+    winnerSeed: winnerIndex + 1,
+    loserSeed: loserIndex + 1,
+    gap: winnerIndex - loserIndex,
+  };
+}
+
+// Only the clincher earns the series result. A later win or reset must never
+// turn an earlier game into a title win.
+export function tournamentResult(t: Tournament, games: Game[], game: Game) {
+  const ticket = game.tournament;
+  if (!ticket || ticket.id !== t.id || !game.ended_at || t.deleted_at || t.cancelled) return;
+  let draw;
+  try {
+    draw = bracket(t, games);
+  } catch {
+    // A partial sync can temporarily omit a prerequisite game.
+    return;
+  }
+  const match = draw.matches.find(m => m.id === ticket.match);
+  if (!match || !match.games.some(g => g.id === game.id)) return;
+  const clinched = !!match.winner && !match.forfeit && match.games.at(-1)?.id === game.id;
+  const title = clinched && !!draw.champion && draw.matches.at(-1) === match;
+  const upset = clinched ? seriesUpset(t,match) : undefined;
+  const series = clinched && match.best>1 ? Math.max(...match.wins)+'–'+Math.min(...match.wins) : undefined;
+  const seed = (id:string) => t.entries.findIndex(entry=>entry.id===id)+1;
+  const seeds = t.seeding==='Elo' && !t.doubles ? {a:seed(ticket.a),b:seed(ticket.b)} : undefined;
+  const round = match.round==='Winners · Final' ? 'Upper final' : match.round;
+  return { title, clinched, upset, series, round, seeds, name:t.name };
+}
+
 export function tournamentRecords(
   tournaments: Tournament[],
   games: Game[],
@@ -104,31 +144,11 @@ export function tournamentRecords(
       }
     }
   }
-  const upsetResults: {
-    tournament: Tournament;
-    match: Match;
-    winner: Entry;
-    loser: Entry;
-    winnerSeed: number;
-    loserSeed: number;
-    gap: number;
-  }[] = [];
+  const upsetResults = [];
   for (const { t, matches } of draws) {
-    if (t.doubles || t.seeding !== "Elo") continue;
     for (const match of matches) {
-      if (!match.winner || !match.loser || match.bye || match.forfeit) continue;
-      const winnerIndex = t.entries.findIndex((e) => e.id === match.winner);
-      const loserIndex = t.entries.findIndex((e) => e.id === match.loser);
-      if (winnerIndex <= loserIndex || loserIndex < 0) continue;
-      upsetResults.push({
-        tournament: t,
-        match,
-        winner: t.entries[winnerIndex],
-        loser: t.entries[loserIndex],
-        winnerSeed: winnerIndex + 1,
-        loserSeed: loserIndex + 1,
-        gap: winnerIndex - loserIndex,
-      });
+      const upset = seriesUpset(t, match);
+      if (upset) upsetResults.push(upset);
     }
   }
   const biggestGap = Math.max(0, ...upsetResults.map((r) => r.gap));

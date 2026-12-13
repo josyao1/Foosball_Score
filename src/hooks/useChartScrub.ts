@@ -2,9 +2,9 @@ import { useRef } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 
 /** One gesture stays attached to the plot, even outside its bounds. */
-export function useChartScrub({ total, position, times, left, right, width, height, stretch = false, seek }: {
+export function useChartScrub({ total, position, times, left, right, width, height, stretch = false, hover = false, seek }: {
   total: number; position: number | null; times: number[];
-  left: number; right: number; width: number; height: number; stretch?: boolean;
+  left: number; right: number; width: number; height: number; stretch?: boolean; hover?: boolean;
   seek: (ms: number) => void;
 }) {
   const pointer = useRef<number | null>(null);
@@ -30,7 +30,8 @@ export function useChartScrub({ total, position, times, left, right, width, heig
       move(event);
     },
     onPointerMove(event: PointerEvent<SVGSVGElement>) {
-      if (pointer.current === event.pointerId) move(event);
+      if (pointer.current === event.pointerId ||
+          (hover && pointer.current === null && event.pointerType === 'mouse' && !event.buttons)) move(event);
     },
     onPointerUp: finish,
     onPointerCancel: finish,

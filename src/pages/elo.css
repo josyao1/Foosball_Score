@@ -30,7 +30,7 @@
 .elo-player .player-jersey { width:32px;height:38px;flex-shrink:0; }.elo-player > span { min-width:0;overflow-wrap:anywhere; }.elo-player b { display:flex;gap:8px;align-items:center;flex-wrap:wrap; }.elo-player em { font-size:9px;font-weight:400;font-style:normal;color:var(--muted); }.elo-player small { display:block;font-size:10px;font-weight:400;color:var(--muted);margin-top:5px;line-height:1.5; }
 .elo-positive { color:#376342; }.elo-negative { color:#a04036; }.elo-method { margin-top:8px;font-size:12px;line-height:1.65;color:var(--muted);max-width:850px; }.elo-method summary { cursor:pointer;min-height:44px;align-content:center;color:var(--text); }.elo-empty { padding:20px;color:var(--muted); }
 .elo-player-dialog { width:min(520px,calc(100% - 24px));box-sizing:border-box; }.elo-detail { color:var(--text); }.elo-detail-score { display:flex;gap:12px;align-items:baseline;flex-wrap:wrap; }.elo-detail-score strong { font:600 44px var(--heading-font); }.elo-detail-score > span { font-size:12px;color:var(--muted); }
-.elo-trail { width:100%;height:110px;margin:16px 0;color:color-mix(in srgb,var(--elo-color,var(--text)) 70%,var(--text)); }.elo-baseline { stroke:var(--line);stroke-dasharray:4 4; }
+.elo-trail { width:100%;height:100%;display:block;color:inherit;cursor:crosshair;touch-action:pan-y pinch-zoom;user-select:none; }.elo-baseline { stroke:var(--line);stroke-dasharray:4 4; }
 .elo-detail-facts { display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--muted); }.elo-detail-facts b { display:block;font-size:16px;margin-top:5px;color:var(--text); }.elo-detail h3 { font-size:14px;margin-top:24px; }.elo-detail p { font-size:13px;line-height:1.5; }
 .elo-changes { list-style:none;padding:0;margin:0; }.elo-changes a { display:flex;align-items:center;gap:12px;min-height:48px;padding:7px 0;border-top:1px solid var(--line);font-size:12px; }.elo-changes a > span { margin-right:auto; }.elo-changes small { display:block;font-size:10px;margin-top:4px;color:var(--muted); }
 .game-elo-impact { margin:20px 0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px; }.game-elo-impact > header { display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap; }.game-elo-impact header > a { font-size:12px;min-height:44px;align-content:center; }.game-elo-players { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px; }.game-elo-players > a { display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:14px 0;min-width:0; }.game-elo-players .player-jersey { width:32px;height:40px;flex-shrink:0; }.game-elo-players a > span { min-width:0;overflow-wrap:anywhere;font-size:13px; }.game-elo-players small { display:block;font-size:11px;color:var(--muted);margin-top:5px; }.game-elo-players strong { margin-left:auto;font-size:22px;white-space:nowrap; }.game-elo-impact > p { color:var(--muted);font-size:11px;margin:0; }
@@ -138,4 +138,24 @@
  .elo-standings > header .elo-modes button { padding:4px 6px;min-height:30px;border:0;border-radius:5px;font-size:11px; }
  .elo-standings > header .elo-modes button[aria-pressed=true] { background:var(--text);color:var(--panel); }
  .elo-standings > header .elo-mode-prefix { display:none; }
+}
+
+.elo-standings tbody tr { cursor:pointer; }
+.elo-standings tbody tr:is(:hover,:focus-within) { background:color-mix(in srgb,var(--text) 7%,var(--panel)); }
+.elo-plot { margin-bottom:18px; font-variant-numeric:tabular-nums; }
+.elo-plot-top,.elo-plot-caption { display:flex;align-items:center;justify-content:space-between;gap:6px;color:var(--muted);font-size:12px; }
+.elo-plot-top > div { display:flex;gap:4px;flex:none; }
+.elo-plot-top button { background:none;color:var(--muted);border:none;padding:8px 7px;font:inherit;cursor:pointer;border-radius:5px; }
+.elo-plot-top button[aria-pressed=true] { background:var(--text);color:var(--panel); }
+.elo-plot-caption { flex-wrap:nowrap;line-height:18px;margin-top:3px;gap:2px 8px; }
+.elo-plot-caption > span { flex:none; }
+.elo-plot-caption a { display:flex;align-items:center;gap:3px;min-width:0;color:var(--text);font-weight:650; }
+.elo-plot-caption a span { overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.elo-plot-caption svg { flex:none; }
+.elo-trail:focus-visible { outline:2px solid currentColor;outline-offset:2px;border-radius:4px; }
+.elo-plot-area { position:relative;color:light-dark(color-mix(in srgb,var(--elo-color) 78%,var(--text)),color-mix(in srgb,var(--elo-color) 25%,var(--text)));height:clamp(108px,18vh,154px);margin-top:12px; }
+.elo-plot-area i { position:absolute;transform:translate(-50%,-50%);pointer-events:none;width:12px;height:12px;border:2px solid var(--panel);border-radius:50%;background:currentColor;box-shadow:0 0 0 5px color-mix(in srgb,currentColor 16%,transparent); }
+@media(max-width:520px) {
+ .elo-plot-caption { flex-direction:column;align-items:start;min-height:38px; }
+ .elo-plot-caption a { max-width:100%; }
 }

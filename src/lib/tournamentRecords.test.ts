@@ -1,6 +1,6 @@
 import { buildRecordBook } from './recordBook';
 import { expect, it } from 'vitest';
-import { tournamentRecords } from './tournamentRecords';
+import { tournamentRecords, tournamentResult } from './tournamentRecords';
 import { bracket, ticket, type Tournament } from './tournaments';
 import { LocalRepository } from './storage';
 import type { Game } from './types';
@@ -95,4 +95,24 @@ it('counts upset streaks by completed Elo series, carrying across tournaments an
     .find(r=>r.id==='upsetStreak')!;
   expect(streak.featured).toMatchObject({label:'b',value:3});
   expect(streak.featured!.gameIds).toHaveLength(6);
+});
+
+it('awards an Elo upset and title only to the deciding game of the series',()=>{
+ const t: Tournament={...draw('cup'),best:3,seeding:'Elo'};
+ const first=result(t,'b',1), last=result(t,'b',2);
+ last.id='decider';
+ last.tournament!.number=2;
+ const games=[first,last];
+ expect(tournamentResult(t,games,first)).toMatchObject({title:false,clinched:false,upset:undefined});
+ expect(tournamentResult(t,games,last)).toMatchObject({title:true,seeds:{a:1,b:2},series:'2–0',upset:{winnerSeed:2,loserSeed:1}});
+ expect(tournamentResult(t,[last],last)).toBeUndefined();
+});
+it('keeps the crown off the first grand final when a reset is required',()=>{
+ const t={...draw('reset'),double:true};
+ const games=['W1-0','G1-0','G2-0'].map((match,i)=>{
+   const g=result(t,i===1?'b':'a',i+1);
+   g.id=match;g.tournament!.match=match;
+   return g;
+ });
+ expect(games.map(g=>tournamentResult(t,games,g)?.title)).toEqual([false,false,true]);
 });

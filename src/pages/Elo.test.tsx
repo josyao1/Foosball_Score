@@ -168,3 +168,24 @@ it('qualifies a player at ten completed games across formats',()=>{
    expect(table.getByRole('button',{name:/josh/i})).toBeTruthy();
  }
 });
+
+it('tracks the nearest Elo change by mouse, captured touch and keyboard from a rating cell',()=>{
+ fixture.games.push(...previousTeamGames(8));
+ render(<MemoryRouter><Elo/></MemoryRouter>);
+ fireEvent.click(screen.getByRole('table').querySelector('.elo-rating')!);
+ const chart=screen.getByRole('slider',{name:'Explore Elo history'});
+ vi.spyOn(chart,'getBoundingClientRect').mockReturnValue(new DOMRect(40,0,320,104));
+ const position=()=>chart.getAttribute('aria-valuenow');
+ expect(position()).toBe('1');
+ fireEvent.pointerMove(chart,{pointerType:'mouse',clientX:48});
+ expect(position()).toBe('0');
+ fireEvent.pointerDown(chart,{pointerId:7,pointerType:'touch',button:0,clientX:48,isPrimary:true});
+ fireEvent.pointerMove(chart,{pointerId:7,pointerType:'touch',clientX:420});
+ fireEvent.pointerUp(chart,{pointerId:7,pointerType:'touch',clientX:420});
+ expect(position()).toBe('1');
+ expect(chart.getAttribute('aria-valuetext')).toMatch(/(Win 10–8|Loss 8–10) vs/);
+ fireEvent.keyDown(chart,{key:'ArrowLeft'});
+ expect(position()).toBe('0');
+ fireEvent.keyDown(chart,{key:'End'});
+ expect(position()).toBe('1');
+});
