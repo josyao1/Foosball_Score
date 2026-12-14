@@ -266,8 +266,11 @@ html[data-design] .home-form-book .recent-form button[aria-pressed=true]{font-we
   .league-home .home-form-book .home-activity li{display:grid;grid-template-columns:minmax(0,1fr)}
   .league-home .home-form-book .home-activity li>a{align-content:center}
 }
-@container home (max-width:735px){
-  .home-form-book .lead-time{display:none}
+@container home (width < 736px){
+  .home-form-book .lead-time,
+  .home-form-book .last-game .trail,
+  .home-form-book .last-game .result-stamp{display:none}
+  .home-form-book .last-game .duel{min-height:0;padding-block:8px}
   .home-form-book .recent-form{margin-top:10px;padding-top:0}
   .home-form-book .recent-form h3{font-size:14px}
   html[data-design] .home-form-book .recent-form button{min-height:40px;font-size:12px;padding-inline:5px}
