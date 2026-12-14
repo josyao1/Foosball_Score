@@ -8,14 +8,19 @@ import { usePlayerAppearance } from '../lib/PlayerAppearanceContext';
 import { personalTrends, TREND_RUNGS, TREND_RUNG_NAMES } from '../lib/personalTrends';
 import './home-trends.css';
 
-function TrendComparison({ values, previous, current, reference, label, digits }: { values: (number | null)[]; previous: number | null; current: number | null; reference?: number; label: string; digits: number }) {
+export function RungStrip({current}:{current:Pick<ReturnType<typeof personalTrends>['current'],'rungs'|'goals'>}) {
+  return <div className="home-rung-strip" aria-hidden="true">{TREND_RUNGS.map((rung, i) => <i key={rung} data-rung={i} style={{ width: `${current.goals ? current.rungs[rung] / current.goals * 100 : 0}%` }}/>)}</div>;
+}
+
+export function TrendComparison({ wide, values, previous, current, reference, label, digits, domain, unit, perGame }: { domain?:readonly [number,number]; perGame?:boolean; unit?:string; wide?:boolean; values: (number | null)[]; previous: number | null; current: number | null; reference?: number; label: string; digits: number }) {
   const fillId = useId();
   if (current === null) return <div className="home-trend-chart-empty">No recorded data</div>;
   const latest = Number(current.toFixed(digits));
   const prior = previous === null ? null : Number(previous.toFixed(digits));
   const rounded = values.map(v => v === null ? null : Number(v.toFixed(digits)));
-  const max = reference !== undefined ? 100 : Math.max(0.1, ...rounded.map(v => v ?? 0)) * 1.15;
-  const y = (value: number) => 49 - value / max * 36;
+  const max = domain?.[1] ?? (reference !== undefined ? 100 : Math.max(0.1, ...rounded.map(v => v ?? 0)) * 1.15);
+  const min = domain?.[0] ?? 0;
+  const y = (value: number) => 49 - (value-min) / (max-min) * 36;
   const points = rounded.map((value, i) => value === null ? null : { x: rounded.length === 1 ? 56 : 7 + i * 98 / (rounded.length - 1), y: y(value), value });
   type Point = NonNullable<typeof points[number]>;
   const segments: Point[][] = [];
@@ -31,15 +36,15 @@ function TrendComparison({ values, previous, current, reference, label, digits }
     return `C${midpoint} ${before.y} ${midpoint} ${p.y} ${p.x} ${p.y}`;
   }).join(' ');
   const final = points.at(-1);
-  return <svg className="home-trend-spark" viewBox="0 0 112 62" role="img" aria-label={`${label}: ${prior === null ? '' : `previous five ${prior}, `}current ${latest}`}>
-    <title>Rolling five-game averages</title>
+  return <svg className="home-trend-spark" preserveAspectRatio={wide ? "none" : undefined} viewBox="0 0 112 62" role="img" aria-label={`${label}: ${prior === null ? '' : `${perGame?'previous':'previous five'} ${prior}, `}current ${latest}`}>
+    <title>{perGame?label+' by game':'Rolling five-game averages'}</title>
     <defs><linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="currentColor" stopOpacity=".22"/><stop offset="100%" stopColor="currentColor" stopOpacity=".02"/></linearGradient></defs>
     {segments.filter(group => group.length > 1).map((group, i) => <path key={`fill-${i}`} className="home-trend-area" style={{ fill: `url(#${fillId})` }} d={`${curve(group)}L${group.at(-1)!.x} 51L${group[0].x} 51Z`}/>)}
     <path className="home-trend-axis" d="M4 51H108"/>
     {reference !== undefined && <path className="home-trend-reference" d={`M4 ${y(reference)}H108`}/>}
     {segments.map((group, i) => <path key={i} className="home-trend-current-line" d={curve(group)}/>)}
     {final && <circle className="home-trend-halo" cx={final.x} cy={final.y} r="7"/>}
-    {points.map((point, i) => point && <circle key={i} className={`home-trend-sample${i === 0 && points.length > 1 ? ' is-previous' : ''}`} cx={point.x} cy={point.y} r={i === points.length - 1 ? 4 : 2.5}><title>{point.value.toFixed(digits)}{reference !== undefined ? '%' : ' goals / min'}</title></circle>)}
+    {points.map((point, i) => point && <circle key={i} className={`home-trend-sample${i === 0 && points.length > 1 ? ' is-previous' : ''}`} cx={point.x} cy={point.y} r={i === points.length - 1 ? 4 : 2.5}><title>{point.value.toFixed(digits)}{unit ?? (reference !== undefined ? '%' : ' goals / min')}</title></circle>)}
   </svg>;
 }
 function Change({ value, unit, digits }: { value: number | null; unit: string; digits: number }) {
@@ -71,7 +76,7 @@ export function HomeTrends({ now, playerId, title = "Your recent trends" }: { no
       </div>
       <div className="home-trend-mix">
         <div className="home-trend-mix-heading"><span>Rung mix</span><small>Last {current.count} solo {current.count === 1 ? 'game' : 'games'}</small></div>
-        <div className="home-rung-strip" aria-hidden="true">{TREND_RUNGS.map((rung, i) => <i key={rung} data-rung={i} style={{ width: `${current.goals ? current.rungs[rung] / current.goals * 100 : 0}%` }}/>)}</div>
+        <RungStrip current={current}/>
         <div className="home-rung-legend">{TREND_RUNGS.map((rung, i) => {
           const change = changes[i].change;
           const direction = Math.abs(change) <= 3 + 1e-9 ? '=' : change > 0 ? '↑' : '↓';

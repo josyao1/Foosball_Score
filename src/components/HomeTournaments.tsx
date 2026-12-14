@@ -20,21 +20,26 @@ export function HomeTournaments() {
     const series = !champion && nextSeries(t, matches, player.id);
     if (!series) return [];
     const live = series.game;
+    const name=t.name+(t.doubles?' · Doubles':'');
+    const label=[name,series.round,series.summary].join(' · ');
+    const shortName=t.name.replace(/^Inaugural\s+/i,'').replace(/\s+(tournament|tourney)$/i,'').trim()||t.name;
+    const round=series.round.replace(/Round (\d+)$/, 'R$1').replace(' · R',' R');
+    const status=series.opponent?'vs '+series.opponent.name:round;
     return [
       <article className="home-cup" key={t.id}>
-        <Link className="home-cup-bracket" to={"/tournaments/" + t.id}>
+        <Link className="home-cup-bracket" to={"/tournaments/" + t.id}
+          title={label} aria-label={label}>
           <Trophy size={20} aria-hidden="true" />
-          <span>
-            <strong>{t.name}{t.doubles && " · Doubles"}</strong>
-            <small>
-              {series.round} · {series.summary}
-            </small>
+          <span className="cup-line">
+            <strong className="cup-title">{name}</strong>
+            <strong className="cup-short">{shortName}</strong>
+            <small>{series.opponent&&<span className="cup-round">{round} · </span>}{status}</small>
           </span>
           <ChevronRight size={18} aria-hidden="true" />
         </Link>
         {live && (
-          <Link className="home-cup-resume" to={"/game/" + live.id}>
-            Resume game
+          <Link className="home-cup-resume" aria-label="Resume game" to={"/game/" + live.id}>
+            Resume
           </Link>
         )}
       </article>,

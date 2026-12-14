@@ -24,11 +24,11 @@ it('keeps Home personal without duplicating League stats and updates player shor
  expect(screen.getByRole('button',{name:'Choose your player'})).toBeTruthy();
  act(()=>selectProfile('cy'));
  expect(screen.getByRole('heading',{name:'Cy'})).toBeTruthy();
- expect(screen.getByRole('link',{name:'My games'}).getAttribute('href')).toBe('/players/cy/games');
+ expect(screen.getByRole('link',{name:'Last game'}).getAttribute('href')).toBe('/players/cy/games');
  expect(screen.getByRole('region',{name:'Your home'})).toBeTruthy();
  expect(screen.queryByRole('region',{name:'League overview'})).toBeNull();
  act(()=>selectProfile(null));
- expect(screen.queryByRole('link',{name:'My games'})).toBeNull();
+ expect(screen.queryByRole('link',{name:'Last game'})).toBeNull();
  fireEvent.click(screen.getByRole('button',{name:'New game'}));
  expect(screen.getByRole('button',{name:'Close rivalry picker'})).toBeTruthy();
 });

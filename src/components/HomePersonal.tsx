@@ -1,24 +1,21 @@
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, ChevronDown, UserRound, Target, Timer } from 'lucide-react';
+import { ArrowUpRight, Star, UserRound } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { useProfile, openProfilePicker } from '../lib/profile';
-import { allPlayers, goalCredit, matchesProfile, sidePlayers } from '../lib/participants';
-import { playingTime, playingTimeLabel, score, winner } from '../lib/stats';
-import { otherSide, type Game, type Rivalry } from '../lib/types';
-import { PlayerJersey } from './PlayerJersey';
-import { useId, useState, type CSSProperties } from 'react';
 import { usePlayerAppearance } from '../lib/PlayerAppearanceContext';
-import { eloDelta, type EloRow } from '../lib/elo';
+import { allPlayers, matchesProfile, goalCredit, sidePlayers } from '../lib/participants';
+import { formBook } from '../lib/formBook';
+import { eloDelta, eloNumber, type EloRow } from '../lib/elo';
+import { gameDate } from '../lib/time';
+import { winner, gameScore, playingTime, playingTimeLabel, clock } from '../lib/stats';
+import { otherSide, type Game, type Rivalry } from '../lib/types';
+import type { useWeeklyFeature } from '../lib/useWeeklyFeature';
+import { FormGuide } from './FormGuide';
+import { HomeMatch } from './HomeMatch';
+import { PlayerJersey } from './PlayerJersey';
 
-function HomeWeeklyElo({ row }: { row?: EloRow }) {
-  const direction = !row || Math.abs(row.weekDelta) < .05 ? 'flat' : row.weekDelta > 0 ? 'up' : 'down';
-  return <Link className="home-weekly-elo" to="/elo?mode=all" data-direction={direction}>
-    <span>Elo this week <ArrowUpRight size={14} aria-hidden="true"/></span>
-    <strong>{row ? eloDelta(row.weekDelta) : '—'}</strong>
-    <small>{row ? 'Since Monday · Pacific' : 'Play a 1v1 to join'}</small>
-  </Link>;
-}
-
+type Games = ReturnType<typeof personalResults>;
 export function personalResults(games: Game[], rivalries: Rivalry[], profile: string | null, now: number) {
   const parents = new Map(rivalries.filter(r => !r.deleted_at).map(r => [r.id, r]));
   return games.flatMap(game => {
@@ -32,19 +29,95 @@ export function personalResults(games: Game[], rivalries: Rivalry[], profile: st
   }).sort((a, b) => Date.parse(b.game.ended_at!) - Date.parse(a.game.ended_at!) || b.game.id.localeCompare(a.game.id));
 }
 
-export function HomePersonal({ weekStart, now, eloRows }: { weekStart: number; now: number; eloRows: EloRow[] }) {
+const record=(games:Games)=> ['W','L','D'].map(letter=>[letter,games.filter(g=>g.result===letter).length] as const).filter(([letter,count])=>letter!=='D'||count).map(([letter,count])=>count+letter).join('–');
+
+function WeekSummary({player,weekly,goals,rating}:{
+  player:{name:string;id:string};weekly:Games;goals:number;rating?:EloRow;
+}){
+  const wins=weekly.filter(r=>r.result==='W').length;
+  const losses=weekly.filter(r=>r.result==='L').length;
+  const draws=weekly.length-wins-losses;
+  const rated=rating&&rating.played>0;
+  return <section className="form-week" aria-label="Your week">
+    <div className="week-lead">
+      <Link className="week-profile" to="/profile">
+        <PlayerJersey name={player.name} decorative/>
+        <span><b role="heading" aria-level={2}>{player.name}</b><small>This week</small></span>
+      </Link>
+      <Link className="week-record" aria-label="Weekly record" to={'/players/'+encodeURIComponent(player.id)+'/games'}>
+        <strong>{weekly.length?<>{wins}<em>W</em><i>–</i>{losses}<em>L</em></>:'—'}</strong>
+        <small>{weekly.length} {weekly.length===1?'game':'games'}
+          {draws>0?' · '+draws+(draws===1?' draw':' draws'):weekly.length>0?' · '+Math.round(100*wins/weekly.length)+'% won':''}
+        </small>
+      </Link>
+      <Link className="week-elo" aria-label={rated?'Elo this week '+eloDelta(rating.weekDelta):'Elo this week · Play a 1v1 to join'} to="/elo?mode=all" title="Weekly Elo change · All games">
+        <strong data-sign={rated&&Math.abs(rating.weekDelta)>=.05?Math.sign(rating.weekDelta):0}>{rated?eloDelta(rating.weekDelta):'—'}</strong>
+        <small>Elo {rated&&eloNumber(rating.rating)} <ArrowUpRight size={12}/></small>
+      </Link>
+    </div>
+    <div className="week-details">
+      {[false,true].map(team=>{
+        const subset=weekly.filter(r=>r.team===team);
+        return <div key={String(team)}><b>{subset.length?record(subset):'—'}</b><small>{team?'Teams':'Singles'}</small></div>
+      })}
+      <Link to="/leaderboard?group=Goals&period=week"><b>{goals}</b><small>Goals</small></Link>
+      <div><b>{playingTimeLabel(playingTime(weekly.map(r=>r.game)))}</b><small>Table time</small></div>
+    </div>
+  </section>
+}
+
+function RecentForm({results, playerId}:{results:Games;playerId:string}) {
+  const [filter,setFilter]=useState('All');
+  if (!results.length) return null;
+  const entries=results.filter(r=>filter==='All'||r.team===(filter==='Teams')).slice(0,5).reverse();
+  const mixed=entries.some(r=>r.team);
+  return <section className="recent-form" aria-label="Your recent games">
+    <header>
+      <h3>Recent games</h3>
+      <div role="group" aria-label="Recent game format">
+        {['All','1v1','Teams'].map(label=><button key={label} type="button"
+          aria-pressed={label===filter} onClick={()=>setFilter(label)}>{label}</button>)}
+      </div>
+    </header>
+    {!entries.length?<p>No {filter==='Teams'?'team':'1v1'} games yet.</p>:
+    <div className={mixed?'five with-teams':'five'}>
+      {entries.map(({game,rivalry,result,side})=>{
+        const mates=sidePlayers(rivalry,side).filter(p=>p.id!==playerId);
+        const opponents=sidePlayers(rivalry,otherSide(side));
+        const score=gameScore(game);
+        const date=gameDate(game.ended_at!), duration=clock(playingTime([game]));
+        return <Link key={game.id} aria-label={`${result==='W'?'Won':result==='L'?'Lost':'Drew'} ${score[side]}–${score[otherSide(side)]} vs ${opponents.map(o=>o.name).join(' & ')}${mates.length?' with '+mates.map(m=>m.name).join(' & '):''}`} to={'/game/'+game.id} title={date+' · '+duration}>
+          {mixed&&<span className="alongside">{mates.length?<>With {mates.map(m=>
+            <span key={m.id}><PlayerJersey name={m.name} decorative/>{m.name}</span>)}</>:'Solo'}</span>}
+          <span className="opp">
+            {mixed&&<small>vs</small>}
+            <span className="opponent-kits">{opponents.map(o=><PlayerJersey key={o.id} name={o.name} decorative/>)}</span>
+            <span>{opponents.map(o=>o.name).join(' & ')}</span>
+          </span>
+          <strong><span data-result={result}>{result}</span>{score[side]}–{score[otherSide(side)]}</strong>
+        </Link>
+      })}
+    </div>}
+  </section>
+}
+
+
+export function HomePersonal({ weekStart, now, eloRows, weeklyGame, rank, activity }: {
+  weekStart: number; now: number; eloRows: EloRow[];
+  weeklyGame?: ReturnType<typeof useWeeklyFeature>['best']; rank?: number; activity?: ReactNode;
+}) {
   const { games, rivalries, players } = useStore();
   const selected = useProfile();
   const player = allPlayers(rivalries, players).find(p => matchesProfile(p, selected));
   const kit = usePlayerAppearance(player?.name ?? '');
-  const breakdownId = useId();
-  const [expanded, setExpanded] = useState(true);
+  const results=useMemo(()=>player ? personalResults(games,rivalries,player.id,now):[],[games,rivalries,player?.id,now]);
+  const rating=eloRows.find(row=>row.player.id===player?.id);
+  const book=useMemo(()=>formBook(results,player?.id??'',rating?.history??[]),[results,player?.id,rating]);
   if (!player) return <section className="home-personal home-profile-prompt" aria-label="Your home">
     <UserRound size={26} aria-hidden="true"/>
     <div><h2>Your stats</h2><p>Select your player for your weekly record, milestones and rankings.</p></div>
     <button className="button secondary" onClick={openProfilePicker}>Choose your player <ArrowUpRight size={16}/></button>
   </section>;
-  const results = personalResults(games, rivalries, selected, now);
   const weekly = results.filter(r => Date.parse(r.game.ended_at!) >= weekStart);
   // Career and weekly totals must use the same attribution rules as player passports,
   // including fractional credit for historic team goals without a saved lineup.
@@ -52,40 +125,27 @@ export function HomePersonal({ weekStart, now, eloRows }: { weekStart: number; n
     total + game.goals.reduce((count, goal) =>
       count + (goal.actor_side === side && !goal.flags.includes('own_goal') ? goalCredit(goal, rivalry, player.id) : 0), 0), 0));
   const goals = creditedGoals(weekly);
-  const timePlayed = playingTime(weekly.map(r => r.game));
   const careerGoals = creditedGoals(results);
-  const nextHundred=(Math.floor(careerGoals/100)+1)*100;
-  const latest = results[0], finalScore = latest ? score(latest.game.goals) : null;
-  const wins = weekly.filter(r => r.result === 'W').length, losses = weekly.filter(r => r.result === 'L').length, draws = weekly.filter(r => r.result === 'D').length;
-  return <section className="home-personal home-personal-tinted" aria-label="Your home" style={{'--personal-color':kit.color} as CSSProperties}>
-    <div className="home-personal-head">
-    <div className="home-personal-identity"><PlayerJersey name={player.name} decorative/><div><h2>{player.name}</h2><span>Your week · since Monday</span></div></div>
-    <div className="home-personal-summary" aria-label="Weekly record"><strong>{weekly.length ? `${wins}W–${losses}L${draws ? `–${draws}D` : ''}` : '—'}</strong><small>{weekly.length} {weekly.length === 1 ? 'game' : 'games'}</small></div>
+  const next=(Math.floor(careerGoals/100)+1)*100;
+  const latest=results[0];
+  return <section className="home-form-book" aria-label="Your home" style={{'--kit':kit.color} as CSSProperties}>
+    <WeekSummary player={player} weekly={weekly} goals={goals} rating={rating}/>
+    <div className="sheet" key={player.id}>
+      <FormGuide id={player.id} book={book}/>
+      <RecentForm results={results} playerId={player.id}/>
     </div>
-    <div className="home-personal-breakdown">
-    <button type="button" aria-expanded={expanded} aria-controls={breakdownId} onClick={() => setExpanded(value => !value)}><ChevronDown size={14} aria-hidden="true"/>Weekly breakdown</button>
-    <div id={breakdownId} className="home-breakdown-panel" data-expanded={expanded} aria-hidden={!expanded} inert={!expanded}><div className="home-breakdown-clip">
-    <div className="home-personal-records">{[false, true].map(team => {
-      const entries = weekly.filter(r => r.team === team);
-      const wins = entries.filter(r => r.result === 'W').length, losses = entries.filter(r => r.result === 'L').length, draws = entries.filter(r => r.result === 'D').length;
-      return <div className="home-week-record" key={String(team)}><span>{team ? 'Team games' : 'Singles'}</span><strong>{entries.length ? `${wins}W–${losses}L` : '—'}</strong><small>{entries.length} {entries.length === 1 ? 'game' : 'games'}{draws ? ` · ${draws} ${draws === 1 ? 'draw' : 'draws'}` : ''}</small><div className="home-week-record-bar" aria-hidden="true"><i style={{width:`${entries.length ? wins/entries.length*100 : 0}%`}}/><i className="is-loss" style={{width:`${entries.length ? losses/entries.length*100 : 0}%`}}/></div></div>;
-    })}
-      <div className="home-week-total"><span><Target size={13} aria-hidden="true"/>Goals scored</span><strong>{goals}</strong></div>
-      <div className="home-week-total"><span><Timer size={13} aria-hidden="true"/>Time played</span><strong>{playingTimeLabel(timePlayed)}</strong></div>
-    </div></div></div></div>
-    {latest && finalScore ? <Link className="home-personal-latest" to={`/game/${latest.game.id}`}>
-      <div><small>Your latest result</small>{' '}<strong>{latest.result === 'W' ? 'Won' : latest.result === 'L' ? 'Lost' : 'Drew'} {finalScore[latest.side]}–{finalScore[otherSide(latest.side)]}</strong>{' '}<span>vs {sidePlayers(latest.rivalry, otherSide(latest.side)).map(p => p.name).join(' and ')}</span></div><ArrowUpRight size={18}/>
-    </Link> : <div className="home-personal-latest"><p>Your first result goes here.</p></div>}
-    <div className="home-personal-progress">
-    {careerGoals>0 && <div className="home-personal-milestone"><strong>{nextHundred-careerGoals} goals to {nextHundred.toLocaleString()}</strong><small>{careerGoals.toLocaleString()} recorded career goals</small>
-      <div className="home-milestone-track" role="progressbar" aria-label={`Progress toward ${nextHundred} career goals`} aria-valuemin={nextHundred-100} aria-valuemax={nextHundred} aria-valuenow={careerGoals}><i style={{width:`${careerGoals%100}%`}}/></div>
-    </div>}
-    <HomeWeeklyElo row={eloRows.find(row => row.player.id === player.id)}/>
+    <div className="below">
+      <div className="feature-side">
+        <div className="career">
+          <Link to="/profile" title={careerGoals+' recorded career goals'}><Star size={14}/><b>{next-careerGoals} {next-careerGoals===1?'goal':'goals'}</b> to {next.toLocaleString()}
+            <span role="progressbar" aria-label={'Progress toward '+next+' career goals'} aria-valuemin={next-100} aria-valuemax={next} aria-valuenow={careerGoals}><i style={{width:careerGoals%100+'%'}}/></span>
+          </Link>
+          <Link to="/leaderboard?period=week&division=all">My ranks <ArrowUpRight size={14}/></Link>
+        </div>
+        {weeklyGame?<HomeMatch game={weeklyGame.game} rivalry={weeklyGame.rivalry} weekly={weeklyGame} rank={rank}/>:
+          latest&&<HomeMatch game={latest.game} rivalry={latest.rivalry}/>}
+      </div>
+      {activity}
     </div>
-    <nav className="home-personal-shortcuts" aria-label="Your shortcuts">
-      <Link to="/profile">My profile <ArrowUpRight size={14}/></Link>
-      <Link to={`/players/${encodeURIComponent(player.id)}/games`}>My games <ArrowUpRight size={14}/></Link>
-      <Link to="/leaderboard?period=week&division=all">My ranks <ArrowUpRight size={14}/></Link>
-    </nav>
   </section>;
 }

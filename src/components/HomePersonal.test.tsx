@@ -33,11 +33,11 @@ it('separates weekly singles and team records and shows the latest score from th
  state.games=[game('solo','s',8,10),game('team','t',3,10,'2026-11-16T19:00:00Z'),game('older','t',10,8,'2026-11-10T19:00:00Z')];
  render(<MemoryRouter><PersonalSummary/></MemoryRouter>);
  expect(within(screen.getByText('Singles').parentElement!).getByText('1W–0L')).toBeTruthy();
- expect(within(screen.getByText('Team games').parentElement!).getByText('0W–1L')).toBeTruthy();
- expect(screen.getByRole('link',{name:/Won 10–8 vs Brooks/}).getAttribute('href')).toBe('/game/solo');
+ expect(within(within(screen.getByRole('region',{name:'Your week'})).getByText('Teams').parentElement!).getByText('0W–1L')).toBeTruthy();
+ expect(screen.getByRole('link',{name:'Won 10–8 vs Brooks'}).getAttribute('href')).toBe('/game/solo');
  act(()=>selectProfile('b'));
  expect(screen.getByRole('heading',{name:'Brooks'})).toBeTruthy();
- expect(screen.getByRole('link',{name:/Lost 8–10 vs Josh/})).toBeTruthy();
+ expect(screen.getByRole('link',{name:'Lost 8–10 vs Josh'})).toBeTruthy();
 });
 it('excludes live, deleted, orphaned, future and other players’ games without treating draws as losses',()=>{
  const valid=game('draw','s',3,3);
@@ -47,7 +47,7 @@ it('excludes live, deleted, orphaned, future and other players’ games without 
  expect(personalResults(games,[{...solo,deleted_at:'2026-11-17'},team],'j',now)).toEqual([]);
  state.games=[valid];selectProfile('j');
  render(<MemoryRouter><PersonalSummary/></MemoryRouter>);
- expect(screen.getByText('0W–0L')).toBeTruthy();
+ expect(screen.getByLabelText('Weekly record').textContent).toContain('0W–0L');
  expect(screen.getByText('1 game · 1 draw')).toBeTruthy();
 });
 it('totals personal goals and playing time for this week, excluding own goals and older games',()=>{
@@ -60,8 +60,8 @@ it('totals personal goals and playing time for this week, excluding own goals an
    lineup:{a:{defense:'m',attack:'j'},b:{defense:'b',attack:'b'}}}));
  state.games=[singles,doubles,game('older','s',0,10,'2026-11-10T19:00:00Z')];
  render(<MemoryRouter><PersonalSummary/></MemoryRouter>);
- expect(within(screen.getByText('Goals scored').parentElement!).getByText('5')).toBeTruthy();
- expect(within(screen.getByText('Time played').parentElement!).getByText('15 min')).toBeTruthy();
+ expect(within(screen.getByText('Goals').parentElement!).getByText('5')).toBeTruthy();
+ expect(within(screen.getByText('Table time').parentElement!).getByText('15 min')).toBeTruthy();
 });
 
 
@@ -70,28 +70,40 @@ it('includes historic split-team credit in career milestones instead of skipping
  // Josh gets all 99 solo goals and half of the 4 legacy team goals with no lineup.
  state.games=[game('solo-career','s',0,99),game('legacy-team','t',4,0,'2026-11-10T19:00:00Z')];
  render(<MemoryRouter><PersonalSummary/></MemoryRouter>);
- expect(screen.getByText('101 recorded career goals')).toBeTruthy();
- expect(screen.getByText('99 goals to 200')).toBeTruthy();
+ expect(screen.getByTitle('101 recorded career goals')).toBeTruthy();
+ expect(screen.getByRole('link',{name:/99 goals to 200/})).toBeTruthy();
  expect(screen.getByRole('progressbar',{name:'Progress toward 200 career goals'}).getAttribute('aria-valuenow')).toBe('101');
 });
 
-it('opens the weekly breakdown by default while showing the combined record and latest result',()=>{
+it('keeps the weekly breakdown visible and filters recent results by format',()=>{
  selectProfile('j');state.games=[game('win','s',8,10),game('loss','t',3,10),game('draw','s',3,3)];
  render(<MemoryRouter><PersonalSummary/></MemoryRouter>);
- expect(screen.getByLabelText('Weekly record').textContent).toContain('1W–1L–1D');
+ expect(screen.getByLabelText('Weekly record').textContent).toContain('1W–1L');
+ expect(screen.getByLabelText('Weekly record').textContent).toContain('3 games · 1 draw');
+ const recent=within(screen.getByRole('region',{name:'Your recent games'}));
+ expect(recent.getAllByRole('link')).toHaveLength(3);
+ fireEvent.click(recent.getByRole('button',{name:'Teams'}));
+ expect(recent.getByRole('link').getAttribute('href')).toBe('/game/loss');
+ fireEvent.click(recent.getByRole('button',{name:'1v1'}));
+ expect(recent.getAllByRole('link')).toHaveLength(2);
  expect(screen.getByLabelText('Weekly record').textContent).toContain('3 games');
- const toggle=screen.getByRole('button',{name:'Weekly breakdown'});
- expect(toggle.getAttribute('aria-expanded')).toBe('true');
- const panel=document.getElementById(toggle.getAttribute('aria-controls')!)!;
- expect(panel.getAttribute('aria-hidden')).toBe('false');
- fireEvent.click(toggle);
- expect(toggle.getAttribute('aria-expanded')).toBe('false');
- expect(panel.getAttribute('aria-hidden')).toBe('true');
- expect(panel.hasAttribute('inert')).toBe(true);
- fireEvent.click(toggle);
- expect(toggle.getAttribute('aria-expanded')).toBe('true');
- expect(panel.hasAttribute('inert')).toBe(false);
- expect(screen.getByRole('link',{name:/Your latest result/})).toBeTruthy();
+});
+
+it('resets both panels on profile changes and tracks the same opponents on both charts',()=>{
+ selectProfile('b');
+ state.games=[game('win','s',8,10),game('loss','t',3,10,'2026-11-16T19:00:00Z')];
+ render(<MemoryRouter><PersonalSummary/></MemoryRouter>);
+ const trends=within(screen.getByRole('region',{name:'Your recent trends'}));
+ fireEvent.keyDown(trends.getByRole('slider',{name:/Scoring pace/}),{key:'ArrowLeft'});
+ expect(trends.getAllByText('Josh & Max')).toHaveLength(2);
+ fireEvent.click(screen.getByRole('button',{name:'Teams'}));
+ for (const id of ['j','b','j','b']) {
+   act(()=>selectProfile(id));
+   expect(screen.getAllByRole('region',{name:'Your recent trends'})).toHaveLength(1);
+   expect(screen.getAllByRole('region',{name:'Your recent games'})).toHaveLength(1);
+   expect(screen.getByRole('button',{name:'All'}).getAttribute('aria-pressed')).toBe('true');
+   expect(screen.getByRole('slider',{name:/Scoring pace/}).getAttribute('aria-valuenow')).toBe('2');
+ }
 });
 
 it('shows weekly Elo movement for the selected player and links to the rankings',()=>{
@@ -109,5 +121,5 @@ it('shows weekly Elo movement for the selected player and links to the rankings'
 it('does not invent an Elo change for a player without a completed 1v1',()=>{
  selectProfile('m');state.games=[game('team-only','t',10,8)];
  render(<MemoryRouter><PersonalSummary/></MemoryRouter>);
- expect(screen.getByRole('link',{name:/Elo this week/}).textContent).toContain('Play a 1v1 to join');
+ expect(screen.getByRole('link',{name:/Elo this week/}).getAttribute('aria-label')).toContain('Play a 1v1 to join');
 });
