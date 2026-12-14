@@ -40,11 +40,11 @@ export function featuredRecordGames(records: OddityRecord[], choices: RecordChoi
 }
 
 /** Input is the same active, valid, finished games shown in the score charts. */
-export function scorigamiRecords(games: Game[]): OddityRecord[] {
+export function scorigamiRecords(games: Game[], analyzed?: ReadonlyMap<Game, ReturnType<typeof gameHighlights>>): OddityRecord[] {
   const records: OddityRecord[] = (['dunks', 'banks', 'ownGoals', 'rung', 'run', 'comeback', 'leadChanges', 'triple', 'matchPoints', 'specials'] as const)
     .map(id => ({ id, value: 0, matches: [] }));
   for (const game of games) {
-    const highlights = gameHighlights(game);
+    const highlights = analyzed?.get(game) ?? gameHighlights(game);
     const saved = {a:0,b:0};
     highlights.goals.forEach((goal,index) => {
       const threat = matchPointSide(highlights.scores[index]), side = creditedSide(goal);

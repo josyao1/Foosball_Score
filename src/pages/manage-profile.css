@@ -1,0 +1,38 @@
+.manage-profile {max-width:640px;margin:0 auto;container:editor / inline-size}
+.manage-profile h1 {margin:16px 0 22px;font:600 clamp(30px,7cqi,44px)/1.1 var(--heading-font);letter-spacing:-.045em}
+.profile-editor {background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 3px 0 #62422118;overflow:hidden}
+.profile-editor-preview {
+  display:flex;align-items:center;gap:18px;overflow-wrap:anywhere;
+  padding:18px clamp(16px,5cqi,30px);border-top:4px solid var(--shirt);
+  background:repeating-linear-gradient(115deg,transparent 0 8px,color-mix(in srgb,var(--shirt) 4%,transparent) 8px 9px),
+    linear-gradient(100deg,color-mix(in srgb,var(--shirt) 9%,var(--panel)),var(--panel));
+}
+.profile-editor-preview .player-jersey {flex:none;width:clamp(64px,15cqi,90px);filter:drop-shadow(0 4px 3px #492a211c)}
+.profile-editor-preview h2 {font:600 clamp(26px,6cqi,36px)/1.18 var(--heading-font);margin:0;letter-spacing:-.035em}
+.profile-editor-preview span {display:block;font-size:14px;color:var(--muted);margin-top:4px}
+.profile-editor fieldset {display:grid;min-width:0;border:0;margin:0;padding:clamp(16px,5cqi,30px);gap:22px}
+.profile-editor-status,.profile-editor footer,.profile-editor footer span {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.profile-editor-status {justify-content:space-between}
+.profile-editor-status strong,.profile-editor label {font-size:14px;font-weight:650}
+.profile-editor-status>div {display:flex;gap:2px;background:color-mix(in srgb,var(--text) 7%,transparent);border-radius:9px;padding:3px}
+.profile-editor .profile-editor-status button {
+  display:flex;align-items:center;justify-content:center;gap:4px;
+  line-height:1.15;font-family:inherit;font-size:13px;font-weight:600;
+  padding:0 12px;min-height:36px;border-radius:7px;background:transparent;border:0;color:var(--muted);cursor:pointer
+}
+.profile-editor .profile-editor-status button[aria-pressed=true] {color:var(--panel);background:var(--text);box-shadow:0 1px 3px #4024122b}
+.profile-editor-fields {display:grid;gap:12px;grid-template-columns:minmax(0,1fr) 138px}
+.profile-editor-fields.absence {grid-template-columns:minmax(0,1fr)}
+.profile-editor label {display:grid;gap:7px;min-width:0}
+.profile-editor .profile-editor-fields input {font:inherit;font-size:16px;font-weight:400;min-height:46px;padding:9px 12px;box-sizing:border-box;min-width:0;width:100%;border-radius:8px;border:1px solid var(--line);color:var(--text);background:color-mix(in srgb,var(--panel) 95%,var(--text))}
+.profile-editor input:focus-visible,.profile-editor button:focus-visible {outline:2px solid var(--text);outline-offset:2px}
+.profile-editor footer {justify-content:flex-end;gap:16px}
+.profile-editor footer span {font-size:13px;margin-right:auto}
+.profile-editor [role=alert] {margin:0;color:var(--danger,var(--text));font-size:14px}
+@container editor (max-width:450px) {
+  .profile-editor-fields {grid-template-columns:minmax(0,1fr)}
+  .profile-editor fieldset {gap:16px}
+  .profile-editor-status strong {font-size:13px}
+  .profile-editor .profile-editor-status button {padding:0 9px}
+  .profile-editor footer {gap:10px}
+}

@@ -2,8 +2,17 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { GoalBall } from './GoalBall';
 import { clock, duration } from '../lib/stats';
-import { gameDate, gameTime } from '../lib/time';
+import { dateFormatter, gameDate, gameTime, shortTime } from '../lib/time';
 import type { PlayerPassport } from '../lib/players';
+
+const monthDay = dateFormatter({month:'short',day:'numeric'});
+const year = dateFormatter({year:'numeric'});
+
+function GameTime({start}:{start:string}) {
+  const full = `${gameDate(start)} · ${gameTime(start)}`;
+  const date = year(start)===year(Date.now()) ? monthDay(start) : gameDate(start);
+  return <time dateTime={start} title={full} aria-label={full}>{date} · {shortTime(start)}</time>;
+}
 
 export type PassportGameEntry = PlayerPassport['recent'][number] & {team?: boolean};
 
@@ -17,8 +26,10 @@ export function PassportGameList({entries,showType=false,label='Recent games'}:
       </span>
       <span className="passport-recent-opponent">
         <strong>vs {result.opponent}</strong>
-        {result.teammates.length>0 && <span className="passport-recent-teammate">with <b>{result.teammates.join(' and ')}</b></span>}
-        <time dateTime={result.game.started_at}>{gameDate(result.game.started_at)} · {gameTime(result.game.started_at)}</time>
+        <span className="passport-recent-meta">
+          {result.teammates.length>0 && <span className="passport-recent-teammate">with <b>{result.teammates.join(' and ')}</b> · </span>}
+          <GameTime start={result.game.started_at}/>
+        </span>
       </span>
       <span className="passport-recent-score">
         <strong>{result.own}–{result.against}</strong>

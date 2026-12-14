@@ -17,5 +17,5 @@ html[data-design] .availability-draft-controls :is(select,input) { width:100%;mi
 @media(max-width:700px) {
  .availability-preview-layout { grid-template-columns:minmax(0,1fr);gap:24px; }
  .availability-draft-controls { grid-template-columns:repeat(2,minmax(0,1fr));gap:12px; }
- .availability-draft-controls label:first-child,.availability-draft-controls .availability-status-text,.availability-draft-controls p { grid-column:1 / -1; }
+ .availability-draft-controls > label,.availability-draft-controls p { grid-column:1 / -1; }
 }

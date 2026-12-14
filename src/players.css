@@ -41,7 +41,6 @@ html[data-design] .players-search input:focus-visible { outline:none; }
 @media(forced-colors:active) { .passport-mini-rod i { background:CanvasText; } }
 .passport-type-lineup > div > span:nth-child(2) { min-height:14px; }
 .passport-form { margin:0 22px;border-top:1px solid var(--line);padding:14px 0;display:flex;align-items:center;justify-content:space-between;gap:12px; }
-.passport-form > div > span { font-size:10px;display:block;margin-top:5px;color:var(--muted); }
 .passport-form ol { display:flex;gap:6px;padding:0;margin:0;list-style:none; }
 .form-stamp { display:flex;align-items:center;justify-content:center;min-width:36px;min-height:44px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;border-bottom:2px solid var(--line); }
 .form-stamp.result-W { color:var(--green);border-bottom-color:var(--green); }
@@ -49,10 +48,15 @@ html[data-design] .players-search input:focus-visible { outline:none; }
 .form-stamp.result-D { border-bottom-style:dashed; }
 .form-stamp:hover { background:var(--panel-light); }
 .passport-muted { color:var(--muted);font-size:12px; }
-.passport-bests { padding:20px 22px 14px; }
-.passport-bests-heading { display:flex;align-items:baseline;justify-content:space-between;gap:12px; }
-.passport-bests-heading > span { font-size:11px;color:var(--muted); }
-.passport-bests-heading strong { font-size:14px;color:var(--text);margin-left:4px; }
+.passport-page-overview { display:flex;flex:1;flex-direction:column; }
+.passport-bests { margin-top:auto;background:color-mix(in srgb,var(--passport-jersey) 4%,var(--panel));padding-inline:clamp(14px,5cqi,22px); }
+.passport-bests > div { padding-bottom:14px; }
+.passport-bests-heading { display:flex;width:100%;align-items:center;gap:8px;min-height:44px;padding:0;border:0;background:none;color:var(--text);font:600 12px var(--body-font);cursor:pointer;text-align:left; }
+.passport-bests-heading > span + span { margin-left:auto;font-size:11px;font-weight:400;color:var(--muted);white-space:nowrap; }
+.passport-bests-heading strong { color:var(--text);margin-left:3px; }
+.passport-bests-heading[aria-expanded=true] svg { transform:rotate(180deg); }
+.passport-bests-heading:hover span:first-child {text-decoration:underline;text-underline-offset:3px}
+.passport-bests-heading:focus-visible {outline:2px solid currentColor;outline-offset:-2px}
 .passport-records { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:6px 0 0;font-variant-numeric:tabular-nums; }
 .passport-records > div { position:relative;min-height:44px;display:flex;flex-direction:column;justify-content:center;gap:4px; }
 .passport-records > div + div { border-left:1px solid var(--line);padding-left:clamp(7px,3cqi,16px); }
@@ -247,9 +251,10 @@ html[data-design] .achievement-others h3 { font:500 12px var(--body-font);color:
 .passport-result-ball b { position: absolute; inset: 0; display: grid; place-items: center; padding-top: 1px; font-size: 9px; font-weight: 800; color: #fff; line-height: 1; }
 .passport-recent-opponent { min-width: 0; display: grid; gap: 5px; }
 .passport-recent-opponent strong { font-size: 13px; overflow-wrap: anywhere; }
-.passport-recent-teammate { font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
+.passport-recent-meta { display:flex;flex-wrap:wrap;gap:0 4px;color:var(--muted);font-size:10px;line-height:1.5; }
+.passport-recent-teammate { overflow-wrap:anywhere; }
 .passport-recent-teammate b { color: var(--text); font-weight: 600; }
-.passport-recent-opponent time { color: var(--muted); font-size: 10px; line-height: 1.5; }
+.passport-recent-meta time { white-space:nowrap; }
 .passport-recent-score { display: grid; gap: 4px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .passport-recent-score strong { font-size: 20px; line-height: 1; }
 .passport-recent-score small { font-size: 10px; color: var(--muted); }
@@ -265,18 +270,17 @@ html[data-design] .achievement-others h3 { font:500 12px var(--body-font);color:
 }
 .passport-overview-style { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; margin: 0 22px; padding: 12px 0; }
 .passport-overview-style > section { min-width: 0; }
-.passport-overview-style > section + section { border-left: 1px solid var(--line); padding-left: 14px; }
 .passport-overview-style .passport-specialty { font-size: 16px; margin: 5px 0 0; }
-.passport-page-overview .passport-form { margin: 0 22px; padding: 8px 0; }
-.passport-page-overview .passport-form > div { display: flex; flex-direction: column; gap: 3px; }
-.passport-page-overview .passport-bests { padding-top:12px; padding-bottom:12px; }
+.passport-page-overview .passport-form { margin:0 22px;padding:4px 0 16px;border:0;flex-wrap:wrap; }
+.passport-form .form-stamp {border:0;background:color-mix(in srgb,currentColor 10%,transparent);border-radius:6px;}
+.passport-form .result-L {color:var(--danger,#963d2d)}
+.passport-form .form-stamp:hover {background:color-mix(in srgb,currentColor 18%,transparent)}
 .passport-page-badges { padding-top: 18px; }
 .player-carousel .passport-grid { align-items: start; }
 @container passport (max-width:350px) {
   .passport-tabs { margin-inline: 14px; gap: 8px; }
   .passport-tabs > button { font-size: 11px; gap: 3px; white-space: nowrap; }
   .passport-overview-style { margin-inline: 14px; gap: 10px; }
-  .passport-overview-style > section + section { padding-left: 10px; }
   .passport-overview-style .passport-specialty { font-size: 14px; }
   .passport-page-overview .passport-form { margin-inline: 14px; }
 }
@@ -286,11 +290,6 @@ html[data-design] .achievement-others h3 { font:500 12px var(--body-font);color:
 .passport-signature-finish > span:first-child { display:flex;flex-shrink:0; }
 .passport-signature-finish > span:last-child { white-space:nowrap; }
 .passport-signature.is-tied .passport-overview-share { flex-basis:100%;margin-left:0; }
-.passport-stamps { display: flex; gap: 6px; padding: 6px 22px 0; }
-.passport-stamps button { display: flex; align-items: center; justify-content: center; flex: 1; min-width: 0; gap: 5px; padding: 7px 5px; min-height: 40px; border: 1px solid color-mix(in srgb,currentColor 25%,transparent); border-radius: 5px; font: inherit; font-size: 10px; cursor: pointer; }
-.passport-stamps button svg { flex-shrink: 0; }
-.passport-stamps button > span { overflow-wrap: anywhere; }
-@container passport (max-width:350px) { .passport-stamps { padding-inline: 14px; gap: 4px; } .passport-stamps button { gap: 3px; font-size: 9px; } }
 @media(min-width:761px) { .player-carousel .passport-grid { align-items: stretch; } }
 
 .passport-overview-share { display: inline-block; color: var(--muted); font-size: 11px; font-weight: 400; white-space: nowrap; vertical-align: baseline; margin-left: 3px; font-variant-numeric: tabular-nums; }
@@ -326,25 +325,22 @@ html[data-design] .achievement-others h3 { font:500 12px var(--body-font);color:
 @media (min-width:761px) {
   /* Full passports, with a smaller portrait and less repeated padding. */
   .players-page .player-passport { border-radius:9px; }
-  .players-page .passport-header { padding:12px 13px 10px; gap:10px; }
+  .players-page .passport-header { padding:16px 16px 14px; gap:10px; }
   .players-page .passport-kit { flex-basis:50px; }
   .players-page .passport-portrait { width:36px; }
   .players-page .passport-division { margin-top:1px; }
   .players-page .passport-identity h2,.players-page .passport-winrate strong { font-size:22px; }
   .players-page .passport-identity > span { margin:3px 0 0; }
-  .players-page .passport-totals { margin-inline:13px; padding:8px 0; border-bottom:0; }
-  .players-page .passport-totals dt { margin-bottom:2px; }
-  .players-page .passport-totals dd { font-size:14px; }
+  .players-page .passport-totals { margin-inline:16px; padding:12px 0 8px; border-bottom:0; }
+  .players-page .passport-totals dt { margin-bottom:4px; }
+  .players-page .passport-totals dd { font-size:16px; }
   .players-page .passport-tabs { margin-inline:13px; }
   .players-page .passport-tabs button { min-height:36px; font-size:11px; }
-  .players-page .passport-overview-style { margin-inline:13px; padding:9px 0; }
-  .players-page .passport-specialty { font-size:13px; margin-top:2px; }
-  .players-page .passport-form { margin-inline:13px; padding:4px 0; border:0; }
-  .players-page .passport-form ol { gap:3px; }
-  .players-page .form-stamp { min-width:26px; min-height:32px; font-size:13px; }
-  .players-page .passport-stamps { padding:7px 13px 0; }
-  .players-page .passport-stamps button { min-height:32px; padding:3px; }
-  .players-page .passport-bests { padding:10px 13px; }
+  .players-page .passport-overview-style { margin-inline:16px; padding:15px 0; }
+  .players-page .passport-specialty { font-size:14px; margin-top:5px; }
+  .players-page .passport-form { margin-inline:16px; padding:0 0 16px; }
+  .players-page .passport-form ol { gap:5px; }
+  .players-page .form-stamp { min-width:30px; min-height:32px; font-size:13px; }
   .players-page .passport-records { margin-top:2px; }
   .players-page .passport-singles-context { margin-top:6px; padding-top:7px; font-size:11px; }
 
@@ -390,7 +386,9 @@ html[data-design] .achievement-others h3 { font:500 12px var(--body-font);color:
   .players-page .achievements-trigger { min-height:44px; padding:7px 9px; gap:7px; }
   .players-page .achievements-trigger small { margin-top:2px; }
 
-  .players-page .passport-recent-list { margin-inline:13px; padding:0; grid-auto-rows:auto; align-content:start; }
+  .players-page .passport-recent-list { margin-inline:13px; padding:0; }
+  /* Short histories keep their natural height instead of stretching one game across five rows. */
+  .players-page .passport-recent-list:not(:has(li:nth-child(5))) { flex:none;grid-auto-rows:auto; }
   .players-page .passport-recent-list a { grid-template-columns:26px minmax(0,1fr) auto 13px; gap:7px; padding:9px 0; }
   .players-page .passport-result { width:26px; height:26px; }
   .players-page .passport-recent-opponent,.players-page .passport-recent-score { gap:2px; }

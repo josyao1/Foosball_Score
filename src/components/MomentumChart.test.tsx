@@ -18,6 +18,18 @@ describe('new game presentation behavior',()=>{
   expect(container.querySelector('.momentum-selection')?.textContent).toContain('0:40.000');
   expect(container.querySelector('.momentum-selection-meta strong')?.textContent).toBe('1 – 1');
  });
+ it('shows playing time split between leads and ties, excluding time after the last goal',()=>{
+  const {container,rerender}=render(<MomentumChart game={game} rivalry={rivalry}/>);
+  const times=()=>Array.from(container.querySelectorAll('.lead-values b'),el=>el.textContent);
+  expect(times()).toEqual(['0:39','0:01','0:00']);
+  const handicap={...game,tournament:{start:{a:0,b:1}}} as Game;
+  rerender(<MomentumChart game={handicap} rivalry={rivalry}/>);
+  expect(times()).toEqual(['0:00','0:39','0:01']);
+  rerender(<MomentumChart game={{...game,ended_at:null}} rivalry={rivalry}/>);
+  expect(screen.queryByText('Time in the lead')).toBeNull();
+  rerender(<MomentumChart game={{...game,goals:[]}} rivalry={rivalry}/>);
+  expect(screen.queryByText('Time in the lead')).toBeNull();
+ });
  it('handles a selected goal being removed and then an empty game',()=>{
   const {container,rerender}=render(<MomentumChart game={game} rivalry={rivalry}/>);
   fireEvent.click(screen.getByRole('button',{name:'Previous goal'}));

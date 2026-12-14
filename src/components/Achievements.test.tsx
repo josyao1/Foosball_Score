@@ -3,6 +3,7 @@ import { afterEach,beforeEach,expect,it,vi } from 'vitest';
 import { cleanup,fireEvent,render,screen,within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { Achievements } from './Achievements';
+import { ACHIEVEMENTS } from '../lib/achievements';
 import type { Game } from '../lib/types';
 beforeEach(()=>{
  Object.defineProperty(HTMLDialogElement.prototype,'showModal',{configurable:true,value:function(this:HTMLDialogElement){this.open=true;}});
@@ -10,12 +11,13 @@ beforeEach(()=>{
 });
 afterEach(()=>{cleanup();vi.restoreAllMocks();});
 const game:Game={id:'g',rivalry_id:'r',revision:1,started_at:'2026-11-03T18:00:00Z',ended_at:'2026-11-03T18:02:00Z',goals:[]};
-it('opens all twenty-two badges, distinguishes grey unearned badges, and shows requirements and source game',()=>{
+it('opens all badges, distinguishes grey unearned badges, and shows requirements and source game',()=>{
  render(<MemoryRouter><Achievements name="Josh" earned={{perfect:game}}/></MemoryRouter>);
  const trigger=screen.getByRole('button',{name:/Achievements/});
  expect(screen.queryByRole('dialog')).toBeNull();fireEvent.click(trigger);
  let dialog=screen.getByRole('dialog',{name:'Achievements'});
- expect(dialog.querySelectorAll('.achievement-tile')).toHaveLength(32);
+ expect(dialog.querySelectorAll('.achievement-tile')).toHaveLength(ACHIEVEMENTS.length);
+ expect(within(dialog).getByRole('button',{name:'Just in time, not earned'})).toBeTruthy();
  expect(dialog.querySelector('.achievement-tile')?.getAttribute('aria-label')).toBe('Escape artist, not earned');
  const perfect=within(dialog).getByRole('button',{name:'Perfect paper, earned'});
  expect(perfect.className).toContain('is-earned');

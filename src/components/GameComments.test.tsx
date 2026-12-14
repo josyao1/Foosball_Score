@@ -81,3 +81,20 @@ it('hides deleted parents and their quotes while keeping replies and drafts',asy
  expect(screen.queryByText('Comment removed')).toBeNull();
  expect(screen.getByRole('heading',{name:/Comments 1/})).toBeTruthy();
 });
+
+it('blocks comments and emojis from a saved Emos identity without hiding the game',async()=>{
+ localStorage.clear();selectProfile('old-id');
+ const game:Game={id:'g',rivalry_id:'r',revision:1,started_at:new Date().toISOString(),ended_at:null,goals:[]};
+ const player:Player={id:'old-id',name:' EMos ',created_at:game.started_at};
+ const rivalry:Rivalry={id:'r',player_a:'emos',player_b:'brooks',created_at:game.started_at};
+ const repo=createLocalCommentsRepository(localStorage,'mine',()=>({game,player,rivalry}));
+ render(<MemoryRouter><GameCommentsProvider game={game} rivalry={rivalry} players={[player]} repository={repo}><GameComments/></GameCommentsProvider></MemoryRouter>);
+ expect(screen.getByRole('button',{name:'Choose profile to comment'})).toBeTruthy();
+ fireEvent.change(screen.getByLabelText('Add a comment'),{target:{value:'hello'}});
+ expect(screen.getByRole('button',{name:'Send comment'}).hasAttribute('disabled')).toBe(true);
+ const input={id:'blocked',gameId:'g',authorPlayerId:player.id,body:'hello',replyToId:null};
+ await expect(repo.send(input)).rejects.toThrow('Choose a profile');
+ await expect(repo.send({...input,kind:'emoji',emojiId:'max-f'})).rejects.toThrow('Choose a profile');
+ expect((await repo.load('g')).total).toBe(0);
+ selectProfile(null);
+});

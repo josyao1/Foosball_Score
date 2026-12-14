@@ -6,6 +6,7 @@ import {createCommentEchoQueue} from './commentEchoes';
 import {emojiBody} from './commentEmojis';
 import { cloudConfigured } from './supabase';
 import {CommentEmojiEchoes} from '../components/CommentEmojiEchoes';
+import { canSelectProfile } from './profile';
 import type { Game, Player, Rivalry } from './types';
 
 function useController(game: Game, rivalry: Rivalry, players: Player[], provided?: CommentsRepository) {
@@ -186,6 +187,11 @@ function useController(game: Game, rivalry: Rivalry, players: Player[], provided
   }, [repo, game.id, referenceIds, referenceEpoch]);
   async function submit(input:SendComment){
     if(!repo||sendLock.current)return;
+    if(!source.current.players.some(p=>p.id===input.authorPlayerId&&canSelectProfile(p))){
+      setPending(null);
+      setError('Choose a player profile to comment.');
+      return;
+    }
     sendLock.current=true;setSending(true);setError('');setPending(input);
     try{
       const saved=await repo.send(input);

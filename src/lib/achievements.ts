@@ -37,6 +37,7 @@ export const ACHIEVEMENTS = [
   {id:'hardCarry',name:'Hard carry',requirement:'Win with a teammate and personally score every point your team earns.',color:'#94653e'},
   {id:'droughtQuencher',name:'Drought quencher',requirement:'Win after your side goes at least 2 minutes without scoring, from kickoff through the final goal.',color:'#39828b'},
   {id:'wrongWay',name:'Wrong way',requirement:'Score an own goal while your side has match point.',color:'#ad665a'},
+  {id:'justInTime',name:'Just in time',requirement:'Win a full game while leading for less than 5% of playing time.',color:'#a06a24'},
 ] as const;
 export type AchievementId=typeof ACHIEVEMENTS[number]['id'];
 export type AchievementHistory=Partial<Record<AchievementId,Game[]>>;
@@ -112,6 +113,7 @@ function evaluateBadges(game:Game,side:Side,h:ReturnType<typeof gameHighlights>,
   if (specialTypes.size===4) earned.add('fullHouse');
   if (h.goals.length>=10 && h.goals.slice(1,10).every((goal,i)=>creditedSide(goal)!==creditedSide(h.goals[i]))) earned.add('trading');
   if (validWin) {
+    if (h.winningLead && h.winningLead.share < 0.05) earned.add('justInTime');
     if (hadDrought) earned.add('droughtQuencher');
     if (h.goals.every(goal => goal.flags.length === 0)) earned.add('ethical');
     if(rivalry){

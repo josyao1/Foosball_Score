@@ -67,3 +67,22 @@ it('keeps exact pairs across side changes, resets on a draw and counts each team
  expect(result.find(r=>r.id==='pairStreak')!.featured).toMatchObject({value:2,gameIds:['0','1']});
  expect(result.find(r=>r.id==='partners')!.featured).toMatchObject({label:'Josh',value:2,gameIds:['0','2']});
 });
+
+it('ranks wins by total milliseconds ahead, including separate leads, not by percentage',()=>{
+ const solo=game('solo','2026-12-01T19:00:00Z',10,8,'s',392136);
+ solo.goals.at(-2)!.elapsed_ms=392136-7356;
+ const pair=game('pair','2026-12-02T19:00:00Z',10,8,'t',600792);
+ pair.goals.at(-2)!.elapsed_ms=600792-7413;
+ // First goal is an own goal, putting A ahead for the first interval as well.
+ const split=game('split','2026-12-03T19:00:00Z');
+ split.goals[0].flags=['own_goal'];
+ split.goals[8].actor_side='b';
+ split.goals.at(-2)!.elapsed_ms=179000;
+ const early=game('early','2026-12-01T19:00:00Z',1,0);
+ const data=[early,split,pair,solo];
+ const record=records(data).find(r=>r.id==='leastLead')!;
+ expect(record.candidates.map(c=>c.value)).toEqual([7356,7413,11000]);
+ expect(record.featured).toMatchObject({label:'Josh',gameIds:['solo']});
+ expect(records(data,'teams').find(r=>r.id==='leastLead')?.featured?.label).toBe('Josh & Brooks');
+ expect(records(data.filter(g=>g!==solo)).find(r=>r.id==='leastLead')?.featured?.value).toBe(7413);
+});

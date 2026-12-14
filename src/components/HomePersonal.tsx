@@ -24,7 +24,8 @@ export function personalResults(games: Game[], rivalries: Rivalry[], profile: st
     const side = (['a', 'b'] as const).find(s => sidePlayers(rivalry, s).some(p => matchesProfile(p, profile)));
     if (!side) return [];
     const won = winner(game);
-    return [{ game, rivalry, side, result: won ? won === side ? 'W' : 'L' : 'D',
+    const result: 'W' | 'L' | 'D' = won ? won === side ? 'W' : 'L' : 'D';
+    return [{ game, rivalry, side, result,
       team: sidePlayers(rivalry, 'a').length > 1 || sidePlayers(rivalry, 'b').length > 1 }];
   }).sort((a, b) => Date.parse(b.game.ended_at!) - Date.parse(a.game.ended_at!) || b.game.id.localeCompare(a.game.id));
 }
@@ -143,7 +144,7 @@ export function HomePersonal({ weekStart, now, eloRows, weeklyGame, rank, activi
           <Link to="/leaderboard?period=week&division=all">My ranks <ArrowUpRight size={14}/></Link>
         </div>
         {weeklyGame?<HomeMatch game={weeklyGame.game} rivalry={weeklyGame.rivalry} weekly={weeklyGame} rank={rank}/>:
-          latest&&<HomeMatch game={latest.game} rivalry={latest.rivalry}/>}
+          latest&&<HomeMatch game={latest.game} rivalry={latest.rivalry} result={latest.result}/>}
       </div>
       {activity}
     </div>

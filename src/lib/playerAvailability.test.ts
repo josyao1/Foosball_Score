@@ -42,3 +42,18 @@ it('persists independently of appearance, rejects stale writes, and can be clear
  await second.updateAvailability(saved,null);
  expect((await repo.load()).players![0]).toMatchObject({name:'Josh',availability:null,availability_revision:2});
 });
+
+it('honors both Pacific midnights across a daylight saving change',()=>{
+ const plan={...out,startDate:'2026-03-08',returnDate:'2026-03-09'};
+ expect(activeAvailability(plan,new Date('2026-03-08T07:59:59Z'))).toBeNull();
+ expect(activeAvailability(plan,new Date('2026-03-08T08:00:00Z'))).toEqual(plan);
+ expect(activeAvailability(plan,new Date('2026-03-09T06:59:59Z'))).toEqual(plan);
+ expect(activeAvailability(plan,new Date('2026-03-09T07:00:00Z'))).toBeNull();
+ expect(activeAvailability({...plan,returnDate:''},'2026-03-07')).toBeNull();
+ expect(activeAvailability({...plan,returnDate:''},'2026-03-12')).toBeTruthy();
+});
+it('rejects impossible or nonpositive absence ranges',()=>{
+ for(const startDate of ['2026-02-30','2026-12-01','2026-12-02','']){
+  expect(()=>validateAvailability({...out,startDate})).toThrow(/date/i);
+ }
+});

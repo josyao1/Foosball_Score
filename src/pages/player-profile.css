@@ -1,7 +1,9 @@
 .profile-page { container:profile / inline-size;min-width:0;--profile-ink:color-mix(in srgb,var(--profile-color,var(--text)) 65%,var(--text)); }
-.profile-breadcrumb { display:flex;gap:8px;align-items:center;margin:0 0 18px;font-size:12px;color:var(--muted); }
-.profile-breadcrumb > span:last-child { overflow-wrap:anywhere;min-width:0; }
+.profile-breadcrumb { display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin:0 0 10px;font-size:12px;color:var(--muted); }
+.profile-breadcrumb > span:last-of-type { overflow-wrap:anywhere;min-width:0; }
 .profile-breadcrumb a { text-decoration:underline;text-underline-offset:3px; }
+.profile-actions { display:flex;align-items:center;gap:16px;margin-left:auto; }
+.profile-actions a { display:inline-flex;align-items:center;gap:5px;min-height:36px;white-space:nowrap; }
 .profile-hero { display:grid;grid-template-columns:96px minmax(0,1fr) auto;align-items:center;gap:22px;padding:20px 22px;border-top:3px solid var(--profile-ink);background:linear-gradient(110deg,color-mix(in srgb,var(--profile-color) 7%,var(--panel)),var(--panel) 75%);border-radius:6px 6px 0 0; }
 .profile-portrait { display:grid;place-items:center;width:96px;height:108px; }
 .profile-portrait .player-jersey { width:86px;max-height:108px;height:100%; }

@@ -1,4 +1,5 @@
 import { careerRecords } from './careerRecords';
+import { gameHighlights } from './records';
 import type { Tournament } from './tournaments';
 import type { Game, Player, Rivalry } from './types';
 import { goalPlayer, hasDistinctSides, sidePlayers } from './participants';
@@ -14,7 +15,7 @@ export interface BookCandidate {
   gameIds: string[]; context?: string; match?: OddityMatch;
 }
 export interface BookRecord {
-  id: string; chapter: BookChapter; title: string; unit: 'count' | 'clock' | 'time' | 'seconds' | 'rate';
+  id: string; chapter: BookChapter; title: string; unit: 'count' | 'clock' | 'time' | 'seconds' | 'preciseSeconds' | 'rate';
   explanation: string; lower?: boolean; candidates: BookCandidate[];
   holders: BookCandidate[]; featured?: BookCandidate; setAt?: string; previous?: number;
 }
@@ -28,6 +29,7 @@ const definitions: Omit<BookRecord, 'candidates' | 'holders'>[] = [
   {id:'highest',chapter:'matches',title:'Highest combined score',unit:'count',explanation:'Goals by both sides in one completed game.'},
   {id:'comeback',chapter:'matches',title:'Biggest winning comeback',unit:'count',explanation:'The largest deficit overcome by the eventual winner.'},
   {id:'leadChanges',chapter:'matches',title:'Most lead changes',unit:'count',explanation:'Changes of leader in one game. A tied score does not reset the previous leader.'},
+  {id:'leastLead',chapter:'matches',title:'Least time leading in a win',unit:'preciseSeconds',lower:true,explanation:'Total time the winner spent ahead in a full game, through the final goal. Ties and pauses don’t count as time ahead.'},
   {id:'matchPoints',chapter:'matches',title:'Most match points saved',unit:'count',explanation:'Goals scored by one side while the opponent was one goal from winning, including opponents’ own goals.'},
   {id:'run',chapter:'scoring',title:'Biggest scoring run',unit:'count',explanation:'Consecutive goals for one side, including opponents’ own goals.'},
   {id:'triple',chapter:'scoring',title:'Fastest three goals',unit:'seconds',lower:true,explanation:'Time from the first to third goal for one side. Opponents may score in between.'},
@@ -52,6 +54,7 @@ const definitions: Omit<BookRecord, 'candidates' | 'holders'>[] = [
 ];
 
 export function bookValue(record: Pick<BookRecord,'unit'>, value: number) {
+  if(record.unit === 'preciseSeconds') return (value/1000).toFixed(3)+'s';
   if(record.unit === 'rate') return Number((value*100).toFixed(1))+'%';
   if(record.unit === 'seconds') return `${Math.round(value/100)/10}s`;
   return record.unit === 'time' ? playingTimeLabel(value) : record.unit === 'clock' ? clock(value) : value.toLocaleString();
@@ -74,7 +77,7 @@ export function buildRecordBook(games: Game[], rivalries: Rivalry[], choices: Re
     return (format==='all'||(format==='singles'?singles:!singles)) && g.goals.every(goal=>Number.isFinite(goal.elapsed_ms)&&goal.elapsed_ms>=0);
   }).sort((a,b)=>Date.parse(a.ended_at!)-Date.parse(b.ended_at!)||a.id.localeCompare(b.id));
   const entries = new Map(definitions.map(d => [d.id,[] as BookCandidate[]]));
-  const add = (id:string,c:BookCandidate) => { if(c.value>0 || id==='triple' || id==='winRate') entries.get(id)!.push(c); };
+  const add = (id:string,c:BookCandidate) => { if(c.value>0 || id==='triple' || id==='winRate' || id==='leastLead') entries.get(id)!.push(c); };
   const accumulated = new Map<string,BookCandidate>();
   const increase = (id:string,key:string,amount:number,game:Game,label:string,players:Player[]=[],context?:string) => {
     if(amount<=0)return;
@@ -83,7 +86,7 @@ export function buildRecordBook(games: Game[], rivalries: Rivalry[], choices: Re
     accumulated.set(slot,c);add(id,c);
   };
   const beaten = new Map<string,Set<string>>(), streaks = new Map<string,BookCandidate>();
-  const legal:Game[]=[];
+  const legal=new Map<Game,ReturnType<typeof gameHighlights>>();
   for(const game of completed){
     const r=parents.get(game.rivalry_id)!,s=score(game.goals),w=winner(game);
     const all=[...sidePlayers(r,'a'),...sidePlayers(r,'b')];
@@ -92,10 +95,18 @@ export function buildRecordBook(games: Game[], rivalries: Rivalry[], choices: Re
     const candidate:BookCandidate={key:game.id,value:0,at,label:name,players:all,gameIds:[game.id],context:`${s.a}–${s.b}`};
     const high=Math.max(s.a,s.b),low=Math.min(s.a,s.b);
     if((high===10&&low<=8)||(high>10&&high-low===2)){
-      legal.push(game);
+      const highlights=gameHighlights(game);
+      legal.set(game,highlights);
+      const lead=highlights.winningLead;
+      if(lead){
+        const players=sidePlayers(r,lead.side);
+        const opponents=sidePlayers(r,lead.side==='a'?'b':'a');
+        add('leastLead',{...candidate,value:lead.ms,players,label:players.map(p=>p.name).join(' & '),
+          context:`vs ${opponents.map(p=>p.name).join(' & ')} · ${(lead.share*100).toFixed(1)}% of ${clock(time)}`});
+      }
       if(time>0)add('quickest',{...candidate,value:time,players:sidePlayers(r,w!),label:sidePlayers(r,w!).map(p=>p.name).join(' & '),context:`${name} · ${s.a}–${s.b}`});
       // Oddities retain the same full-length eligibility as the original Scorigami page.
-      for(const record of scorigamiRecords([game])){
+      for(const record of scorigamiRecords([game],legal)){
         const match=record.matches[0];if(!match)continue;
         const sides=match.run?[match.run.side]:match.moment?.side?[match.moment.side]:match.savedSides??match.holders.map(h=>h.side);
         const holders=[...new Set(sides)].flatMap(side=>sidePlayers(r,side));
@@ -127,7 +138,7 @@ export function buildRecordBook(games: Game[], rivalries: Rivalry[], choices: Re
     }
   }
   careerRecords(completed,parents,tournaments,format,add);
-  const featured=featuredRecordGames(scorigamiRecords(legal),choices);
+  const featured=featuredRecordGames(scorigamiRecords([...legal.keys()],legal),choices);
   return definitions.map(d=>{
     const snapshots=entries.get(d.id)!;
     const latest=new Map<string,BookCandidate>();

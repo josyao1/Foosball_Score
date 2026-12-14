@@ -1,3 +1,4 @@
+import {canSelectProfile} from './profile';
 import {leagueClient} from './supabase';
 import {emojiBody} from './commentEmojis';
 import {duration,orderedGoals,score} from './stats';
@@ -32,7 +33,7 @@ export function createLocalCommentsRepository(storage:Storage,owner:string,conte
    const {game,player}=active(input.gameId,input.authorPlayerId),body=input.kind==='emoji'?emojiBody(input.emojiId??''):validateCommentBody(input.body),data=read();
    const original=JSON.stringify({...input,body}),old=data.rows.find(r=>r.id===input.id);
    if(old){if(old.ownerId===owner&&data.originals[input.id]===original)return old;throw new Error('This message ID is already used.');}
-   if(!player)throw new Error('Choose a profile to comment.');
+   if(!player||!canSelectProfile(player))throw new Error('Choose a profile to comment.');
    if(input.replyToId&&!data.rows.some(r=>r.id===input.replyToId&&r.gameId===input.gameId))throw new Error('That reply is unavailable.');
    const now=Date.now(),recent=data.rows.filter(r=>r.ownerId===owner&&now-Date.parse(r.createdAt)<60000);
    if(recent.length>=20||recent.some(r=>now-Date.parse(r.createdAt)<3000))throw new Error('Wait a few seconds before sending another comment.');

@@ -3,10 +3,9 @@
 .book-chapters{display:flex;border-bottom:1px solid var(--line);gap:4px;overflow-x:auto;scrollbar-width:thin}.book-chapters button{flex:1;min-width:max-content;display:flex;justify-content:center;align-items:center;gap:12px;padding:10px 13px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:inherit;font-size:14px}.book-chapters button>span{font-family:Georgia,serif;font-size:12px;opacity:.65}.book-chapters button[aria-current]{border-bottom-color:var(--book-ink);background:#68432b0a;font-weight:700}.book-chapters button:hover{background:#68432b0a}
 .book-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 2px;font-size:12px}.book-toolbar>span,.book-toolbar>div{display:flex;align-items:center;gap:12px}.book-toolbar>div>span{min-width:45px;text-align:center;font-variant-numeric:tabular-nums}.book-toolbar .icon-button{width:36px;height:36px}.book-toolbar [aria-disabled=true]{opacity:.35;cursor:default}
 .book-binding{position:relative;border:1px solid #b99d7e;border-radius:4px 9px 9px 4px;box-shadow:0 3px 0 -1px #f6ebd9,0 4px 0 0 #cbb598,0 7px 0 -2px #f6ebd9,0 8px 0 -1px #cbb598,0 16px 30px -22px #49301e80;background:#fff7e9}.book-binding:after{content:'';position:absolute;inset:0 auto 0 calc(50% - 13px);width:26px;background:linear-gradient(90deg,transparent,#553a2410 43%,#7b5d3f29 50%,#fff8eb 53%,transparent);pointer-events:none;z-index:1}
-/* Only the open spread sizes the track. Keep other leaves in the horizontal snap sequence. */
+/* All leaves contribute to one responsive height, including during a swipe or page turn. */
 .book-track { display:flex;position:relative;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;border-radius:inherit;touch-action:manipulation }
 .book-track::-webkit-scrollbar { display:none }
-.book-track > .book-leaf:not(.book-leaf-current) { contain:size;overflow:clip }
 .book-leaf {
   --paper-edge:90deg;
   position:relative;flex:0 0 50%;min-width:0;box-sizing:border-box;

@@ -14,6 +14,7 @@ function open(path='/profile') {
 }
 it('follows the selected player on My profile and links to the complete game history',()=>{
  selectProfile('josh');open();
+ expect(screen.getByRole('link',{name:'Manage profile'}).getAttribute('href')).toBe('/profile/manage');
  expect(screen.getByRole('heading',{name:'Josh',level:1})).toBeTruthy();
  expect(screen.getByRole('link',{name:'All games'}).getAttribute('href')).toBe('/players/josh/games');
  act(()=>selectProfile('andrew'));
@@ -22,6 +23,7 @@ it('follows the selected player on My profile and links to the complete game his
 });
 it('shows the viewed player’s form without changing the selected identity',()=>{
  selectProfile('josh');open('/players/andrew?tab=form');
+ expect(screen.queryByRole('link',{name:'Manage profile'})).toBeNull();
  expect(screen.getByRole('heading',{name:'Andrew',level:1})).toBeTruthy();
  expect(screen.getByTestId('selected').textContent).toBe('josh');
  expect(within(screen.getByRole('region',{name:'Recent form'})).getByText('4.00')).toBeTruthy();

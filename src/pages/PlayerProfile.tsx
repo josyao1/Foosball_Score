@@ -5,7 +5,7 @@ import { ProfileHall, ProfileEfficiency } from '../components/ProfileInsights';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { BackLink } from '../components/PageHistory';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowUpRight, Award, UserRound } from 'lucide-react';
+import { ArrowUpRight, Award, Pencil, UserRound } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { openProfilePicker, useProfile } from '../lib/profile';
 import { fullPlayerProfile } from '../lib/playerProfile';
@@ -60,7 +60,14 @@ export function PlayerProfile() {
     return { badge, progress, next, ratio: next ? progress.count / next : 1 };
   }).filter(item => item.next).sort((a,b) => b.ratio - a.ratio).slice(0,3);
   return <section className="profile-page" style={{ '--profile-color': kit.color, '--passport-jersey': kit.color, '--passport-trim': kit.trim } as CSSProperties}>
-    <div className="profile-breadcrumb"><BackLink className="profile-back" to="/players">Players</BackLink><span>/</span><span>{p.name}</span><Link style={{marginLeft:"auto"}} to={`/compare?a=${encodeURIComponent(player.id)}`}>Compare <ArrowUpRight size={14}/></Link></div>
+    <div className="profile-breadcrumb">
+      <BackLink className="profile-back" to="/players">Players</BackLink>
+      {playerId && <><span>/</span><span>{p.name}</span></>}
+      <div className="profile-actions">
+        {!playerId && <Link to="/profile/manage"><Pencil size={13} aria-hidden="true"/>Manage profile</Link>}
+        <Link to={`/compare?a=${encodeURIComponent(player.id)}`}>Compare <ArrowUpRight size={14}/></Link>
+      </div>
+    </div>
     <div className="profile-card">
     <header className="profile-hero">
       <div className="profile-portrait"><PlayerJersey name={p.name} appearance={kit} showHeadshot/></div>

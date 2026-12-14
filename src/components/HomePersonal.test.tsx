@@ -28,6 +28,22 @@ it('offers the shared profile chooser when no valid player is selected',()=>{
  fireEvent.click(screen.getByRole('button',{name:'Choose your player'}));
  expect(open).toHaveBeenCalledOnce();window.removeEventListener(OPEN_PROFILE_EVENT,open);
 });
+it('shows the latest result from the viewer’s side and counts lead changes across ties',()=>{
+ selectProfile('j');
+ const latest=game('latest','s',2,4);
+ // B equalizes with an A own goal, takes the lead, then wins after another tie.
+ latest.goals[1].flags=['own_goal'];
+ latest.goals[3].actor_side='a';
+ state.games=[latest];
+ render(<MemoryRouter><PersonalSummary/></MemoryRouter>);
+ const card=()=>within(screen.getByRole('link',{name:/Your last game/}));
+ expect(card().getByText('Win')).toBeTruthy();
+ expect(card().getByText('Tied 2 times · 1 lead change')).toBeTruthy();
+ expect(card().getByRole('img',{name:'Goal difference after each goal'})).toBeTruthy();
+ act(()=>selectProfile('b'));
+ expect(card().getByText('Loss')).toBeTruthy();
+ expect(card().getByText('Tied 2 times · 1 lead change')).toBeTruthy();
+});
 it('separates weekly singles and team records and shows the latest score from the selected player’s side',()=>{
  selectProfile('JOSH');
  state.games=[game('solo','s',8,10),game('team','t',3,10,'2026-11-16T19:00:00Z'),game('older','t',10,8,'2026-11-10T19:00:00Z')];

@@ -22,7 +22,7 @@ import type {Game,Rivalry} from '../lib/types';
 import './record-book.css';
 
 const chapters=[
-  {id:'matches',title:'Match records',name:'Games for the ages',aside:'Under pressure',ids:['quickest','longest','highest','comeback','matchPoints','leadChanges']},
+  {id:'matches',title:'Match records',name:'Games for the ages',aside:'Under pressure',ids:['quickest','longest','highest','comeback','matchPoints','leadChanges','leastLead']},
   {id:'scoring',title:'Scoring',name:'A touch of magic',aside:'Every way to score',ids:['run','triple','rung','dunks','banks','ownGoals','specials']},
   {id:'players',title:'Player weeks',name:'A week to remember',aside:'Putting in the hours',ids:['playerWins','playerGoals','opponents','playerTime','playerGames','streak']},
   {id:'league',title:'League records',name:'The table never rests',aside:'Days that made history',ids:['weekGames','weekGoals','weekTime','dayGames','dayGoals','dayTime','rivalry']},

@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { useStore } from '../lib/store';
 import { playerPassports } from '../lib/players';
 import { playerChemistry } from '../lib/chemistry';
-import { activeAvailability, AVAILABLE, useAvailabilityDate, validateAvailability } from '../lib/playerAvailability';
+import { AvailabilityDates } from './AvailabilityDates';
+import { activeAvailability, plannedAvailability, AVAILABLE, useAvailabilityDate, validateAvailability } from '../lib/playerAvailability';
 import { PlayerPassportCard, type PassportTab } from '../pages/Players';
 import type { AvailabilityDraft, Player } from '../lib/types';
 import './player-availability.css';
@@ -28,14 +29,15 @@ function AvailabilityEditor({player,people,person,chemistry,select}:{
  // Keep the original revision with an edited draft so concurrent changes cannot be overwritten.
  const [edit,setEdit]=useState<{player:Player;draft:AvailabilityDraft}|null>(null);
  const [error,setError]=useState('');const [notice,setNotice]=useState('');
+ const [recordsOpen,setRecordsOpen]=useState(false);
  const [tab,setTab]=useState<PassportTab>('overview');
- const draft=edit?.draft??activeAvailability(player.availability,today)??AVAILABLE;
+ const saved=plannedAvailability((edit?.player??player).availability,today)??AVAILABLE;
+ const draft=edit?.draft??saved;
  const update=(patch:Partial<AvailabilityDraft>)=>{setEdit({player:edit?.player??player,draft:{...draft,...patch}});setError('');setNotice('');};
  async function save(event:React.FormEvent) {
   event.preventDefault();setError('');setNotice('');
   try {
-   const value=validateAvailability(draft);
-   if(value?.returnDate&&value.returnDate<=today)throw new Error('Choose a future return date, or mark the player available.');
+   const value=validateAvailability(draft,today);
    await updateAvailability(edit?.player??player,value);
    setEdit(null);setNotice('Saved for everyone.');
   } catch(e){setError(e instanceof Error?e.message:'Could not save availability.');}
@@ -43,15 +45,13 @@ function AvailabilityEditor({player,people,person,chemistry,select}:{
  return <div className="availability-preview-layout">
   <form className="availability-draft-controls" onSubmit={save}>
    <label>Player<select value={player.id} disabled={busy} onChange={event=>select(event.target.value)}>{people.map(p=><option key={p.key} value={p.key}>{p.name}</option>)}</select></label>
-   <label>Availability<select value={draft.status} disabled={busy} onChange={event=>update({status:event.target.value as AvailabilityDraft['status']})}><option value="available">Available</option><option value="out">Out</option></select></label>
+   <label>Availability<select value={draft.status} disabled={busy} onChange={event=>update({status:event.target.value as AvailabilityDraft['status'],startDate:draft.startDate??today})}><option value="available">Available</option><option value="out">Out</option></select></label>
    <label className="availability-status-text">Status text<input value={draft.reason} maxLength={48} disabled={busy||draft.status==='available'} placeholder="OOO, injured, on vacation…" onChange={event=>update({reason:event.target.value})}/></label>
-   <label>Estimated return<input type="date" value={draft.returnDate} min={today} disabled={busy||draft.status==='available'} onChange={event=>update({returnDate:event.target.value})}/></label>
-   {draft.returnDate&&draft.status==='out'&&<button type="button" className="text-button" disabled={busy} onClick={()=>update({returnDate:''})}>Return date unknown</button>}
-   <p>Automatically available at the start of the return date, Pacific time. Leave it blank to clear the status yourself.</p>
+   {draft.status==='out'&&<AvailabilityDates draft={draft} savedStart={saved.startDate} today={today} update={update} disabled={busy} returnLabel="Estimated return"/>}
    <button type="submit" disabled={busy||!edit}>{busy?'Saving…':'Save status'}</button>
    {edit&&<button type="button" disabled={busy} onClick={()=>{setEdit(null);setError('');setNotice('');}}>Reset changes</button>}
    {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
   </form>
-  <div className="availability-profile-preview"><PlayerPassportCard player={person} players={people} tab={tab} setTab={setTab} chemistry={chemistry} availability={activeAvailability(draft,today)}/></div>
+  <div className="availability-profile-preview"><PlayerPassportCard player={person} players={people} tab={tab} setTab={setTab} recordsOpen={recordsOpen} setRecordsOpen={setRecordsOpen} chemistry={chemistry} availability={activeAvailability(draft,today)}/></div>
  </div>;
 }

@@ -9,6 +9,7 @@ import type { Game, Rivalry } from '../lib/types';
 import { useChartScrub } from '../hooks/useChartScrub';
 import { useMomentumReplay } from '../hooks/useMomentumReplay';
 import { GOAL_PARTICLES, useGoalCelebration } from '../hooks/useGoalCelebration';
+import { LeadTime } from './LeadTime';
 import { GoalBall } from './GoalBall';
 import '../momentum.css';
 
@@ -141,5 +142,6 @@ function MomentumView({ game, rivalry, highlight, watchMoment }: Props) {
       </div>
       <p className="momentum-visually-hidden" id={`${id}-help`}>Drag or tap to inspect game time. Use arrow keys on the chart to step between goals. Use ← and → when a chart point has keyboard focus. Replay runs at {replay.speed}×; touch the chart to seek.</p>
     </>}
+    {game.ended_at && <LeadTime rivalry={rivalry} momentum={momentum}/>}
   </section>;
 }

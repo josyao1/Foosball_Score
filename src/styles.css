@@ -1168,15 +1168,32 @@ nav a {
     max-height: 240px;
   }
   .game-report-overview > .game-rung-stats {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    grid-template-columns: minmax(0, 1fr);
     padding: 16px 18px;
   }
   .game-report-overview .game-rung-stats > .section-heading {
     margin-bottom: 12px;
   }
+  .game-report-overview .game-rung-stats > .section-heading h2 {
+    line-height: 32px; /* Match the Momentum replay controls. */
+  }
+  .game-report-overview .game-rung-stats > .section-heading p {
+    margin-top: 4px;
+    font-size: 12px;
+  }
+  .game-report-overview .rung-table {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    width: 100%;
+  }
   .game-report-overview .rung-table-players {
     padding-bottom: 7px;
   }
   .game-report-overview .rung-table-field {
+    display: grid;
+    grid-auto-rows: 1fr;
     padding-top: 16px;
     padding-bottom: 16px;
   }

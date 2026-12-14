@@ -2,7 +2,7 @@ import {JumpLink} from './PageHistory';
 import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {MessageCircle,Send,CornerUpLeft,ChevronDown,ArrowDown,X} from 'lucide-react';
 import {useGameComments,useOptionalGameComments} from '../lib/useGameComments';
-import {useProfile,openProfilePicker} from '../lib/profile';
+import {useProfile,openProfilePicker,selectedPlayer} from '../lib/profile';
 import {score} from '../lib/stats';
 import {PlayerJersey} from './PlayerJersey';
 import {Dialog} from './Dialog';
@@ -11,7 +11,7 @@ import {CommentEmojiPicker} from './CommentEmojiPicker';
 import './game-comments.css';
 
 export function GameComments({archive=false}:{archive?:boolean}){
- const c=useGameComments(),profile=useProfile(),player=c.players.find(p=>p.id===profile||p.name.toLowerCase()===profile);
+ const c=useGameComments(),profile=useProfile(),player=selectedPlayer(c.players,profile);
  // Keep removed rows in the sync cache so replies can identify deleted parents.
  const visibleRows=useMemo(()=>c.rows.filter(row=>!row.deletedAt),[c.rows]);
  const visible=useRef(false), list=useRef<HTMLDivElement>(null),atBottom=useRef(true),previousIds=useRef(new Set<string>()),[unseen,setUnseen]=useState<string[]>([]);

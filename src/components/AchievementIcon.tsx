@@ -3,6 +3,7 @@ import type { AchievementId } from '../lib/achievements';
 export function AchievementIcon({id}:{id:AchievementId}) {
   const figure=<><circle cx="24" cy="15" r="3"/><path d="M20 20h8v11h-3v8h-2v-8h-3z"/></>;
   const art={
+    justInTime:<><circle cx="24" cy="24" r="17"/><path d="M24 10v14l-7 5M10 24h3m22 0h3M24 35v3"/><path d="M24 7a17 17 0 0 1 10 3L24 24Z" fill="currentColor" stroke="none"/></>,
     escape:<><path d="M16 22v-5a8 8 0 0 1 15-4M15 24h18v15H15zM25 26l-4 5 5 2-4 5"/></>,
     dunk:<><path d="M27 8L16 25h9l-4 12 14-19H25zM10 31v10h28V31M14 35h6m9 0h5"/></>,
     bank:<><path d="M10 10v28h28M14 14l18 10-14 10M26 24h6v6"/><circle cx="13" cy="13" r="3"/></>,

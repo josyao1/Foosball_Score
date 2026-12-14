@@ -72,7 +72,7 @@ export function usePageState<T>(name: string, initial: T) {
 
 const labels: Record<string, string> = {
   '/':'Home', '/games':'Game history', '/rivalries':'Rivalries', '/rivalries/all':'All rivalries',
-  '/tournaments':'Tournaments', '/profile':'My profile', '/players':'Players', '/elo':'Elo',
+  '/tournaments':'Tournaments', '/profile':'My profile', '/profile/manage':'Manage profile', '/players':'Players', '/elo':'Elo',
   '/compare':'Compare', '/leaderboard':'Leaderboard', '/divisions':'Divisions', '/league-stats':'League stats',
   '/league-history':'League history', '/record-book':'Record book', '/hall-of-fame':'Hall of Fame',
   '/changelog':'Changelog', '/backlog':'Backlog',

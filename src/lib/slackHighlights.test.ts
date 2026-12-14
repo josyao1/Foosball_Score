@@ -15,7 +15,7 @@ it('puts side-independent Scorigami first and excludes early or overplayed resul
 it('orders late comeback, saves, huge comeback, first win and losing streak as agreed',()=>{
  const g=game('bbbbbbbbbaaaaaaaaaaa');
  const history=Array.from({length:6},(_,i)=>game('bbbbbbbbbb',`loss-${i}`,10+i));
- expect(ids(g,history).slice(0,6)).toEqual(['scorigami','lateComeback','saves','hugeComeback','firstWin','longStreakBreak']);
+ expect(ids(g,history).slice(0,7)).toEqual(['scorigami','lateComeback','saves','justInTime','hugeComeback','firstWin','longStreakBreak']);
  const deuce=game('ab'.repeat(8)+'bababaaa');
  expect(ids(deuce)).toContain('saves');
  expect(ids(deuce).indexOf('saves')).toBeLessThan(ids(deuce).indexOf('bothMatchPoint'));
@@ -95,4 +95,23 @@ it('adds table game and goal milestones only on the crossing game, including own
  expect(lines).toContain('The 250th goal in foosball history was scored in this game.');
  const next=game('b','next',21);
  expect(slackHighlights(next,rivalry,[...history,crossing],[rivalry]).some(line=>line.includes('foosball history'))).toBe(false);
+});
+
+it('prioritizes an under-10% win above ordinary comebacks, below Scorigami and match-point saves',()=>{
+ const g=game('bbbbbbbbaaaaaaaaaa');
+ g.goals.at(-2)!.elapsed_ms=392136-7356;
+ g.goals.at(-1)!.elapsed_ms=392136;
+ const history=[game('ab'.repeat(8)+'aa','old',19)];
+ expect(ids(g).slice(0,3)).toEqual(['scorigami','justInTime','hugeComeback']);
+ expect(slackHighlights(g,rivalry,history,[rivalry])[0]).toBe('josh won after leading for just 7.4 seconds (1.9% of the game).');
+ g.goals.at(-1)!.elapsed_ms=400000;
+ g.goals.at(-2)!.elapsed_ms=380000;
+ expect(slackStoryCandidates(g,rivalry,history)[0].text).toContain('5.0% of the game');
+ g.goals.at(-2)!.elapsed_ms=360000;
+ expect(ids(g)).not.toContain('justInTime');
+ g.goals.at(-2)!.elapsed_ms++;
+ expect(slackStoryCandidates(g,rivalry,history)[0].text).toContain('under 10%');
+ const saves=game('bbbbbbbbb'+'a'.repeat(11));
+ saves.goals.at(-1)!.elapsed_ms=383000;
+ expect(ids(saves).slice(0,4)).toEqual(['scorigami','lateComeback','saves','justInTime']);
 });

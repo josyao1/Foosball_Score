@@ -48,6 +48,7 @@ const Rivalries = lazyPage(() => import('./pages/Rivalries').then(m => ({default
 const RecordBook = lazyPage(() => import('./pages/RecordBook').then(m => ({default:m.RecordBook})));
 const HallOfFame = lazyPage(() => import('./pages/HallOfFame').then(m => ({default:m.HallOfFame})));
 const Backlog = lazyPage(() => import('./pages/Backlog').then(m => ({default:m.Backlog})));
+const ManageProfile = lazyPage(() => import('./pages/ManageProfile').then(m => ({default:m.ManageProfile})));
 const Players = lazyPage(() => import('./pages/Players').then(m => ({default:m.Players})));
 const PlayerGameHistory = lazyPage(() => import('./pages/PlayerGameHistory').then(m => ({default:m.PlayerGameHistory})));
 const Leaderboard = lazyPage(() => import('./pages/Leaderboard').then(m => ({default:m.Leaderboard})));
@@ -120,6 +121,7 @@ function AppContent() {
               <Route path="/backlog" element={<Backlog />} />
               <Route path="/players" element={<Players />} />
               <Route path="/profile" element={<PlayerProfile />} />
+              <Route path="/profile/manage" element={<ManageProfile />} />
               <Route path="/players/:playerId" element={<PlayerProfile />} />
               <Route path="/players/:playerId/games" element={<PlayerGameHistory />} />
               <Route path="/compare" element={<Compare />} />

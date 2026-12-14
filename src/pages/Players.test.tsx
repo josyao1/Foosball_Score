@@ -30,6 +30,9 @@ it('renders style, result and best-game links without a search box',()=>{
   const passport=screen.getByRole('article',{name:'Josh passport'});
   expect(passport.querySelector('.passport-winrate strong')?.textContent).toBe('100%');
   expect(within(passport).getByRole('link',{name:/Won 10–0 against Brooks/}).getAttribute('href')).toBe('/game/g');
+  expect(screen.queryByRole('link',{name:'Manage profile'})).toBeNull();
+  expect(within(passport).queryByRole('link',{name:/Quickest win/})).toBeNull();
+  fireEvent.click(within(passport).getByRole('button',{name:/Personal bests/}));
   expect(within(passport).getByRole('link',{name:/Quickest win, 1:40/}).getAttribute('href')).toBe('/game/g');
   expect(passport.querySelector('.passport-rungs .passport-specialty')?.textContent).toBe('Goalie 100%');
   expect(passport.querySelector('.passport-finishes .passport-specialty')?.textContent).toBe('Not set yet');
@@ -111,15 +114,17 @@ it('defaults to a short overview and switches every passport together by keyboar
  expect(josh.getByRole('tab',{name:'Overview'}).getAttribute('aria-selected')).toBe('true');
 });
 
-it('shows earned colored mastery highlights on Overview and opens the shared badges page',()=>{
+it('keeps extra records aligned across cards and medals in the shared Badges tab',()=>{
  fixture.games=[game];fixture.rivalries=[rivalry];
  render(<MemoryRouter><Players/></MemoryRouter>);
- const passport=screen.getByRole('article',{name:'Josh passport'});
- const stamp=within(passport).getByRole('button',{name:'Bronze Goalie proficiency. View badges'});
- expect(stamp.className).toBe('medal-1');
- fireEvent.click(stamp);
+ const passport=within(screen.getByRole('article',{name:'Josh passport'}));
+ const toggle=passport.getByRole('button',{name:/Personal bests/});
+ fireEvent.click(toggle);
+ expect(screen.getAllByRole('button',{name:/Personal bests/,expanded:true})).toHaveLength(2);
+ fireEvent.click(toggle);
+ expect(screen.getAllByRole('button',{name:/Personal bests/,expanded:false})).toHaveLength(2);
+ fireEvent.click(passport.getByRole('tab',{name:'Badges'}));
  for(const card of screen.getAllByRole('article'))expect(within(card).getByRole('region',{name:'IXL mastery badges'})).toBeTruthy();
- expect(document.activeElement).toBe(within(passport).getByRole('tab',{name:/Badges/}));
 });
 
 it('keeps the viewport and selected player in place when a tab change causes a browser scroll adjustment',()=>{
@@ -186,6 +191,10 @@ it('identifies each player’s teammate in recent team games and uses result bal
  const row=josh.getByRole('list',{name:'Recent games'});
  expect(row.textContent).toContain('vs Andrew and Max');
  expect(row.textContent).toContain('with Brooks');
+ const time=row.querySelector('time')!;
+ expect(time.dateTime).toBe(game.started_at);
+ expect(time.title).toBe('Nov 3, 2026 · 10:00 AM PST');
+ expect(time.parentElement?.textContent).toContain('with Brooks');
  expect(row.querySelector('.result-W .goal-ball')).toBeTruthy();
  const andrew=within(screen.getByRole('article',{name:'Andrew passport'})).getByRole('list',{name:'Recent games'});
  expect(andrew.textContent).toContain('with Max');
@@ -199,6 +208,7 @@ it('puts favorites before recent form and keeps record links without scouting no
  expect(josh.queryByRole('button',{name:/Scouting note/})).toBeNull();
  const headings=josh.getAllByRole('heading').map(h=>h.textContent);
  expect(headings.indexOf('Signature finish')).toBeLessThan(headings.indexOf('Recent form'));
+ fireEvent.click(josh.getByRole('button',{name:/Personal bests/}));
  expect(josh.getByRole('link',{name:/Biggest run/}).getAttribute('href')).toBe('/game/g');
  expect(card.querySelectorAll('.passport-records dt')).toHaveLength(3);
 });

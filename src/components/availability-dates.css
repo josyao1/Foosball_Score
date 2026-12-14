@@ -1,0 +1,3 @@
+.availability-dates {grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,158px),1fr));gap:12px;min-width:0}
+.availability-dates label {min-width:0}
+.availability-dates small {grid-column:1/-1;color:var(--muted);font-size:12px;line-height:1.5}

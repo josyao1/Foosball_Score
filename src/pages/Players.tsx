@@ -9,7 +9,7 @@ import { useProfile, profileFirst } from "../lib/profile";
 import { playerDivision } from '../lib/divisions';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Award, Plus, Users } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Plus, Users } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { activeAvailability, useAvailabilityDate } from '../lib/playerAvailability';
 import { FINISH_LABELS, FINISH_TYPES, playerPassports, RUNG_LABELS } from '../lib/players';
@@ -21,7 +21,6 @@ import { gameDate, gameTime } from '../lib/time';
 import { GoalBall } from '../components/GoalBall';
 import { PassportGameList } from '../components/PassportGameList';
 import { Achievements } from '../components/Achievements';
-import { MASTERY, TIERS } from '../lib/mastery';
 import { MasteryBadges } from '../components/MasteryBadges';
 import { PlayerCarousel } from '../components/PlayerCarousel';
 import { usePlayerAppearance } from '../lib/PlayerAppearanceContext';
@@ -38,16 +37,19 @@ const share = (count: number, total: number) => total ? Math.round(count/total*1
 
 const passportTabs = ['overview','scoring','chemistry','badges','recent'] as const;
 export type PassportTab = typeof passportTabs[number];
-export function PlayerPassportCard({ player: p, schedule, players, tab, setTab, chemistry, availability }: { player: PlayerPassport; schedule?:Schedule; players:PlayerPassport[]; tab:PassportTab; setTab:(tab:PassportTab)=>void; chemistry?:PlayerChemistry; availability?:AvailabilityDraft|null }) {
+export function PlayerPassportCard({ player: p, schedule, players, tab, setTab, recordsOpen, setRecordsOpen, chemistry, availability }: { recordsOpen:boolean; setRecordsOpen:(open:boolean)=>void; player: PlayerPassport; schedule?:Schedule; players:PlayerPassport[]; tab:PassportTab; setTab:(tab:PassportTab)=>void; chemistry?:PlayerChemistry; availability?:AvailabilityDraft|null }) {
   const jerseyOut=availability?.status==='out';
   const kit = usePlayerAppearance(p.name);
   const team = kit.subtitle;
-  const stamps=MASTERY.map(b=>({...b,level:p.mastery[b.id].earned.length})).filter(b=>b.level>0).sort((a,b)=>b.level-a.level).slice(0,3);
   const tabId = useId();
   const tabsRef = useRef<HTMLDivElement>(null);
   const scrollBeforeSwitch = useRef<{x:number;anchorTop:number;page:HTMLElement|null;pageTop:number;list:HTMLElement|null;left:number;top:number}|null>(null);
   function selectPage(next:PassportTab) {
     if(next===tab)return;
+    rememberPosition();
+    setTab(next);
+  }
+  function rememberPosition() {
     const list=tabsRef.current?.closest<HTMLElement>('.player-carousel-list')??null;
     const y=window.scrollY,page=tabsRef.current?.closest<HTMLElement>('.players-page')??null;
     const anchorTop=tabsRef.current?.getBoundingClientRect().top??0;
@@ -56,7 +58,6 @@ export function PlayerPassportCard({ player: p, schedule, players, tab, setTab, 
     // Hold the document open through the commit so a shorter panel cannot clamp
     // the scroll position before we restore the clicked tab's viewport position.
     if(page && pageRect)page.style.minHeight=`${pageRect.height}px`;
-    setTab(next);
   }
   useLayoutEffect(()=>{
     const tabs=tabsRef.current,active=tabs?.querySelector<HTMLElement>('[aria-selected="true"]');
@@ -80,7 +81,7 @@ export function PlayerPassportCard({ player: p, schedule, players, tab, setTab, 
     if(previous.page)previous.page.style.minHeight=`${Math.max(0,targetY+window.innerHeight-previous.pageTop)}px`;
     if(window.scrollY!==targetY||window.scrollX!==previous.x)
       window.scrollTo({left:previous.x,top:targetY,behavior:'instant'});
-  },[tab]);
+  },[tab,recordsOpen]);
   const bests = [
     {label:'Biggest run',caption:'Goal run',record:p.bestRun,value:`${p.bestRun?.value} straight`},
     {label:'Winning comeback',caption:'Comeback',record:p.bestComeback,value:`${p.bestComeback?.value} down`},
@@ -118,11 +119,17 @@ export function PlayerPassportCard({ player: p, schedule, players, tab, setTab, 
       </p></section>
     </div>
     <section className="passport-form" aria-label="Recent form">
-      <div><h3>Recent form</h3><span>Oldest → latest</span></div>
-      {p.recent.length ? <ol>{p.recent.map(result=><li key={result.game.id}><Link className={`form-stamp result-${result.result}`} to={`/game/${result.game.id}`} title={`${result.result === 'W' ? 'Won' : result.result === 'L' ? 'Lost' : 'Drew'} ${result.own}–${result.against} vs ${result.opponent} · ${gameDate(result.game.started_at)}, ${gameTime(result.game.started_at)}`} aria-label={`${result.result === 'W' ? 'Won' : result.result === 'L' ? 'Lost' : 'Drew'} ${result.own}–${result.against} against ${result.opponent}, ${gameDate(result.game.started_at)}, ${gameTime(result.game.started_at)}`}>{result.result}</Link></li>)}</ol> : <span className="passport-muted">No finished games</span>}
+      <h3>Recent form</h3>
+      {p.recent.length ? <ol aria-label="Oldest to latest">{p.recent.map(result=><li key={result.game.id}><Link className={`form-stamp result-${result.result}`} to={`/game/${result.game.id}`} title={`${result.result === 'W' ? 'Won' : result.result === 'L' ? 'Lost' : 'Drew'} ${result.own}–${result.against} vs ${result.opponent} · ${gameDate(result.game.started_at)}, ${gameTime(result.game.started_at)}`} aria-label={`${result.result === 'W' ? 'Won' : result.result === 'L' ? 'Lost' : 'Drew'} ${result.own}–${result.against} against ${result.opponent}, ${gameDate(result.game.started_at)}, ${gameTime(result.game.started_at)}`}>{result.result}</Link></li>)}</ol> : <span className="passport-muted">No finished games</span>}
     </section>
-    {stamps.length>0&&<div className="passport-stamps" aria-label="Mastery highlights">{stamps.map(b=><button key={b.id} type="button" className={`medal-${b.level}`} title={`${TIERS[b.level-1]} · ${b.label}`} aria-label={`${TIERS[b.level-1]} ${b.label}. View badges`} onClick={()=>{selectPage('badges');document.getElementById(`${tabId}-badges`)?.focus({preventScroll:true});}}><Award size={16} aria-hidden="true"/><span>{b.label.replace(' proficiency','').replace('All four rungs mastered','All four rungs')}</span></button>)}</div>}
-    <section className="passport-bests" aria-label="Personal bests"><div className="passport-bests-heading"><h3>Personal bests</h3><span>Best win streak <strong>{p.bestStreak}</strong></span></div>
+    <section className="passport-bests" aria-label="Personal bests">
+      <button type="button" className="passport-bests-heading" aria-expanded={recordsOpen} aria-controls={`${tabId}-bests`}
+        onClick={()=>{rememberPosition();setRecordsOpen(!recordsOpen);}}>
+        <span>Personal bests</span>
+        <span>Best streak <strong>{p.bestStreak}W</strong></span>
+        <ChevronDown size={15} aria-hidden="true"/>
+      </button>
+      <div id={`${tabId}-bests`} hidden={!recordsOpen}>
       <dl className="passport-records">
         {bests.map(({label,caption,record,value})=><div key={label}>
           <dt>{caption}</dt>
@@ -133,6 +140,7 @@ export function PlayerPassportCard({ player: p, schedule, players, tab, setTab, 
         <span>1v1</span>
         <span>Avg. game <strong>{p.singlesTimedGames ? clock(Math.round(p.singlesTimedMs / p.singlesTimedGames)) : '—'}</strong></span>
         <span>Schedule strength <strong>{scheduleRank(schedule)}</strong>{schedule && ` · ${opponentElo(schedule)} avg. opponent Elo`}</span>
+      </div>
       </div>
     </section>
       </>}
@@ -175,6 +183,7 @@ export function Players() {
   // Keep expired shared picks from reappearing after later game edits.
   useScoutingManager();
   const chemistry=useMemo(()=>playerChemistry(games,rivalries),[games,rivalries]);
+  const [recordsOpen,setRecordsOpen]=useState(false);
   const [creating,setCreating] = useState(false);
   const [tab,setTab] = useState<PassportTab>('overview');
   const pageRef=useRef<HTMLElement>(null);
@@ -198,7 +207,7 @@ export function Players() {
   const visible = profileFirst(ranked, p => p.key === profile || p.name.trim().toLowerCase() === profile);
   const availabilityFor = (p:PlayerPassport) => activeAvailability(players?.find(player=>player.id===p.key)?.availability,today);
   const passport = (p:PlayerPassport) => <PlayerPassportCard schedule={schedules.get(p.key)} player={p} players={people}
-    tab={tab} setTab={setTab} chemistry={chemistry[p.key]} availability={availabilityFor(p)}/>;
+    tab={tab} setTab={setTab} recordsOpen={recordsOpen} setRecordsOpen={setRecordsOpen} chemistry={chemistry[p.key]} availability={availabilityFor(p)}/>;
   return <section ref={pageRef} className="players-page">
     <header className="players-heading"><div><h1>Players</h1></div><button className="button primary" onClick={()=>setCreating(true)}><Plus size={18}/>New player</button></header>
     {visible.length ? (

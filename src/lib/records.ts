@@ -1,5 +1,6 @@
 import { creditedSide, isWinningScore, matchPointSide, orderedGoals, score, winner } from './stats';
 import { RUNGS, otherSide } from './types';
+import { eligible } from './tournaments';
 import type { Game, Side } from './types';
 
 export type RecordKind = 'run' | 'burst' | 'quickest' | 'longest' | 'drought' | 'triple' | 'response' | 'comeback' | 'leadChanges';
@@ -76,7 +77,12 @@ export function gameHighlights(game: Game) {
     if (largestDeficit[w] > 0) moments.comeback = { kind: 'comeback', value: largestDeficit[w], side: w, start: deficitIndex[w], end: goals.length - 1 };
   }
   if (leadChanges) moments.leadChanges = { kind: 'leadChanges', value: leadChanges, side: null, start: 0, end: goals.length - 1 };
-  return { moments, scores, goals, timeAhead, totalMs: lastTime, leadChanges, reachedDeuce, hadMatchPoint, largestDeficit, allRungs: (['a', 'b'] as const).filter(side => rungSets[side].size === RUNGS.length) };
+  // Only full league wins with a usable clock qualify. Tied time is part of the denominator.
+  const winningLead = w && moments.quickest && !game.deleted_at && eligible(game) && lastTime > 0
+    && goals.every(g => Number.isFinite(g.elapsed_ms) && g.elapsed_ms >= 0)
+    ? {side: w, ms: timeAhead[w], share: timeAhead[w] / lastTime}
+    : null;
+  return { moments, scores, goals, timeAhead, winningLead, totalMs: lastTime, leadChanges, reachedDeuce, hadMatchPoint, largestDeficit, allRungs: (['a', 'b'] as const).filter(side => rungSets[side].size === RUNGS.length) };
 }
 export interface BookRecord { game: Game; moment: Moment; ties: number }
 export function recordBook(games: Game[]) {

@@ -27,26 +27,33 @@ export function slackStoryCandidates(game:Game,rivalry:Rivalry,games:Game[]):Sla
  if(late)add('lateComeback','comeback',2,late[otherSide(win)]-late[win],`${name(win)} came back from ${late[win]}–${late[otherSide(win)]} to win.`);
  const saved=h.goals.filter((goal,i)=>creditedSide(goal)===win&&matchPointSide(h.scores[i])===otherSide(win)).length;
  if(saved>=3)add('saves','matchPoints',3,saved,`${name(win)} saved ${saved} match points.`);
+ const lead=h.winningLead;
+ if(lead && lead.share<0.10){
+  const seconds=Number((lead.ms/1000).toFixed(1));
+  const duration=seconds<0.1?'under a second':`just ${seconds} ${seconds===1?'second':'seconds'}`;
+  const percent=lead.share>=0.0995?'under 10%':`${(lead.share*100).toFixed(1)}%`;
+  add('justInTime','leadTime',4,1-lead.share,`${name(win)} won after leading for ${duration} (${percent} of the game).`);
+ }
  const comeback=h.moments.comeback;
- if(comeback&&comeback.value>=5)add('hugeComeback','comeback',4,comeback.value,`${name(win)} overturned a ${comeback.value}-goal deficit.`);
+ if(comeback&&comeback.value>=5)add('hugeComeback','comeback',5,comeback.value,`${name(win)} overturned a ${comeback.value}-goal deficit.`);
  const rivalryHistory=prior.filter(g=>g.rivalry_id===rivalry.id).sort((a,b)=>earlier(b,a));
  const priorLosses=rivalryHistory.filter(g=>winner(g)===otherSide(win)).length;
- if(priorLosses>=3&&!rivalryHistory.some(g=>winner(g)===win))add('firstWin','history',5,priorLosses,`${name(win)} beats ${name(otherSide(win))} for the first time, after ${priorLosses} losses.`);
+ if(priorLosses>=3&&!rivalryHistory.some(g=>winner(g)===win))add('firstWin','history',6,priorLosses,`${name(win)} beats ${name(otherSide(win))} for the first time, after ${priorLosses} losses.`);
  let streak=0;
  for(const previous of rivalryHistory){if(winner(previous)!==otherSide(win))break;streak++;}
- if(streak>=5)add('longStreakBreak','history',6,streak,`${name(win)} ends a ${streak}-game losing streak against ${name(otherSide(win))}.`);
- if(h.hadMatchPoint.a&&h.hadMatchPoint.b)add('bothMatchPoint','matchPoints',7,0,'Both sides were one goal from winning.');
+ if(streak>=5)add('longStreakBreak','history',7,streak,`${name(win)} ends a ${streak}-game losing streak against ${name(otherSide(win))}.`);
+ if(h.hadMatchPoint.a&&h.hadMatchPoint.b)add('bothMatchPoint','matchPoints',8,0,'Both sides were one goal from winning.');
  if(comeback&&comeback.value>=3&&comeback.value<=4){
   const s=h.scores[comeback.start+1];
-  add('comeback','comeback',8,comeback.value,`${name(win)} recovered from ${s[win]}–${s[otherSide(win)]} to win.`);
+  add('comeback','comeback',9,comeback.value,`${name(win)} recovered from ${s[win]}–${s[otherSide(win)]} to win.`);
  }
- if(h.leadChanges>=4)add('leadChanges','leadChanges',9,h.leadChanges,`The lead changed hands ${h.leadChanges} times.`);
+ if(h.leadChanges>=4)add('leadChanges','leadChanges',10,h.leadChanges,`The lead changed hands ${h.leadChanges} times.`);
  const run=h.moments.run;
- if(run?.side&&run.value>=7)add('run','run',10,run.value,`${name(run.side)} scored ${run.value} unanswered goals.`);
+ if(run?.side&&run.value>=7)add('run','run',11,run.value,`${name(run.side)} scored ${run.value} unanswered goals.`);
  let closing=0;
  for(const goal of [...h.goals].reverse()){if(creditedSide(goal)!==win)break;closing++;}
- if(closing>=5)add('closing','run',11,closing,`${name(win)} scored the final ${closing} goals to take it.`);
- if(streak>=3&&streak<=4)add('streakBreak','history',12,streak,`${name(win)} ends a ${streak}-game losing streak against ${name(otherSide(win))}.`);
+ if(closing>=5)add('closing','run',12,closing,`${name(win)} scored the final ${closing} goals to take it.`);
+ if(streak>=3&&streak<=4)add('streakBreak','history',13,streak,`${name(win)} ends a ${streak}-game losing streak against ${name(otherSide(win))}.`);
  for(const side of ['a','b'] as const){
   const goals=h.goals.filter(g=>g.actor_side===side&&!g.flags.includes('own_goal'));
   for(const flag of ['bank','dunk'] as const){

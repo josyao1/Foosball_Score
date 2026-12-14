@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { PlayerAvailabilitySettings } from './PlayerAvailabilitySettings';
+import { availabilityDate } from '../lib/playerAvailability';
 import { Players } from '../pages/Players';
 import { PlayerJersey } from './PlayerJersey';
 import type { Player } from '../lib/types';
@@ -22,7 +23,7 @@ it('starts available, previews custom status, and saves for the chosen player',a
  expect(screen.getByLabelText('Out')).toBeTruthy();
  fireEvent.click(screen.getByRole('button',{name:'Save status'}));
  await waitFor(()=>expect(screen.getByRole('status').textContent).toBe('Saved for everyone.'));
- expect(fixture.updateAvailability).toHaveBeenCalledWith(expect.objectContaining({id:'j'}),{status:'out',reason:'Sprained wrist',returnDate:'2099-12-01'});
+ expect(fixture.updateAvailability).toHaveBeenCalledWith(expect.objectContaining({id:'j'}),{status:'out',reason:'Sprained wrist',startDate:availabilityDate(),returnDate:'2099-12-01'});
 });
 it('keeps unsaved edits and shows save errors',async()=>{
  fixture.updateAvailability.mockRejectedValueOnce(new Error('Availability changed on another device.'));
@@ -44,4 +45,15 @@ it('only fades profile jerseys and restores the normal profile at the return dat
  expect(container.querySelector('.passport-portrait-out')).toBeNull();
  expect(screen.queryByLabelText('Out')).toBeNull();
  expect(screen.getByText('First game still to come')).toBeTruthy();
+});
+
+it('keeps a scheduled absence editable without showing the OUT tag early',async()=>{
+ fixture.players[0].availability={status:'out',startDate:'2099-07-01',returnDate:'2099-07-04',reason:'Away'};
+ render(<MemoryRouter><PlayerAvailabilitySettings/></MemoryRouter>);
+ expect(screen.getByDisplayValue('2099-07-01')).toBeTruthy();
+ expect(screen.queryByLabelText('Out')).toBeNull();
+ fireEvent.change(screen.getByLabelText('Start date'),{target:{value:'2099-07-02'}});
+ fireEvent.click(screen.getByRole('button',{name:'Save status'}));
+ await screen.findByRole('status');
+ expect(fixture.updateAvailability).toHaveBeenCalledWith(expect.objectContaining({id:'j'}),{status:'out',reason:'Away',startDate:'2099-07-02',returnDate:'2099-07-04'});
 });

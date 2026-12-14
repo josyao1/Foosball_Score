@@ -1,7 +1,7 @@
 import {sampleLeague} from './tournamentPreview';
 import type {Attachment} from './attachGame';
 import { PlayerAppearanceContext } from './PlayerAppearanceContext';
-import { useProfile, selectProfile } from './profile';
+import { useProfile, selectProfile, canSelectProfile } from './profile';
 import { defaultLineup, rosterKey, sidePlayers } from './participants';
 import {
   createContext,
@@ -201,8 +201,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const store = useDataStore();
   const profile=useProfile();
   useEffect(()=>{
-    const player=store.players?.find(p=>p.name.trim().toLowerCase()===profile);
-    if(player&&profile!==player.id)selectProfile(player.id);
+    const player=store.players?.find(p=>p.id===profile||p.name.trim().toLowerCase()===profile);
+    if(player&&!canSelectProfile(player))selectProfile(null);
+    else if(player&&profile!==player.id)selectProfile(player.id);
   },[profile,store.players]);
   return <Context.Provider value={store}><PlayerAppearanceContext.Provider value={store.players??[]}>{children}</PlayerAppearanceContext.Provider></Context.Provider>;
 }

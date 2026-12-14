@@ -174,3 +174,31 @@ it('awards Wrong way for an own goal while holding match point immediately befor
    expect(earnedAchievements({...g,ended_at:null},'a')).not.toContain('wrongWay');
  }
 });
+
+it('awards Just in time below 5% only, counting tied time and stopping at the winning goal',()=>{
+ const g=game('ba'.repeat(8)+'aa');
+ // Leading for the final 10s of 180s is enough for Slack but not the badge.
+ expect(earnedAchievements(g,'a')).not.toContain('justInTime');
+ g.goals.at(-2)!.elapsed_ms=171000;
+ expect(earnedAchievements(g,'a')).not.toContain('justInTime');
+ g.goals.at(-2)!.elapsed_ms++;
+ expect(earnedAchievements(g,'a')).toContain('justInTime');
+ expect(earnedAchievements(g,'b')).not.toContain('justInTime');
+ expect(earnedAchievements({...g,deleted_at:g.ended_at},'a')).not.toContain('justInTime');
+ expect(earnedAchievements({...g,ended_at:null},'a')).not.toContain('justInTime');
+ g.goals.forEach(goal=>goal.elapsed_ms=0);
+ expect(earnedAchievements(g,'a')).not.toContain('justInTime');
+});
+
+it('backfills both winning teammates and preserves the first unlock and repeat games',()=>{
+ const r={id:'r',player_a:'Josh and Brooks',player_b:'Andrew',created_at:''};
+ const old=game('bbbbbbbbaaaaaaaaaa','old');
+ const repeat={...game('ba'.repeat(8)+'aa','repeat'),ended_at:'2026-11-04T18:10:00Z'};
+ for(const g of [old,repeat]) g.goals.at(-1)!.elapsed_ms=178000;
+ const people=playerPassports([repeat,old],[r]);
+ expect(people.filter(p=>p.achievements.justInTime).map(p=>p.name).sort()).toEqual(['Brooks','Josh']);
+ for(const p of people.filter(p=>p.achievements.justInTime)){
+  expect(p.achievements.justInTime?.id).toBe('old');
+  expect(p.achievementHistory.justInTime?.map(g=>g.id)).toEqual(['old','repeat']);
+ }
+});
