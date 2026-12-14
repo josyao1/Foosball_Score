@@ -41,6 +41,20 @@ it('defaults old preview links to the complete matchup directory with only two v
   fireEvent.click(screen.getByRole('button', { name: 'Matchups' }));
   expect(screen.getByLabelText('Search matchups')).toBeTruthy();
 });
+it('uses full tickets beyond the featured nine and shows the selected side’s last five finished results', () => {
+  data.rivalries = Array.from({length:11}, (_,i) => rivalry('r'+i,[player('other'+i)],[josh]));
+  data.games = [...'aabbab'].map((side,i) => game(String(i),'r10',side as Side));
+  data.games.push({...game('live','r10','a'),ended_at:null});
+  render(<MemoryRouter><RivalryPreviews /></MemoryRouter>);
+  const tickets = screen.getByRole('region',{name:'Rivalry matchups'}).querySelectorAll('a.rv-ticket');
+  expect(tickets).toHaveLength(11);
+  const first = tickets[0];
+  expect(first.getAttribute('href')).toBe('/rivalry/r10');
+  expect(first.querySelector('.rv-team b')?.textContent).toBe('josh');
+  expect(first.querySelector('.rv-form')?.textContent).toBe('LWWLW');
+  expect(first.querySelector('.rv-last b')?.textContent).toBe('1–0');
+  expect(tickets[10].textContent).toContain('First meeting');
+});
 it('mirrors records in the singles grid and excludes team games', () => {
   fixture();
   render(<MemoryRouter initialEntries={['/?preview=grid']}><RivalryPreviews /></MemoryRouter>);

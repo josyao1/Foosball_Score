@@ -1,51 +1,21 @@
 import { SearchField } from '../SearchField';
 import { BackLink, usePageState } from '../PageHistory';
-import { RivalryTime } from '../RivalryTime';
-import { useMemo, type CSSProperties } from 'react';
+import { RivalryTicket } from '../views/RivalryViews';
+import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowUpRight } from 'lucide-react';
 import { useStore } from '../../lib/store';
 import { useProfile } from '../../lib/profile';
-import { displayTeams, matchesProfile } from '../../lib/participants';
+import { matchesProfile } from '../../lib/participants';
 import { playerAppearance } from '../../lib/playerAppearance';
-import { gameScore, winner } from '../../lib/stats';
-import { otherSide, type Player, type Side } from '../../lib/types';
+import { otherSide, type Player } from '../../lib/types';
 import { PlayerJersey } from '../PlayerJersey';
 import { buildEntries, rivalryPeople, sortEntries, type Entry } from './model';
 import './rivalry-preview.css';
 
 const views = [['matchups', 'Matchups'], ['grid', 'H2H grid']] as const;
 const names = (people: Player[]) => people.map(p => p.name).join(' & ');
-const date = (value: string) => Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Los_Angeles' }) : 'No games yet';
 function Kits({ people }: { people: Player[] }) {
   return <span className="rp-kits">{people.map(p => <PlayerJersey key={p.id} name={p.name} appearance={playerAppearance(p)} decorative />)}</span>;
-}
-function Recent({ entry, compact = false }: { entry: Entry; compact?: boolean }) {
-  const recent = compact && !entry.solo ? entry.recent.slice(-3) : entry.recent;
-  if (!recent.length) return null;
-  return <span className="rp-recent"><small>Last {recent.length}</small><span>{recent.map(g => {
-    const side = winner(g), s = gameScore(g);
-    return <span key={g.id} role="img" aria-label={side ? `${names(entry.members[side])} won` : 'Draw'} title={`${date(g.ended_at!)} · ${side ? `${names(entry.members[side])} won` : 'Draw'} · ${s.a}–${s.b}`}>
-      {side ? <Kits people={entry.members[side]} /> : <span>—</span>}
-    </span>;
-  })}</span></span>;
-}
-function Matchup({ entry, profile }: { entry: Entry; profile: string | null }) {
-  const left: Side = displayTeams(entry.rivalry, profile)[0].side;
-  const right = otherSide(left), a = entry.stats.wins[left], b = entry.stats.wins[right];
-  const total = a + b;
-  const colors = (side: Side) => entry.members[side].map(p => playerAppearance(p).color);
-  const paint = (side: Side) => `linear-gradient(90deg, ${colors(side).join(', ')}, ${colors(side).at(-1)})`;
-  return <Link className="rp-matchup" to={`/rivalry/${entry.rivalry.id}`}>
-    <span className="rp-matchup-meta"><span>{entry.members[left].length}v{entry.members[right].length}</span><RivalryTime ms={entry.stats.playingMs}/><span>{entry.live ? <b className="rp-live">Live</b> : entry.stats.completed ? date(entry.last) : 'Not played'}</span></span>
-    <span className="rp-matchup-duel">
-      <span className="rp-team"><Kits people={entry.members[left]} /><b>{names(entry.members[left])}</b></span>
-      <span className="rp-record" aria-label={`${a}–${b} series wins`}><strong>{a}<span>–</span>{b}</strong></span>
-      <span className="rp-team"><Kits people={entry.members[right]} /><b>{names(entry.members[right])}</b></span>
-    </span>
-    <span className="rp-balance" aria-hidden="true" style={{ '--rp-left': paint(left), '--rp-right': paint(right) } as CSSProperties}><i style={{ flex: total ? a : 1 }} /><i style={{ flex: total ? b : 1 }} /></span>
-    <span className="rp-matchup-footer"><small>{entry.stats.completed} {entry.stats.completed === 1 ? 'game' : 'games'}{entry.stats.draws ? ` · ${entry.stats.draws} drawn` : ''}</small><Recent entry={entry} compact /><ArrowUpRight size={14} aria-hidden="true" /></span>
-  </Link>;
 }
 function Matrix({ entries, people, profile }: { entries: Entry[]; people: Player[]; profile: string | null }) {
   const solo = entries.filter(e => e.solo);
@@ -71,7 +41,7 @@ export default function RivalryPreviews() {
   const [params, setParams] = useSearchParams();
   const view = (params.get('view') ?? params.get('preview')) === 'grid' ? 'grid' : 'matchups';
   const [query, setQuery] = usePageState('query',''), [scope, setScope] = usePageState('scope','all'), [sort, setSort] = usePageState('sort','played');
-  const entries = useMemo(() => buildEntries(rivalries, games), [rivalries, games]);
+  const entries = useMemo(() => buildEntries(rivalries, games, profile), [rivalries, games, profile]);
   const people = useMemo(() => rivalryPeople(entries), [entries]);
   const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const filtered = entries.filter(e => {
@@ -89,8 +59,10 @@ export default function RivalryPreviews() {
         <SearchField className="rp-search" label="Search matchups" placeholder="Find a matchup" value={query} onChange={setQuery}/>
         <select aria-label="Sort rivalries" value={sort} onChange={e => setSort(e.target.value)}><option value="played">Most played</option><option value="closest">Closest · 5+ games</option><option value="recent">Recently played</option></select>
       </div>
-      {ordered.length>0 && <h2 className="rp-series-label">Series wins</h2>}
-      <div className="rp-matchups">{ordered.map(e => <Matchup key={e.rivalry.id} entry={e} profile={profile} />)}</div>
+      {ordered.length>0 && <section className="rv-views" aria-label="Rivalry matchups">
+        <h2 className="rp-series-label">Series wins</h2>
+        <div className="rv-highlights">{ordered.map(e => <RivalryTicket key={e.rivalry.id} entry={e} />)}</div>
+      </section>}
       {!ordered.length && <div className="rp-empty" role="status"><p>No rivalries match these filters.</p>
         <button type="button" className="text-button" onClick={()=>{setQuery('');setScope('all');setSort('played');}}>Reset filters</button></div>}
     </>}

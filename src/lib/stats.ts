@@ -122,5 +122,6 @@ export function rivalryStats(games: Game[]) {
     blowout,
     choke,
     completed: completed.length,
+    recent: completed.slice(-5), // Oldest to newest, shared by both rivalry views.
   };
 }

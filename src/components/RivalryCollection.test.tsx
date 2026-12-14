@@ -115,7 +115,8 @@ it('features personal then frequent matchups and keeps live matchups accessible'
   expect(within(directory).getAllByRole('link').map(link=>link.getAttribute('href'))).toEqual([
     '/rivalry/one', '/rivalry/three', '/rivalry/two', '/rivalry/five', '/rivalry/four',
   ]);
-  expect(within(directory).getByRole('link', {name:/Guest vs Player 4.*live game/})).toBeTruthy();
+  expect(within(directory).getByRole('link', {name:/Guest vs Player 4/}).getAttribute('href')).toBe('/rivalry/five');
+  expect(within(directory).queryByText('Live')).toBeNull();
 });
 
 it('keeps every matchup directly accessible when none qualifies for a ticket', () => {

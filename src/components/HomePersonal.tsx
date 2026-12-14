@@ -103,9 +103,9 @@ function RecentForm({results, playerId}:{results:Games;playerId:string}) {
 }
 
 
-export function HomePersonal({ weekStart, now, eloRows, weeklyGame, rank, activity }: {
+export function HomePersonal({ weekStart, now, eloRows, weeklyGame, rank, activity, liveGames }: {
   weekStart: number; now: number; eloRows: EloRow[];
-  weeklyGame?: ReturnType<typeof useWeeklyFeature>['best']; rank?: number; activity?: ReactNode;
+  weeklyGame?: ReturnType<typeof useWeeklyFeature>['best']; rank?: number; activity?: ReactNode; liveGames?: ReactNode;
 }) {
   const { games, rivalries, players } = useStore();
   const selected = useProfile();
@@ -114,11 +114,11 @@ export function HomePersonal({ weekStart, now, eloRows, weeklyGame, rank, activi
   const results=useMemo(()=>player ? personalResults(games,rivalries,player.id,now):[],[games,rivalries,player?.id,now]);
   const rating=eloRows.find(row=>row.player.id===player?.id);
   const book=useMemo(()=>formBook(results,player?.id??'',rating?.history??[]),[results,player?.id,rating]);
-  if (!player) return <section className="home-personal home-profile-prompt" aria-label="Your home">
+  if (!player) return <><section className="home-personal home-profile-prompt" aria-label="Your home">
     <UserRound size={26} aria-hidden="true"/>
     <div><h2>Your stats</h2><p>Select your player for your weekly record, milestones and rankings.</p></div>
     <button className="button secondary" onClick={openProfilePicker}>Choose your player <ArrowUpRight size={16}/></button>
-  </section>;
+  </section>{liveGames}</>;
   const weekly = results.filter(r => Date.parse(r.game.ended_at!) >= weekStart);
   // Career and weekly totals must use the same attribution rules as player passports,
   // including fractional credit for historic team goals without a saved lineup.
@@ -135,6 +135,7 @@ export function HomePersonal({ weekStart, now, eloRows, weeklyGame, rank, activi
       <FormGuide id={player.id} book={book}/>
       <RecentForm results={results} playerId={player.id}/>
     </div>
+    {liveGames}
     <div className="below">
       <div className="feature-side">
         <div className="career">

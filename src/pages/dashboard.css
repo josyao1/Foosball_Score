@@ -3,7 +3,7 @@
 .league-home-heading { display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 24px; }
 .league-home-heading h1 { margin:0 0 6px; }
 .league-home-heading > div > span { font-size:13px;color:var(--muted); }
-.home-live { display:grid;gap:8px;margin-bottom:16px; }
+.home-live { display:grid;gap:8px;margin-block:clamp(18px, 2.5vw, 26px) 16px; }
 .home-live-card { display:flex;align-items:stretch;gap:0;border:1px solid var(--line);border-left:3px solid #55734b;background:var(--panel); }
 .home-live-watch { display:flex;align-items:center;gap:14px;flex:1;min-width:0;padding:14px 18px;color:var(--text);text-decoration:none; }
 .home-live-watch:hover { background:var(--panel-light); }

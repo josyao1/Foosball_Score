@@ -40,11 +40,7 @@ export function Dashboard() {
     return rivalry ? [{game, rivalry}] : [];
   });
   const activity=<HomeActivity ranks={ranks} impacts={impacts} games={games} rivalries={rivalries} now={now}/>;
-  return <div className="league-home" data-home="form">
-    <header className="league-home-heading"><div><h1>Home</h1><span className="full-date">{homeDate(now)}</span><span className="compact-date">{compactDate(now)}</span></div>
-      <button className="button primary" onClick={() => setCreating(true)}><Swords size={17}/>New game</button>
-    </header>
-    {live.length > 0 && <section className="home-live" aria-label="Live games">{live.map(({game,rivalry}) => {
+  const liveGames = live.length > 0 && <section className="home-live" aria-label="Live games">{live.map(({game,rivalry}) => {
       const s = gameScore(game), [black,white] = kitOrder(game);
       const idle = idleMinutes(game,now);
       const waiting = readBatch(scoringKey(game))?.goals.some(goal=>!game.goals.some(g=>g.id===goal.id));
@@ -59,9 +55,13 @@ export function Dashboard() {
         <b>{s[black]}–{s[white]}</b><ArrowUpRight size={16} aria-hidden="true"/>
       </Link>
       <Link className="home-live-score-link" to={'/game/' + game.id}>{status?'Review game':'Score game'}</Link>
-    </div>;})}</section>}
+    </div>;})}</section>;
+  return <div className="league-home" data-home="form">
+    <header className="league-home-heading"><div><h1>Home</h1><span className="full-date">{homeDate(now)}</span><span className="compact-date">{compactDate(now)}</span></div>
+      <button className="button primary" onClick={() => setCreating(true)}><Swords size={17}/>New game</button>
+    </header>
     <HomeTournaments/>
-    <HomePersonal eloRows={rows} weekStart={leaderPeriodStart('week',now)} now={now}
+    <HomePersonal liveGames={liveGames} eloRows={rows} weekStart={leaderPeriodStart('week',now)} now={now}
       weeklyGame={feature.settings.enabled ? feature.best : null} rank={bestRank} activity={hasPlayer?activity:null}/>
     {!hasPlayer && <div className="home-league-section">
       <div className={`home-briefing-grid${feature.settings.enabled ? ' has-weekly' : ''}`}>

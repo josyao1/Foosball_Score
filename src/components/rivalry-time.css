@@ -13,4 +13,3 @@
 .rivalry-mini-footer:has(.rivalry-time) { flex-wrap:wrap; }
 .rivalry-mini-footer .rivalry-time { font-size:11px; }
 .rc-played .rivalry-time { display:flex;margin-top:3px; }
-.rp-matchup-meta .rivalry-time { font-size:11px; }

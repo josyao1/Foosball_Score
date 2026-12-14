@@ -56,6 +56,12 @@ it('keeps spectator and scoring links separate',()=>{
   const live=within(screen.getByRole('region',{name:'Live games'}));
   expect(live.getByRole('link',{name:'Watch live: Ada vs Bea'}).getAttribute('href')).toBe('/game/live/watch');
   expect(live.getByRole('link',{name:'Score game'}).getAttribute('href')).toBe('/game/live');
+  act(()=>selectProfile('ada'));
+  const row=screen.getByRole('region',{name:'Live games'});
+  const recent=screen.getByRole('region',{name:'Your recent games'});
+  const activity=screen.getByRole('region',{name:'Around the table'});
+  expect(recent.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(row.compareDocumentPosition(activity) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
  } finally {state.games=games;}
 });
 

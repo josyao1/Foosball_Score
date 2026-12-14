@@ -1,11 +1,10 @@
 .rv-views{container:duels / inline-size}
-.rv-nav,.rv-nav a,.rv-live,.rv-ticket header,.rv-ticket footer,.rv-team,.rv-team>span,.rv-form,.rv-score strong,.rv-last,.rv-last>span{display:flex;align-items:center}
+.rv-nav,.rv-nav a,.rv-ticket header,.rv-ticket footer,.rv-team,.rv-team>span,.rv-form,.rv-score strong,.rv-last,.rv-last>span{display:flex;align-items:center}
 .rv-nav,.rv-ticket footer{justify-content:space-between}
 .rv-nav{margin:16px 0 10px;gap:10px;flex-wrap:wrap}
 .rv-nav h2{font-size:22px;margin:0}
-.rv-nav a,.rv-live{gap:5px;min-height:38px;font-weight:650;font-size:13px}
-.rv-live{color:#32675e;margin-bottom:8px}
-.rv-highlights,.rv-list{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.rv-nav a{gap:5px;min-height:38px;font-weight:650;font-size:13px}
+.rv-highlights{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr))}
 .rv-ticket{display:grid;grid-template-rows:auto 1fr auto;position:relative;border:1px solid var(--line);border-radius:7px;overflow:hidden;padding:14px 12px;gap:16px;box-shadow:0 3px 0 #6133170a;background:repeating-linear-gradient(110deg,#71370504 0 1px,transparent 1px 5px),radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--home) 9%,transparent),transparent 57%),radial-gradient(ellipse at 100% 0,color-mix(in srgb,var(--away) 9%,transparent),transparent 57%),var(--panel)}
 .rv-ticket:before{content:'';position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(to right,var(--home) 50%,var(--away) 50%)}
 .rv-ticket header{color:var(--muted);gap:7px;font-weight:600;font-size:11px}
@@ -29,30 +28,15 @@
 .rv-form i[data-result=L]{background:#b34e2c1c;color:#9f4425}
 .rv-last{gap:10px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .rv-last>span{gap:4px;white-space:nowrap}
-.rv-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 26px;margin-top:12px}
-.rv-row{display:grid;grid-template-columns:minmax(0,1fr) 93px 15px;align-items:center;gap:10px;min-height:68px;padding:9px 4px;border-bottom:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
-.rv-row .rv-last{flex-direction:column;gap:3px;align-items:start}
-.rv-row .rv-score{grid-template-columns:minmax(0,1fr) 54px minmax(0,1fr)}
-.rv-row .rv-team:last-child{flex-direction:row-reverse;text-align:right}
-@container duels (min-width:456px){
- .rv-row .rv-score{margin-right:clamp(4px,1.6cqw,22px)}
-}
-.rv-row:hover{background:var(--panel)}
 .rv-ticket:hover{border-color:var(--text)}
 .rv-last time{font-size:11px;white-space:nowrap}
-.rv-last .rivalry-time{font-size:11px}
 .rv-ticket header .rivalry-time{color:var(--text);font-weight:650}
 @container duels (min-width:780px) and (max-width:945px){
  .rv-ticket header,.rv-ticket header .rivalry-time{font-size:10px;gap:4px}
  .rv-ticket .rv-last{flex-direction:column;align-items:start;gap:2px}
- .rv-row{gap:6px;grid-template-columns:minmax(0,1fr) 85px 15px}
- .rv-row .rv-score{margin-right:4px;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr)}
- .rv-row .rv-team{gap:4px;font-size:12px}
- .rv-row .player-jersey{width:20px}
 }
 @container duels (max-width:779.99px){
- .rv-highlights,.rv-list{grid-template-columns:minmax(0,1fr)}
- .rv-highlights{gap:10px}
+ .rv-highlights{grid-template-columns:minmax(0,1fr);gap:10px}
  .rv-ticket{gap:7px;padding:10px 12px 8px}
  .rv-ticket .rv-score strong{font-size:clamp(23px,7cqw,32px)}
  .rv-ticket .rv-team{flex-direction:row;font:650 13px var(--body-font);text-align:left}
@@ -68,13 +52,6 @@
  .rv-ticket header{grid-column:1/-1}
  .rv-ticket footer{flex-direction:column;gap:5px;border:0;padding:0 0 0 14px;border-left:1px dashed var(--line)}
  .rv-ticket footer:before,.rv-ticket footer:after{display:none}
-}
-@container duels (max-width:455px){
- .rv-row{grid-template-columns:minmax(0,1fr) 15px;gap:5px 10px;padding:10px 0}
- .rv-row .rv-last{flex-direction:row;justify-content:center;font-size:11px;gap:10px}
- .rv-row>svg{grid-area:1/2/3/3}
- .rv-row .rv-team{gap:4px;font-size:12px}
- .rv-row .player-jersey{width:21px}
 }
 @container duels (max-width:340px){
  .rv-ticket .rv-team{font-size:12px;gap:4px}

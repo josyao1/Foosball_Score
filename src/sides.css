@@ -100,7 +100,6 @@ html[data-design] .rc-field-side .rc-goal-box {
   box-shadow: 0 0 0 1px var(--kit-edge);
 }
 html[data-design] .rc-field-side > strong { padding: 3px 6px; }
-html[data-design] .rc-live { color: var(--green); }
 
 /* The neutral plotting surface contrasts with both black and white strokes. */
 html[data-design] .momentum-chart {

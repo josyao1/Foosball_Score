@@ -3,7 +3,7 @@ import { RivalryTime } from './RivalryTime';
 import { CarouselTrack, updateCarouselProgress } from './CarouselTrack';
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Radio } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { displayTeams, sidePlayers, matchesProfile, type DisplayTeams } from "../lib/participants";
 import { PlayerJersey } from './PlayerJersey';
 import { Avatar } from "./Scoreboard";
@@ -18,7 +18,6 @@ export type Entry = {
   stats: ReturnType<typeof rivalryStats>;
   live: boolean;
   latest: Game | undefined;
-  recent: Game[];
   history: Game[];
 };
 
@@ -54,7 +53,6 @@ function Status({ entry }: { entry: Entry }) {
   const streakTeam = entry.teams.find(team => team.side === streak.side);
   return (
     <span className="rc-status">
-      {entry.live && <span className="rc-live"><Radio size={12} aria-hidden="true" />Live</span>}
       <span>{streakTeam
         ? `${streakTeam.name} · ${streak.count}-win streak`
         : completed ? "Last game drawn" : entry.live ? "No completed games" : "No games yet"}</span>
@@ -245,11 +243,12 @@ function Tile({ entry }: { entry: Entry }) {
 }
 
 function Broadcast({ entry }: { entry: Entry }) {
-  const latestScore = entry.latest ? score(entry.latest.goals) : null;
+  const last = entry.stats.recent.at(-1);
+  const latestScore = last ? score(last.goals) : null;
   return (
     <Link className="rc-item rc-broadcast" to={`/rivalry/${entry.rivalry.id}`}>
       <div className="rc-broadcast-result">
-        <span className="rc-label">{entry.latest ? entry.latest.ended_at ? "Latest score" : "Live score" : "Latest score"}</span>
+        <span className="rc-label">Latest score</span>
         <strong>{latestScore ? <><span className="rc-a">{latestScore.a}</span><span className="rc-score-dash">–</span><span className="rc-b">{latestScore.b}</span></> : "—"}</strong>
       </div>
       <div className="rc-broadcast-identity"><Names rivalry={entry.rivalry} /><Status entry={entry} /></div>
@@ -263,13 +262,13 @@ function RivalryTable({ entries }: { entries: Entry[] }) {
     <div className="rc-table-wrap" role="region" aria-label="Rivalry standings" tabIndex={0}>
       <table className="rc-table">
         <caption className="rc-sr">Rivalry standings</caption>
-        <thead><tr><th scope="col">Players</th><th scope="col">Head to head</th><th scope="col">Played</th><th scope="col">Streak / live</th></tr></thead>
+        <thead><tr><th scope="col">Players</th><th scope="col">Head to head</th><th scope="col">Played</th><th scope="col">Streak</th></tr></thead>
         <tbody>{entries.map((entry) => (
           <tr key={entry.rivalry.id}>
             <th scope="row"><Link to={`/rivalry/${entry.rivalry.id}`}><Names rivalry={entry.rivalry} /><ArrowUpRight size={15} aria-hidden="true" /></Link></th>
             <td data-label="Head to head"><Record entry={entry} label={false} /></td>
             <td data-label="Played"><Played entry={entry}/></td>
-            <td data-label="Streak / live"><Status entry={entry} /></td>
+            <td data-label="Streak"><Status entry={entry} /></td>
           </tr>
         ))}</tbody>
       </table>
@@ -280,9 +279,9 @@ function RivalryTable({ entries }: { entries: Entry[] }) {
 function RivalryDirectory({ entries, profile }: { entries: Entry[]; profile: string | null }) {
   return <section aria-label="All rivalries">
     <ul className="rivalry-mini-grid">
-      {entries.map(({ rivalry, teams, stats, live }) => <li key={rivalry.id}>
+      {entries.map(({ rivalry, teams, stats }) => <li key={rivalry.id}>
         <Link className="rivalry-mini-card" to={`/rivalry/${rivalry.id}`}
-          aria-label={`${teams[0].name} vs ${teams[1].name}, ${stats.wins[teams[0].side]}–${stats.wins[teams[1].side]} wins, ${playingTimeLabel(stats.playingMs)} total${live ? ', live game' : ''}`}>
+          aria-label={`${teams[0].name} vs ${teams[1].name}, ${stats.wins[teams[0].side]}–${stats.wins[teams[1].side]} wins, ${playingTimeLabel(stats.playingMs)} total`}>
           <div className="rivalry-mini-teams">
             {teams.map(team => {
               const members = [...sidePlayers(rivalry, team.side)].sort((a, b) =>
@@ -298,8 +297,7 @@ function RivalryDirectory({ entries, profile }: { entries: Entry[]; profile: str
           <div className="rivalry-mini-footer">
             <span>{stats.completed} {stats.completed === 1 ? 'game' : 'games'}</span>
             <RivalryTime ms={stats.playingMs}/>
-            {live ? <span className="rivalry-mini-live"><Radio size={12} aria-hidden="true"/>Live</span>
-              : <ArrowUpRight size={14} aria-hidden="true"/>}
+            <ArrowUpRight size={14} aria-hidden="true"/>
           </div>
         </Link>
       </li>)}
@@ -346,9 +344,9 @@ export function RivalryCollection({ rivalries, games, layout, profile = null }: 
   const entries = rivalries.map((rivalry): Entry => {
     const rivalryGames = grouped.get(rivalry.id) ?? [];
     const liveGame = rivalryGames.find((game) => !game.ended_at);
-    const ordered = [...rivalryGames].sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at) || b.id.localeCompare(a.id));
-    const latest = liveGame ?? ordered[0];
-    return { rivalry, teams: displayTeams(rivalry, profile), stats: rivalryStats(rivalryGames), live: Boolean(liveGame), latest, recent: ordered.filter(game => game.ended_at).slice(0, 2), history: rivalryGames };
+    const stats = rivalryStats(rivalryGames);
+    const latest = liveGame ?? stats.recent.at(-1);
+    return { rivalry, teams: displayTeams(rivalry, profile), stats, live: Boolean(liveGame), latest, history: rivalryGames };
   });
   if (!entries.length) return null;
   if (layout === "matchday") return <RivalryViews entries={orderEntries(entries)}/>;

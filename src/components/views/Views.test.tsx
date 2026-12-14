@@ -21,9 +21,23 @@ it('shows the selected side first and shows cumulative playing time on Matchday'
   const games=[...store.games,{...store.games[0],id:'prior',ended_at:'2026-11-02T17:05:00Z'}, {...store.games[0],id:'live',ended_at:null}];
   render(<MemoryRouter><RivalryCollection {...store} games={games} profile="drew" layout="matchday"/></MemoryRouter>);
   expect(screen.getByRole('heading',{name:'Matchday'})).toBeTruthy();
+  expect(screen.queryByRole('link',{name:/Live/})).toBeNull();
   const ticket=screen.getByText('10 min total').closest('a')!;
   expect(ticket.querySelector('.rv-team b')?.textContent).toBe('Drew');
   expect(within(ticket).getByText('10–0')).toBeTruthy();
+});
+it('shows nine full Matchday tickets and keeps the complete directory accessible',()=>{
+  const rivalries=Array.from({length:10},(_,i)=>({...store.rivalries[0],id:String(i),player_a:'Player '+i}));
+  const games=rivalries.map(r=>({...store.games[0],id:'g'+r.id,rivalry_id:r.id}));
+  render(<MemoryRouter><RivalryCollection rivalries={rivalries} games={games} profile="drew" layout="matchday"/></MemoryRouter>);
+  const tickets=within(screen.getByRole('region',{name:'Featured rivalries'})).getAllByRole('link');
+  expect(tickets).toHaveLength(9);
+  for(const ticket of tickets){
+    expect(within(ticket).getByText('5 min total')).toBeTruthy();
+    expect(within(ticket).getByText('W')).toBeTruthy();
+    expect(within(ticket).getByText('10–0')).toBeTruthy();
+  }
+  expect(screen.getByRole('link',{name:/All rivalries · 10/}).getAttribute('href')).toBe('/rivalries/all');
 });
 it('maps the same D2 win to a promotion credit and matrix record',()=>{
   render(<MemoryRouter><Divisions standalone/></MemoryRouter>);

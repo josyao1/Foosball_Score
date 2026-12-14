@@ -22,7 +22,6 @@
 .rc-record-numbers > span { color: var(--muted); font-size: 15px; }
 .rc-record small { font-size: 11px; color: var(--muted); }
 .rc-status { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 10px; color: var(--muted); font-size: 12px; line-height: 1.5; min-width: 0; overflow-wrap: anywhere; }
-.rc-live { display: inline-flex; align-items: center; gap: 5px; color: var(--blue); font-weight: 650; }
 .rc-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
 /* Compact match cards. */
@@ -229,7 +228,6 @@
 .rc-ticket-stub-heading { align-items: center; gap: 10px; }
 .rc-ticket-stub-heading > .rc-status { flex: 1; flex-wrap: nowrap; overflow: hidden; }
 .rc-ticket-stub-heading > .rc-status > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rc-ticket-stub-heading .rc-live { flex-shrink: 0; }
 .rc-ticket-stub-heading > .rc-ticket-stats-link { flex-shrink: 0; white-space: nowrap; }
 
 .rc-ticket-resume { position: relative; z-index: 2; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-right: auto; font-weight: 650; font-size: 13px; }
@@ -265,7 +263,6 @@ html[data-design] .rivalry-directory-filters > select.rivalry-directory-format {
 .rivalry-mini-name { display: flex; flex-direction: column; min-height: 34px; font-size: 13px; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; max-width: 100%; }
 .rivalry-mini-team > strong { margin-top: auto; font: 700 36px/1 var(--score-font, Georgia, serif); font-variant-numeric: lining-nums tabular-nums; }
 .rivalry-mini-footer { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 12px; padding-top: 8px; border-top: 1px dashed var(--line); color: var(--muted); font-size: 11px; }
-.rivalry-mini-live { display: inline-flex; align-items: center; gap: 4px; font-weight: 650; color: var(--text); }
 @media(max-width: 900px) { .rivalry-mini-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media(max-width: 600px) {
   .rivalry-mini-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

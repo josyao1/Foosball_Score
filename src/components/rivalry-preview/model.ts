@@ -1,10 +1,10 @@
-import { sidePlayers, hasDistinctSides } from '../../lib/participants';
+import { displayTeams, sidePlayers, hasDistinctSides } from '../../lib/participants';
 import { isProfileRivalry, profileFirst } from '../../lib/profile';
 import { rivalryStats } from '../../lib/stats';
 import type { Game, Player, Rivalry } from '../../lib/types';
 
 export type Entry = ReturnType<typeof buildEntries>[number];
-export function buildEntries(rivalries: Rivalry[], games: Game[]) {
+export function buildEntries(rivalries: Rivalry[], games: Game[], profile: string | null = null) {
   const grouped = new Map<string, Game[]>();
   for (const game of games) {
     if (game.deleted_at) continue;
@@ -13,14 +13,12 @@ export function buildEntries(rivalries: Rivalry[], games: Game[]) {
     grouped.set(game.rivalry_id, list);
   }
   return rivalries.filter(r => !r.deleted_at && hasDistinctSides(r)).map(r => {
-    const history = [...(grouped.get(r.id) ?? [])].sort((a, b) =>
-      Date.parse(b.ended_at ?? b.started_at) - Date.parse(a.ended_at ?? a.started_at) || a.id.localeCompare(b.id));
+    const history = grouped.get(r.id) ?? [];
+    const stats = rivalryStats(history);
     const members = { a: sidePlayers(r, 'a'), b: sidePlayers(r, 'b') };
-    return { rivalry: r, members, history, stats: rivalryStats(history),
+    return { rivalry: r, teams: displayTeams(r, profile), members, history, stats,
       solo: members.a.length === 1 && members.b.length === 1,
-      live: history.some(g => !g.ended_at),
-      recent: history.filter(g => g.ended_at).slice(0, 5).reverse(),
-      last: history[0]?.ended_at ?? history[0]?.started_at ?? r.created_at };
+      last: stats.recent.at(-1)?.ended_at ?? r.created_at };
   });
 }
 export function rivalryPeople(entries: Entry[]) {
