@@ -3,8 +3,40 @@
 .divisions-heading h2 { margin:0; }
 
 .division-matchup { padding:16px 20px;background:var(--panel);border:1px solid var(--line);border-radius:6px; }
-.division-scoreline { display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:20px;align-items:center;text-align:center; }
-.division-scoreline > div { display:flex;flex-direction:column;gap:4px;min-width:0; }
+.division-scoreline {
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:20px;align-items:center;text-align:center;
+  position:relative;isolation:isolate;container:scoreline / inline-size;
+  --pitch-line:color-mix(in srgb,var(--muted) 25%,transparent);
+}
+/* Paint into the existing card padding so the rosters stay in place. */
+.division-scoreline::before,.division-scoreline::after {
+  content:'';position:absolute;z-index:-1;pointer-events:none;border:1px solid var(--pitch-line);
+}
+.division-scoreline::before {
+  inset:-8px 0;border-radius:8px;
+  background:
+    linear-gradient(var(--pitch-line),var(--pitch-line)) center / 1px 100% no-repeat,
+    linear-gradient(90deg,#c0902112,transparent 45% 55%,#34847913),
+    repeating-linear-gradient(90deg,#bf9b5910 0 8.333%,transparent 8.333% 16.666%);
+}
+.division-scoreline::after {
+  left:50%;top:50%;transform:translate(-50%,-50%);width:min(18%,84px);aspect-ratio:1;border-radius:50%;
+}
+.division-scoreline > div { display:flex;flex-direction:column;gap:4px;min-width:0;position:relative; }
+@container scoreline (min-width:460px) {
+  .division-scoreline > div::before,.division-scoreline > div::after {
+    content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);pointer-events:none;
+    border:1px solid var(--pitch-line);border-left:0;width:17%;height:70%;
+  }
+  .division-scoreline > div::after {
+    width:7%;height:40%;
+    background:repeating-linear-gradient(0deg,var(--pitch-line) 0 1px,transparent 1px 5px),
+      repeating-linear-gradient(90deg,var(--pitch-line) 0 1px,transparent 1px 5px);
+  }
+  .division-scoreline > div:last-child::before,.division-scoreline > div:last-child::after {
+    left:auto;right:0;transform:translateY(-50%) scaleX(-1);
+  }
+}
 .division-scoreline > div > span,.division-scoreline > span,.division-scoreline small { color:var(--muted);font-size:13px; }
 .division-scoreline strong { font:700 clamp(44px,7vw,76px)/1.15 var(--heading-font,Georgia,serif);overflow-wrap:anywhere; }
 .division-scoreline > div:first-child strong { color:#987020; }

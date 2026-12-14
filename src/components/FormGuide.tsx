@@ -35,16 +35,23 @@ export function FormGuide({book,id}:{book:ReturnType<typeof formBook>;id:string}
       {metrics.map(({key,label,digits,unit,current,prior,delta,values})=>{
         const pace=key==='pace', elo=key==='elo';
         const change=delta===null?null:+delta.toFixed(digits);
+        const movement=elo?selected?.eloDelta:selected?.paceDelta;
+        const step=movement==null?null:+movement.toFixed(digits);
+        const pointChange=step===null?null:(step>0?'+':step<0?'−':'')+Math.abs(step).toFixed(digits);
         const reading=selected&&cursor!==null?values[cursor]:current;
         const scope=elo?'after each game':'per game';
         return <div className={'measure '+key} key={key}>
-          <div className="measure-label">{label}{prior!==null&&<small>was {prior.toFixed(digits)}</small>}</div>
+          <div className="measure-label">{label}
+            {selected?step!==null&&<span className="point-change" data-sign={Math.sign(step)}>{pointChange}</span>
+              :prior!==null&&<small>was {prior.toFixed(digits)}</small>}
+          </div>
           <div className="reading"><b>{reading==null?'—':reading.toFixed(digits)}</b>{pace&&<small>goals/min</small>}</div>
           <div className="graph" onPointerMove={inspect} onPointerDown={inspect}
             onPointerLeave={()=>track(null)} onPointerCancel={()=>track(null)} onPointerUp={e=>{if(e.pointerType==='touch')track(null)}}
             tabIndex={rolling.length>1&&current!==null?0:undefined} role={rolling.length>1&&current!==null?'slider':undefined} aria-label={label+' '+scope}
             aria-valuemin={1} aria-valuemax={rolling.length} aria-valuenow={(selected?cursor!:rolling.length-1)+1}
-            aria-valuetext={(opponent?'vs '+opponent+' · ':'')+(at?gameDate(at)+' · ':'')+(reading===null?'No data':reading.toFixed(digits)+unit)}
+            aria-valuetext={(opponent?'vs '+opponent+' · ':'')+(at?gameDate(at)+' · ':'')+(reading===null?'No data':reading.toFixed(digits)+unit)
+              +(pointChange===null?'':' · '+pointChange+unit+(pace?' vs previous game':' this game'))}
             onBlur={()=>track(null)} onKeyDown={e=>{
               if(e.key==='Escape')track(null);
               if(e.key==='ArrowLeft'||e.key==='ArrowRight'){

@@ -51,8 +51,31 @@
 @media(prefers-reduced-motion:no-preference) { .archive-story-label a { transition:transform 150ms ease; }.archive-story-label a:hover { transform:translate(2px,-2px); } }
 
 .archive-chapter { display:flex; align-items:center; gap:12px; grid-column:1/-1; margin:12px 0 0; font:600 26px/1.2 var(--heading-font); }
-.archive-chapter::after { content:''; height:1px; flex:1; background:var(--line); }
 .archive-chapter small { font:500 11px var(--body-font); color:var(--muted); }
+.archive-rod { flex:1;position:relative;container:archive-rod / inline-size;height:1px;background:var(--line); }
+.archive-rod i { display:none; }
+/* Only add the grip and figures when the month and count leave enough space. */
+@container archive-rod (min-width:240px) {
+  .archive-rod::before,.archive-rod::after,.archive-rod i {
+    position:absolute;top:50%;transform:translateY(-50%);border-radius:3px;
+  }
+  .archive-rod::before {
+    content:'';inset-inline:0;height:4px;background:linear-gradient(#856445,#f8ddb1,#96774c);
+  }
+  .archive-rod::after {
+    content:'';right:0;height:12px;width:min(18%,86px);border-radius:3px 6px 6px 3px;
+    background:repeating-linear-gradient(90deg,transparent 0 5px,#3c1f1155 5px 6px),
+      linear-gradient(#90552f,#be885a 28%,#724126 75%,#673a22);
+    box-shadow:0 2px 2px #5c3d2220;
+  }
+  .archive-rod i {
+    display:block;left:50%;width:13px;height:31px;transform:translate(-50%,-50%);
+    background:linear-gradient(90deg,#0002,transparent 32%,#fff2 46%,transparent 60%,#0003),#80513a;
+    clip-path:polygon(34% 0,66% 0,79% 6%,79% 18%,68% 23%,94% 26%,100% 53%,77% 56%,70% 80%,85% 85%,85% 100%,15% 100%,15% 85%,30% 80%,23% 56%,0 53%,6% 26%,32% 23%,21% 18%,21% 6%);
+  }
+  .archive-rod i:first-child { left:36%; }
+  .archive-rod i:last-child { left:64%; }
+}
 .archive-entry { gap:14px; grid-template-columns:95px minmax(0,1fr); }
 .archive-timeline { padding:0; }
 .archive-date { padding-top:14px; }

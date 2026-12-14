@@ -15,9 +15,19 @@ it('aligns ten game slots and skips indirect changes without shifting the remain
   const data=formBook(results,'josh',[point(20),{...point(19),participated:false},point(11)]);
   expect(data.points.map(p=>p.game.id)).toEqual(['11','12','13','14','15','16','17','18','19','20']);
   expect(data.points.map(p=>p.elo)).toEqual([1512,null,null,null,null,null,null,null,null,1521]);
+  expect(data.points.at(-1)?.eloDelta).toBe(1);
+  expect(data.points.at(-2)?.eloDelta).toBeNull();
   expect(data.eloDelta).toBe(10);
   expect(data.previous.count).toBe(10);
   expect(data.comparable).toBe(true);
+});
+it('compares pace with the immediately preceding game, including outside the visible ten',()=>{
+  const games=Array.from({length:11},(_,i)=>result(11-i,i===10?120000:60000));
+  const data=formBook(games,'josh',[]);
+  expect(data.points[0].paceDelta).toBe(.5);
+  expect(data.points[1].paceDelta).toBe(0);
+  const gap=formBook([result(3),result(2,0),result(1)],'josh',[]);
+  expect(gap.points.map(p=>p.paceDelta)).toEqual([null,null,null]);
 });
 it('tracks just the opposing roster for each game, from either side',()=>{
   const team=result(2);

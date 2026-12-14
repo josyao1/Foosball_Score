@@ -909,6 +909,66 @@
 .cup-col h4 small { font: 400 12px var(--body-font); }
 .cup-jump { flex-wrap: wrap; gap: 6px 12px; }
 .cup-jump .text-button { min-height: 40px; font-size: 13px; }
+
+/* Each draw has its own field. Paint below the existing connector paths. */
+[data-design="clay"] .cup-scroll:not(.cup-single) {
+  --pitch-line: #94673240;
+  background: linear-gradient(100deg,#d4b37526,transparent 45%,#74978c1c),
+    repeating-linear-gradient(90deg,#f9efdd 0 123px,#f4e6cf 123px 246px);
+  background-attachment: local;
+  box-shadow: inset 0 0 0 3px #fffbf44d;
+}
+.cup-tree { isolation: isolate; }
+.cup-cols { position: relative; }
+.cup-col h4 { display: flex; align-items: center; gap: 5px; }
+.cup-col h4::after { content: ''; flex: 1; height: 1px; background: currentColor; opacity: .28; margin-left: 5px; }
+[data-design="clay"] .cup-tree > svg { stroke: #846440; opacity: .78; }
+[data-design="clay"] .cup-col:last-child h4 { color: #855718; }
+[data-design="clay"] .cup-match { box-shadow: 0 2px 0 #ac824d47, 0 4px 7px #81603d0d; }
+[data-design="clay"] .cup-match.ready { box-shadow: inset 3px 0 #be8831, 0 2px 0 #ac824d47; }
+[data-design="clay"] .cup-cols:has(> .cup-col:nth-child(2)) {
+  width: max-content;
+}
+[data-design="clay"] .cup-cols:has(> .cup-col:nth-child(2))::before {
+  content: '';
+  position: absolute;
+  inset: 19px -6px -6px;
+  pointer-events: none;
+  z-index: -1;
+  border: 1px solid var(--pitch-line);
+  border-radius: 6px;
+  background:
+    radial-gradient(circle closest-side, transparent calc(100% - 2px), var(--pitch-line) calc(100% - 2px) calc(100% - 1px), transparent 100%) center / 195px min(195px,88%) no-repeat,
+    linear-gradient(var(--pitch-line),var(--pitch-line)) center / 1px 100% no-repeat;
+}
+[data-design="clay"] .cup-cols:has(.cup-match:nth-child(3))::after {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 78px) -6px auto;
+  pointer-events: none;
+  z-index: -1;
+  height: 180px;
+  background:
+    linear-gradient(var(--pitch-line),var(--pitch-line)) left top / 7% 1px no-repeat,
+    linear-gradient(var(--pitch-line),var(--pitch-line)) left bottom / 7% 1px no-repeat,
+    linear-gradient(var(--pitch-line),var(--pitch-line)) right top / 7% 1px no-repeat,
+    linear-gradient(var(--pitch-line),var(--pitch-line)) right bottom / 7% 1px no-repeat,
+    linear-gradient(var(--pitch-line),var(--pitch-line)) 7% 0 / 1px 100% no-repeat,
+    linear-gradient(var(--pitch-line),var(--pitch-line)) 93% 0 / 1px 100% no-repeat;
+}
+/* Only the larger draws leave room above a single final for the cup. */
+.cup-cols:has(.cup-match:nth-child(5)) .cup-col:last-child:has(> div > article:only-child) {
+  position: relative;
+}
+.cup-cols:has(.cup-match:nth-child(5)) .cup-col:last-child:has(> div > article:only-child)::before {
+  content: '';
+  position: absolute;
+  inset: calc(22% - 68px) 0 auto;
+  height: 136px;
+  background: url(/tournament-cup.svg) center / contain no-repeat;
+  opacity: .21;
+  pointer-events: none;
+}
 .cup-scroll.cup-single { width: fit-content; background: transparent; border: 0; padding: 0; }
 .cup-scroll.cup-single .cup-col { width: min(380px, 100vw - 44px); }
 .cup-scroll.cup-single .cup-cols { margin-top: 0; }

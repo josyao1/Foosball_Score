@@ -48,7 +48,10 @@ export function LeagueHistory(){
       {players:Shirt,milestones:Flag,rivalries:Swords,firsts:Sparkles,records:Trophy}[lead.category];
     const chapter=month(entry.at);
     return <li key={entry.game.id} className={`archive-entry${major?' archive-featured':''}${lead.kind==='upset'?' archive-upset':''}`}>
-      {newMonth&&<h2 className="archive-chapter">{chapter}<small>{counts.get(chapter)} {counts.get(chapter)===1?'moment':'moments'}</small></h2>}
+      {newMonth&&<h2 className="archive-chapter">
+        {chapter}<small>{counts.get(chapter)} {counts.get(chapter)===1?'moment':'moments'}</small>
+        <span className="archive-rod" aria-hidden="true"><i/><i/><i/></span>
+      </h2>}
       <div className="archive-date"><time dateTime={entry.at}>{day(entry.at)}<span>{shortTime(entry.at)}</span></time></div>
       <article className="archive-story"><div className="archive-story-label"><span className="archive-seal" aria-hidden="true"><Icon size={20}/></span><span>{lead.kind==='upset'?'A league first':lead.category==='records'?'Record broken':categories.find(c=>c.id===lead.category)?.label}</span><Link to={`/game/${entry.game.id}`} aria-label={`Open game from ${stamp(entry.at)}`}><ArrowUpRight size={18}/></Link></div>
         <Moment moment={lead} primary/>

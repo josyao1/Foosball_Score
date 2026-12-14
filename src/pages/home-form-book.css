@@ -384,6 +384,7 @@ html[data-design] .league-home[data-home=form] .league-home-heading>div{flex-wra
 /* Form book reuses the original distribution strip on narrow screens. */
 .home-form-book .mix .home-rung-strip,.home-form-book .rod [data-rung]{display:none}
 .home-form-book .measure .matchup{overflow-wrap:anywhere}
+.home-form-book .measure .point-change{font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .home-form-book .matchup strong{color:var(--text)}
 @container home (max-width:735px){
   .home-form-book .guide header{margin-bottom:8px;padding-bottom:4px}

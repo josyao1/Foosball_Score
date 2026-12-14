@@ -122,6 +122,27 @@ it('resets both panels on profile changes and tracks the same opponents on both 
  }
 });
 
+it('shows signed changes for the selected game on both charts and clears them on exit',()=>{
+ selectProfile('j');
+ const first=game('first','s',10,8,'2026-11-16T19:00:00Z');
+ const next=game('next','s',8,10);
+ for(const g of [first,next])g.goals.at(-1)!.elapsed_ms=600000;
+ state.games=[next,first];
+ render(<MemoryRouter><PersonalSummary/></MemoryRouter>);
+ const guide=within(screen.getByRole('region',{name:'Your recent trends'}));
+ const pace=guide.getByRole('slider',{name:/Scoring pace/});
+ const rating=guide.getByRole('slider',{name:/Elo/});
+ fireEvent.keyDown(pace,{key:'ArrowRight'});
+ expect(guide.getByText('+0.20')).toBeTruthy();
+ expect(pace.getAttribute('aria-valuetext')).toContain('+0.20 goals per minute vs previous game');
+ expect(rating.getAttribute('aria-valuetext')).toMatch(/\+\d+\.\d Elo this game/);
+ fireEvent.keyDown(rating,{key:'ArrowLeft'});
+ expect(guide.queryByText('+0.20')).toBeNull();
+ expect(rating.getAttribute('aria-valuetext')).toMatch(/−\d+\.\d Elo this game/);
+ fireEvent.keyDown(rating,{key:'Escape'});
+ expect(rating.getAttribute('aria-valuetext')).not.toContain('this game');
+});
+
 it('shows weekly Elo movement for the selected player and links to the rankings',()=>{
  selectProfile('j');state.games=[game('win','s',8,10)];
  render(<MemoryRouter><PersonalSummary/></MemoryRouter>);

@@ -22,7 +22,8 @@ export function formBook(results: Result[], id: string, history: EloPoint[]) {
     const ms=playingTime([game]);
     const point=ratings.get(game.id);
     const opponents=sidePlayers(rivalry,otherSide(side)).map(player=>player.name);
-    return {game,opponents,rungs,goals,ms,pace:ms>0?goals*60000/ms:null,elo:point?.rating??null,before:point?.before??null};
+    return {game,opponents,rungs,goals,ms,pace:ms>0?goals*60000/ms:null,
+      elo:point?.rating??null,before:point?.before??null,eloDelta:point?.delta??null};
   });
   function summarize(batch: typeof entries) {
     const rungs = {attacker:0,middle:0,defender:0,goalie:0};
@@ -32,7 +33,11 @@ export function formBook(results: Result[], id: string, history: EloPoint[]) {
     return {count:batch.length, timedCount:timed.length, rungs, goals:batch.reduce((sum,e)=>sum+e.goals,0),
       pace:ms?timed.reduce((sum,e)=>sum+e.goals,0)*60000/ms:null};
   }
-  const points=entries.slice(0,10).reverse();
+  // The first visible dot can still have a preceding game outside the chart.
+  const points=entries.slice(0,10).map((entry,i)=>{
+    const earlier=entries[i+1]?.pace;
+    return {...entry,paceDelta:entry.pace!==null&&earlier!=null?entry.pace-earlier:null};
+  }).reverse();
   const current=summarize(points),previous=summarize(entries.slice(10));
   const comparable=previous.count===10;
   const elo=points.slice().reverse().find(point=>point.elo!==null)?.elo??null;
