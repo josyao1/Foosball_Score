@@ -23,6 +23,13 @@ it('handles daylight saving weeks rather than assuming seven 24-hour days', () =
   expect((fall.end-fall.start)/3_600_000).toBe(169);
   expect(new Date(pacificMidnight('2026-03-08')).toISOString()).toBe('2026-03-08T08:00:00.000Z');
 });
+it('keeps the all-time rank of a weekly pick outside the top 20', () => {
+  const history=Array.from({length:22},(_,i)=>game('prior-'+i));
+  const pick=game('weekly','r','2026-11-18T20:00:00Z','aaaaaaaaaa');
+  const feature=weeklyFeature([...history,pick],[r],DEFAULT_WEEKLY_SETTINGS,now);
+  expect(feature.bestRank).toBe(23);
+  expect(feature.topGames).toHaveLength(20);
+});
 it('picks the highest-intensity valid finished game this week', () => {
   const low=game('low','r','2026-11-17T20:00:00Z','aaaaaaaaaa');
   const high=game('high','r','2026-11-18T20:00:00Z','ababababbbbbb'+'aaaaaaa');

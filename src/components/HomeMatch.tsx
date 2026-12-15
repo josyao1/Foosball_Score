@@ -51,6 +51,12 @@ export function HomeMatch({game,rivalry,weekly,rank,result}:{game:Game;rivalry:R
       {caption&&<strong>{caption}</strong>}
     </div>}
     <LeadTime rivalry={rivalry} momentum={momentum}/>
-    <div className="match-foot"><span>{gameDate(game.ended_at!)}</span>{weekly?<span>{rank&&rank<=20&&<>Hall of Fame #{rank} · </>}{weekly.rating.total.toFixed(1)} intensity</span>:<span>Match report <ChevronRight size={14}/></span>}</div>
+    <div className="match-foot">
+      <span>{gameDate(game.ended_at!)}</span>
+      {weekly ? <>
+        {rank && <b className="match-rank" title={rank<=20?'Hall of Fame':undefined}>All-time #{rank}</b>}
+        <span>{weekly.rating.total.toFixed(1)} intensity</span>
+      </> : <span>Match report <ChevronRight size={14}/></span>}
+    </div>
   </Link>
 }

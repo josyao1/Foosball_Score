@@ -11,7 +11,7 @@ import type { PlayerPassport } from '../lib/players';
 import { gameDate, gameTime } from '../lib/time';
 import { clock, score } from '../lib/stats';
 import { Dialog } from './Dialog';
-import { AchievementIcon } from './AchievementIcon';
+import { AchievementIcon, AchievementMedal } from './AchievementIcon';
 
 export function Achievements({name,earned,history={},players=[],cabinet}:{cabinet?:NonNullable<ReturnType<typeof fullPlayerProfile>>;name:string;earned:PlayerAchievements;history?:AchievementHistory;players?:Pick<PlayerPassport,'key'|'name'|'achievements'>[]}) {
   const [open,setOpen]=useState(false);
@@ -48,9 +48,11 @@ export function Achievements({name,earned,history={},players=[],cabinet}:{cabine
     {open && createPortal(<Dialog className="achievement-dialog" title={badge ? badge.name : 'Achievements'} onClose={close} closeOnBackdrop>
       {badge ? <div className={`achievement-detail ${game ? 'is-earned' : 'is-locked'}`} style={{'--achievement-color':badge.color} as CSSProperties}>
         <button type="button" autoFocus className="achievement-back" onClick={()=>cabinet?close():setSelected(null)}><ArrowLeft size={15}/>All achievements</button>
-        <div className="achievement-emblem"><AchievementIcon id={badge.id}/></div>
-        <p className="achievement-state">{game ? 'Earned' : 'Not earned'}</p>
-        <p className="achievement-requirement">{badge.requirement}</p>
+        <div className="achievement-presentation">
+          {game ? <AchievementMedal id={badge.id}/> : <div className="achievement-emblem"><AchievementIcon id={badge.id}/></div>}
+          <p className="achievement-requirement">{badge.requirement}</p>
+          {!game && <p className="achievement-state">Not earned</p>}
+        </div>
         {game && <section ref={historyList} aria-label="Earning games" tabIndex={earningGames.length>3 ? 0 : undefined} className={`achievement-history${earningGames.length>3 ? ' is-scrollable' : ''}`}>{earningGames.map((earnedGame,index)=>{
           const result=score(earnedGame.goals);
           return <Link key={earnedGame.id} className="achievement-game" to={`/game/${earnedGame.id}`} onClick={close}><span><small>{index===0 ? `First earned by ${name}` : `Earned again · ${index+1} of ${earningGames.length}`}</small><strong>{gameDate(earnedGame.started_at)} · {gameTime(earnedGame.started_at)}</strong><span>Final {result.a}–{result.b} · Game time {clock(Math.max(0,...earnedGame.goals.map(g=>g.elapsed_ms)))}</span></span><ArrowUpRight size={19}/></Link>;

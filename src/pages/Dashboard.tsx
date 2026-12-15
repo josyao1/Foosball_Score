@@ -32,7 +32,6 @@ export function Dashboard() {
   const hasPlayer=allPlayers(rivalries,players).some(p=>matchesProfile(p,profile));
   const now=feature.now;
   const ranks = useMemo(() => new Map(feature.topGames.map(({game},i) => [game.id,i+1])), [feature.topGames]);
-  const bestRank = feature.best ? ranks.get(feature.best.game.id) : undefined;
 
   const [creating, setCreating] = useState(false);
   const live = (allGames ?? games).filter(g => !g.ended_at && !g.deleted_at && Date.parse(g.started_at) <= now).flatMap(game => {
@@ -62,10 +61,10 @@ export function Dashboard() {
     </header>
     <HomeTournaments/>
     <HomePersonal liveGames={liveGames} eloRows={rows} weekStart={leaderPeriodStart('week',now)} now={now}
-      weeklyGame={feature.settings.enabled ? feature.best : null} rank={bestRank} activity={hasPlayer?activity:null}/>
+      weeklyGame={feature.settings.enabled ? feature.best : null} rank={feature.bestRank} activity={hasPlayer?activity:null}/>
     {!hasPlayer && <div className="home-league-section">
       <div className={`home-briefing-grid${feature.settings.enabled ? ' has-weekly' : ''}`}>
-        <HomeWeeklyGame feature={feature} rank={bestRank}/>
+        <HomeWeeklyGame feature={feature}/>
         {activity}
       </div>
     </div>}

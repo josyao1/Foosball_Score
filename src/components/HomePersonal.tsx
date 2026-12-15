@@ -70,7 +70,7 @@ function WeekSummary({player,weekly,goals,rating}:{
 function RecentForm({results, playerId}:{results:Games;playerId:string}) {
   const [filter,setFilter]=useState('All');
   if (!results.length) return null;
-  const entries=results.filter(r=>filter==='All'||r.team===(filter==='Teams')).slice(0,5).reverse();
+  const entries=results.filter(r=>filter==='All'||r.team===(filter==='Teams')).slice(0,5);
   const mixed=entries.some(r=>r.team);
   return <section className="recent-form" aria-label="Your recent games">
     <header>
@@ -82,12 +82,13 @@ function RecentForm({results, playerId}:{results:Games;playerId:string}) {
     </header>
     {!entries.length?<p>No {filter==='Teams'?'team':'1v1'} games yet.</p>:
     <div className={mixed?'five with-teams':'five'}>
-      {entries.map(({game,rivalry,result,side})=>{
+      {entries.map(({game,rivalry,result,side},index)=>{
         const mates=sidePlayers(rivalry,side).filter(p=>p.id!==playerId);
         const opponents=sidePlayers(rivalry,otherSide(side));
         const score=gameScore(game);
         const date=gameDate(game.ended_at!), duration=clock(playingTime([game]));
-        return <Link key={game.id} aria-label={`${result==='W'?'Won':result==='L'?'Lost':'Drew'} ${score[side]}–${score[otherSide(side)]} vs ${opponents.map(o=>o.name).join(' & ')}${mates.length?' with '+mates.map(m=>m.name).join(' & '):''}`} to={'/game/'+game.id} title={date+' · '+duration}>
+        return <Link key={game.id} aria-description={index===0?"Latest game":undefined} aria-label={`${result==='W'?'Won':result==='L'?'Lost':'Drew'} ${score[side]}–${score[otherSide(side)]} vs ${opponents.map(o=>o.name).join(' & ')}${mates.length?' with '+mates.map(m=>m.name).join(' & '):''}`} to={'/game/'+game.id} title={date+' · '+duration}>
+          {index===0&&<span className="recent-tag">Latest</span>}
           {mixed&&<span className="alongside">{mates.length?<>With {mates.map(m=>
             <span key={m.id}><PlayerJersey name={m.name} decorative/>{m.name}</span>)}</>:'Solo'}</span>}
           <span className="opp">

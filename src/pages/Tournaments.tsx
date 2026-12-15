@@ -714,9 +714,9 @@ function Cards({ items, now, playerId }: {
     const scheduled = isTournamentScheduled(t, now);
     const next = !champion && !scheduled ? nextSeries(t, matches, playerId) : undefined;
     const winner = t.entries.find(e => e.id === champion);
-    return <Link className="cup-card" key={t.id} to={"/tournaments/" + t.id}>
+    return <Link className={`cup-card${t.double ? " is-double" : ""}`} key={t.id} to={"/tournaments/" + t.id}>
       <div>
-        <h3>{t.name}</h3>
+        <div className="cup-card-title"><h3>{t.name}</h3><ChevronRight aria-hidden="true"/></div>
         {scheduled && <span className="cup-scheduled"><CalendarClock size={17}/>Starts {tournamentStartLabel(t.starts_at!)}</span>}
         <small>
           {t.entries.length} {t.doubles ? "teams" : "players"} · {t.double ? "Double" : "Single"} elimination
@@ -724,21 +724,23 @@ function Cards({ items, now, playerId }: {
         </small>
         {winner ? <span className="cup-person"><Trophy size={18}/> {t.doubles ? "Champions" : "Champion"} <Person entry={winner}/></span>
           : !scheduled && <>
-            {next && <span className="cup-next">
-              {next.opponent && <Jerseys entry={next.opponent}/>}
-              <span><strong>{next.round}</strong> · {next.summary}</span>
-            </span>}
             {live.filter(m => m !== next?.next).map(m => <div key={m.id} className="cup-row">
               <small>Live · {roundLabel(m.round)}{m.best > 1 && ' · ' + seriesLabel(m)}</small>
               <Pair t={t} m={m}/>
             </div>)}
             <span className="cup-progress">
-              <progress aria-label="Completed series" value={done} max={played.length}/>
-              <small>{done}/{played.length} series{ready > 0 && ' · ' + ready + ' ready'}{live.length > 0 && ' · ' + live.length + ' live'}</small>
+              {next && <span className="cup-next">
+                {next.opponent && <Jerseys entry={next.opponent}/>}
+                <span><strong>{next.round}</strong> · {next.summary}</span>
+              </span>}
+              <small><strong>{done}/{played.length}</strong> series{ready > 0 && ' · ' + ready + ' ready'}{live.length > 0 && ' · ' + live.length + ' live'}</small>
+            </span>
+            <span className="cup-series-track" role="progressbar" aria-label="Completed series"
+              aria-valuenow={done} aria-valuemax={played.length}>
+              {played.map((m, i) => <span key={m.id} className={i < done ? 'complete' : undefined}/>)}
             </span>
           </>}
       </div>
-      <ChevronRight aria-hidden="true"/>
     </Link>;
   });
 }

@@ -91,6 +91,23 @@ it('includes historic split-team credit in career milestones instead of skipping
  expect(screen.getByRole('progressbar',{name:'Progress toward 200 career goals'}).getAttribute('aria-valuenow')).toBe('101');
 });
 
+it('orders the newest five first and moves the Latest tag when filtering',()=>{
+ selectProfile('j');
+ state.games=[1,5,2,4,3,6].map(n=>game(String(n),n%2?'s':'t',8,10,`2026-11-17T1${n}:00:00Z`));
+ render(<MemoryRouter><PersonalSummary/></MemoryRouter>);
+ const recent=within(screen.getByRole('region',{name:'Your recent games'}));
+ const check=(ids:number[])=>{
+   const links=recent.getAllByRole('link');
+   expect(links.map(a=>a.getAttribute('href'))).toEqual(ids.map(id=>'/game/'+id));
+   expect(recent.getByText('Latest').closest('a')).toBe(links[0]);
+ };
+ check([6,5,4,3,2]);
+ fireEvent.click(recent.getByRole('button',{name:'1v1'}));
+ check([5,3,1]);
+ fireEvent.click(recent.getByRole('button',{name:'Teams'}));
+ check([6,4,2]);
+});
+
 it('keeps the weekly breakdown visible and filters recent results by format',()=>{
  selectProfile('j');state.games=[game('win','s',8,10),game('loss','t',3,10),game('draw','s',3,3)];
  render(<MemoryRouter><PersonalSummary/></MemoryRouter>);

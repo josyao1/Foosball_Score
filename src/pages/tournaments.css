@@ -48,11 +48,20 @@
 }
 .cup-empty { margin: 10px 0; }
 .cup-card {
-  margin-top: 10px;
-  padding: 14px 18px;
+  --series-ink: #ab7428;
+  margin-top: 13px;
+  padding: 17px 19px 15px;
   color: inherit;
   text-decoration: none;
+  overflow: hidden;
+  background:
+    linear-gradient(90deg,#542988 50%,#113c66 50%) top / 100% 4px no-repeat,
+    repeating-linear-gradient(115deg,#924a1006 0 1px,transparent 1px 6px),
+    linear-gradient(90deg,#5728820e,transparent 45% 55%,#104e7d0f),var(--panel);
+  box-shadow: 0 3px #94633326;
+  border-radius: 9px;
 }
+.cup-card.is-double { --series-ink: #26665b; }
 .cup-card > div,
 .cup-side span,
 .cup-seed b {
@@ -67,11 +76,6 @@
   display: flex;
   flex-direction: column;
   gap: 7px;
-}
-.cup-card progress {
-  height: 6px;
-  width: min(100%, 200px);
-  accent-color: var(--success, #387252);
 }
 .cup-champ,
 .cup-banner {
@@ -565,7 +569,6 @@
   width: 32px;
   height: auto;
 }
-.cup-card,
 .cup-match,
 .cup-scroll,
 .cup-champ {
@@ -853,16 +856,20 @@
 
 /* Tournament directory and series list */
 .cup-none { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
-.cup-card > svg { flex: none; }
+.cup-card-title { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.cup-card-title svg { flex:none; width:18px; height:18px; }
+.cup-series-track { display:flex; gap:clamp(2px,.35vw,4px); height:10px; margin-top:3px; }
+.cup-series-track > span { flex:1; border-radius:3px; background:color-mix(in srgb,var(--line) 44%,var(--panel)); }
+.cup-series-track .complete { background:var(--series-ink); }
 .cup-progress, .cup-next, .cup-jump, .cup-live-actions {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.cup-progress { margin-top: 4px; gap: 12px; }
-.cup-progress progress { min-width: 36px; flex-shrink: 1; }
-.cup-progress small { flex: none; font-variant-numeric: tabular-nums; }
-.cup-next { margin-top: 3px; font-size: 14px; line-height: 1.45; }
+.cup-progress { margin-top: 4px; gap: 6px 12px; flex-wrap:wrap; }
+.cup-progress small { margin-left:auto; font-variant-numeric: tabular-nums; }
+.cup-progress small:only-child { margin-left:0; }
+.cup-next { min-width:0; font-size: 14px; line-height: 1.45; }
 .cup-next .player-jersey { width: 26px; height: auto; flex: none; }
 .cup-queue, .cup-wait { container-type: inline-size; }
 .cup-queue { margin-top: 6px; }
@@ -984,9 +991,9 @@
   .cup-fixture .cup-pair:has(.duo-shirts) > b { margin-left: 53px; font-size: 12px; }
 }
 @media (max-width: 540px) {
-  .cup-card { padding: 12px; }
+  .cup-card { padding: 15px 12px 12px; }
   .cup-card small { font-size: 12px; }
-  .cup-progress { gap: 8px; }
+  .cup-progress { gap: 4px 8px; }
   .cup .cup-champ { gap: 10px; padding: 12px; }
   .cup-champ > img { width: 52px; }
   .cup-champ > .button { width: 100%; }

@@ -82,6 +82,12 @@ function ProfileEditor({player}:{player:Player}) {
       <div><h2>{player.name}</h2>{kit.subtitle.trim()&&<span>{kit.subtitle.trim()}</span>}</div>
     </div>
     <fieldset disabled={saving||busy}>
+      <div className="profile-editor-fields">
+        <h2>Team details</h2>
+        <label>Team<input value={kit.subtitle} maxLength={100} onChange={e=>editTeam({subtitle:e.target.value})} autoComplete="off"/></label>
+        <label>Abbreviation<input value={kit.letters} required maxLength={6} autoCapitalize="characters"
+          placeholder="1–6 letters" autoComplete="off" onChange={e=>editTeam({letters:e.target.value})}/></label>
+      </div>
       <div className="profile-editor-status" role="group" aria-label="Availability">
         <strong>Availability</strong>
         <div>{(['available','out'] as const).map(option=>
@@ -94,11 +100,6 @@ function ProfileEditor({player}:{player:Player}) {
         <label>Status note<input maxLength={48} value={status.reason} placeholder="Optional" onChange={e=>editStatus({reason:e.target.value})}/></label>
         <AvailabilityDates draft={status} savedStart={savedStatus.startDate} today={today} update={editStatus}/>
       </div>}
-      <div className="profile-editor-fields">
-        <label>Team<input value={kit.subtitle} maxLength={100} onChange={e=>editTeam({subtitle:e.target.value})} autoComplete="off"/></label>
-        <label>Abbreviation<input value={kit.letters} required maxLength={6} autoCapitalize="characters"
-          placeholder="1–6 letters" autoComplete="off" onChange={e=>editTeam({letters:e.target.value})}/></label>
-      </div>
       {error&&<p role="alert">{error}</p>}
       <footer>
         {notice&&<span role="status"><Check size={16}/>{notice}</span>}

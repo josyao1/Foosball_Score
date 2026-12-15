@@ -1,4 +1,8 @@
 import type { AchievementId } from '../lib/achievements';
+export function AchievementMedal({id}:{id:AchievementId}) {
+  return <div className="achievement-medal" aria-hidden="true"><AchievementIcon id={id}/></div>;
+}
+
 /** Each achievement has its own drawn emblem, sharing the same stamp frame. */
 export function AchievementIcon({id}:{id:AchievementId}) {
   const figure=<><circle cx="24" cy="15" r="3"/><path d="M20 20h8v11h-3v8h-2v-8h-3z"/></>;

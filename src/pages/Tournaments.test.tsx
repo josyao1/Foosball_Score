@@ -28,6 +28,18 @@ function show(path = '/tournaments') {
 }
 afterEach(() => { cleanup(); vi.useRealTimers(); state.profile = null; state.tournaments = []; state.games = []; state.players.forEach(p => delete p.availability); vi.clearAllMocks(); });
 
+it('shows one progress segment per playable series and counts finished series only', () => {
+  const cup = draw('Winter');
+  cup.entries.push({...cup.entries[0],id:'c',name:'Drew'});
+  state.tournaments = [cup];
+  show();
+  const track = screen.getByRole('progressbar', { name: 'Completed series' });
+  expect(track.getAttribute('aria-valuemax')).toBe('2');
+  expect(track.children).toHaveLength(2);
+  expect(track.getAttribute('aria-valuenow')).toBe('0');
+  expect(track.querySelectorAll('.complete')).toHaveLength(0);
+});
+
 it('marks only the selected player in their upcoming series and bracket', () => {
   state.profile = 'chris';
   state.tournaments = [draw('Winter')];

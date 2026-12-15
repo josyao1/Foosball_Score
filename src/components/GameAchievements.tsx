@@ -5,7 +5,7 @@ import { Award } from 'lucide-react';
 import { ACHIEVEMENTS, gameAchievementsByPlayer, streakAchievementPlayers, lunchBreakPlayers } from '../lib/achievements';
 import { playerName } from '../lib/types';
 import type { Game, Rivalry, Side } from '../lib/types';
-import { AchievementIcon } from './AchievementIcon';
+import { AchievementIcon, AchievementMedal } from './AchievementIcon';
 import { Dialog } from './Dialog';
 
 const MilestoneContext=createContext(new Map<string,GameMilestone[]>());
@@ -49,6 +49,11 @@ export function GameAchievementTags({awards}:{awards:ReturnType<typeof gameAward
   const active=awards.find(a=>`${a.side}-${a.badge.id}`===selected);
   return <>
     {awards.map(a=><button type="button" key={`${a.side}-${a.badge.id}`} className="game-highlight-tag game-achievement-tag" aria-label={`${a.name}: ${a.badge.name}. Achievement details`} onClick={()=>setSelected(`${a.side}-${a.badge.id}`)}><AchievementIcon id={a.badge.id}/><span>{a.name}</span><strong>{a.badge.name}</strong></button>)}
-    {active && <Dialog className="achievement-dialog" title={active.badge.name} onClose={()=>setSelected(null)} closeOnBackdrop><div className="game-achievement-description"><AchievementIcon id={active.badge.id}/><strong>{active.name}</strong><p>{active.badge.requirement}</p><small>Achieved in this game</small></div></Dialog>}
+    {active && <Dialog className="achievement-dialog" title={active.badge.name} onClose={()=>setSelected(null)} closeOnBackdrop>
+      <div className="game-achievement-description achievement-presentation">
+        <AchievementMedal id={active.badge.id}/>
+        <strong>{active.name}</strong><p>{active.badge.requirement}</p><small>Achieved in this game</small>
+      </div>
+    </Dialog>}
   </>;
 }

@@ -17,12 +17,13 @@ beforeEach(()=>{vi.useFakeTimers();vi.setSystemTime(new Date('2026-11-24T20:00:0
 afterEach(()=>{cleanup();selectProfile(null);vi.useRealTimers();});
 it('keeps Home personal without duplicating League stats and updates player shortcuts',()=>{
  render(<MemoryRouter><Dashboard/></MemoryRouter>);
- expect(screen.getByRole('region',{name:'Game of the week'})).toBeTruthy();
+ expect(within(screen.getByRole('region',{name:'Game of the week'})).getByText('All-time #1')).toBeTruthy();
  expect(screen.queryByRole('tab',{name:'Play next'})).toBeNull();
  expect(screen.queryByRole('link',{name:'Open matchup'})).toBeNull();
  expect(screen.getByRole('region',{name:'Around the table'})).toBeTruthy();
  expect(screen.getByRole('button',{name:'Choose your player'})).toBeTruthy();
  act(()=>selectProfile('cy'));
+ expect(screen.getByRole('link',{name:/Game of the week.*All-time #1/})).toBeTruthy();
  expect(screen.getByRole('heading',{name:'Cy'})).toBeTruthy();
  expect(screen.getByRole('link',{name:'Last game'}).getAttribute('href')).toBe('/players/cy/games');
  expect(screen.getByRole('region',{name:'Your home'})).toBeTruthy();

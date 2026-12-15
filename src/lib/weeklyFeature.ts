@@ -70,6 +70,7 @@ export function weeklyFeature(games: Game[], rivalries: Rivalry[], settings = DE
   const weekGames = classics.filter(entry => Date.parse(entry.game.ended_at!) >= week.start && Date.parse(entry.game.ended_at!) < week.end);
   const overrides = settings.override_week === week.key;
   const best = (overrides && settings.game_id ? weekGames.find(e => e.game.id === settings.game_id) : undefined) ?? weekGames.at(0) ?? null;
+  const bestRank = best ? classics.indexOf(best) + 1 : undefined;
   // Freeze the evidence at Monday. Fresh leagues can still build a first pick.
   const prior = classics.filter(e => Date.parse(e.game.ended_at!) < week.start);
   const source = prior.length ? prior : classics;
@@ -105,7 +106,7 @@ export function weeklyFeature(games: Game[], rivalries: Rivalry[], settings = DE
   const manualRivalry = overrides && settings.rivalry_id ? rivalries.find(r => r.id === settings.rivalry_id && !r.deleted_at) : null;
   const matchup = manualRivalry ?? automatic?.rivalry ?? null;
   const evidence = matchup ? candidates.find(c => c.rivalry.id === matchup.id) ?? null : null;
-  return { week, best, topGames: classics.slice(0,20), weekGames, candidates, matchup, evidence, manualMatchup: !!manualRivalry, manualGame: !!best && overrides && settings.game_id === best.game.id };
+  return { week, best, bestRank, topGames: classics.slice(0,20), weekGames, candidates, matchup, evidence, manualMatchup: !!manualRivalry, manualGame: !!best && overrides && settings.game_id === best.game.id };
 }
 
 /** Keep score order while reserving four of ten suggestions for singles. */

@@ -74,6 +74,8 @@ a.home-best-row:hover .home-best-copy > strong { color:var(--best-color); }
 }
 .home-league-section { margin-top:var(--section-gap);min-width:0; }
 .home-weekly-game { min-width:0; }
+.home-weekly-game .briefing-action { display:grid;grid-template-columns:1fr auto 1fr;gap:4px; }
+.home-weekly-game .briefing-action svg { justify-self:end; }
 .home-weekly-game > h2 { font:600 23px/1.2 var(--heading-font);margin:0 0 16px;min-height:44px;display:flex;align-items:center; }
 .home-weekly-game .briefing-teams { padding:18px 14px; }
 .home-weekly-game .briefing-team > b { font-size:44px; }

@@ -23,6 +23,7 @@ it('opens all badges, distinguishes grey unearned badges, and shows requirements
  expect(perfect.className).toContain('is-earned');
  fireEvent.click(perfect);
  dialog=screen.getByRole('dialog',{name:'Perfect paper'});
+ expect(dialog.querySelector('.achievement-medal')).toBeTruthy();
  expect(within(dialog).getByText('Win 10–0.')).toBeTruthy();
  expect(within(dialog).getByRole('link').getAttribute('href')).toBe('/game/g');
  expect(within(dialog).getByText(/10:00 AM PST/)).toBeTruthy();
@@ -31,6 +32,7 @@ it('opens all badges, distinguishes grey unearned badges, and shows requirements
  const locked=screen.getByRole('button',{name:'Escape artist, not earned'});
  expect(locked.className).toContain('is-locked');fireEvent.click(locked);
  dialog=screen.getByRole('dialog',{name:'Escape artist'});
+ expect(dialog.querySelector('.achievement-medal')).toBeNull();
  expect(within(dialog).getByText(/Save at least 3/)).toBeTruthy();expect(within(dialog).queryByRole('link')).toBeNull();
  fireEvent.click(within(dialog).getByRole('button',{name:'Close dialog'}));
  expect(screen.queryByRole('dialog')).toBeNull();expect(document.activeElement).toBe(trigger);
