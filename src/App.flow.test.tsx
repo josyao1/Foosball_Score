@@ -1102,7 +1102,7 @@ it('animates page changes without replaying for query changes and honors reduced
   }
 });
 
-it('reviews tournament settings before saving and keeps handicaps when editing the draw', async () => {
+it('lets an unranked roster opt in and reviews an even draw before saving', async () => {
   const players = ['Josh','Frank','Alex','Emos'].map(name => ({id:name,name,created_at:rivalry.created_at}));
   seed({players,rivalries:[],games:[]});
   openApp('/tournaments');
@@ -1111,17 +1111,18 @@ it('reviews tournament settings before saving and keeps handicaps when editing t
   const dialog = within(await screen.findByRole('dialog'));
   expect((dialog.getByLabelText('Alex') as HTMLInputElement).checked).toBe(false);
   expect((dialog.getByLabelText('Emos') as HTMLInputElement).checked).toBe(false);
-  const penalty = dialog.getByLabelText('Frank handicap') as HTMLSelectElement;
-  expect(penalty.closest('details')?.open).toBe(false);
-  fireEvent.change(penalty,{target:{value:'2'}});
+  expect(dialog.queryByLabelText(/handicap/i)).toBeNull();
+  expect((dialog.getByRole('button',{name:'Review draw'}) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(dialog.getByLabelText('Josh'));
+  fireEvent.click(dialog.getByLabelText('Frank'));
   fireEvent.click(dialog.getByText('Review draw'));
   expect(stored().tournaments ?? []).toHaveLength(0);
   fireEvent.click(dialog.getByText('Edit settings'));
-  expect(penalty.value).toBe('2');
+  expect((dialog.getByLabelText('Frank') as HTMLInputElement).checked).toBe(true);
   fireEvent.click(dialog.getByText('Review draw'));
   fireEvent.click(dialog.getByText('Start tournament'));
   await screen.findByRole('heading',{name:'Ready to play'});
-  expect(stored().tournaments?.[0].entries.find(p=>p.id==='Frank')?.penalty).toBe(2);
+  expect(stored().tournaments?.[0].entries.find(p=>p.id==='Frank')?.penalty).toBe(0);
 });
 
 it('attaches the original finished game to the chosen bracket without replaying or notifying',async()=>{

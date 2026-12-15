@@ -1,5 +1,6 @@
 import { BackLink } from '../components/PageHistory';
-import { ChooseFormat, DoublesSetup, Jerseys } from "../components/DoublesSetup";
+import { TournamentSetup, ScheduledStart } from "../components/TournamentSetup";
+import { Jerseys } from "../components/DoublesSetup";
 import { members, sideId } from "../lib/doubles";
 import { useState, useLayoutEffect, useRef } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
@@ -7,19 +8,13 @@ import {
   Trophy,
   Pencil,
   Trash2,
-  Check,
   Plus,
-  ArrowUp,
-  ArrowDown,
-  Shuffle,
   ChevronRight,
   CalendarClock,
 } from "lucide-react";
 import { Dialog, ConfirmDialog } from "../components/Dialog";
 
 import { useStore } from "../lib/store";
-import { startingElo, type HybridEloFit } from "../lib/hybridElo";
-import { useElo } from "../lib/useElo";
 import { defaultLineup, sidePlayers } from "../lib/participants";
 import { gameScore } from "../lib/stats";
 import {
@@ -34,462 +29,20 @@ import {
 import type { Game } from "../lib/types";
 import { useProfile } from "../lib/profile";
 import { matchesProfile } from "../lib/participants";
-import {
-  initializeTournamentSlack,
-  saveTournamentSlackDefault,
-  tournamentSlackDefault,
-} from "../lib/useGameSlackChoice";
-import { seedEntries, eloSeedDescription, type Seeding } from "../lib/tournamentSeeding";
+import { initializeTournamentSlack } from "../lib/useGameSlackChoice";
 import { TournamentRecords } from "../components/TournamentRecords";
 import { TournamentGameScore } from "../components/TournamentGameScore";
 import { isTournamentScheduled, localDateTime, tournamentStartLabel } from '../lib/tournamentSchedule';
 import { useTournamentClock } from '../lib/useTournamentClock';
-import { activeAvailability, useAvailabilityDate } from '../lib/playerAvailability';
 import { gameDate } from '../lib/time';
 import { entryForPlayer, liveGame, nextSeries, seriesLabel, startLabel } from '../lib/tournamentView';
 import "./tournaments.css";
 
-function SlackDefault({
-  checked,
-  change,
-}: {
-  checked: boolean;
-  change: (v: boolean) => void;
-}) {
-  return (
-    <label className="cup-notify">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => change(e.target.checked)}
-      />
-      <span>{import.meta.env.VITE_TOURNAMENT_SANDBOX === "yes"
-        ? "Preview Slack updates (nothing sent)"
-        : "Send scores to Slack"}</span>
-      <small>
-        Default for games started on this device. You can change it in each
-        game.
-      </small>
-    </label>
-  );
-}
 function YouMarker() {
   return <small className="cup-you">You</small>;
 }
 function Person({entry, playerEntry}:{entry:Entry; playerEntry?:string}) {
   return <span className="cup-person"><Jerseys entry={entry}/><span>{entry.name}{entry.id === playerEntry && <YouMarker/>}</span></span>;
-}
-
-function week() {
-  const date = new Date(
-    new Date().toLocaleString("en-US", { timeZone: "America/Los_Angeles" }),
-  );
-  date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
-  return (
-    "Week of " +
-    date.toLocaleDateString("en-US", { month: "short", day: "numeric" })
-  );
-}
-function lengths(n: number, set: (n: number) => void, inherit?: number) {
-  return (
-    <select value={n} onChange={(e) => set(+e.target.value)}>
-      {inherit && <option value={0}>Default (BO{inherit})</option>}
-      {[1, 3, 5, 7].map((v) => (
-        <option key={v} value={v}>
-          Best of {v}
-        </option>
-      ))}
-    </select>
-  );
-}
-function drawByes(n: number) {
-  return n < 2 ? 0 : 2 ** Math.ceil(Math.log2(n)) - n;
-}
-function ScheduledStart({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  return (
-    <label>
-      Scheduled start (optional)
-      <input type="datetime-local" value={value} onInput={(e) => onChange(e.currentTarget.value)} />
-      <small>Your local time · {Intl.DateTimeFormat().resolvedOptions().timeZone}. Leave blank to start now.</small>
-    </label>
-  );
-}
-
-function Setup({
-  doubles,
-  initial,
-  close,
-}: {
-  doubles:boolean;
-  initial?: Tournament;
-  close: () => void;
-}) {
-  const s = useStore(),
-    nav = useNavigate(),
-    elo = useElo(doubles ? "team" : "all");
-  const today = useAvailabilityDate();
-  const outPlayers = new Set((s.players ?? []).filter(p => activeAvailability(p.availability, today)).map(p => p.id));
-  const ratings = new Map(elo.rows.map((x) => [x.player.id, x.rating]));
-  // Team-only players can have a rating before qualifying for the rankings table.
-  const fit: typeof elo.fit & Partial<Pick<HybridEloFit, "ratings">> = elo.fit;
-  if (doubles && fit?.ratings) {
-    for (const [id, rating] of Object.entries(fit.ratings)) ratings.set(id, rating);
-  }
-  const roster = (s.players ?? [])
-    .map((p) => ({
-      id: p.id,
-      name: p.name,
-      rating: ratings.get(p.id) ?? startingElo(p.id),
-      penalty: 0,
-    }))
-    .sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name));
-  const defaults=roster.filter(p=>!outPlayers.has(p.id)&&!["emos","alex"].includes(p.name.trim().toLowerCase()));
-  // Refresh the displayed ratings when editing, keeping the saved pairs and seed order.
-  function refreshTeam(entry: Entry): Entry {
-    if (!entry.members) return entry;
-    const current = (p: Entry) => ({ ...p, rating: ratings.get(p.id) ?? startingElo(p.id) });
-    const a = current(entry.members[0]), b = current(entry.members[1]);
-    return { ...entry, members: [a,b], rating: a.rating + b.rating };
-  }
-  const [t, set] = useState<Tournament>(
-    () =>
-      initial ? { ...initial, entries: initial.entries.map(refreshTeam) } : {
-        id: crypto.randomUUID(),
-        revision: 0,
-        name: week(),
-        created: new Date().toISOString(),
-        ...(doubles?{doubles:true,pairing:"Manual" as const}:{}),
-        entries: doubles?[]:seedEntries(defaults,"Elo"),
-        seeding: doubles?"Random":"Elo",
-        double: false,
-        best: 1,
-        rounds: {},
-        forfeits: {},
-      },
-  );
-  const [pool,setPool]=useState<Entry[]>(()=>initial?t.entries.flatMap(members):defaults);
-  const [mode, seed] = useState<Seeding>(t.seeding ?? "Manual"),
-    [error, fail] = useState("");
-  const [review, showReview] = useState(false),
-    [notify, setNotify] = useState(() => tournamentSlackDefault(t.id));
-  const panel = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const dialog = panel.current?.closest("dialog");
-    if (dialog) {
-      dialog.scrollTop = 0;
-      dialog.focus({ preventScroll: true });
-    }
-  }, [review]);
-  const count = t.entries.length,
-    series = Math.max(0, count - 1) * (t.double ? 2 : 1);
-  const incomplete=doubles&&pool.length!==count*2;
-  const byes = drawByes(count);
-  const drag = useRef(-1);
-  function entries(list: Entry[], method: Seeding = mode) {
-    seed(method);
-    set({ ...t, entries: seedEntries(list, method), seeding: method });
-  }
-  function move(i: number, j: number) {
-    if (i < 0 || j < 0 || j >= t.entries.length) return;
-    const list = t.entries.slice();
-    list.splice(j, 0, ...list.splice(i, 1));
-    entries(list, "Manual");
-  }
-  const draw = bracket(t, []),
-    rounds = [
-      ...new Set(draw.matches.map((m) => m.round)),
-      ...(t.double ? ["Final reset"] : []),
-    ];
-  return (
-    <Dialog
-      title={
-        review ? "Review draw" : initial ? "Edit tournament" : doubles ? "New doubles tournament" : "New solo tournament"
-      }
-      className="cup-dialog"
-      onClose={close}
-      dismissible={!s.busy}
-    >
-      <div ref={panel} className="cup setup">
-        <div hidden={review} className="cup-fields">
-          <label>
-            Tournament name
-            <input
-              maxLength={80}
-              value={t.name}
-              onChange={(e) => set({ ...t, name: e.target.value })}
-            />
-          </label>
-          <ScheduledStart
-            value={localDateTime(t.starts_at)}
-            onChange={(value) => {
-              const date = value ? new Date(value) : null;
-              if (!date || Number.isFinite(date.getTime()))
-                set({ ...t, starts_at: date?.toISOString() });
-            }}
-          />
-          <div className="cup-row">
-            <label>
-              Format
-              <select
-                value={Number(t.double)}
-                onChange={(e) => set({ ...t, double: !!+e.target.value })}
-              >
-                <option value={0}>Single elimination</option>
-                <option value={1}>Double elimination</option>
-              </select>
-            </label>
-            <label>
-              Series length{lengths(t.best, (best) => set({ ...t, best }))}
-            </label>
-          </div>
-          {t.double && (
-            <small>
-              Two series losses eliminate a {doubles?"team":"player"}. If the undefeated finalist
-              loses, both play a deciding series.
-            </small>
-          )}
-          <details>
-            <summary>Customize by round</summary>
-            {rounds.map((r) => (
-              <label key={r} className="cup-row">
-                {roundLabel(r)}
-                {lengths(
-                  t.rounds[r] ?? 0,
-                  (n) => {
-                    const settings = { ...t.rounds };
-                    if (n) settings[r] = n;
-                    else delete settings[r];
-                    set({ ...t, rounds: settings });
-                  },
-                  t.best,
-                )}
-              </label>
-            ))}
-          </details>
-          {doubles?<DoublesSetup roster={roster} pool={pool} teams={t.entries} method={t.pairing??"Manual"}
-            change={(next,teams,pairing)=>{
-              setPool(next);
-              const preserveOrder=pairing==="Manual" && mode==="Random" && teams.length<=t.entries.length;
-              set({...t,pairing,entries:preserveOrder?teams:seedEntries(teams,mode)});
-            }}/>:<>
-          <div className="cup-row">
-            <h3>Players · {t.entries.length}</h3>
-            <button
-              className="text-button"
-              onClick={() =>
-                entries(
-                  t.entries.length === roster.length
-                    ? []
-                    : [
-                        ...t.entries,
-                        ...roster.filter(
-                          (p) => !t.entries.some((x) => x.id === p.id),
-                        ),
-                      ],
-                )
-              }
-            >
-              {t.entries.length === roster.length
-                ? "Clear selection"
-                : "Select all"}
-            </button>
-          </div>
-          <div className="cup-picks">
-            {roster.map((p) => (
-              <label key={p.id}>
-                <input
-                  aria-label={p.name}
-                  type="checkbox"
-                  checked={t.entries.some((x) => x.id === p.id)}
-                  onChange={(e) =>
-                    entries(
-                      e.target.checked
-                        ? [...t.entries, p]
-                        : t.entries.filter((x) => x.id !== p.id),
-                    )
-                  }
-                />
-                <Jerseys entry={p}/>
-                <span>{p.name}</span>
-                <span aria-hidden="true" className="cup-pick-mark">
-                  {t.entries.some((x) => x.id === p.id) ? (
-                    <Check size={17} />
-                  ) : (
-                    <Plus size={17} />
-                  )}
-                </span>
-              </label>
-            ))}
-          </div>
-          {!!outPlayers.size && <small>Players marked out start unselected. You can still select them to include them.</small>}
-          {roster.length < 2 && <Link to="/players">Add players first</Link>}
-          </>}
-          <div className="cup-row">
-            <label>
-              {doubles?"Bracket seeding":"Seeding"}
-              <select
-                value={mode}
-                onChange={(e) => entries([...t.entries], e.target.value as Seeding)}
-              >
-                {["Elo", "Random", "Manual"].map((x) => (
-                  <option key={x}>{x}</option>
-                ))}
-              </select>
-            </label>
-            {mode !== "Manual" && !(doubles && mode==="Elo") && (
-              <button
-                className="button secondary"
-                onClick={() => entries([...t.entries])}
-              >
-                <Shuffle size={15} />
-                {doubles?"Shuffle seeds":"Shuffle again"}
-              </button>
-            )}
-          </div>
-          {mode === "Elo" && <small className="cup-seeding-note">{doubles?"Higher combined Team Elo gets the higher seed.":eloSeedDescription()}</small>}
-          <details className="cup-handicaps">
-            <summary>
-              Handicaps ·{" "}
-              {t.entries.filter((p) => p.penalty > 0).length || "None"}
-            </summary>
-            <small>
-              A −2 handicap gives an even opponent two starting goals. Games
-              with unequal handicaps are excluded from league stats and Elo.
-            </small>
-            {t.entries.map((p) => (
-              <label key={p.id} className="cup-row">
-                {p.name}
-                <select
-                  aria-label={p.name + " handicap"}
-                  value={p.penalty}
-                  onChange={(e) =>
-                    set({
-                      ...t,
-                      entries: t.entries.map((x) =>
-                        x === p ? { ...p, penalty: +e.target.value } : x,
-                      ),
-                    })
-                  }
-                >
-                  {Array.from({ length: 10 }, (_, v) => (
-                    <option key={v} value={v}>
-                      {v ? "−" + v : "Even"}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ))}
-          </details>
-          <details open={mode === "Manual" || undefined}>
-            <summary>Seed order · {mode}</summary>
-            <small>Drag or use arrows to reorder seeds.</small>
-            <div>
-              {t.entries.map((p, i) => (
-                <div
-                  className="cup-seed"
-                  key={p.id}
-                  draggable
-                  onDragStart={() => (drag.current = i)}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={() => move(drag.current, i)}
-                >
-                  <span>{i + 1}</span>
-                  <Jerseys entry={p}/>
-                  <b>
-                    {p.name} <small>{Math.round(p.rating)}</small>
-                  </b>
-                  {p.penalty > 0 && <small>−{p.penalty}</small>}
-                  <button
-                    disabled={!i}
-                    aria-label={"Move " + p.name + " up"}
-                    onClick={() => move(i, i - 1)}
-                  >
-                    <ArrowUp size={15} />
-                  </button>
-                  <button
-                    disabled={i === t.entries.length - 1}
-                    aria-label={"Move " + p.name + " down"}
-                    onClick={() => move(i, i + 1)}
-                  >
-                    <ArrowDown size={15} />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </details>
-          <SlackDefault checked={notify} change={setNotify} />
-        </div>
-        {review && (
-          <>
-            <h3>{t.name}</h3>
-            {t.starts_at && <p className="cup-scheduled"><CalendarClock size={18} />Starts {tournamentStartLabel(t.starts_at)}</p>}
-            <small>
-              {t.double ? "Double" : "Single"} elimination · Best of {t.best} ·{" "}
-              {mode} seeds
-            </small>
-            <Draw t={t} matches={draw.matches} />
-            <small>
-              Slack updates {notify ? "on" : "off"} on this device
-              {import.meta.env.VITE_TOURNAMENT_SANDBOX === "yes"
-                ? " (preview only)"
-                : ""}
-            </small>
-          </>
-        )}
-        <footer className="cup-footer">
-          {error && <p role="alert">{error}</p>}
-          <div>
-            <strong>
-              {count} {doubles?"teams":"players"} · {series}
-              {t.double && series > 0 ? "–" + (series + 1) : ""} series
-            </strong>
-            <small>
-              {t.entries.filter((p) => p.penalty).length} handicaps · {byes}{" "}
-              first-round {byes === 1 ? "bye" : "byes"}
-            </small>
-          </div>
-          {review ? (
-            <>
-              <button
-                className="button secondary"
-                disabled={s.busy}
-                onClick={() => {
-                  fail("");
-                  showReview(false);
-                }}
-              >
-                Edit settings
-              </button>
-              <button
-                className="button primary"
-                disabled={s.busy || !t.name.trim() || t.entries.length < 2}
-                onClick={async () => {
-                  try {
-                    await s.saveTournament({ ...t, name: t.name.trim() });
-                    saveTournamentSlackDefault(t.id, notify);
-                    close();
-                    nav("/tournaments/" + t.id);
-                  } catch (e) {
-                    fail(String(e));
-                  }
-                }}
-              >
-                {initial ? "Save changes" : isTournamentScheduled(t) ? "Schedule tournament" : "Start tournament"}
-              </button>
-            </>
-          ) : (
-            <button
-              className="button primary"
-              disabled={!t.name.trim() || incomplete || count < 2}
-              onClick={() => showReview(true)}
-            >
-              Review draw <ChevronRight size={17} />
-            </button>
-          )}
-        </footer>
-      </div>
-    </Dialog>
-  );
 }
 
 function jumpToMatch(id: string) {
@@ -802,7 +355,6 @@ export function Tournaments() {
   const { id } = useParams(),
     s = useStore(),
     nav = useNavigate();
-  const [format,choose]=useState<boolean|null>(null);
   const [setup, show] = useState(false),
     [error, fail] = useState(""),
     [confirm, ask] = useState<{
@@ -912,7 +464,7 @@ export function Tournaments() {
               {t.double ? "Double" : "Single"} elimination
             </small>
           </header>
-          {t.doubles && !t.cancelled && !Object.keys(t.forfeits).length && !games.some(g=>g.tournament?.id===t.id) && <button className="button secondary" onClick={()=>{choose(true);show(true)}}>Edit teams and draw</button>}
+          {t.doubles && !t.cancelled && !Object.keys(t.forfeits).length && !games.some(g=>g.tournament?.id===t.id) && <button className="button secondary" onClick={()=>show(true)}>Edit teams and draw</button>}
           {editingDetails && <EditDetails key={t.id} t={t} close={() => setEditingDetails(false)} />}
           {current.champion ? (
             <>
@@ -996,7 +548,7 @@ export function Tournaments() {
 
         </>
       )}
-      {setup && (format===null?<ChooseFormat choose={choose} close={()=>show(false)}/>:<Setup doubles={format} initial={t} close={()=>{show(false);choose(null)}}/>)}
+      {setup && <TournamentSetup initial={t} close={()=>show(false)} Draw={Draw}/>}
       {forfeiting && t && <Dialog title="Forfeit series" onClose={() => setForfeiting(null)}>
         <p className="muted dialog-copy">Choose the {t.doubles?"team":"player"} forfeiting this series.</p>
         <div className="cup-forfeit-choices">{[forfeiting.a!, forfeiting.b!].map(id => <button key={id} className="button secondary" onClick={() => {

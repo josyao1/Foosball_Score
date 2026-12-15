@@ -14,7 +14,9 @@ const state = vi.hoisted(() => ({ profile: null as string | null, tournaments: [
 ] as Player[], saveTournament: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('../lib/store', () => ({ useStore: () => state }));
 vi.mock('../lib/profile', () => ({ useProfile: () => state.profile }));
-vi.mock('../lib/useElo', () => ({ useElo: (mode:string) => ({ rows: [], fit: {ratings: mode==='team' ? {a:1900,b:1700,c:1200,d:1400} : {}} }) }));
+vi.mock('../lib/useElo', () => ({ useElo: (mode:string) => ({ rows: state.players.filter(p=>p.id!=='guest').map((player,i)=>({
+  player, rating:1600-i, rank:i+1, records:{singles:{played:1}, doubles:{played:player.id==='new'?8:9}, uneven:{played:0}},
+})), fit: {ratings: mode==='team' ? {a:1900,b:1700,c:1200,d:1400} : {}} }) }));
 vi.mock('../components/TournamentRecords', () => ({ TournamentRecords: () => null }));
 const draw = (id: string, starts_at?: string): Tournament => ({
   id, starts_at, name: id, created: '2026-12-01', revision: 1, double: false, best: 1, rounds: {}, forfeits: {},
@@ -106,6 +108,7 @@ it('preserves the entered local time through review and saves it as UTC', async 
   show();
   fireEvent.click(screen.getByRole('button', {name:'New'}));
   fireEvent.click(screen.getByRole('button',{name:/Solos/}));
+  fireEvent.click(screen.getByRole('checkbox',{name:'Schedule for later'}));
   fireEvent.input(screen.getByLabelText(/Scheduled start/), {target: {value:'2099-12-15T18:30'}});
   fireEvent.click(screen.getByRole('button', {name:'Review draw'}));
   expect(screen.getByText(/Starts Dec 15, 2099/)).toBeTruthy();
@@ -177,6 +180,48 @@ it('keeps the pencil rename-only after the scheduled start', () => {
   expect(screen.getByRole('button', {name:'Save name'})).toBeTruthy();
 });
 
+it('defaults to the public Elo standings and carries manual roster changes across formats', () => {
+  const original=state.players;
+  state.players=[...original,{id:'new',name:'Drew',created_at:''},{id:'guest',name:'Frank',created_at:''}];
+  try {
+    show();
+    const click=(name:string)=>fireEvent.click(screen.getByRole('button',{name}));
+    const player=(name:string)=>screen.getByRole('checkbox',{name}) as HTMLInputElement;
+    click('New');
+    expect(player('Josh').checked).toBe(true);
+    expect(player('Drew').checked).toBe(false);
+    expect(player('Frank').checked).toBe(false);
+    expect(screen.queryByText(/handicap/i)).toBeNull();
+    fireEvent.click(player('Frank'));
+    click('Doubles');
+    expect(player('Frank').checked).toBe(true);
+    expect(player('Drew').checked).toBe(false);
+    expect((screen.getByRole('button',{name:'Pair teams'}) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(player('Drew'));
+    click('Pair teams');
+    click('Elo balanced');
+    click('Edit settings');
+    click('Solos');
+    expect(player('Drew').checked).toBe(true);
+    click('Doubles');
+    click('Pair teams');
+    expect(document.querySelectorAll('.duo-team')).toHaveLength(2);
+  } finally { state.players=original; }
+});
+
+it('validates the schedule before review and allows starting now instead',()=>{
+  show();
+  fireEvent.click(screen.getByRole('button',{name:'New'}));
+  const toggle=screen.getByRole('checkbox',{name:'Schedule for later'});
+  fireEvent.click(toggle);
+  fireEvent.input(screen.getByLabelText(/Scheduled start/),{target:{value:'2020-10-15T18:30'}});
+  fireEvent.click(screen.getByRole('button',{name:'Review draw'}));
+  expect(screen.getByRole('alert').textContent).toContain('future');
+  fireEvent.click(toggle);
+  fireEvent.click(screen.getByRole('button',{name:'Review draw'}));
+  expect(screen.getByRole('button',{name:'Start tournament'})).toBeTruthy();
+});
+
 it('requires complete doubles teams and preserves a manual swap through review', async () => {
   const original=state.players;
   state.players=[...original,{id:'c',name:'Drew',created_at:''},{id:'d',name:'Frank',created_at:''}];
@@ -184,13 +229,16 @@ it('requires complete doubles teams and preserves a manual swap through review',
     show();
     fireEvent.click(screen.getByRole('button',{name:'New'}));
     fireEvent.click(screen.getByRole('button',{name:/Doubles/}));
+    fireEvent.click(screen.getByRole('button',{name:'Pair teams'}));
     const review=()=>screen.getByRole('button',{name:'Review draw'}) as HTMLButtonElement;
     expect(review().disabled).toBe(true);
     fireEvent.click(screen.getByRole('button',{name:'Random'}));
     expect(review().disabled).toBe(false);
+    fireEvent.click(screen.getByRole('button',{name:'Edit settings'}));
     fireEvent.click(screen.getByRole('checkbox',{name:'Josh'}));
-    expect(review().disabled).toBe(true);
+    expect((screen.getByRole('button',{name:'Pair teams'}) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole('checkbox',{name:'Josh'}));
+    fireEvent.click(screen.getByRole('button',{name:'Pair teams'}));
     fireEvent.click(screen.getByRole('button',{name:'Elo balanced'}));
     // Team Elo pairs a+c and b+d, including players absent from the public rankings.
     expect([...document.querySelectorAll('.duo-team')].map(el=>el.textContent?.split('· ')[1].split(' combined')[0]).sort()).toEqual(['3100','3100']);
