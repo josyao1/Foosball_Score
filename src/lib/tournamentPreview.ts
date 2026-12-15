@@ -1,3 +1,5 @@
+import { team } from './doubles';
+import type { Tournament } from './tournaments';
 import type { Data, Game, Rivalry } from "./types";
 
 // A few local practice results give the pairing controls a range of real computed ratings.
@@ -53,5 +55,13 @@ export function sampleLeague(): Data {
         });
       }
     }
-  return { players, games, rivalries };
+  const entries = players.map(({id, name}) => ({id, name, rating: 1500, penalty: 0}));
+  const pool = {created: created_at, revision: 1, double: false, best: 1, rounds: {}, forfeits: {}};
+  const tournaments: Tournament[] = [
+    {...pool, id: 'preview-duos', name: 'Inaugural DUOs Tournament', doubles: true,
+      entries: [team(entries[1], entries[3]), team(entries[0], entries[2]), team(entries[4], entries[5]), team(entries[6], entries[7])]},
+    {...pool, id: 'preview-ranked', name: 'Inaugural RANKED Tournament', entries, double: true},
+    {...pool, id: 'preview-winter', name: 'Winter League Championship', entries: entries.slice(0, 4)},
+  ];
+  return { players, games, rivalries, tournaments };
 }
