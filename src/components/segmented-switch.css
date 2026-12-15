@@ -1,0 +1,26 @@
+.segmented-switch {
+  position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(var(--steps),minmax(0,1fr));
+  min-width:0;min-height:40px;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;
+  background:color-mix(in srgb,var(--line) 26%,var(--panel));border-radius:10px;
+}
+.segmented-switch::before {
+  content:"";position:absolute;inset:3px auto 3px calc(100% * var(--index) / var(--steps) + 3px);
+  width:calc(100% / var(--steps) - 6px);border-radius:7px;z-index:-1;
+  background:var(--panel);box-shadow:0 1px 3px #4e23192b,0 0 0 1px #4e231912;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .segmented-switch::before {transition:left .14s ease-out}
+}
+.segmented-switch.primary-switch::before {background:var(--text)}
+html[data-design] .segmented-switch button {
+  display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;
+  padding:0 2px;border:0;border-radius:8px;background:transparent;box-shadow:none;
+  color:var(--muted);font:550 13px/1.15 var(--body-font);cursor:pointer;
+}
+html[data-design] .segmented-switch button[data-active=true] {font-weight:700;color:var(--text)}
+html[data-design] .segmented-switch.primary-switch button {font-size:14px}
+html[data-design] .segmented-switch.primary-switch button[data-active=true] {color:var(--panel)}
+html[data-design] .segmented-switch button:focus-visible {outline:2px solid var(--text);outline-offset:1px}
+@media(max-width:540px) {
+  html[data-design] .segmented-switch button {font-size:12px}
+}

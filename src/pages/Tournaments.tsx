@@ -10,7 +10,6 @@ import {
   Trash2,
   Plus,
   ChevronRight,
-  CalendarClock,
 } from "lucide-react";
 import { Dialog, ConfirmDialog } from "../components/Dialog";
 
@@ -32,7 +31,8 @@ import { matchesProfile } from "../lib/participants";
 import { initializeTournamentSlack } from "../lib/useGameSlackChoice";
 import { TournamentRecords } from "../components/TournamentRecords";
 import { TournamentGameScore } from "../components/TournamentGameScore";
-import { isTournamentScheduled, localDateTime, tournamentStartLabel } from '../lib/tournamentSchedule';
+import { TournamentStart } from "../components/TournamentStart";
+import { isTournamentScheduled, localDateTime } from '../lib/tournamentSchedule';
 import { useTournamentClock } from '../lib/useTournamentClock';
 import { gameDate } from '../lib/time';
 import { entryForPlayer, liveGame, nextSeries, seriesLabel, startLabel } from '../lib/tournamentView';
@@ -270,7 +270,7 @@ function Cards({ items, now, playerId }: {
     return <Link className={`cup-card${t.double ? " is-double" : ""}`} key={t.id} to={"/tournaments/" + t.id}>
       <div>
         <div className="cup-card-title"><h3>{t.name}</h3><ChevronRight aria-hidden="true"/></div>
-        {scheduled && <span className="cup-scheduled"><CalendarClock size={17}/>Starts {tournamentStartLabel(t.starts_at!)}</span>}
+        {scheduled && <TournamentStart value={t.starts_at!}/>}
         <small>
           {t.entries.length} {t.doubles ? "teams" : "players"} · {t.double ? "Double" : "Single"} elimination
           {!scheduled && <> · {gameDate(t.starts_at ?? t.created)}</>}
@@ -439,7 +439,7 @@ export function Tournaments() {
             if (section === 'Scheduled') items.sort((a, b) => Date.parse(a.t.starts_at!) - Date.parse(b.t.starts_at!));
             return (
               <section key={section}>
-                <h2>
+                <h2 className="cup-section-title">
                   {section} tournaments{" "}
                   <small>{items.length}</small>
                 </h2>
@@ -477,7 +477,7 @@ export function Tournaments() {
           ) : t.cancelled ? (
             <h2>Cancelled</h2>
           ) : scheduled ? (
-            <p className="cup-scheduled cup-empty"><CalendarClock size={20} /><span><strong>Starts {tournamentStartLabel(t.starts_at!)}</strong><small>The draw is ready. Games open at the scheduled start.</small></span></p>
+            <TournamentStart value={t.starts_at!} detail/>
           ) : (
             <>
               {next && !next.opponent && <section className="cup-wait">
@@ -512,6 +512,7 @@ export function Tournaments() {
               )}
             </>
           )}
+          <div className="cup-bracket-area">
           <div className="cup-row cup-bracket-heading">
             <h2>Bracket</h2>
             <div className="cup-jump">
@@ -522,7 +523,12 @@ export function Tournaments() {
                 onChange={e => jumpToMatch(e.target.value)}
               >
                 <option value="">Jump to round</option>
-                {rounds.map(m => <option key={m.id} value={m.id}>{roundLabel(m.round)}</option>)}
+                {[...new Set(rounds.map(m=>m.group))].map(group => (
+                  <optgroup key={group} label={group==="Lower"?"Losers bracket":group==="Grand"?"Championship":"Main bracket"}>
+                    {rounds.filter(m=>m.group===group).map(m =>
+                      <option key={m.id} value={m.id}>{roundLabel(m.round)}</option>)}
+                  </optgroup>
+                ))}
               </select>}
             </div>
           </div>
@@ -533,6 +539,7 @@ export function Tournaments() {
             play={scheduled ? undefined : play}
             forfeit={setForfeiting}
           />
+          </div>
           {t.double && (
             <details><summary>Double elimination rules</summary><small>
               A second series loss eliminates a {t.doubles?"team":"player"}. The grand final resets

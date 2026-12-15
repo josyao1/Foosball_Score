@@ -1,3 +1,4 @@
+import { matchupSearch } from '../lib/matchupSearch';
 import { SearchField } from './SearchField';
 import { memo, useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -23,18 +24,9 @@ export function recentGames(games: Game[], rivalries: Rivalry[]) {
   return gameHistory(games, rivalries).slice(0,5);
 }
 export function filterGameHistory<T extends ReturnType<typeof gameHistory>[number]>(entries:T[], query:string) {
-  const name = query.trim().toLowerCase();
-  if (!name) return entries;
-  const pair = name.split(/\s+vs\.?\s+|\s*[&,]\s*|\s+and\s+|\s+/).filter(Boolean);
-  const opposing = /\s+vs\.?\s+/.test(name);
-  const together = /&|\s+and\s+/.test(name);
-  return entries.filter(({rivalry}) => {
-    const players = (['a','b'] as const).flatMap(side =>
-      sidePlayers(rivalry,side).map(p=>({name:p.name.toLowerCase(),side})));
-    if (players.some(p=>p.name.includes(name))) return true;
-    return pair.length===2 && players.some(a=>a.name.includes(pair[0]) && players.some(b=>
-      b!==a && b.name.includes(pair[1]) && (!opposing || a.side!==b.side) && (!together || a.side===b.side)));
-  });
+  if (!query.trim()) return entries;
+  const matches = matchupSearch(query);
+  return entries.filter(({rivalry}) => matches(rivalry));
 }
 export function GamePlayerSearch({query,onChange}:{query:string;onChange:(query:string)=>void}) {
   const [opened,setOpened] = useState(false);

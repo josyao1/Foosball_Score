@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Shuffle, X } from "lucide-react";
-import { TournamentSwitch } from "./TournamentSwitch";
+import { SegmentedSwitch } from "./SegmentedSwitch";
 import { PlayerJersey } from "./PlayerJersey";
 import { members, pair, team, type Pairing } from "../lib/doubles";
 import type { Entry } from "../lib/tournaments";
@@ -97,7 +97,7 @@ export function DoublesSetup({ pool, teams, method, change, children }: Props) {
             </button>
           )}
         </div>
-        <TournamentSwitch label="Pairing" value={method} options={["Manual","Random","Balanced"] as const}
+        <SegmentedSwitch label="Pairing" value={method} options={["Manual","Random","Balanced"] as const}
           render={m=>m==="Balanced"?"Elo balanced":m}
           change={m=>update(m,m==="Manual"?teams:[])}/>
         <p aria-live="polite">

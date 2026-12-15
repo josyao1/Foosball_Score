@@ -2332,6 +2332,24 @@ html[data-design] .screen-awake-warning .text-button { color: var(--error-text);
   .overview-strip strong { font-size: 14px; }
 }
 
+.goal-correction { margin-top:12px; display:grid; gap:6px; font-size:13px; font-weight:650; }
+.goal-sides { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-bottom:4px; text-align:center; }
+.goal-side-label { display:flex; align-items:center; justify-content:center; gap:6px; margin-bottom:5px; }
+.goal-side-label::before { content:""; width:10px; height:10px; border-radius:50%; border:1px solid #786956; background:#171615; }
+.goal-sides > :last-child .goal-side-label::before { background:white; }
+.goal-jerseys { display:flex; gap:4px; }
+html[data-design] .goal-sides button {
+  position:relative; display:grid; place-items:center; gap:3px; width:100%; min-width:0;
+  padding:6px 2px; background:transparent; border:1px solid transparent; border-radius:8px;
+  color:var(--muted); font:inherit; font-size:12px; cursor:pointer; overflow-wrap:anywhere;
+}
+html[data-design] .goal-jerseys button { border-color:var(--line); color:var(--text); font-size:13px; }
+.goal-jerseys .player-jersey { width:34px; height:auto; }
+.goal-jerseys button > .lucide-check { position:absolute; top:3px; right:2px; }
+html[data-design] .goal-sides button:enabled:hover { border-color:var(--text); }
+html[data-design] .goal-sides button[aria-pressed=true] {
+  color:var(--text); border-color:var(--text); background:color-mix(in srgb,var(--text) 9%,var(--panel));
+}
 .goal-dialog .goal-preview { margin-bottom: 6px; padding: 10px 12px; }
 .goal-rung-summary { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
 .goal-rung-summary::first-letter { text-transform: uppercase; }

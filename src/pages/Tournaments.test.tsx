@@ -101,7 +101,7 @@ it('shows the future bracket without play controls, then opens them when due', (
   state.tournaments = [draw('Later', '2026-12-10T18:01:00Z')];
   show('/tournaments/Later');
   expect(screen.queryByText('You')).toBeNull();
-  expect(screen.getByText(/Games open at the scheduled start/)).toBeTruthy();
+  expect(screen.getByRole('timer').textContent).toContain('00:01:00');
   expect(screen.queryByRole('button', {name:/^Start game/})).toBeNull();
   act(() => vi.advanceTimersByTime(60_000));
   expect(screen.getAllByRole('button', {name:'Start game'}).length).toBeGreaterThan(0);
@@ -369,4 +369,43 @@ it('supports cancelled and fast touch drags, arrow moves and manual seed persist
   click('Review draw');
   await act(async()=>click('Start tournament'));
   expect(state.saveTournament).toHaveBeenCalledWith(expect.objectContaining({seeding:'Manual'}));
+});
+
+it('shows a countdown only in the last 24 hours, alongside the scheduled time', () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-12-10T17:59:59Z'));
+  state.tournaments = [draw('Tomorrow', '2026-12-11T18:00:00Z'), draw('Later', '2026-12-15T18:00:00Z')];
+  show();
+  expect(screen.queryByRole('timer')).toBeNull();
+  act(()=>vi.advanceTimersByTime(1000));
+  expect(screen.getByRole('timer').textContent).toContain('24:00:00');
+  expect(screen.getByRole('link',{name:/Tomorrow/}).textContent).toContain('Dec 11, 2026 · 10:00 AM PST');
+  act(()=>vi.advanceTimersByTime(1000));
+  expect(screen.getByRole('timer').textContent).toContain('23:59:59');
+  expect(state.saveTournament).not.toHaveBeenCalled();
+});
+
+it('resyncs when the tab returns and unlocks the draw exactly at kickoff', () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-12-10T10:00:00Z'));
+  state.tournaments = [draw('Cup','2026-12-10T18:00:00Z')];
+  show('/tournaments/Cup');
+  expect(screen.getByRole('timer').textContent).toContain('08:00:00');
+  vi.setSystemTime(new Date('2026-12-10T17:59:59.500Z'));
+  fireEvent(document, new Event('visibilitychange'));
+  expect(screen.getByRole('timer').textContent).toContain('00:00:01');
+  expect(screen.queryByRole('button',{name:'Start game'})).toBeNull();
+  act(()=>vi.advanceTimersByTime(500));
+  expect(screen.queryByRole('timer')).toBeNull();
+  expect(screen.getAllByRole('button',{name:'Start game'}).length).toBeGreaterThan(0);
+});
+
+it('keeps the scheduled-start note without a countdown for a later bracket', () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-12-10T18:00:00Z'));
+  state.tournaments = [draw('Later', '2026-12-12T18:01:00Z')];
+  show('/tournaments/Later');
+  expect(screen.getByText(/Games open at the scheduled start/)).toBeTruthy();
+  expect(screen.queryByRole('timer')).toBeNull();
+  expect(screen.queryByRole('button',{name:'Start game'})).toBeNull();
 });

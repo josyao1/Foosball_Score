@@ -1,4 +1,4 @@
-import {Check, ChevronRight, Plus, X} from 'lucide-react';
+import {ArrowLeftRight, Check, ChevronRight, Plus, X} from 'lucide-react';
 import type {Player} from '../lib/types';
 import {PlayerJersey} from './PlayerJersey';
 import {playerAppearance} from '../lib/playerAppearance';
@@ -12,7 +12,7 @@ export const RIVALRY_CAPACITIES:Record<RivalryFormat,Record<Team,number>>={
   '1v1':{Black:1,White:1},'1v2':{Black:1,White:2},'2v1':{Black:2,White:1},'2v2':{Black:2,White:2},
 };
 const teams:Team[]=['Black','White'];
-export function RivalryBench({players,rosters,onChange,busy,format}:{players:Player[];rosters:RivalryRosters;onChange:(rosters:RivalryRosters)=>void;busy:boolean;format:RivalryFormat}) {
+export function RivalryBench({players,rosters,onChange,onSwap,busy,format}:{onSwap?:()=>void;players:Player[];rosters:RivalryRosters;onChange:(rosters:RivalryRosters)=>void;busy:boolean;format:RivalryFormat}) {
   const capacity=RIVALRY_CAPACITIES[format];
   const nextSide=teams.find(side=>rosters[side].length<capacity[side]);
   function remove(side:Team,id:string) {
@@ -52,7 +52,10 @@ export function RivalryBench({players,rosters,onChange,busy,format}:{players:Pla
           })}
         </div>
       </section>)}
-      <span className="bench-versus" aria-hidden="true">vs</span>
+      {onSwap ? <button type="button" className="bench-swap" aria-label="Swap Black and White" title="Swap Black and White"
+        disabled={busy || (!rosters.Black.length && !rosters.White.length && capacity.Black===capacity.White)}
+        onClick={onSwap}><ArrowLeftRight size={18} aria-hidden="true"/></button>
+        : <span className="bench-versus" aria-hidden="true">vs</span>}
     </div>
     <div className="bench-caption" aria-live="polite">{nextSide?`Pick player ${(nextSide==='White'?capacity.Black:0)+rosters[nextSide].length+1} · ${nextSide.toLowerCase()}`:'Lineup ready'}</div>
     <div className="bench-players" role="group" aria-label="Player jerseys">

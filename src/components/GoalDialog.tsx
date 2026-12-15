@@ -1,3 +1,6 @@
+import { PlayerJersey } from './PlayerJersey';
+import { playerAppearance } from '../lib/playerAppearance';
+import { SegmentedSwitch } from './SegmentedSwitch';
 import { useGameColor } from '../lib/GameColors';
 import { goalPlayer, sidePlayers } from '../lib/participants';
 import { assignGoalPlayer } from '../lib/goalAssignment';
@@ -126,47 +129,46 @@ export function GoalDialog({
           <span className="time">{clock(draft.elapsed_ms)}</span>
         </div>
         {editing ? (
-          <div className="form-grid">
-            <label>
-              Player who hit it
-              <select
-                disabled={pending}
-                value={JSON.stringify([draft.actor_side,actorId])}
-                onChange={(e) => {
-                  const [side,id]=JSON.parse(e.target.value) as [Side,string|null];
-                  setDraft(assignGoalPlayer(draft,rivalry,side,id));
-                }}
-              >
-                {(['a','b'] as const).map(side=><optgroup key={side} label={`${color(side)==='a'?'Black':'White'} · ${playerName(rivalry,side)}`}>
-                  {sidePlayers(rivalry,side).map(player=><option key={player.id} value={JSON.stringify([side,player.id])}>{player.name}</option>)}
-                  {sidePlayers(rivalry,side).length>1&&<option value={JSON.stringify([side,null])}>Team · unassigned scorer</option>}
-                </optgroup>)}
-              </select>
-            </label>
-            <label>
-              Rung
-              <select
-                disabled={pending}
-                value={draft.rung}
-                onChange={(e) => {
-                  const changed={...draft,rung:e.target.value as Goal['rung']};
-                  setDraft(actorId?assignGoalPlayer(changed,rivalry,draft.actor_side,actorId):changed);
-                }}
-              >
-                {RUNGS.map((r) => (
-                  <option key={r} value={r}>
-                    {r[0].toUpperCase() + r.slice(1)}
-                  </option>
-                ))}
-              </select>
-            </label>
+          <div className="goal-correction">
+            <div className="goal-sides" role="group" aria-label="Player who hit it">
+              {[color('a'), color('b')].map(side => {
+                const team = color(side) === 'a' ? 'Black' : 'White';
+                const players = sidePlayers(rivalry, side);
+                const selected = draft.actor_side === side;
+                const choose = (id: string | null) => setDraft(assignGoalPlayer(draft, rivalry, side, id));
+                return <div key={side} role="group" aria-label={team}>
+                  <span className="goal-side-label">{team}</span>
+                  <div className="goal-jerseys">
+                    {players.map(player => {
+                      const picked = selected && actorId === player.id;
+                      return <button key={player.id} type="button" disabled={pending}
+                        aria-pressed={picked} onClick={() => choose(player.id)}>
+                        <PlayerJersey name={player.name} appearance={playerAppearance(player)} decorative/>
+                        {picked && <Check size={13} aria-hidden="true"/>}
+                        <strong>{player.name}</strong>
+                      </button>;
+                    })}
+                  </div>
+                  {players.length > 1 && <button type="button" disabled={pending}
+                    aria-label={'Unassigned for ' + team} aria-pressed={selected && !actorId}
+                    onClick={() => choose(null)}>Unassigned</button>}
+                </div>;
+              })}
+            </div>
+            <span>Rung</span>
+            <SegmentedSwitch label="Rung" disabled={pending} options={RUNGS} value={draft.rung}
+              render={r => r[0].toUpperCase() + r.slice(1)}
+              change={rung => {
+                const changed = {...draft, rung};
+                setDraft(actorId ? assignGoalPlayer(changed, rivalry, draft.actor_side, actorId) : changed);
+              }}/>
           </div>
         ) : (
           <p className="goal-rung-summary">
             {hitter !== playerName(rivalry, credited) && `${hitter} · `}{draft.rung} rung
           </p>
         )}
-        {editing && sidePlayers(rivalry,draft.actor_side).length>1 && <p className="helper">{actor ? `Attributed to ${actor}` : "Historical team goal · shared credit"}</p>}
+        {editing && !actor && sidePlayers(rivalry,draft.actor_side).length>1 && <p className="helper">Historical team goal · shared credit</p>}
         <div className="flag-options" role="group" aria-label="Goal type">
           {(
             [

@@ -105,3 +105,19 @@ it('moves the selected player first on both axes and restores the original order
   rerender(grid());
   expectOrder(['brooks', 'josh', 'chris']);
 });
+
+it('distinguishes teammates from opponents on both sides of a matchup', () => {
+  fixture();
+  data.rivalries.push(rivalry('duo',[chris],[josh,brooks]));
+  render(<MemoryRouter><RivalryPreviews /></MemoryRouter>);
+  function results(value:string) {
+    fireEvent.change(screen.getByLabelText('Search matchups'), { target:{value} });
+    return Array.from(document.querySelectorAll('.rv-ticket'), a=>a.getAttribute('href')).sort();
+  }
+  expect(results('josh vs brooks')).toEqual(['/rivalry/r','/rivalry/team']);
+  expect(results('BROOKS vs. Josh')).toEqual(['/rivalry/r','/rivalry/team']);
+  expect(results('josh & brooks')).toEqual(['/rivalry/duo']);
+  expect(results('brooks and josh vs chris')).toEqual(['/rivalry/duo']);
+  expect(results('josh brooks')).toHaveLength(3);
+  expect(results('josh & josh')).toHaveLength(0);
+});

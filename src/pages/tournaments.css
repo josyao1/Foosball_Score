@@ -614,7 +614,19 @@
 }
 
 .cup { gap: 14px; }
-.cup-bracket-heading { margin-top: 4px; }
+.cup-bracket-area {min-width:0}
+.cup-bracket-heading {padding:6px 0 9px;gap:4px}
+.cup-bracket-heading:has(select) {
+  position:sticky;top:0;z-index:5;background:var(--bg);
+  box-shadow:0 3px 4px -4px #56372355;
+}
+.cup-bracket-area .cup-match {scroll-margin-top:60px}
+.cup-bracket-area .cup-match:focus {outline:2px solid var(--text);outline-offset:2px}
+@media(max-width:374px) {
+  .cup-bracket-heading .cup-jump {gap:6px}
+  .cup-bracket-heading:has(.text-button) h2 {font-size:18px}
+  .cup-bracket-heading:has(.text-button) select {max-width:124px}
+}
 .cup-bracket-heading select { width:auto; min-height: 40px; padding: 6px 28px 6px 10px; font-size: 12px; margin: 0; }
 .cup-standings details { border: 0; }
 .cup-standings summary { min-height: 34px; padding: 7px 0; font-size: 12px; }
@@ -695,9 +707,20 @@
   .cup-upset-player { gap:4px; }
 }
 
-.cup-scheduled { display: flex; align-items: center; gap: 10px; font-size: .9rem; }
-.cup-scheduled > svg { flex: none; color: var(--muted); }
-.cup-scheduled small { display: block; margin-top: 4px; }
+.cup-scheduled {display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:14px}
+.cup-start-date,.cup-countdown {display:inline-flex;gap:6px;align-items:center}
+.cup-start-date svg {flex:none;color:var(--muted)}
+.cup-empty .cup-start-date {font-weight:650;color:var(--text)}
+.cup-scheduled small {flex-basis:100%}
+.cup-countdown {
+  color:var(--text);background:color-mix(in srgb,#dca330 16%,var(--panel));
+  border-radius:6px;padding:4px 8px;font-size:12px;white-space:nowrap;
+}
+.cup-countdown b {font-size:14px;letter-spacing:.03em;font-variant-numeric:tabular-nums}
+@media(max-width:540px) {
+  .cup-scheduled {font-size:13px}
+  .cup .cup-section-title {font-size:clamp(19px,6.1vw,24px)}
+}
 
 /* Doubles creation and paired tournament portraits */
 .duo-builder,.duo-free {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
@@ -904,29 +927,11 @@ html[data-design] dialog.cup-dialog:has(.setup) {
 .cup-options,.cup-pair-settings,.cup-review {display:grid;min-width:0;gap:10px}
 .cup-setting {display:grid;gap:4px;min-width:0;font-size:13px;font-weight:600}
 .cup-rules,.cup-tools {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.cup-switch {
-  position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(var(--steps),minmax(0,1fr));
-  min-width:0;min-height:40px;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;
-  background:color-mix(in srgb,var(--line) 26%,var(--panel));border-radius:10px;
-}
-.cup-switch::before {
-  content:"";position:absolute;inset:3px auto 3px calc(100% * var(--index) / var(--steps) + 3px);
-  width:calc(100% / var(--steps) - 6px);border-radius:7px;z-index:-1;
-  background:var(--panel);box-shadow:0 1px 3px #4e23192b,0 0 0 1px #4e231912;
-}
-@media (prefers-reduced-motion:no-preference) {
-  .cup-switch::before {transition:left .14s ease-out}
-}
-.cup-switch.primary-switch::before {background:var(--text)}
-html[data-design] :is(.cup-switch,.cup-tools) button {
+html[data-design] .cup-tools button {
   display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;
   padding:0 2px;border:0;border-radius:8px;background:transparent;box-shadow:none;
   color:var(--muted);font:550 13px/1.15 var(--body-font);cursor:pointer;
 }
-html[data-design] .cup-switch button[data-active=true] {font-weight:700;color:var(--text)}
-html[data-design] .cup-switch.primary-switch button {font-size:14px}
-html[data-design] .cup-switch.primary-switch button[data-active=true] {color:var(--panel)}
-html[data-design] .cup-switch button:focus-visible {outline:2px solid var(--text);outline-offset:1px}
 html[data-design] .cup-tools button {min-height:38px;font-weight:650;color:var(--text);border:1px solid var(--line)}
 html[data-design] .cup-tools button:enabled:hover {background:color-mix(in srgb,var(--line) 15%,var(--panel))}
 html[data-design] .cup-tools button:disabled {opacity:.45;cursor:default}
@@ -974,8 +979,7 @@ html[data-design] dialog.cup-editor {
   .cup-rounds > div {grid-template-columns:minmax(0,1fr) max(58%,170px);font-size:12px}
   .cup-seed {gap:3px}
   .cup-seed .player-jersey {width:23px;height:auto}
-  html[data-design] .cup-switch button {font-size:12px}
-  html[data-design] .cup-rounds .cup-switch button:first-child {font-size:11px}
+  html[data-design] .cup-rounds .segmented-switch button:first-child {font-size:11px}
 }
 .cup.setup .cup-extras {display:grid;gap:2px}
 .cup.setup .cup-extras label:has(input[type=checkbox]) {

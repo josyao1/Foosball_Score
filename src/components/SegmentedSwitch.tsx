@@ -1,3 +1,4 @@
+import "./segmented-switch.css";
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 type Props<T extends string | number> = {
@@ -7,11 +8,12 @@ type Props<T extends string | number> = {
   change: (value:T) => void;
   render?: (value:T) => ReactNode;
   primary?: boolean;
+  disabled?: boolean;
 };
 
 /** Preview while sliding, then commit once on release so passing over Random
  * can't reshuffle the draw or break up a manually selected team. */
-export function TournamentSwitch<T extends string | number>({label, options, value, change, render, primary}:Props<T>) {
+export function SegmentedSwitch<T extends string | number>({label, options, value, change, render, primary, disabled}:Props<T>) {
   const selected = options.indexOf(value);
   const [preview,show] = useState<number | null>(null);
   const pointer = useRef<{id:number; x:number; sliding:boolean} | null>(null);
@@ -20,16 +22,16 @@ export function TournamentSwitch<T extends string | number>({label, options, val
     return Math.max(0,Math.min(options.length-1,Math.floor((x-rect.left)*options.length/rect.width)));
   };
   function activate(index:number) {
-    if (index!==selected) change(options[index]);
+    if (!disabled && index!==selected) change(options[index]);
   }
   function reset() {
     pointer.current=null;
     show(null);
   }
-  return <div role="group" aria-label={label} className={primary?"cup-switch primary-switch":"cup-switch"}
+  return <div role="group" aria-label={label} className={primary?"segmented-switch primary-switch":"segmented-switch"}
     style={{"--steps":options.length,"--index":preview??selected} as CSSProperties}
     onPointerDown={e=>{
-      if(e.button!==0 || !e.isPrimary) return;
+      if(disabled || e.button!==0 || !e.isPrimary) return;
       pointer.current={id:e.pointerId,x:e.clientX,sliding:false};
       // Keep taps targeted at their button, including touch taps with implicit capture.
       const button=(e.target as HTMLElement).closest("button");
@@ -64,7 +66,7 @@ export function TournamentSwitch<T extends string | number>({label, options, val
       activate(next);
       e.currentTarget.querySelectorAll("button")[next].focus();
     }}>
-    {options.map((item,i)=><button type="button" key={item} aria-pressed={i===selected}
+    {options.map((item,i)=><button type="button" key={item} disabled={disabled} aria-pressed={i===selected}
       tabIndex={i===selected?0:-1} data-active={i===(preview??selected)}
       onClick={()=>activate(i)}>{render?render(item):item}</button>)}
   </div>;

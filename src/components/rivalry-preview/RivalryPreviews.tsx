@@ -1,3 +1,4 @@
+import { matchupSearch } from '../../lib/matchupSearch';
 import { SearchField } from '../SearchField';
 import { BackLink, usePageState } from '../PageHistory';
 import { RivalryTicket } from '../views/RivalryViews';
@@ -13,7 +14,6 @@ import { buildEntries, rivalryPeople, sortEntries, type Entry } from './model';
 import './rivalry-preview.css';
 
 const views = [['matchups', 'Matchups'], ['grid', 'H2H grid']] as const;
-const names = (people: Player[]) => people.map(p => p.name).join(' & ');
 function Kits({ people }: { people: Player[] }) {
   return <span className="rp-kits">{people.map(p => <PlayerJersey key={p.id} name={p.name} appearance={playerAppearance(p)} decorative />)}</span>;
 }
@@ -43,10 +43,10 @@ export default function RivalryPreviews() {
   const [query, setQuery] = usePageState('query',''), [scope, setScope] = usePageState('scope','all'), [sort, setSort] = usePageState('sort','played');
   const entries = useMemo(() => buildEntries(rivalries, games, profile), [rivalries, games, profile]);
   const people = useMemo(() => rivalryPeople(entries), [entries]);
-  const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const matches = matchupSearch(query);
   const filtered = entries.filter(e => {
     const members = [...e.members.a, ...e.members.b];
-    return terms.every(t => names(members).toLowerCase().includes(t)) && (scope !== 'mine' || members.some(p => matchesProfile(p, profile))) && (scope !== 'solo' || e.solo) && (scope !== 'team' || !e.solo);
+    return matches(e.rivalry) && (scope !== 'mine' || members.some(p => matchesProfile(p, profile))) && (scope !== 'solo' || e.solo) && (scope !== 'team' || !e.solo);
   });
   const ordered = sortEntries(filtered, sort, profile);
   function chooseView(id: string) { const next = new URLSearchParams(params); next.delete('preview'); next.set('view', id); setParams(next, { replace: true }); }
@@ -56,7 +56,7 @@ export default function RivalryPreviews() {
     <nav className="rp-views" aria-label="Rivalry views">{views.map(([id, label]) => <button key={id} aria-pressed={view === id} onClick={() => chooseView(id)}>{label}</button>)}</nav>
     {view === 'grid' ? <Matrix key={profile} entries={entries} people={people} profile={profile} /> : <>
       <div className="rp-tools"><nav aria-label="Filter matchups">{[['all', 'All'], ...(profile ? [['mine', 'Mine']] : []), ['solo', '1v1'], ['team', 'Teams']].map(([id, label]) => <button key={id} aria-pressed={scope === id} onClick={() => setScope(id)}>{label}</button>)}</nav>
-        <SearchField className="rp-search" label="Search matchups" placeholder="Find a matchup" value={query} onChange={setQuery}/>
+        <SearchField className="rp-search" label="Search matchups" placeholder="A vs B or A & B" value={query} onChange={setQuery}/>
         <select aria-label="Sort rivalries" value={sort} onChange={e => setSort(e.target.value)}><option value="played">Most played</option><option value="closest">Closest · 5+ games</option><option value="recent">Recently played</option></select>
       </div>
       {ordered.length>0 && <section className="rv-views" aria-label="Rivalry matchups">

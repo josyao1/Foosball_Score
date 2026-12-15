@@ -139,6 +139,13 @@ export function NewGameDialog({ onClose, rivalryOnly=false, initial, scrambleFro
             chooseSetup(next);
           }}><Shuffle size={16}/>Shuffle again</button> : <span>{format}</span>}</div>}
       {!adding && format && (players.length > 0 ? <RivalryBench format={format} players={players} rosters={rosters} busy={busy}
+        onSwap={live && !rivalryOnly ? undefined : () => {
+          chooseSetup({
+            format: format==='1v2' ? '2v1' : format==='2v1' ? '1v2' : format,
+            rosters: { Black:rosters.White, White:rosters.Black },
+          });
+          previousDraw.current=undefined;
+        }}
         onChange={next=>{setShuffle(undefined);setRosters(next);setError('');setArchivedExisting(null);}}/>
         : <p className="roster-empty">Add players to choose sides.</p>)}
       {adding && <label className="roster-new-player">Player name

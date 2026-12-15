@@ -229,8 +229,8 @@ it('creates, resumes, scores, finishes early, corrects, removes, and deletes a r
   fireEvent.click(screen.getByRole('button', { name: 'Goal actions at 0:15' }));
   fireEvent.click(screen.getByRole('button', { name: 'Edit goal at 0:15' }));
   dialog = await screen.findByRole('dialog');
-  fireEvent.change(within(dialog).getByLabelText('Player who hit it'), { target: { value: (within(dialog).getByRole('option', { name: /^Ada$/ }) as HTMLOptionElement).value } });
-  fireEvent.change(within(dialog).getByLabelText('Rung'), { target: { value: 'defender' } });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Ada' }));
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Defender' }));
   await confirm('Save correction');
   expect(screen.getByText('Ada wins.')).toBeTruthy();
   expect(stored().games[0].goals.find(g => g.elapsed_ms === 15000)?.rung).toBe('defender');
@@ -285,7 +285,7 @@ it('keeps a pending goal save open and freezes its fields until the response arr
   fireEvent.click(screen.getByRole('button', { name: 'Save correction' }));
   const dialog = screen.getByRole('dialog');
   expect((within(dialog).getByRole('button', { name: 'Close dialog' }) as HTMLButtonElement).disabled).toBe(true);
-  expect((within(dialog).getByLabelText('Rung') as HTMLSelectElement).disabled).toBe(true);
+  expect((within(dialog).getByRole('button', { name: 'Attacker' }) as HTMLButtonElement).disabled).toBe(true);
   expect((within(dialog).getByRole('button', { name: /Own goal/ }) as HTMLButtonElement).disabled).toBe(true);
   const cancel = new Event('cancel', { cancelable: true });
   fireEvent(dialog, cancel);
@@ -355,7 +355,7 @@ it('rejects an old edit after another tab changes that goal', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Goal actions at 0:01' }));
   fireEvent.click(screen.getByRole('button', { name: 'Edit goal at 0:01' }));
   const dialog = await screen.findByRole('dialog');
-  fireEvent.change(within(dialog).getByLabelText('Rung'), { target: { value: 'middle' } });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Middle' }));
   const latest = stored();
   latest.games[0].revision++;
   latest.games[0].goals[0].rung = 'defender';
@@ -747,6 +747,13 @@ it.each([false, true])('opens a reversed team rivalry directly (created concurre
   fireEvent.click(picker.getByRole('button',{name:'Select Cy'}));
   fireEvent.click(picker.getByRole('button',{name:'Select Bea'}));
   fireEvent.click(picker.getByRole('button',{name:'Select Ada'}));
+  const swap = picker.getByRole('button',{name:'Swap Black and White'});
+  fireEvent.click(swap);
+  expect(picker.getByText('2v1')).toBeTruthy();
+  expect(picker.getByRole('button',{name:'Remove Cy from White'})).toBeTruthy();
+  expect(picker.getByRole('button',{name:'Remove Bea from Black'})).toBeTruthy();
+  expect(picker.getByRole('button',{name:'Remove Ada from Black'})).toBeTruthy();
+  fireEvent.click(swap);
   if (concurrent) seed({players, rivalries:[existing], games:[]});
   else {
     expect(picker.queryByText('Rivalry found')).toBeNull();
@@ -1198,7 +1205,7 @@ it('keeps reversed kits on both scoreboards and records goals against the origin
  openApp();
  fireEvent.click(await screen.findByRole('button',{name:'New game'}));
  const picker=within(await screen.findByRole('dialog'));
- for (const name of ['1v1','Select Bea','Select Ada']) fireEvent.click(picker.getByRole('button',{name}));
+ for (const name of ['1v1','Select Ada','Select Bea','Swap Black and White']) fireEvent.click(picker.getByRole('button',{name}));
  await confirm('Start game');
  const black=await screen.findByRole('group',{name:'Black scoring rungs'});
  fireEvent.click(within(black).getByRole('button',{name:'Bea attacker goal'}));

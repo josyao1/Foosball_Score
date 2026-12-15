@@ -134,9 +134,11 @@ it('lets a correction select an individual teammate and keeps that scorer when c
  const teams:Rivalry={...rivalry,player_a:'Josh and Brooks',player_b:'Chris and Thomas',members:{a:players.slice(0,2),b:players.slice(2)}};
  const save=vi.fn().mockResolvedValue(undefined);
  render(<GoalDialog goal={{...goal,lineup:null}} rivalry={teams} editing onSave={save} onClose={()=>{}}/>);
- expect((screen.getByLabelText('Player who hit it') as HTMLSelectElement).value).toBe(JSON.stringify(['a',null]));
- fireEvent.change(screen.getByLabelText('Player who hit it'),{target:{value:JSON.stringify(['b','thomas'])}});
- fireEvent.change(screen.getByLabelText('Rung'),{target:{value:'attacker'}});
+ expect(screen.getByRole('button',{name:'Unassigned for Black'}).getAttribute('aria-pressed')).toBe('true');
+ fireEvent.click(screen.getByRole('button',{name:'Thomas'}));
+ fireEvent.click(screen.getByRole('button',{name:'Goalie'}));
+ fireEvent.click(screen.getByRole('button',{name:'Attacker'}));
+ expect(screen.getByRole('button',{name:'Thomas'}).getAttribute('aria-pressed')).toBe('true');
  fireEvent.click(screen.getByRole('button',{name:'Bank shot'}));
  await tick(4000);expect(save).not.toHaveBeenCalled();
  await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Save correction'}));});

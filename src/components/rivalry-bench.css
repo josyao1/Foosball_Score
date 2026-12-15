@@ -10,6 +10,14 @@ html[data-design] dialog.roster-dialog:not(.player-create-dialog) { width:min(62
     repeating-linear-gradient(90deg,#fff3 0 10%,#fff1 10% 20%),var(--panel-light);
   box-shadow:inset 0 0 0 6px #fffbf04a,inset 0 0 0 7px #a07f523b;
 }
+.bench-sides:has(.bench-swap) {grid-template-columns:minmax(0,1fr) 46px minmax(0,1fr)}
+.bench-swap {
+  grid-area:1 / 2;align-self:center;justify-self:center;display:grid;place-items:center;
+  width:40px;height:40px;border:1px solid var(--line);border-radius:50%;padding:0;
+  color:var(--text);background:var(--panel);box-shadow:0 2px 3px #60331620;cursor:pointer;
+}
+.bench-swap:enabled:hover {border-color:var(--text)}
+.bench-swap:disabled {opacity:.55;cursor:default}
 .bench-sides::before,.bench-sides::after {
   content:"";position:absolute;top:33%;width:8px;height:34%;border:1px solid var(--line);
   background:repeating-linear-gradient(0deg,#977b5744 0 1px,transparent 1px 5px),repeating-linear-gradient(90deg,#977b5744 0 1px,transparent 1px 5px);
@@ -56,6 +64,7 @@ html[data-design] dialog.roster-dialog:not(.player-create-dialog) { width:min(62
  .bench-players { grid-template-columns:repeat(4,minmax(0,1fr));gap:4px; }
  .bench-sides {padding:7px 12px 12px}
  .bench-member,.bench-empty {--kit-size:clamp(21px,6.5vw,30px);padding:3px;min-height:44px;font-size:12px}
+ .bench-member,.bench-empty {grid-template-columns:var(--kit-size) minmax(0,1fr) 14px}
  .bench-player .player-jersey { width:40px; }.bench-player { padding-block:5px; }
  .roster-dialog .roster-footer .button { padding-inline:12px;font-size:13px; }
 }

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { CalendarClock, Check, ChevronRight, ListOrdered, Plus, Shuffle, SlidersHorizontal, User, Users } from "lucide-react";
-import { TournamentSwitch } from "./TournamentSwitch";
+import { Check, ChevronRight, ListOrdered, Plus, Shuffle, SlidersHorizontal, User, Users } from "lucide-react";
+import { SegmentedSwitch } from "./SegmentedSwitch";
 import { TournamentSeedList } from "./TournamentSeedList";
 import { Dialog } from "./Dialog";
 import { DoublesSetup, Jerseys } from "./DoublesSetup";
@@ -11,7 +11,8 @@ import { startingElo, type HybridEloFit } from "../lib/hybridElo";
 import { activeAvailability, useAvailabilityDate } from "../lib/playerAvailability";
 import { useStore } from "../lib/store";
 import { bracket, roundLabel, type Tournament, type Entry, type Match } from "../lib/tournaments";
-import { isTournamentScheduled, localDateTime, tournamentStartLabel } from "../lib/tournamentSchedule";
+import { TournamentStart } from "./TournamentStart";
+import { isTournamentScheduled, localDateTime } from "../lib/tournamentSchedule";
 import { seedEntries, eloSeedDescription, type Seeding } from "../lib/tournamentSeeding";
 import { useElo } from "../lib/useElo";
 import { saveTournamentSlackDefault, tournamentSlackDefault } from "../lib/useGameSlackChoice";
@@ -191,7 +192,7 @@ export function TournamentSetup({initial, close, Draw}:{
   const seeding = <>
     <div className="cup-setting">
       <span>Seeding</span>
-      <TournamentSwitch label="Seeding" options={methods} value={mode} change={method=>entries(t.entries,method)}/>
+      <SegmentedSwitch label="Seeding" options={methods} value={mode} change={method=>entries(t.entries,method)}/>
     </div>
     <div className="cup-tools">
       <button disabled={count<2} onClick={()=>edit("seeds")}>
@@ -208,7 +209,7 @@ export function TournamentSetup({initial, close, Draw}:{
     <div ref={panel} className="cup setup">
       {step==="settings" && <div className="cup-fields">
         <div className="cup-options">
-          {!initial && <TournamentSwitch primary label="Tournament type"
+          {!initial && <SegmentedSwitch primary label="Tournament type"
             options={["Solos","Doubles"]} value={doubles?"Doubles":"Solos"}
             change={v=>changeFormat(v==="Doubles")}
             render={v=><>{v==="Solos"?<User size={16}/>:<Users size={16}/>}{v}</>}/>}
@@ -218,12 +219,12 @@ export function TournamentSetup({initial, close, Draw}:{
           <div className="cup-rules">
             <div className="cup-setting">
               <span>Elimination</span>
-              <TournamentSwitch label="Elimination" options={["Single","Double"]} value={t.double?"Double":"Single"}
+              <SegmentedSwitch label="Elimination" options={["Single","Double"]} value={t.double?"Double":"Single"}
                 change={v=>set({...t,double:v==="Double"})}/>
             </div>
             <div className="cup-setting">
               <span>Best of</span>
-              <TournamentSwitch label="Best of" options={lengths} value={t.best} change={best=>set({...t,best})}/>
+              <SegmentedSwitch label="Best of" options={lengths} value={t.best} change={best=>set({...t,best})}/>
             </div>
           </div>
           {!doubles && seeding}
@@ -270,7 +271,7 @@ export function TournamentSetup({initial, close, Draw}:{
       {review && <>
         <div className="cup-review">
           <h3>{t.name.trim()}</h3>
-          {scheduled && t.starts_at && <span className="cup-scheduled"><CalendarClock size={16}/>Starts {tournamentStartLabel(t.starts_at)}</span>}
+          {scheduled && t.starts_at && <TournamentStart value={t.starts_at}/>}
           <small>{doubles?"Doubles":"Solos"} · {t.double?"Double":"Single"} elimination · Best of {t.best} · {mode} seeds{overrides.length>0 && " · "+overrides.map(r=>roundLabel(r)+" BO"+t.rounds[r]).join(", ")} · Slack {notify?"on":"off"}</small>
         </div>
         <Draw t={t} matches={draw.matches}/>
@@ -294,7 +295,7 @@ export function TournamentSetup({initial, close, Draw}:{
       className="cup-editor" onClose={()=>edit(null)}>
       <div className="cup">
         {editor==="seeds" ? <>
-          <TournamentSwitch label="Seed method" options={methods} value={mode} change={method=>entries(t.entries,method)}/>
+          <SegmentedSwitch label="Seed method" options={methods} value={mode} change={method=>entries(t.entries,method)}/>
           <small className="cup-seed-hint">{mode==="Elo" ? (doubles?"Higher combined Team Elo seeds first.":eloSeedDescription()) : "Drag a handle or use the arrows to reorder."}</small>
           <TournamentSeedList entries={t.entries} move={move}/>
         </> : <>
@@ -305,7 +306,7 @@ export function TournamentSetup({initial, close, Draw}:{
           <div className="cup-rounds">
             {rounds.map(round=><div key={round}>
               <b>{roundLabel(round)}</b>
-              <TournamentSwitch label={roundLabel(round)} options={[0,...lengths]} value={t.rounds[round] ?? 0}
+              <SegmentedSwitch label={roundLabel(round)} options={[0,...lengths]} value={t.rounds[round] ?? 0}
                 render={n=>n || "Auto"} change={n=>setRound(round,n)}/>
             </div>)}
           </div>
