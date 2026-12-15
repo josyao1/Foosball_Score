@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowDown, ArrowUp, CalendarClock, Check, ChevronRight, Plus, Shuffle, User, Users } from "lucide-react";
+import { CalendarClock, Check, ChevronRight, ListOrdered, Plus, Shuffle, SlidersHorizontal, User, Users } from "lucide-react";
+import { TournamentSwitch } from "./TournamentSwitch";
+import { TournamentSeedList } from "./TournamentSeedList";
 import { Dialog } from "./Dialog";
 import { DoublesSetup, Jerseys } from "./DoublesSetup";
 import { members, pair } from "../lib/doubles";
@@ -24,25 +26,16 @@ function week() {
     date.toLocaleDateString("en-US", { month: "short", day: "numeric" })
   );
 }
-function lengths(n: number, set: (n: number) => void, inherit?: number) {
-  return (
-    <select value={n} onChange={(e) => set(+e.target.value)}>
-      {inherit && <option value={0}>Default (BO{inherit})</option>}
-      {[1, 3, 5, 7].map((v) => (
-        <option key={v} value={v}>
-          Best of {v}
-        </option>
-      ))}
-    </select>
-  );
-}
+const lengths = [1,3,5,7] as const;
+const methods: readonly Seeding[] = ["Elo","Random","Manual"];
+
 function drawByes(n: number) {
   return n < 2 ? 0 : 2 ** Math.ceil(Math.log2(n)) - n;
 }
 export function ScheduledStart({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return (
     <label>
-      Scheduled start (optional)
+      Scheduled start
       <input type="datetime-local" value={value} onInput={(e) => onChange(e.currentTarget.value)} />
       <small>Local time · {Intl.DateTimeFormat().resolvedOptions().timeZone}</small>
     </label>
@@ -93,7 +86,7 @@ export function TournamentSetup({initial, close, Draw}:{
   const [notify,setNotify] = useState(() => tournamentSlackDefault(t.id));
   const [error,fail] = useState("");
   const panel = useRef<HTMLDivElement>(null);
-  const drag = useRef(-1);
+  const [editor,edit] = useState<"seeds" | "rounds" | null>(null);
   const otherDraw = useRef<DrawSettings | null>(null);
   const doubles = !!t.doubles;
   const mode = t.seeding ?? "Manual";
@@ -110,7 +103,17 @@ export function TournamentSetup({initial, close, Draw}:{
     : doubles && selected.length % 2 ? "Choose an even number of players" : "";
   const incomplete = doubles && pool.length !== count * 2;
   const draw = bracket(t,[]);
-  const rounds = [...new Set(draw.matches.map(m => m.round)), ...(t.double ? ["Final reset"] : [])];
+  // Use the same grouping as the draw, including the conditional reset game.
+  const groups = [...new Set(draw.matches.map(m => m.group))];
+  const rounds = groups.flatMap(group => [...new Set(draw.matches.filter(m=>m.group===group).map(m=>m.round))]);
+  if (t.double) rounds.push("Final reset");
+  const overrides = rounds.filter(round => t.rounds[round]);
+  function setRound(round:string, best:number) {
+    const settings = {...t.rounds};
+    if (best) settings[round]=best;
+    else delete settings[round];
+    set({...t, rounds:settings});
+  }
 
   useLayoutEffect(() => {
     const dialog = panel.current?.closest("dialog");
@@ -177,7 +180,8 @@ export function TournamentSetup({initial, close, Draw}:{
       return;
     }
     try {
-      await s.saveTournament({...t,name:t.name.trim()});
+      const activeRounds = Object.fromEntries(overrides.map(r=>[r,t.rounds[r]]));
+      await s.saveTournament({...t,name:t.name.trim(),rounds:activeRounds});
       saveTournamentSlackDefault(t.id,notify);
       close();
       nav("/tournaments/"+t.id);
@@ -185,68 +189,18 @@ export function TournamentSetup({initial, close, Draw}:{
   }
 
   const seeding = <>
-    <div className="cup-seeding">
-      <label>Seeding
-        <select value={mode} onChange={e => entries(t.entries,e.target.value as Seeding)}>
-          {["Elo","Random","Manual"].map(x => <option key={x}>{x}</option>)}
-        </select>
-      </label>
-      {mode !== "Manual" && !(doubles && mode==="Elo") && (
-        <button className="text-button" disabled={count<2} onClick={() => entries(t.entries)}>
-          <Shuffle size={15}/>{doubles?"Shuffle seeds":"Shuffle again"}
-        </button>
-      )}
+    <div className="cup-setting">
+      <span>Seeding</span>
+      <TournamentSwitch label="Seeding" options={methods} value={mode} change={method=>entries(t.entries,method)}/>
     </div>
-    <details open={mode === "Manual" || undefined}>
-      <summary>Seed order</summary>
-      <small>{mode==="Elo" ? (doubles?"Higher combined Team Elo seeds first.":eloSeedDescription()) : "Drag or use arrows for manual seeding."}</small>
-      <div>
-        {t.entries.map((p, i) => (
-          <div
-            className="cup-seed"
-            key={p.id}
-            draggable
-            onDragStart={() => (drag.current = i)}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={() => move(drag.current, i)}
-            onDragEnd={() => (drag.current = -1)}
-          >
-            <span>{i + 1}</span>
-            <Jerseys entry={p}/>
-            <b>
-              {p.name} <small>{Math.round(p.rating)}</small>
-            </b>
-            {p.penalty > 0 && <small>−{p.penalty}</small>}
-            <button
-              disabled={!i}
-              aria-label={"Move " + p.name + " up"}
-              onClick={() => move(i, i - 1)}
-            >
-              <ArrowUp size={15} />
-            </button>
-            <button
-              disabled={i === t.entries.length - 1}
-              aria-label={"Move " + p.name + " down"}
-              onClick={() => move(i, i + 1)}
-            >
-              <ArrowDown size={15} />
-            </button>
-          </div>
-        ))}
-      </div>
-    </details>
-    {count>=2 && <details className="cup-rounds">
-      <summary>Customize by round{Object.keys(t.rounds).length>0 && " · "+Object.keys(t.rounds).length}</summary>
-      {rounds.map(r => <label key={r} className="cup-row">
-        {roundLabel(r)}
-        {lengths(t.rounds[r] ?? 0, n => {
-          const settings = {...t.rounds};
-          if (n) settings[r]=n;
-          else delete settings[r];
-          set({...t,rounds:settings});
-        },t.best)}
-      </label>)}
-    </details>}
+    <div className="cup-tools">
+      <button disabled={count<2} onClick={()=>edit("seeds")}>
+        <ListOrdered size={16}/>Seed order<ChevronRight size={14}/>
+      </button>
+      <button disabled={count<2} onClick={()=>edit("rounds")}>
+        <SlidersHorizontal size={15}/>By round{overrides.length>0 && " · "+overrides.length}<ChevronRight size={14}/>
+      </button>
+    </div>
   </>;
 
   return <Dialog title={review?"Review draw":pairing?"Pair teams":initial?"Edit tournament":"New tournament"}
@@ -254,20 +208,23 @@ export function TournamentSetup({initial, close, Draw}:{
     <div ref={panel} className="cup setup">
       {step==="settings" && <div className="cup-fields">
         <div className="cup-options">
-          {!initial && <div className="cup-format" role="group" aria-label="Tournament type">
-            <button aria-pressed={!doubles} onClick={() => changeFormat(false)}><User size={16}/>Solos</button>
-            <button aria-pressed={doubles} onClick={() => changeFormat(true)}><Users size={16}/>Doubles</button>
-          </div>}
+          {!initial && <TournamentSwitch primary label="Tournament type"
+            options={["Solos","Doubles"]} value={doubles?"Doubles":"Solos"}
+            change={v=>changeFormat(v==="Doubles")}
+            render={v=><>{v==="Solos"?<User size={16}/>:<Users size={16}/>}{v}</>}/>}
           <label>Tournament name
             <input maxLength={80} value={t.name} onChange={e => set({...t,name:e.target.value})}/>
           </label>
           <div className="cup-rules">
-            <label>Elimination
-              <select value={Number(t.double)} onChange={e => set({...t,double:!!+e.target.value})}>
-                <option value={0}>Single</option><option value={1}>Double</option>
-              </select>
-            </label>
-            <label>Series length{lengths(t.best,best => set({...t,best}))}</label>
+            <div className="cup-setting">
+              <span>Elimination</span>
+              <TournamentSwitch label="Elimination" options={["Single","Double"]} value={t.double?"Double":"Single"}
+                change={v=>set({...t,double:v==="Double"})}/>
+            </div>
+            <div className="cup-setting">
+              <span>Best of</span>
+              <TournamentSwitch label="Best of" options={lengths} value={t.best} change={best=>set({...t,best})}/>
+            </div>
           </div>
           {!doubles && seeding}
           <div className="cup-extras">
@@ -314,7 +271,7 @@ export function TournamentSetup({initial, close, Draw}:{
         <div className="cup-review">
           <h3>{t.name.trim()}</h3>
           {scheduled && t.starts_at && <span className="cup-scheduled"><CalendarClock size={16}/>Starts {tournamentStartLabel(t.starts_at)}</span>}
-          <small>{doubles?"Doubles":"Solos"} · {t.double?"Double":"Single"} elimination · Best of {t.best} · {mode} seeds · Slack {notify?"on":"off"}</small>
+          <small>{doubles?"Doubles":"Solos"} · {t.double?"Double":"Single"} elimination · Best of {t.best} · {mode} seeds{overrides.length>0 && " · "+overrides.map(r=>roundLabel(r)+" BO"+t.rounds[r]).join(", ")} · Slack {notify?"on":"off"}</small>
         </div>
         <Draw t={t} matches={draw.matches}/>
       </>}
@@ -333,5 +290,32 @@ export function TournamentSetup({initial, close, Draw}:{
         </button>}
       </footer>
     </div>
+    {editor && <Dialog title={editor==="seeds"?"Seed order":"Series by round"}
+      className="cup-editor" onClose={()=>edit(null)}>
+      <div className="cup">
+        {editor==="seeds" ? <>
+          <TournamentSwitch label="Seed method" options={methods} value={mode} change={method=>entries(t.entries,method)}/>
+          <small className="cup-seed-hint">{mode==="Elo" ? (doubles?"Higher combined Team Elo seeds first.":eloSeedDescription()) : "Drag a handle or use the arrows to reorder."}</small>
+          <TournamentSeedList entries={t.entries} move={move}/>
+        </> : <>
+          <div className="cup-editor-tools">
+            <small>Auto · Best of {t.best}</small>
+            <button className="text-button" disabled={!overrides.length} onClick={()=>set({...t,rounds:{}})}>Reset all</button>
+          </div>
+          <div className="cup-rounds">
+            {rounds.map(round=><div key={round}>
+              <b>{roundLabel(round)}</b>
+              <TournamentSwitch label={roundLabel(round)} options={[0,...lengths]} value={t.rounds[round] ?? 0}
+                render={n=>n || "Auto"} change={n=>setRound(round,n)}/>
+            </div>)}
+          </div>
+        </>}
+        <footer className="cup-footer">
+          {editor==="seeds" && mode!=="Manual" && !(doubles && mode==="Elo") &&
+            <button className="text-button" onClick={()=>entries(t.entries)}><Shuffle size={15}/>Shuffle again</button>}
+          <button className="button primary" onClick={e=>e.currentTarget.closest("dialog")!.close()}>Done</button>
+        </footer>
+      </div>
+    </Dialog>}
   </Dialog>;
 }

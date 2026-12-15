@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Shuffle, X } from "lucide-react";
+import { TournamentSwitch } from "./TournamentSwitch";
 import { PlayerJersey } from "./PlayerJersey";
 import { members, pair, team, type Pairing } from "../lib/doubles";
 import type { Entry } from "../lib/tournaments";
@@ -77,46 +78,38 @@ export function DoublesSetup({ pool, teams, method, change, children }: Props) {
   return (
     <div className="duo-builder">
       <section>
-        <h3>Pairing</h3>
-        <div className="duo-method">
-          {(["Manual", "Random", "Balanced"] as const).map((m) => (
-            <button
-              key={m}
-              aria-pressed={method === m}
-              onClick={() => {
-                if (method !== m) update(m, m === "Manual" ? teams : []);
-              }}
-            >
-              {m === "Balanced" ? "Elo balanced" : m}
+        <div className="cup-row">
+          <h3>Pairing</h3>
+          {method === "Balanced" && (
+            <button className="text-button" onClick={() => update(method)}>Rebalance teams</button>
+          )}
+          {method === "Random" && (
+            <button className="text-button" onClick={() => update(method)}>
+              <Shuffle size={16} /> Shuffle teams
             </button>
-          ))}
+          )}
+          {method === "Manual" && teams.length > 0 && (
+            <button
+              className="text-button"
+              onClick={() => update("Manual")}
+            >
+              Clear pairs
+            </button>
+          )}
         </div>
-        {method === "Balanced" && (
-          <button className="text-button" onClick={() => update(method)}>Rebalance teams</button>
-        )}
-        {method === "Random" && (
-          <button className="text-button" onClick={() => update(method)}>
-            <Shuffle size={16} /> Shuffle teams
-          </button>
-        )}
-        {method === "Manual" && teams.length > 0 && (
-          <button
-            className="text-button"
-            onClick={() => update("Manual")}
-          >
-            Clear pairs
-          </button>
-        )}
+        <TournamentSwitch label="Pairing" value={method} options={["Manual","Random","Balanced"] as const}
+          render={m=>m==="Balanced"?"Elo balanced":m}
+          change={m=>update(m,m==="Manual"?teams:[])}/>
         <p aria-live="polite">
           {first ? "Tap another player to pair or swap with " + first.name + "."
             : method === "Balanced" ? "Highest Team Elo pairs with lowest. Tap two players to swap."
             : "Tap two players to pair or swap them."}
         </p>
-        {teams.length>0 && free.length>0 && unpaired}
         {children}
       </section>
       <section>
-        {!teams.length ? unpaired : <h3>Teams · {teams.length}</h3>}
+        {free.length>0 && unpaired}
+        {teams.length>0 && <h3>Teams · {teams.length}</h3>}
         {teams.map((t, i) => (
           <div className="duo-team" key={t.id}>
             <small>

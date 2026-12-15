@@ -24,5 +24,5 @@ export function seedEntries(entries: Entry[], mode: Seeding, random = Math.rando
   ];
 }
 export function eloSeedDescription() {
-  return 'Andrew stays #1 when selected. The remaining Division 1 players shuffle next, then everyone else shuffles after them.';
+  return 'Andrew first if selected. Shuffle the rest of D1, then everyone else.';
 }

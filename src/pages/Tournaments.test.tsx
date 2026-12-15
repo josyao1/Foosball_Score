@@ -7,7 +7,11 @@ import type { Tournament } from '../lib/tournaments';
 import type { Game, Player } from '../lib/types';
 
 HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
-HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
+HTMLDialogElement.prototype.close = function () {
+  if (!this.open) return;
+  this.removeAttribute('open');
+  this.dispatchEvent(new Event('close'));
+};
 
 const state = vi.hoisted(() => ({ profile: null as string | null, tournaments: [] as Tournament[], games: [] as Game[], rivalries: [], players: [
   { id: 'a', name: 'Josh', created_at: '' }, { id: 'b', name: 'Chris', created_at: '' },
@@ -127,7 +131,9 @@ it.each(['', '2026-12-11'])('starts an out player unselected but preserves manua
   expect(josh.disabled).toBe(false);
   expect((screen.getByRole('checkbox', { name: 'Chris' }) as HTMLInputElement).checked).toBe(true);
   fireEvent.click(josh);
+  fireEvent.click(screen.getByRole('button', { name: 'Seed order' }));
   fireEvent.click(screen.getByRole('button', { name: 'Shuffle again' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Done' }));
   expect(josh.checked).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: 'Review draw' }));
   fireEvent.click(screen.getByRole('button', { name: 'Edit settings' }));
@@ -232,7 +238,7 @@ it('requires complete doubles teams and preserves a manual swap through review',
     fireEvent.click(screen.getByRole('button',{name:'Pair teams'}));
     const review=()=>screen.getByRole('button',{name:'Review draw'}) as HTMLButtonElement;
     expect(review().disabled).toBe(true);
-    fireEvent.click(screen.getByRole('button',{name:'Random'}));
+    fireEvent.click(within(screen.getByRole('group',{name:'Pairing'})).getByRole('button',{name:'Random'}));
     expect(review().disabled).toBe(false);
     fireEvent.click(screen.getByRole('button',{name:'Edit settings'}));
     fireEvent.click(screen.getByRole('checkbox',{name:'Josh'}));
@@ -275,4 +281,92 @@ it('separates watching from scoring, then keeps the final and standings accessib
   expect(screen.getByRole('link',{name:'Revisit the final'}).getAttribute('href')).toBe('/game/final');
   expect(screen.queryByLabelText('Jump to round')).toBeNull();
   expect(screen.queryByRole('link',{name:'Resume'})).toBeNull();
+});
+
+it('keeps round edits through review, resets to Auto and saves only the active draw', async () => {
+  show();
+  const click = (name: string) => fireEvent.click(screen.getByRole('button', {name}));
+  const choice = (group: string, name: string) =>
+    within(screen.getByRole('group', {name:group})).getByRole('button', {name});
+  click('New');
+  fireEvent.keyDown(choice('Best of','1'), {key:'ArrowRight'});
+  expect(choice('Best of','3').getAttribute('aria-pressed')).toBe('true');
+  expect(document.activeElement).toBe(choice('Best of','3'));
+  click('By round');
+  fireEvent.click(choice('Final','5'));
+  click('Done');
+  click('Double');
+  click('By round');
+  fireEvent.click(choice('Grand final','7'));
+  fireEvent.click(choice('Final reset','1'));
+  click('Reset all');
+  expect(choice('Grand final','Auto').getAttribute('aria-pressed')).toBe('true');
+  expect(choice('Final reset','Auto').getAttribute('aria-pressed')).toBe('true');
+  fireEvent.click(choice('Grand final','5'));
+  fireEvent.click(choice('Final reset','7'));
+  fireEvent.click(choice('Final reset','Auto'));
+  click('Done');
+  click('Review draw');
+  expect(screen.getByText(/Grand final BO5/)).toBeTruthy();
+  click('Edit settings');
+  click('By round · 1');
+  expect(choice('Grand final','5').getAttribute('aria-pressed')).toBe('true');
+  click('Done');
+  click('Review draw');
+  await act(async()=>click('Start tournament'));
+  expect(state.saveTournament).toHaveBeenCalledWith(expect.objectContaining({
+    double:true, best:3, rounds:{'Grand final':5},
+  }));
+});
+
+it('previews a slide across Random without committing it and cancels a vertical scroll', () => {
+  show();
+  fireEvent.click(screen.getByRole('button', {name:'New'}));
+  const group=screen.getByRole('group', {name:'Seeding'});
+  const option=(name:string)=>within(group).getByRole('button',{name});
+  group.getBoundingClientRect=()=>new DOMRect(0,0,300,40);
+  group.setPointerCapture=option('Elo').setPointerCapture=vi.fn();
+  const finger={pointerId:3, isPrimary:true, pointerType:'touch', button:0};
+  const random=vi.spyOn(Math,'random');
+  try {
+    fireEvent.pointerDown(option('Elo'), {...finger,clientX:45});
+    fireEvent.pointerMove(group,{...finger,clientX:150});
+    expect(option('Random').getAttribute('data-active')).toBe('true');
+    expect(option('Elo').getAttribute('aria-pressed')).toBe('true');
+    fireEvent.pointerCancel(group,finger);
+    expect(option('Elo').getAttribute('data-active')).toBe('true');
+    fireEvent.pointerDown(option('Elo'), {...finger,clientX:45});
+    fireEvent.pointerMove(group,{...finger,clientX:150});
+    fireEvent.pointerUp(group,{...finger,clientX:290});
+    expect(option('Manual').getAttribute('aria-pressed')).toBe('true');
+    expect(random).not.toHaveBeenCalled();
+  } finally { random.mockRestore(); }
+});
+
+it('supports cancelled and fast touch drags, arrow moves and manual seed persistence',async()=>{
+  show();
+  const click = (name:string)=>fireEvent.click(screen.getByRole('button',{name}));
+  click('New');
+  click('Seed order');
+  const rows=()=>screen.getAllByRole('listitem');
+  const names=()=>rows().map(r=>r.querySelector('b')!.textContent);
+  const before=names();
+  const handle=rows()[0].querySelector<HTMLElement>('.cup-handle')!;
+  handle.setPointerCapture=vi.fn();
+  for(const [i,row] of rows().entries()) row.getBoundingClientRect=()=>new DOMRect(0,i*50,300,50);
+  const finger={pointerId:1,isPrimary:true,pointerType:'touch',button:0};
+  fireEvent.pointerDown(handle,{...finger,clientY:15});
+  fireEvent.pointerMove(handle,{...finger,clientY:83});
+  fireEvent.pointerCancel(handle,finger);
+  expect(names()).toEqual(before);
+  fireEvent.pointerDown(handle,{...finger,clientY:15});
+  fireEvent.pointerUp(handle,{...finger,clientY:83});
+  expect(names()).toEqual([...before].reverse());
+  fireEvent.click(within(rows()[1]).getByRole('button',{name:/ up$/}));
+  expect(names()).toEqual(before);
+  click('Done');
+  expect(within(screen.getByRole('group',{name:'Seeding'})).getByRole('button',{name:'Manual'}).getAttribute('aria-pressed')).toBe('true');
+  click('Review draw');
+  await act(async()=>click('Start tournament'));
+  expect(state.saveTournament).toHaveBeenCalledWith(expect.objectContaining({seeding:'Manual'}));
 });
