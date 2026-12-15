@@ -312,36 +312,71 @@ html[data-design] .home-form-book .recent-form button[aria-pressed=true]{font-we
 html[data-design] .league-home[data-home=form] .league-home-heading,
 html[data-design] .league-home[data-home=form] .league-home-heading>div{flex-wrap:nowrap;white-space:nowrap}
 .league-home[data-home=form] .compact-date{display:none}
-.league-home[data-home=form] .home-cups{display:flex;flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin}
-.league-home[data-home=form] .home-cup{flex:1 0 auto;flex-direction:row;scroll-snap-align:start;white-space:nowrap;container:fixture / inline-size;min-width:calc((100% - 12px)/2)}
-.league-home[data-home=form] .home-cup:only-child{min-width:100%}
-.league-home[data-home=form] .home-cup-bracket{align-items:center;min-height:44px;box-sizing:border-box}
-.league-home[data-home=form] .cup-line{display:flex;align-items:baseline;gap:6px}
-.league-home[data-home=form] .cup-line strong{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.league-home[data-home=form] .cup-line small{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.league-home[data-home=form] .cup-line small:before{content:'·';margin-right:6px}
-.league-home[data-home=form] .cup-short{display:none}
-.league-home[data-home=form] .home-cup-resume{font-size:12px;padding:0 10px;border:0;border-left:1px solid var(--hair,var(--line))}
-@container fixture (max-width:440px){
-  .league-home[data-home=form] .cup-title{display:none}
-  .league-home[data-home=form] .cup-short{display:block}
-  .league-home[data-home=form] .home-cup-bracket{padding:6px 9px;font-size:13px;gap:6px}
+.league-home[data-home=form] .home-cups:has(> :nth-child(3)) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-@container fixture (max-width:275px){
-  .league-home[data-home=form] .cup-round,.league-home[data-home=form] .home-cup-bracket svg:last-child{display:none}
-  .league-home[data-home=form] .home-cup-bracket{padding:5px 7px;font-size:12px;gap:5px}
-  .league-home[data-home=form] .cup-line small{font-size:12px}
-  .league-home[data-home=form] .cup-line{gap:4px;justify-content:center}
-  .league-home[data-home=form] .cup-line small:before{margin-right:4px}
+.league-home[data-home=form] .home-cup {
+  min-width: 0;
+  flex-direction: row;
+  container: fixture / inline-size;
 }
-@container fixture (max-width:174px){
-  .league-home[data-home=form] .home-cup-bracket svg:first-child{display:none}
-  .league-home[data-home=form] .home-cup-bracket{padding-inline:4px}
+.league-home[data-home=form] .home-cup-bracket {
+  align-items: center;
+  min-height: 44px;
+  box-sizing: border-box;
 }
-@container home (max-width:735px){
-  .league-home[data-home=form] .home-cup{min-width:max(150px,calc((100% - 6px)/2))}
-  .league-home[data-home=form] .home-cup:has(.home-cup-resume){min-width:240px}
-  .league-home[data-home=form] .home-cup:only-child{min-width:100%}
+.league-home[data-home=form] .cup-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.league-home[data-home=form] .cup-line strong,
+.league-home[data-home=form] .cup-line small {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.league-home[data-home=form] .cup-line small {margin: 0}
+.league-home[data-home=form] .cup-line small::before {content: '·'; margin-right: 6px}
+.league-home[data-home=form] .cup-short {display: none}
+.league-home[data-home=form] .home-cup-resume {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-left: 1px solid var(--hair,var(--line));
+  font-size: 12px;
+}
+@container fixture (max-width: 440px) {
+  .league-home[data-home=form] .cup-line {display: grid; gap: 2px}
+  .league-home[data-home=form] .cup-title {display: none}
+  .league-home[data-home=form] .cup-short {display: block}
+  .league-home[data-home=form] .cup-line small::before {content: none}
+  .league-home[data-home=form] .home-cup-bracket {padding: 7px 10px; gap: 8px}
+}
+@container fixture (max-width: 240px) {
+  .league-home[data-home=form] .cup-round,
+  .league-home[data-home=form] .home-cup-bracket svg:last-child {display: none}
+  .league-home[data-home=form] .home-cup-bracket {padding: 7px 8px; gap: 5px; font-size: 13px}
+  .league-home[data-home=form] .cup-line small {font-size: 11px}
+}
+@container fixture (max-width: 160px) {
+  .league-home[data-home=form] .home-cup-bracket svg:first-child {display: none}
+  .league-home[data-home=form] .cup-line .cup-short {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@container home (max-width: 600px) {
+  .league-home[data-home=form] .home-cup {flex-direction: column}
+  .league-home[data-home=form] .home-cup-resume {
+    justify-content: center;
+    border: 0;
+    border-top: 1px solid var(--hair,var(--line));
+  }
 }
 @container home (max-width:430px){
   html[data-design] .league-home[data-home=form] .league-home-heading>div{gap:10px}
