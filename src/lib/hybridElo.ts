@@ -12,8 +12,11 @@ export const STANDARD_ELO_K = 32;
 const startingRatings = new Map<string,number>([
   ['73dd2179-bbb2-4948-948f-52f5b3d8a039',1050], // Senara
   ['0301016f-64a9-4d7a-a4ba-1d235aec4b9a',1050], // Joanna
+  ['cbf23210-808d-43df-a089-a8929c899200',1050], // Alex
 ]);
 export const startingElo = (id:string) => startingRatings.get(id) ?? ELO_RULES.initial;
+// Frozen ratings are relative to 1500. Keep their original deltas when correcting a player's start.
+const frozenOffset = (id:string) => startingElo(id) - ELO_RULES.initial;
 
 const emptyRecord=():FormatRecord=>({played:0,wins:0,losses:0,draws:0});
 function addResult(record:FormatRecord,outcome:number) {
@@ -80,17 +83,19 @@ export function hybridEloRatings(
   const rowById=new Map<string,EloRow>(roster.map(player=>{
     const frozen:FrozenModePlayer|undefined=modeSnapshot.rows[player.id];
     const initial=startingElo(player.id);
+    const offset=frozenOffset(player.id);
     const trail=frozen?.history??[];
-    const history=trail.map(([gameIndex,rating,participated],i)=>{
+    const history=trail.map(([gameIndex,rawRating,participated],i)=>{
       const [gameId,at]=calibration.catalog[gameIndex];
-      const before=i?trail[i-1][1]:initial;
+      const rating=rawRating+offset;
+      const before=i?trail[i-1][1]+offset:initial;
       return {gameId,at,before,rating,delta:rating-before,participated:participated===1};
     });
     const fr=calibration.records[player.id];
     return [player.id,{
-      player,rating:frozen?.rating??initial,rank:null,
+      player,rating:frozen ? frozen.rating+offset : initial,rank:null,
       played:frozen?.played??0,wins:frozen?.wins??0,losses:frozen?.losses??0,
-      draws:frozen?.draws??0,peak:frozen?.peak??initial,
+      draws:frozen?.draws??0,peak:frozen ? frozen.peak+offset : initial,
       weekDelta:0,weekGames:0,history,
       records:{singles:{...(fr?.singles??emptyRecord())},
         doubles:{...(fr?.doubles??emptyRecord())},
@@ -104,7 +109,8 @@ export function hybridEloRatings(
     if(!game||!rivalry)continue;
     const changes=frozen.changes.flatMap(([playerId,side,before,after,expected])=>{
       const row=rowById.get(playerId);
-      return row?[{player:row.player,side,before,after,delta:after-before,expected} as EloChange]:[];
+      const offset=frozenOffset(playerId);
+      return row?[{player:row.player,side,before:before+offset,after:after+offset,delta:after-before,expected} as EloChange]:[];
     });
     impacts.set(id,{game,rivalry,changes,marginMultiplier:frozen.multiplier,method:'legacy'});
   }

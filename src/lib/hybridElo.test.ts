@@ -205,3 +205,26 @@ it('starts Senara and Joanna at 1050 across formats and settles their first game
  expect(loser.peak).toBe(1050);
  expect(loser.rating).toBeLessThan(1050);
 });
+
+it('starts Alex at 1050, retains the prior doubles loss and settles the projected Frank matchup',()=>{
+ const alex='cbf23210-808d-43df-a089-a8929c899200',frank='c35fa305-4eda-4263-afea-e2aca52cc97b';
+ const pair=rivalry('pair',[frank,'max'],['aiden',alex]);
+ const prior=match('f076702e-37e4-4ad2-b034-95f074055711','pair',10,5,'2026-11-12T21:26:34Z');
+ const singles=rivalry('singles',[frank],[alex]);
+ const inputs=[pair,singles];
+ const before=hybridEloRatings([prior],inputs,[],'all',now);
+ expect(before.fit.ratings[alex]).toBeCloseTo(1015.4987,3);
+ expect(hybridEloRatings([prior],inputs,[],'solo',now).fit.ratings[alex]).toBe(1050);
+ expect(hybridEloRatings([prior],inputs,[],'team',now).fit.ratings[alex]).toBeCloseTo(1024.3896,3);
+ const loss=before.impacts.get(prior.id)!.changes.find(c=>c.player.id===alex)!;
+ expect(loss.before).toBe(1050);
+ expect(loss.after).toBeCloseTo(1021.4952,3);
+ const preview=projectLiveElo(before.fit,singles,{a:0,b:0})!;
+ expect(preview.leftWins[1].before).toBe(before.fit.ratings[alex]);
+ const result=hybridEloRatings([prior,match('next','singles',10,5)],inputs,[],'all',now);
+ const row=result.rows.find(r=>r.player.id===alex)!;
+ expect(row.history[0].before).toBe(loss.before);
+ expect(row.history[0].rating).toBe(loss.after);
+ expect(row.peak).toBe(1050);
+ expect(row.rating).toBe(preview.leftWins[1].after);
+});
