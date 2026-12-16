@@ -169,3 +169,34 @@ it('uses calendar periods for both efficiency numerator and denominator and reje
   expect(value(buildLeaderboards(games,[r],[],'month',at),'goalsPerMinute')).toBe(2);
   expect(value(buildLeaderboards(games,[r],[],'all',at),'goalsPerMinute')).toBe(2);
 });
+
+it('counts dunks against the opponent holding the opposite rods at that goal', () => {
+  const player = (id: string) => ({ id, name: id, created_at: r.created_at });
+  const members = { a: ['josh','brooks'].map(player), b: ['frank','max'].map(player) };
+  const doubles = { ...r, members };
+  const lineup = { a: { attack: 'josh', defense: 'brooks' }, b: { attack: 'frank', defense: 'max' } };
+  const swapped = { ...lineup, b: { attack: 'max', defense: 'frank' } };
+  const match = game('aaaabbba');
+  match.lineup = swapped;
+  match.goals.forEach(goal => { goal.flags = ['dunk']; goal.lineup = lineup; });
+  match.goals[0].flags = ['dunk','bank'];
+  match.goals[1].rung = 'middle';
+  match.goals[1].lineup = swapped;
+  match.goals[2].rung = 'defender';
+  match.goals[3].rung = 'goalie';
+  match.goals[4].rung = 'defender';
+  match.goals[5].flags = ['own_goal','dunk'];
+  match.goals[6].lineup = null;
+  match.goals[7].lineup = { ...lineup, b: { ...lineup.b, defense: 'outsider' } };
+  const counts = buildLeaderboards([match], [doubles], [], 'all', now).dunkedOn;
+  expect(counts.map(row => [row.player.id,row.value])).toEqual([['frank',3],['josh',1],['max',1],['brooks',0]]);
+});
+
+it('counts a lineup-free dunk only if the opponent played alone', () => {
+  const match = game('ab');
+  match.goals.forEach(goal => { goal.flags = ['dunk']; });
+  const singles = buildLeaderboards([match], [r], [], 'all', now);
+  expect(singles.dunkedOn.map(row => row.value)).toEqual([1,1]);
+  const mixed = buildLeaderboards([match], [{ ...r, player_a:'Josh and Brooks', player_b:'Andrew' }], [], 'all', now);
+  expect(mixed.dunkedOn.map(row => [row.player.id,row.value])).toEqual([['andrew',1],['brooks',0],['josh',0]]);
+});

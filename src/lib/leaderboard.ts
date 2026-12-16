@@ -27,6 +27,7 @@ export const LEADER_METRICS = [
   {id:'comebacks', group:'Games', label:'Comeback wins', note:'Wins after trailing by at least three goals. Both teammates receive credit.'},
   {id:'saves', group:'Games', label:'Match points saved', note:'Personally scored while the opponent was one goal from winning. Gifted own goals are excluded.'},
   {id:'dunks', group:'Specials', label:'Dunks', note:'Personally scored dunks, including dunk + bank goals.'},
+  {id:'dunkedOn', group:'Specials', label:'Dunked on', note:'Dunks conceded. A solo opponent gets the count. Against a pair, attacker and middle dunks count against defense, and defender and goalie dunks count against attack. Goals without the opposing pair’s positions are skipped.'},
   {id:'banks', group:'Specials', label:'Banks', note:'Personally scored banks, including dunk + bank goals.'},
   {id:'ownGoals', group:'Specials', label:'Own goals', note:'Own goals charged to the player who scored them, not the opponent who received the point. Unknown team scorers are excluded.'},
   {id:'awards', group:'Achievements', label:'Achievements', note:'Game awards earned. Earning the same award in different games counts again; mastery tiers are separate.'},
@@ -83,6 +84,14 @@ export function buildLeaderboards(games:Game[], rivalries:Rivalry[], registry:Pl
       const id=goalPlayer(goal,rivalry);
       // Validate historical lineup IDs against the scorer's actual side.
       const v=id && sidePlayers(rivalry,goal.actor_side).some(p=>p.id===id) ? values.get(id) : undefined;
+      if (!ownGoal && goal.flags.includes('dunk')) {
+        const opponent = otherSide(goal.actor_side);
+        const members = sidePlayers(rivalry, opponent);
+        const positions = goal.lineup?.[opponent];
+        const slot = goal.rung === 'goalie' || goal.rung === 'defender' ? 'attack' : 'defense';
+        const target = members.length === 1 ? members[0] : members.find(player => player.id === positions?.[slot]);
+        if (target) values.get(target.id)!.dunkedOn++;
+      }
       if(v && ownGoal)v.ownGoals++;
       if(v && id && !ownGoal) {
         v.goals++;v[goal.rung]++;
