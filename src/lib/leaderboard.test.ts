@@ -200,3 +200,33 @@ it('counts a lineup-free dunk only if the opponent played alone', () => {
   const mixed = buildLeaderboards([match], [{ ...r, player_a:'Josh and Brooks', player_b:'Andrew' }], [], 'all', now);
   expect(mixed.dunkedOn.map(row => [row.player.id,row.value])).toEqual([['andrew',1],['brooks',0],['josh',0]]);
 });
+
+it('counts multiple match points once for each teammate and excludes uneven teams', () => {
+  const player = (id: string) => ({ id, name: id, created_at: r.created_at });
+  const a = ['josh', 'brooks'].map(player);
+  const b = ['frank', 'max'].map(player);
+  const doubles = { ...r, members: { a, b } };
+  const mixed = { ...r, id: 'mixed', members: { a, b: [b[0]] } };
+  const match = game('ab'.repeat(10) + 'bb');
+  const boards = buildLeaderboards(
+    [match, { ...match, id: 'uneven', rivalry_id: mixed.id }], [doubles, mixed], [], 'all', now,
+  );
+  for (const { id } of a) {
+    expect(value(boards, 'heartbreaks', id)).toBe(1);
+    expect(value(boards, 'escapeArtist', id)).toBe(0);
+    expect(value(boards, 'overtimeWins', id)).toBe(0);
+  }
+  for (const { id } of b) {
+    expect(value(boards, 'heartbreaks', id)).toBe(0);
+    expect(value(boards, 'escapeArtist', id)).toBe(1);
+    expect(value(boards, 'overtimeWins', id)).toBe(1);
+  }
+});
+
+it('awards an overtime win without an escape when only the winner held match point', () => {
+  const match = game('ab'.repeat(9) + 'aa');
+  const boards = buildLeaderboards([match], [r], [], 'all', now);
+  expect(value(boards, 'overtimeWins')).toBe(1);
+  expect(value(boards, 'escapeArtist')).toBe(0);
+  expect(value(boards, 'heartbreaks', 'brooks')).toBe(0);
+});

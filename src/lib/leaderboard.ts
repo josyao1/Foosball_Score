@@ -33,6 +33,9 @@ export const LEADER_METRICS = [
   {id:'awards', group:'Achievements', label:'Achievements', note:'Game awards earned. Earning the same award in different games counts again; mastery tiers are separate.'},
   {id:'wholeTable', group:'Achievements', label:'Whole-table games', note:'Games with at least one personally scored goal from every rung.'},
   {id:'mastery', group:'Achievements', label:'Mastery tiers earned', note:'Career tier steps first earned during this period. Changing the period never resets career progress.'},
+  {id:'heartbreaks', group:'Achievements', label:'Heartbreaks', note:'Losses after holding match point in 1v1 or 2v2. Each player on the losing side gets one per game.'},
+  {id:'escapeArtist', group:'Achievements', label:'Escape artist', note:'Wins after facing match point in 1v1 or 2v2. Each player on the winning side gets one per game.'},
+  {id:'overtimeWins', group:'Achievements', label:'Overtime wins', note:'Wins in games that reached 9–9 in 1v1 or 2v2. Both winning teammates get credit in doubles.'},
 ] as const satisfies readonly {id:string;group:LeaderGroup;label:string;note:string}[];
 export type LeaderMetric = typeof LEADER_METRICS[number]['id'];
 export interface LeaderRow { player:Player; value:number; rank:number }
@@ -61,6 +64,7 @@ export function buildLeaderboards(games:Game[], rivalries:Rivalry[], registry:Pl
   for(const game of completed.filter(inPeriod)) {
     const rivalry=byRivalry.get(game.rivalry_id)!;
     const h=gameHighlights(game), win=winner(game);
+    const equalSides = sidePlayers(rivalry, 'a').length === sidePlayers(rivalry, 'b').length;
     const scores={a:0,b:0};
     const rungs=new Map<string,Set<Rung>>();
     for(const side of ['a','b'] as const) for(const player of sidePlayers(rivalry,side)) {
@@ -69,6 +73,14 @@ export function buildLeaderboards(games:Game[], rivalries:Rivalry[], registry:Pl
       v.time+=h.totalMs;
       if(win===side){if(solo)v.wins++;else v.games++;if(h.largestDeficit[side]>=3)v.comebacks++;}
       else if(win)v.losses++;
+      if (equalSides && win) {
+        if (win === side) {
+          if (h.hadMatchPoint[otherSide(side)]) v.escapeArtist++;
+          if (h.reachedDeuce) v.overtimeWins++;
+        } else if (h.hadMatchPoint[side]) {
+          v.heartbreaks++;
+        }
+      }
     }
     // Solo-side games only: never use fractional or historical team attribution.
     // Weight by total active time, including solo games with zero personal goals.
