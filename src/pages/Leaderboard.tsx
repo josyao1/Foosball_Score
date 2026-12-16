@@ -1,5 +1,5 @@
 import { BackLink } from '../components/PageHistory';
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { ArrowUpRight, Award, Activity, ChevronDown, Sparkles, Target } from 'lucide-react';
 import { StatPodium } from '../components/StatPodium';
@@ -50,6 +50,34 @@ export function Leaderboard() {
   // cutoff immediately rather than being treated as future-dated until that tick.
   const allBoards=useMemo(()=>buildLeaderboards(games,rivalries,players??[],period,Math.max(now,Date.now())),[games,rivalries,players,period,now]);
   const boards=useMemo(()=>filterLeaderboards(allBoards,division),[allBoards,division]);
+  useLayoutEffect(() => {
+    const container = grid.current;
+    if (!container || typeof ResizeObserver === 'undefined') return;
+    const cards = Array.from(container.querySelectorAll<HTMLElement>('.leader-card-link'));
+    // Keep the links in reading order while each column stacks independently.
+    const stackCards = () => {
+      const style = getComputedStyle(container);
+      const columns = Number(style.getPropertyValue('--leader-columns'));
+      if (!columns) return;
+      const gap = parseFloat(style.columnGap);
+      const heights = cards.map(card => card.getBoundingClientRect().height);
+      const offsets = Array<number>(columns).fill(0);
+      cards.forEach((card, index) => {
+        const column = index % columns;
+        card.style.gridArea = `1 / ${column + 1}`;
+        card.style.marginBlockStart = `${offsets[column]}px`;
+        offsets[column] += heights[index] + gap;
+      });
+    };
+    stackCards();
+    const observer = new ResizeObserver(stackCards);
+    cards.forEach(card => observer.observe(card));
+    window.addEventListener('resize', stackCards);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', stackCards);
+    };
+  }, [group, metric, boards, profile]);
   useEffect(()=>{
     if(previousProfile.current===profile)return;
     previousProfile.current=profile;

@@ -10,7 +10,7 @@ vi.mock('../lib/store',()=>({useStore:()=>({games:[],rivalries:[],players:[],clo
 const files=['src/pages/dashboard.css','src/pages/leaderboard.css','src/styles.css','src/game-scoreboards.css','src/designs.css','src/sides.css','src/live-scoring.css','src/components/app-navigation.css'];
 const source=files.map(path=>readFileSync(path,'utf8')).join('\n');
 let sheet:HTMLStyleElement|undefined;
-afterEach(()=>{cleanup();sheet?.remove();vi.restoreAllMocks();delete document.documentElement.dataset.design;});
+afterEach(()=>{cleanup();sheet?.remove();vi.restoreAllMocks();vi.unstubAllGlobals();delete document.documentElement.dataset.design;});
 
 // jsdom does not lay out pixels or evaluate media queries. Apply each width's
 // rules explicitly to check the cascade, including the real shared styles.
@@ -42,7 +42,11 @@ it.each([320,375,390,600,700,701,1024,1280,1440])('keeps filters, cards and navi
   expect(css('.leader-filter-control').minHeight).toBe('44px');
   expect(css('.leader-card h2').marginTop).toBe('0px');
   expect(['auto','0px']).toContain(css('.leader-card h2').minHeight);
-  expect(css('.leader-grid').gridTemplateColumns.replaceAll(' ','')).toBe(`repeat(${width<=700?2:3},minmax(0,1fr))`);
+  const grid = css('.leader-grid');
+  const columns = grid.getPropertyValue('--leader-columns').trim();
+  expect(columns).toBe(width <= 700 ? '2' : '3');
+  expect(grid.gridTemplateColumns.replaceAll(' ','').replace('var(--leader-columns)', columns))
+    .toBe(`repeat(${columns},minmax(0,1fr))`);
   expect(parseFloat(css('.leader-heading').gap)).toBe(0);
   if(width<=600) {
     expect(css('.leader-heading').marginTop).toBe('0px');
@@ -59,6 +63,36 @@ it.each([320,375,390,600,700,701,1024,1280,1440])('keeps filters, cards and navi
   const nav=screen.getByRole('navigation',{name:width<1024?'Mobile navigation':'Main navigation'});
   expect(nav.querySelector('[aria-current="page"]')?.getAttribute('href')).toBe('/leaderboard');
 });
+it('stacks each card below its own column after a height change or a switch to phone width',async()=>{
+  vi.spyOn(window,'scrollTo').mockImplementation(()=>{});
+  let resizeCard: (()=>void) | undefined;
+  vi.stubGlobal('ResizeObserver',class {
+    constructor(readonly callback:()=>void){}
+    observe(element:Element){
+      if (element.matches('.leader-card-link')) resizeCard=this.callback;
+    }
+    disconnect(){}
+  });
+  const {container}=render(<MemoryRouter initialEntries={['/leaderboard?group=Specials']}><App/></MemoryRouter>);
+  await screen.findByRole('heading',{name:'Leaderboard'});
+  const grid=container.querySelector<HTMLElement>('.leader-grid')!;
+  const cards=Array.from(grid.querySelectorAll<HTMLElement>('.leader-card-link'));
+  const heights=[240,300,270,250];
+  cards.forEach((card,i)=>vi.spyOn(card,'getBoundingClientRect').mockImplementation(()=>new DOMRect(0,0,160,heights[i])));
+  grid.style.setProperty('--leader-columns','3');
+  grid.style.columnGap='18px';
+  resizeCard!();
+  expect(cards[3].style.marginBlockStart).toBe('258px');
+  heights[0]+=44;
+  resizeCard!();
+  expect(cards[3].style.marginBlockStart).toBe('302px');
+  grid.style.setProperty('--leader-columns','2');
+  grid.style.columnGap='12px';
+  window.dispatchEvent(new Event('resize'));
+  expect(cards[2].style.marginBlockStart).toBe('296px');
+  expect(cards[3].style.marginBlockStart).toBe('312px');
+});
+
 it('budgets every sidebar item within a 640px laptop viewport without shrinking phone touch targets',()=>{
  vi.spyOn(window,'scrollTo').mockImplementation(()=>{});
  applyWidth(1280);
