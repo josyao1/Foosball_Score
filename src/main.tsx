@@ -11,13 +11,19 @@ import "./sides.css";
 import "./live-scoring.css";
 import "./scroll-behavior.css";
 import "./mobile.css";
+import { seedDunkPreview } from "./dunkPreview";
+
 retireRecordPreview();
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <BrowserRouter>
-      <StoreProvider>
-        <App />
-      </StoreProvider>
-    </BrowserRouter>
-  </StrictMode>,
-);
+seedDunkPreview().then(() => {
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <BrowserRouter>
+        <StoreProvider>
+          <App />
+        </StoreProvider>
+      </BrowserRouter>
+    </StrictMode>,
+  );
+}).catch(() => {
+  document.getElementById("root")!.textContent = "Could not open the preview. Refresh to try again.";
+});
