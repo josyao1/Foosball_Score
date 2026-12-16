@@ -29,7 +29,9 @@ export const LEADER_METRICS = [
   {id:'dunks', group:'Specials', label:'Dunks', note:'Personally scored dunks, including dunk + bank goals.'},
   {id:'dunkedOn', group:'Specials', label:'Dunked on', note:'Dunks conceded. A solo opponent gets the count. Against a pair, attacker and middle dunks count against defense, and defender and goalie dunks count against attack. Goals without the opposing pair’s positions are skipped.'},
   {id:'banks', group:'Specials', label:'Banks', note:'Personally scored banks, including dunk + bank goals.'},
+  {id:'bankedOn', group:'Specials', label:'Banked on', note:'Bank shots conceded in 1v1 and 2v2. In doubles, attacker and middle banks count against defense. Defender and goalie banks count against attack. Banks without recorded opposing positions are skipped in doubles.'},
   {id:'ownGoals', group:'Specials', label:'Own goals', note:'Own goals charged to the player who scored them, not the opponent who received the point. Unknown team scorers are excluded.'},
+  {id:'intimidation', group:'Specials', label:'Intimidation', note:'Points gained from opposing own goals in 1v1 and 2v2. Both teammates get one credit per own goal in doubles.'},
   {id:'heartbreaks', group:'Achievements', label:'Heartbreaks', note:'Losses after holding match point in 1v1 or 2v2. Each player on the losing side gets one per game.'},
   {id:'escapeArtist', group:'Achievements', label:'Escape artist', note:'Wins after facing match point in 1v1 or 2v2. Each player on the winning side gets one per game.'},
   {id:'overtimeWins', group:'Achievements', label:'Overtime wins', note:'Wins in games that reached 9–9 in 1v1 or 2v2. Both winning teammates get credit in doubles.'},
@@ -96,19 +98,31 @@ export function buildLeaderboards(games:Game[], rivalries:Rivalry[], registry:Pl
       const id=goalPlayer(goal,rivalry);
       // Validate historical lineup IDs against the scorer's actual side.
       const v=id && sidePlayers(rivalry,goal.actor_side).some(p=>p.id===id) ? values.get(id) : undefined;
-      if (!ownGoal && goal.flags.includes('dunk')) {
+      const dunk = goal.flags.includes('dunk');
+      const bank = goal.flags.includes('bank');
+      if (ownGoal) {
+        if (v) v.ownGoals++;
+        if (equalSides) {
+          for (const player of sidePlayers(rivalry, creditedSide(goal))) {
+            values.get(player.id)!.intimidation++;
+          }
+        }
+      } else if (dunk || (bank && equalSides)) {
         const opponent = otherSide(goal.actor_side);
         const members = sidePlayers(rivalry, opponent);
         const positions = goal.lineup?.[opponent];
         const slot = goal.rung === 'goalie' || goal.rung === 'defender' ? 'attack' : 'defense';
         const target = members.length === 1 ? members[0] : members.find(player => player.id === positions?.[slot]);
-        if (target) values.get(target.id)!.dunkedOn++;
+        if (target) {
+          const conceded = values.get(target.id)!;
+          if (dunk) conceded.dunkedOn++;
+          if (bank && equalSides) conceded.bankedOn++;
+        }
       }
-      if(v && ownGoal)v.ownGoals++;
       if(v && id && !ownGoal) {
         v.goals++;v[goal.rung]++;
-        if(goal.flags.includes('dunk'))v.dunks++;
-        if(goal.flags.includes('bank'))v.banks++;
+        if(dunk)v.dunks++;
+        if(bank)v.banks++;
         if(matchPointSide(scores)===otherSide(goal.actor_side))v.saves++;
         if(!rungs.has(id))rungs.set(id,new Set());
         rungs.get(id)!.add(goal.rung);
