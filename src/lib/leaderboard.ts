@@ -30,12 +30,12 @@ export const LEADER_METRICS = [
   {id:'dunkedOn', group:'Specials', label:'Dunked on', note:'Dunks conceded. A solo opponent gets the count. Against a pair, attacker and middle dunks count against defense, and defender and goalie dunks count against attack. Goals without the opposing pair’s positions are skipped.'},
   {id:'banks', group:'Specials', label:'Banks', note:'Personally scored banks, including dunk + bank goals.'},
   {id:'ownGoals', group:'Specials', label:'Own goals', note:'Own goals charged to the player who scored them, not the opponent who received the point. Unknown team scorers are excluded.'},
-  {id:'awards', group:'Achievements', label:'Achievements', note:'Game awards earned. Earning the same award in different games counts again; mastery tiers are separate.'},
-  {id:'wholeTable', group:'Achievements', label:'Whole-table games', note:'Games with at least one personally scored goal from every rung.'},
-  {id:'mastery', group:'Achievements', label:'Mastery tiers earned', note:'Career tier steps first earned during this period. Changing the period never resets career progress.'},
   {id:'heartbreaks', group:'Achievements', label:'Heartbreaks', note:'Losses after holding match point in 1v1 or 2v2. Each player on the losing side gets one per game.'},
   {id:'escapeArtist', group:'Achievements', label:'Escape artist', note:'Wins after facing match point in 1v1 or 2v2. Each player on the winning side gets one per game.'},
   {id:'overtimeWins', group:'Achievements', label:'Overtime wins', note:'Wins in games that reached 9–9 in 1v1 or 2v2. Both winning teammates get credit in doubles.'},
+  {id:'awards', group:'Achievements', label:'Achievements', note:'Game awards earned. Earning the same award in different games counts again; mastery tiers are separate.'},
+  {id:'wholeTable', group:'Achievements', label:'Whole-table games', note:'Games with at least one personally scored goal from every rung.'},
+  {id:'mastery', group:'Achievements', label:'Mastery tiers earned', note:'Career tier steps first earned during this period. Changing the period never resets career progress.'},
 ] as const satisfies readonly {id:string;group:LeaderGroup;label:string;note:string}[];
 export type LeaderMetric = typeof LEADER_METRICS[number]['id'];
 export interface LeaderRow { player:Player; value:number; rank:number }

@@ -79,6 +79,10 @@ it('groups metrics in rung order, switches categories, and opens a full ranking'
   expect(screen.getByRole('link',{name:'View team wins rankings'})).toBeTruthy();
   fireEvent.click(within(categories).getByRole('link',{name:'Specials'}));
   expect(screen.getAllByRole('heading',{level:2}).map(e=>e.textContent)).toEqual(['Dunks','Dunked on','Banks','Own goals']);
+  fireEvent.click(within(categories).getByRole('link',{name:'Achievements'}));
+  expect(screen.getAllByRole('heading',{level:2}).map(e=>e.textContent)).toEqual([
+    'Heartbreaks', 'Escape artist', 'Overtime wins', 'Achievements', 'Whole-table games', 'Mastery tiers earned',
+  ]);
 });
 
 it('filters actual results and highlights the selected player without changing ranking order',()=>{
