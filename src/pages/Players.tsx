@@ -7,7 +7,7 @@ import { TabUnderline } from "../components/TabUnderline";
 import { NewPlayer } from '../components/NewPlayer';
 import { useProfile, profileFirst } from "../lib/profile";
 import { playerDivision } from '../lib/divisions';
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, ChevronDown, Plus, Users } from 'lucide-react';
 import { useStore } from '../lib/store';
@@ -34,6 +34,19 @@ const flags: Record<FinishType, GoalFlag[]> = {dunk:['dunk'],bank:['bank'],combo
 const figures: Record<Rung, number> = {goalie:3,defender:2,middle:5,attacker:3};
 const share = (count: number, total: number) => total ? Math.round(count/total*100) : 0;
 
+
+function Specialty({label, title, count, percentage, children}: {
+  label:string; title:string; count:number; percentage:number; children:ReactNode;
+}) {
+  const tied = count > 1;
+  const shareLabel = <small className="passport-overview-share" title={title}>{percentage}%{tied && ' each'}</small>;
+  return <>
+    <div className="passport-specialty-heading"><h3>{label}</h3>{tied && shareLabel}</div>
+    <p className={`passport-specialty${tied ? ' is-tied' : ''}`}>
+      {count ? <>{children}{!tied && <> {shareLabel}</>}</> : 'Not set yet'}
+    </p>
+  </>;
+}
 
 const passportTabs = ['overview','scoring','chemistry','badges','recent'] as const;
 export type PassportTab = typeof passportTabs[number];
@@ -113,10 +126,21 @@ export function PlayerPassportCard({ player: p, schedule, players, tab, setTab, 
     <div className={`passport-page passport-page-${tab}`} role="tabpanel" id={`${tabId}-panel-${tab}`} aria-labelledby={`${tabId}-${tab}`} tabIndex={0}>
       {tab==='overview'&&<>
     <div className="passport-overview-style">
-      <section className="passport-rungs"><h3>Favorite rung</h3><p className="passport-specialty">{p.favoriteRungs.length ? <>{p.favoriteRungs.map(rung=>RUNG_LABELS[rung]).join(' / ')} <small className="passport-overview-share" title="Share of goals scored, excluding own goals">{share(p.rungs[p.favoriteRungs[0]],p.goals)}%{p.favoriteRungs.length>1?' each':''}</small></> : 'Not set yet'}</p></section>
-      <section className="passport-finishes"><h3>Signature finish</h3><p className={`passport-specialty passport-signature${p.signatureTypes.length>1?' is-tied':''}`}>
-        {p.signatureTypes.length ? <>{p.signatureTypes.map(type=><span className="passport-signature-finish" key={type}><span aria-hidden="true"><GoalBall flags={flags[type]} size={20}/></span><span>{FINISH_LABELS[type]}</span></span>)}<small className="passport-overview-share" title="Share of recorded goals, including own goals">{share(p.types[p.signatureTypes[0]],p.goals+p.types.own_goal)}%{p.signatureTypes.length>1?' each':''}</small></> : 'Not set yet'}
-      </p></section>
+      <section className="passport-rungs">
+        <Specialty label="Favorite rung" title="Share of goals scored, excluding own goals"
+          count={p.favoriteRungs.length} percentage={share(p.rungs[p.favoriteRungs[0]] ?? 0,p.goals)}>
+          {p.favoriteRungs.map(rung=>RUNG_LABELS[rung]).join(' / ')}
+        </Specialty>
+      </section>
+      <section className="passport-finishes">
+        <Specialty label="Signature finish" title="Share of recorded goals, including own goals"
+          count={p.signatureTypes.length} percentage={share(p.types[p.signatureTypes[0]] ?? 0,p.goals+p.types.own_goal)}>
+          {p.signatureTypes.map(type=><span className="passport-signature-finish" key={type}>
+            <span aria-hidden="true"><GoalBall flags={flags[type]} size={20}/></span>
+            <span>{FINISH_LABELS[type]}</span>
+          </span>)}
+        </Specialty>
+      </section>
     </div>
     <section className="passport-form" aria-label="Recent form">
       <h3>Recent form</h3>

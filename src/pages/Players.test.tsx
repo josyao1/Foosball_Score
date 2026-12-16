@@ -224,3 +224,19 @@ it('shows full passports directly even with a previous preview URL',()=>{
   fireEvent.click(josh.getByRole('tab',{name:'Recent games'}));
   expect(josh.getByRole('link',{name:/Win\s*vs Brooks/}).getAttribute('href')).toBe('/game/g');
 });
+
+it('keeps both tied finishes and rungs visible with their shared percentages beside the headings',()=>{
+  fixture.rivalries=[{...rivalry,player_a:'Senara',player_b:'Frank'}];
+  fixture.games=[{...game,goals:game.goals.slice(0,9).map((goal,i)=>({
+    ...goal,rung:i<4?'middle':'attacker',flags:i===0?['dunk']:i===8?['own_goal']:[]
+  }))}];
+  render(<MemoryRouter><Players/></MemoryRouter>);
+  const card=screen.getByRole('article',{name:'Senara passport'});
+  expect(card.querySelector('.passport-rungs .passport-specialty-heading')?.textContent).toContain('50% each');
+  expect(card.querySelector('.passport-rungs .passport-specialty')?.textContent).toBe('Middle / Attacker');
+  expect(card.querySelector('.passport-finishes .passport-specialty-heading')?.textContent).toContain('11% each');
+  const finishes=within(card.querySelector<HTMLElement>('.passport-finishes .passport-specialty')!);
+  expect(finishes.getByText('Dunk',{selector:'span'})).toBeTruthy();
+  expect(finishes.getByText('Own goal',{selector:'span'})).toBeTruthy();
+  expect(screen.getByRole('article',{name:'Frank passport'}).querySelector('.passport-portrait image')).toBeTruthy();
+});
