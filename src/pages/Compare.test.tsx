@@ -25,7 +25,12 @@ it('switches normalization and scope without changing the selected matchup',()=>
  fireEvent.click(screen.getByRole('button',{name:'Totals'}));expect(goals().textContent).toBe('20Goals8');
  fireEvent.click(within(screen.getByRole('navigation',{name:'Comparison view'})).getByRole('button',{name:'Head to head'}));
  expect(goals().textContent).toBe('10Goals2');
- expect(within(screen.getByRole('list',{name:'Head-to-head games'})).getByRole('link').getAttribute('href')).toBe('/game/ab');
+ const meeting=within(screen.getByRole('list',{name:'Head-to-head games'})).getByRole('link');
+ expect(meeting.getAttribute('href')).toBe('/game/ab');
+ expect(meeting.textContent).toContain('Dec 1, 2026 · 12:10 PM');
+ expect(meeting.textContent).toContain('10:00');
+ expect(meeting.textContent).not.toContain('Brooks');
+ expect(within(meeting).getByRole('img',{name:'Josh won'})).toBeTruthy();
  fireEvent.click(screen.getByRole('button',{name:'Swap players'}));
  expect(screen.getByRole('button',{name:'Change left player: Brooks'})).toBeTruthy();
  expect(goals().textContent).toBe('2Goals10');

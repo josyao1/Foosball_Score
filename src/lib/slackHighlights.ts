@@ -71,8 +71,10 @@ const recordText=(id:OddityId,n:number)=>({
  specials:`${n} special goals.`,triple:`three goals in ${Number((n/1000).toFixed(1))} seconds.`,ownGoals:`${n} own goals.`,
 })[id];
 
-/** One story plus one record/rank, with additional career milestone lines when crossed. */
-export function slackHighlights(game:Game,rivalry:Rivalry,games:Game[],rivalries:Rivalry[]):string[] {
+const tournamentStories = ['lateComeback','hugeComeback','saves','justInTime','scorigami','firstWin'];
+
+/** Tournament results have room for one standout moment. Milestones always follow. */
+export function slackHighlights(game:Game,rivalry:Rivalry,games:Game[],rivalries:Rivalry[],mode:'regular'|'tournament'='regular'):string[] {
  if(!game.ended_at || game.deleted_at || rivalry.deleted_at || !hasDistinctSides(rivalry))return [];
  const milestones=(gameMilestones([...games.filter(g=>g.id!==game.id),game],rivalries).get(game.id)??[])
   .map(m=>milestoneText('kind' in m ? m : {...m,name:slackText(m.name)}));
@@ -80,7 +82,7 @@ export function slackHighlights(game:Game,rivalry:Rivalry,games:Game[],rivalries
  const activeRivalries=rivalries.filter(r=>!r.deleted_at&&hasDistinctSides(r));
  const rivalryIds=new Set(activeRivalries.map(r=>r.id));
  const others=games.filter(g=>g.id!==game.id&&!g.deleted_at&&g.ended_at&&rivalryIds.has(g.rivalry_id));
- const primary=slackStoryCandidates(game,rivalry,others)[0];
+ const primary=mode==='regular' ? slackStoryCandidates(game,rivalry,others)[0] : undefined;
  const lines=primary?[primary.text]:[];
  const validOthers=others.filter(standard);
  const oldRecords=scorigamiRecords(validOthers),currentRecords=scorigamiRecords([game]);
@@ -96,5 +98,14 @@ export function slackHighlights(game:Game,rivalry:Rivalry,games:Game[],rivalries
   const rank=rankedClassics([...others,game],activeRivalries).findIndex(entry=>entry.game.id===game.id)+1;
   if(rank>=1&&rank<=10)lines.push(`🏆 Enters the Hall of Fame at #${rank}.`);
  }
+ if(mode==='tournament'&&!lines.length){
+  const stories=slackStoryCandidates(game,rivalry,others);
+  const moment=tournamentStories.map(id=>stories.find(story=>story.id===id)).find(Boolean);
+  if(moment)lines.push(moment.text);
+ }
  return [...lines,...milestones];
+}
+
+export function withSlackHighlights(message:string,lines:string[]) {
+ return [message,...lines.map(line=>/^\p{Extended_Pictographic}/u.test(line)?line:`     ${line}`)].join('\n');
 }

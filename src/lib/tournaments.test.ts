@@ -118,10 +118,61 @@ it("keeps ordinary rivalry games separate and stops BO3 at two wins", () => {
   expect(
     prepareGame({ ...second, revision: 0 }, d, true).tournament?.notice,
   ).toContain("P4 is eliminated");
-  expect(prepareGame({...second,revision:0},d,true).tournament?.notice).toMatch(/^Week: #1 P1 1–0 #4 P4/);
+  expect(prepareGame({...second,revision:0},d,true).tournament?.notice).toBe(
+    "P1 1–0 P4 · 0:00\n🏆 Week · Semifinals\nP1 wins the series 2–0 and advances to the final. P4 is eliminated."
+  );
   expect(
     prepareGame({ ...second, revision: 0 }, d, false).tournament?.notice,
   ).toBeUndefined();
+});
+function notice(t: Tournament, g: Game, games: Game[] = []) {
+  return prepareGame(g, {
+    tournaments: [t], rivalries: [], games: [...games, { ...g, ended_at: null }],
+  }, true).tournament?.notice;
+}
+it.each(["Random", "Manual", "Elo"] as const)("only shows seeds for Elo and skips BO1 details in %s", seeding => {
+  const t = draw(4, true);
+  t.seeding = seeding;
+  const game = result(t, bracket(t, []).matches[0], "b");
+  const score = seeding === "Elo" ? "#4 P4 1–0 #1 P1" : "P4 1–0 P1";
+  expect(notice(t, game)).toBe(score + " · 0:00\n🏆 Week · Winners Semifinals\nP4 advances to the winners final. P1 enters the losers bracket.");
+});
+it("announces the championship without an extra series or elimination line", () => {
+  const t = draw(2);
+  expect(notice(t, result(t, bracket(t, []).matches[0], "b"))).toBe(
+    "P2 1–0 P1 · 0:00\n🏆 Week · Final\n👑 P2 wins the tournament."
+  );
+  t.best = 5;
+  const games: Game[] = [];
+  const play = (side: Side) => {
+    const g = result(t, bracket(t, games).matches[0], side);
+    const message = notice(t, g, games);
+    games.push(g);
+    return message?.split("\n")[2];
+  };
+  expect(play("a")).toBe("P1 leads 1–0 · Best of 5");
+  expect(play("b")).toBe("Series tied 1–1 · Best of 5");
+  expect(play("b")).toBe("P2 leads 2–1 · Best of 5");
+  expect(play("a")).toBe("Series tied 2–2 · Deciding game next.");
+  expect(play("b")).toBe("👑 P2 wins the tournament, taking the series 3–2.");
+});
+it("follows the losers bracket to the final and saves the crown for the reset winner", () => {
+  const t = draw(4, true);
+  const games: Game[] = [];
+  function play(round: string, side: Side = "a") {
+    const match = bracket(t, games).matches.find(m => m.round === round && m.ready)!;
+    const g = result(t, match, side);
+    const message = notice(t, g, games);
+    games.push(g);
+    return message;
+  }
+  play("Winners · Semifinals");
+  play("Winners · Semifinals");
+  expect(play("Losers · Round 1")).toContain("🏆 Week · Losers R1\nP4 advances to the losers final. P3 is eliminated.");
+  play("Winners · Final");
+  expect(play("Losers final")).toContain("P4 advances to the grand final.");
+  expect(play("Grand final", "b")?.split("\n")[2]).toBe("Bracket reset. One more series decides the title.");
+  expect(play("Final reset")).toContain("👑 P1 wins the tournament.");
 });
 it("applies relative starts without fake goals, excludes only unequal starts and respects forfeits", () => {
   const t = draw(2);

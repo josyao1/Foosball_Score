@@ -284,6 +284,41 @@ export function validateTournament(t: Tournament, d: Data) {
     throw Error("Finish or discard live games before cancelling.");
   bracket(t, games);
 }
+function tournamentRound(round: string) {
+  return round.replace(/^Losers · Round /, "Losers R").replace(/^Winners · /, "Winners ");
+}
+
+function tournamentOutcome(t: Tournament, matches: Match[], m: Match, champion: Slot) {
+  const name = (id: Slot) => t.entries.find(e => e.id === id)!.name;
+  const verb = (base: string) => t.doubles ? base : base + "s";
+  const score = `${Math.max(...m.wins)}–${Math.min(...m.wins)}`;
+  if (!m.winner) {
+    const [a, b] = m.wins;
+    const status = a === b ? `Series tied ${score}` : `${name(a > b ? m.a : m.b)} ${verb("lead")} ${score}`;
+    return status + (a + b === m.best - 1 ? " · Deciding game next." : ` · Best of ${m.best}`);
+  }
+  const winner = name(m.winner);
+  if (champion) {
+    const series = m.best > 1 ? `, taking the series ${score}` : "";
+    return `👑 ${winner} ${verb("win")} the tournament${series}.`;
+  }
+  if (m.group === "Grand") {
+    const series = m.best > 1 ? `${winner} ${verb("win")} the series ${score}. ` : "";
+    return series + "Bracket reset. One more series decides the title.";
+  }
+  // Follow the actual open slot so byes and two-entry double draws work too.
+  const next = (id: Slot) => matches.find(x => !x.winner && !x.bye && (x.a === id || x.b === id));
+  const round = next(m.winner)?.round;
+  const destination = round?.startsWith("Losers · Round ")
+    ? " to losers round " + round.slice("Losers · Round ".length)
+    : round ? " to the " + tournamentRound(round).toLowerCase() : "";
+  const series = m.best > 1 ? `${verb("win")} the series ${score} and ` : "";
+  const loss = m.eliminated ? (t.doubles ? "are eliminated" : "is eliminated")
+    : next(m.loser)?.group === "Grand" ? `${verb("move")} to the grand final`
+    : `${verb("enter")} the losers bracket`;
+  return `${winner} ${series}${verb("advance")}${destination}. ${name(m.loser)} ${loss}.`;
+}
+
 export function prepareGame(g: Game, d: Data, notify: boolean) {
   const k = g.tournament;
   if (!k) return g;
@@ -305,41 +340,16 @@ export function prepareGame(g: Game, d: Data, notify: boolean) {
   if (!g.ended_at || old?.ended_at || !notify) return g;
   const m = state.matches.find((x) => x.id === k.match)!;
   const name = (id: Slot) => t.entries.find((e) => e.id === id)?.name ?? "";
-  const seededName = (id: Slot) => `#${t.entries.findIndex(e => e.id === id) + 1} ${name(id)}`;
+  const seededName = (id: Slot) => t.seeding === "Elo"
+    ? `#${t.entries.findIndex(e => e.id === id) + 1} ${name(id)}` : name(id);
   const s = gameScore(g),
     first = s.a > s.b ? k.a : k.b,
     last = first === k.a ? k.b : k.a;
-  const [hi, lo] = [Math.max(...m.wins), Math.min(...m.wins)];
   const lines = [
-    t.name.trim() + ": " +
-      seededName(first) +
-      " " +
-      Math.max(s.a, s.b) +
-      "–" +
-      Math.min(s.a, s.b) +
-      " " +
-      seededName(last) +
-      " · " +
-      clock(duration(g)),
-    roundLabel(m.round) + " · Game " + k.number + " of BO" + m.best,
+    `${seededName(first)} ${Math.max(s.a, s.b)}–${Math.min(s.a, s.b)} ${seededName(last)} · ${clock(duration(g))}`,
+    `🏆 ${t.name.trim()} · ${tournamentRound(m.round)}`,
+    tournamentOutcome(t, state.matches, m, state.champion),
   ];
-  if (m.winner) {
-    lines.push(name(m.winner) + " wins the series " + hi + "–" + lo);
-    if (state.champion)
-      lines.push(name(state.champion) + " wins the tournament.");
-    else if (m.group === "Grand")
-      lines.push("Bracket reset. One more series decides the title.");
-    else lines.push(name(m.winner) + " advances.");
-    if (m.eliminated)
-      lines.push(name(m.eliminated) + " is eliminated.");
-    else if (m.group === "Winners")
-      lines.push(name(m.loser) + " enters the losers bracket.");
-  } else
-    lines.push(
-      hi === lo
-        ? "Series tied " + hi + "–" + lo
-        : name(m.wins[0] > m.wins[1] ? m.a : m.b) + " leads " + hi + "–" + lo,
-    );
   if (!eligible(g))
     lines.push(
       "Handicap · " +

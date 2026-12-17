@@ -9,6 +9,7 @@ import {
   Pencil,
   Trash2,
   Plus,
+  Play,
   ChevronRight,
 } from "lucide-react";
 import { Dialog, ConfirmDialog } from "../components/Dialog";
@@ -241,7 +242,7 @@ function Pair({ t, m, playerEntry }: { t: Tournament; m: Match; playerEntry?: st
   return (
     <span className="cup-pair">
       <Person entry={entry(m.a)} playerEntry={playerEntry} />
-      <b>{live ? points(live, m.a) + "–" + points(live, m.b) : "vs"}</b>
+      <b className={live ? undefined : "cup-versus"}>{live ? points(live, m.a) + "–" + points(live, m.b) : "vs"}</b>
       <Person entry={entry(m.b)} playerEntry={playerEntry} />
     </span>
   );
@@ -252,6 +253,33 @@ function LiveActions({ game, mine }: { game: Game; mine: boolean }) {
     <Link className={mine ? "button primary" : "button secondary"} to={path}>Resume</Link>
     <Link className={mine ? "button secondary" : "button primary"} to={path + "/watch"}>Watch</Link>
   </span>;
+}
+
+function Fixtures({ t, items, playerEntry, play, busy, compact }: {
+  t: Tournament;
+  items: Match[];
+  playerEntry?: string;
+  play: (match: Match, draw: Tournament) => void;
+  busy: boolean;
+  compact?: boolean;
+}) {
+  return <div className="cup-queue">
+    {items.map(m => {
+      const game = liveGame(m);
+      const mine = !!playerEntry && (m.a === playerEntry || m.b === playerEntry);
+      return <div key={m.id} className={'cup-fixture' + (mine ? ' cup-mine' : '')}>
+        <div>
+          <small>{game && 'Live · '}{roundLabel(m.round)}{m.best > 1 && ' · ' + seriesLabel(m)}</small>
+          <Pair t={t} m={m} playerEntry={playerEntry}/>
+        </div>
+        {game ? <LiveActions game={game} mine={mine}/> :
+          <button className={mine ? "button primary" : "button secondary"} disabled={busy}
+            aria-label={compact ? startLabel(m) : undefined} onClick={() => play(m,t)}>
+            {compact ? <><Play size={12} fill="currentColor" aria-hidden="true"/>{m.best === 1 ? "Start" : `Game ${m.games.length + 1}`}</> : startLabel(m)}
+          </button>}
+      </div>;
+    })}
+  </div>;
 }
 
 function Cards({ items, now, playerId }: {
@@ -364,6 +392,8 @@ export function Tournaments() {
       label?: string;
     } | null>(null);
   const [editingDetails, setEditingDetails] = useState(false);
+  const [queueOpen, setQueueOpen] = useState(false);
+  const [starting, setStarting] = useState(false);
   const [forfeiting, setForfeiting] = useState<Match | null>(null);
   const profile = useProfile(),
     me = s.players?.find((p) => matchesProfile(p, profile))?.id;
@@ -376,9 +406,9 @@ export function Tournaments() {
     t = current?.t;
   const scheduled = !!t && isTournamentScheduled(t, now);
   const name = (id: Match["a"]) => t?.entries.find((p) => p.id === id)?.name;
-  async function play(m: Match) {
-    if (!t) return;
-    if (isTournamentScheduled(t)) return;
+  async function play(m: Match, t: Tournament) {
+    if (starting || s.busy || isTournamentScheduled(t)) return;
+    setStarting(true);
     fail("");
     try {
       const ids=(id:string)=>members(t.entries.find(e=>e.id===id)!).map(p=>p.id);
@@ -401,12 +431,23 @@ export function Tournaments() {
         tournament: ticket(t, m, r),
       });
       initializeTournamentSlack(g.id, t.id);
+      setQueueOpen(false);
       nav("/game/" + g.id, { state: { kickoff: true } });
     } catch (e) {
       fail(String(e));
-      window.scrollTo(0, 0);
+      if (!queueOpen) window.scrollTo(0, 0);
+    } finally {
+      setStarting(false);
     }
   }
+  const queue = id ? [] : list.flatMap(({ t, champion, matches }) => {
+    if (champion || isTournamentScheduled(t, now)) return [];
+    const playerEntry = entryForPlayer(t, me)?.id;
+    const involvesMe = (m: Match) => !!playerEntry && (m.a === playerEntry || m.b === playerEntry);
+    const items = matches.filter(m => m.ready).sort((a,b) => Number(involvesMe(b))-Number(involvesMe(a)));
+    return items.length ? [{t, items, playerEntry, mine: involvesMe(items[0])}] : [];
+  }).sort((a,b) => Number(b.mine)-Number(a.mine));
+  const queueCount = queue.reduce((sum, group) => sum + group.items.length, 0);
   const ready = current?.matches.filter((m) => m.ready) ?? [];
   const playerEntry = t && entryForPlayer(t, me)?.id;
   const mine = (m: Match) => !!playerEntry && (m.a === playerEntry || m.b === playerEntry);
@@ -422,7 +463,7 @@ export function Tournaments() {
   ];
   return (
     <div className="cup">
-      {error && <p role="alert">{error}</p>}
+      {error && !queueOpen && <p role="alert">{error}</p>}
       {!id ? (
         <>
           <header className="cup-row">
@@ -432,6 +473,15 @@ export function Tournaments() {
               New
             </button>
           </header>
+          {queueOpen && <Dialog title="Tournament matchups" className="cup-up-next" closeOnBackdrop
+            dismissible={!starting} onClose={() => { setQueueOpen(false); fail(""); }}>
+            {error && <p role="alert">{error}</p>}
+            {!queue.length && <p className="muted">No tournament games are ready or in progress.</p>}
+            {queue.map(group => <section key={group.t.id}>
+              <h3><Trophy size={16} aria-hidden="true"/>{group.t.name}</h3>
+              <Fixtures {...group} compact play={play} busy={s.busy || starting}/>
+            </section>)}
+          </Dialog>}
           {['Active', 'Scheduled', 'Past'].map((section) => {
             const items = list.filter(
               (x) => (x.champion ? 'Past' : isTournamentScheduled(x.t, now) ? 'Scheduled' : 'Active') === section,
@@ -439,10 +489,16 @@ export function Tournaments() {
             if (section === 'Scheduled') items.sort((a, b) => Date.parse(a.t.starts_at!) - Date.parse(b.t.starts_at!));
             return (
               <section key={section}>
-                <h2 className="cup-section-title">
-                  {section} tournaments{" "}
-                  <small>{items.length}</small>
-                </h2>
+                <div className="cup-section-heading">
+                  <h2 className="cup-section-title">
+                    {section} tournaments{" "}
+                    <small>{items.length}</small>
+                  </h2>
+                  {section === 'Active' && <button className="cup-up-next-trigger" aria-haspopup="dialog"
+                    onClick={() => { fail(""); setQueueOpen(true); }}>
+                    Up next <span>{queueCount}</span><ChevronRight size={15} aria-hidden="true"/>
+                  </button>}
+                </div>
                 {!items.length && <p className="cup-none">No {section.toLowerCase()} tournaments.</p>}
                 <Cards items={items} now={now} playerId={me}/>
               </section>
@@ -493,20 +549,7 @@ export function Tournaments() {
                 items.length ? (
                   <section key={title}>
                     <h2>{title}</h2>
-                    <div className="cup-queue">
-                      {items.map((m) => {
-                        const game = liveGame(m);
-                        return <div key={m.id} className={'cup-fixture' + (mine(m) ? ' cup-mine' : '')}>
-                          <div>
-                            <small>{game && 'Live · '}{roundLabel(m.round)}{m.best > 1 && ' · ' + seriesLabel(m)}</small>
-                            <Pair t={t} m={m} playerEntry={playerEntry}/>
-                          </div>
-                          {game ? <LiveActions game={game} mine={mine(m)}/> :
-                            <button className={mine(m) ? "button primary" : "button secondary"} disabled={s.busy}
-                              onClick={() => play(m)}>{startLabel(m)}</button>}
-                        </div>;
-                      })}
-                    </div>
+                    <Fixtures t={t} items={items} playerEntry={playerEntry} play={play} busy={s.busy || starting}/>
                   </section>
                 ) : null,
               )}
@@ -536,7 +579,7 @@ export function Tournaments() {
             t={t}
             playerEntry={playerEntry}
             matches={current.matches}
-            play={scheduled ? undefined : play}
+            play={scheduled ? undefined : m => play(m, t)}
             forfeit={setForfeiting}
           />
           </div>

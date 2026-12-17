@@ -2,7 +2,7 @@ import { SearchField } from '../components/SearchField';
 import { usePageState } from '../components/PageHistory';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeftRight, ArrowUpRight, ChevronDown, Check, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeftRight, ArrowUpRight, ChevronDown, Check, SlidersHorizontal, Timer } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { allPlayers, matchesProfile, sidePlayers } from '../lib/participants';
 import { useProfile } from '../lib/profile';
@@ -11,8 +11,8 @@ import { useElo, useSinglesSchedule } from '../lib/useElo';
 import { eloNumber } from '../lib/elo';
 import { playerAppearance } from '../lib/playerAppearance';
 import { comparePlayers, type ComparisonStats, type ComparisonEntry } from '../lib/playerComparison';
-import { score } from '../lib/stats';
-import { dateFormatter, gameDate } from '../lib/time';
+import { clock, duration, score } from '../lib/stats';
+import { dateFormatter, gameDate, shortTime } from '../lib/time';
 import { otherSide, type Player } from '../lib/types';
 import { PlayerJersey } from '../components/PlayerJersey';
 import { Dialog } from '../components/Dialog';
@@ -24,8 +24,24 @@ const records=(s:ComparisonStats)=>`${s.wins}W–${s.losses}L${s.draws?` · ${s.
 const pct=(n:number|null)=>n===null?'—':`${Math.round(n)}%`;
 const decimal=(n:number|null,digits=1)=>n===null?'—':n.toFixed(digits);
 const margin=(n:number|null)=>n===null?'—':Math.abs(n)<.05?'0.0':(n>0?'+':'')+decimal(n);
-function Games({entries,label}:{entries:ComparisonEntry[];label:string}){
- return <ul className="compare-matches" aria-label={label}>{entries.map(e=>{const s=score(e.game.goals);return <li key={e.game.id}><Link to={`/game/${e.game.id}`}><span>{sidePlayers(e.rivalry,otherSide(e.side)).map(p=>p.name).join(' & ')}<small>{gameDate(e.game.ended_at!)}{sidePlayers(e.rivalry,e.side).length>1?` · with ${sidePlayers(e.rivalry,e.side).filter(p=>p.id!==e.playerId).map(p=>p.name).join(' & ')}`:''}</small></span><b>{s[e.side]}–{s[otherSide(e.side)]}</b><ArrowUpRight size={13}/></Link></li>;})}</ul>;
+function Games({entries,label,opponent}:{entries:ComparisonEntry[];label:string;opponent:Player}){
+ return <ul className="compare-matches" aria-label={label}>{entries.map(({game,rivalry,side,playerId})=>{
+   const other=otherSide(side), s=score(game.goals);
+   const team=sidePlayers(rivalry,side), rivals=sidePlayers(rivalry,other);
+   const teammate=team.find(p=>p.id!==playerId), partner=rivals.find(p=>p.id!==opponent.id);
+   const winner=s[side]===s[other]?null:s[side]>s[other]?team.find(p=>p.id===playerId):opponent;
+   return <li key={game.id}><Link to={`/game/${game.id}`}>
+     <span>
+       <time dateTime={game.ended_at!}>{gameDate(game.ended_at!)} · {shortTime(game.ended_at!)}</time>
+       {teammate&&partner&&<small>Teammates · {teammate.name} vs {partner.name}</small>}
+     </span>
+     <span className="compare-duration"><Timer size={13} aria-label="Duration"/>{clock(duration(game))}</span>
+     {winner&&<span className="compare-game-winner" role="img" aria-label={winner.name+' won'} title={winner.name+' won'}>
+       <PlayerJersey name={winner.name} appearance={playerAppearance(winner)} decorative/>
+     </span>}
+     <b>{s[side]}–{s[other]}</b><ArrowUpRight size={13}/>
+   </Link></li>;
+ })}</ul>;
 }
 const meetingDate = dateFormatter({month:'short',day:'numeric'});
 
@@ -139,8 +155,8 @@ export function Compare(){
    {format==='solo'&&<div className="compare-insight-spread">{tab==='overall'&&<CompareDivisions left={l} right={r} players={[left,right]} period={periodLabel}/>}<ComparePressure left={l} right={r} players={[left,right]} perGame={perGame}/></div>}
    {format==='solo'&&<CompareRecords left={l} right={r} players={[left,right]}/>}
    {tab==='overall'&&<section className="compare-rating"><h2>Current Elo</h2><div>{[left,right].map(player=>{const row=elo.rows.find(e=>e.player.id===player.id);return <Link key={player.id} to="/elo?mode=all"><span>{player.name}</span><strong>{row&&row.played?eloNumber(row.rating):'—'}</strong><small>{row&&row.played?`Peak ${eloNumber(row.peak)} · all games`:'Play a 1v1 to be ranked'} <ArrowUpRight size={12}/></small></Link>;})}</div></section>}
-   {tab==='h2h'&&<section className="compare-meetings"><header><h2>The meetings</h2></header>{totalMeetings?<><Games entries={model.h2h.left.entries.slice(0,visibleGames)} label="Head-to-head games"/>{totalMeetings>visibleGames&&<button className="compare-more" onClick={()=>setVisibleGames(n=>n+6)}>Show more meetings</button>}</>:<p>No meetings in this period and format.</p>}</section>}
-  </>:<section className="compare-common"><div className="compare-stat-heading"><span><b>{left.name}</b></span><h2>Same opposition</h2><span><b>{right.name}</b></span></div>{model.common.length?model.common.map(common=><details key={common.player.id} className="compare-opponent"><summary><span><strong>{records(common.left)}</strong><small>{pct(common.left.winRate)} wins · {common.left.played} games</small><small>{countText(count(common.left,'goals'))} goals{perGame?' / game':''}</small>{common.left.unknownGoals>0&&<small>{common.left.scoringGames} fully scored games</small>}</span><span className="compare-common-player"><PlayerJersey name={common.player.name} appearance={playerAppearance(common.player)} decorative/><b>{common.player.name}</b><ChevronDown size={14}/></span><span><strong>{records(common.right)}</strong><small>{pct(common.right.winRate)} wins · {common.right.played} games</small><small>{countText(count(common.right,'goals'))} goals{perGame?' / game':''}</small>{common.right.unknownGoals>0&&<small>{common.right.scoringGames} fully scored games</small>}</span></summary><div className="compare-common-games"><div><h3>{left.name} vs {common.player.name}</h3><Games entries={common.left.entries} label={`${left.name} against ${common.player.name}`}/></div><div><h3>{right.name} vs {common.player.name}</h3><Games entries={common.right.entries} label={`${right.name} against ${common.player.name}`}/></div></div></details>):<p className="compare-empty">No shared opponents in this period and format.</p>}</section>}
+   {tab==='h2h'&&<section className="compare-meetings"><header><h2>The meetings</h2>{totalMeetings>0&&<span>{left.name} vs {right.name}</span>}</header>{totalMeetings?<><Games entries={model.h2h.left.entries.slice(0,visibleGames)} label="Head-to-head games" opponent={right}/>{totalMeetings>visibleGames&&<button className="compare-more" onClick={()=>setVisibleGames(n=>n+6)}>Show more meetings</button>}</>:<p>No meetings in this period and format.</p>}</section>}
+  </>:<section className="compare-common"><div className="compare-stat-heading"><span><b>{left.name}</b></span><h2>Same opposition</h2><span><b>{right.name}</b></span></div>{model.common.length?model.common.map(common=><details key={common.player.id} className="compare-opponent"><summary><span><strong>{records(common.left)}</strong><small>{pct(common.left.winRate)} wins · {common.left.played} games</small><small>{countText(count(common.left,'goals'))} goals{perGame?' / game':''}</small>{common.left.unknownGoals>0&&<small>{common.left.scoringGames} fully scored games</small>}</span><span className="compare-common-player"><PlayerJersey name={common.player.name} appearance={playerAppearance(common.player)} decorative/><b>{common.player.name}</b><ChevronDown size={14}/></span><span><strong>{records(common.right)}</strong><small>{pct(common.right.winRate)} wins · {common.right.played} games</small><small>{countText(count(common.right,'goals'))} goals{perGame?' / game':''}</small>{common.right.unknownGoals>0&&<small>{common.right.scoringGames} fully scored games</small>}</span></summary><div className="compare-common-games"><div><h3>{left.name} vs {common.player.name}</h3><Games entries={common.left.entries} opponent={common.player} label={`${left.name} against ${common.player.name}`}/></div><div><h3>{right.name} vs {common.player.name}</h3><Games entries={common.right.entries} opponent={common.player} label={`${right.name} against ${common.player.name}`}/></div></div></details>):<p className="compare-empty">No shared opponents in this period and format.</p>}</section>}
   {picking&&<Dialog title="Choose a player" onClose={()=>setPicking(null)} closeOnBackdrop className="compare-picker"><SearchField className="compare-search" label="Find player" placeholder="Find player…" value={search} onChange={setSearch}/><div className="compare-picker-grid">{people.filter(p=>p.name.toLowerCase().includes(search.toLowerCase())).map(player=><button key={player.id} aria-pressed={player.id===(picking==='a'?left.id:right.id)} onClick={()=>choose(player)}><PlayerJersey name={player.name} appearance={playerAppearance(player)} decorative/><b>{player.name}</b></button>)}</div>{!people.some(p=>p.name.toLowerCase().includes(search.toLowerCase()))&&<p className="compare-empty">No players match “{search}”.</p>}</Dialog>}
  </section>;
 }

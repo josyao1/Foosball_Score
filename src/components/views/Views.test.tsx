@@ -60,7 +60,9 @@ it('keeps Scorigami deep links and makes the correct Pacific activity cell acces
   expect(screen.getByRole('heading',{name:'Every kind of goal'})).toBeTruthy();
 });
 it('links milestones to the earning game and filters the inline cabinet',()=>{
-  render(<MemoryRouter initialEntries={['/profile']}><PlayerProfile/></MemoryRouter>);
+  render(<MemoryRouter initialEntries={['/profile?view=classic']}><PlayerProfile/></MemoryRouter>);
+  expect(screen.queryByRole('navigation',{name:'Profile layouts'})).toBeNull();
+  expect(screen.getByRole('heading',{name:'Career timeline'})).toBeTruthy();
   expect(screen.getByText(/Debut/).closest('a')?.getAttribute('href')).toBe('/game/g');
   fireEvent.click(screen.getByRole('link',{name:'Achievements'}));
   expect(screen.queryByText('Medal rarity')).toBeNull();

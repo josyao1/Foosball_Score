@@ -14,21 +14,6 @@
 .profile-format-form { display:flex;gap:5px;margin-top:3px;flex-wrap:wrap; }
 .profile-format-form a { display:grid;place-items:center;width:22px;height:24px;font-size:10px;font-weight:650;border-radius:2px;background:var(--line);color:var(--text); }
 .profile-format-form a[data-result="W"] { background:color-mix(in srgb,#527354 13%,var(--panel));color:#376342; }.profile-format-form a[data-result="L"] { background:color-mix(in srgb,#a85b4a 11%,var(--panel));color:#9f4433; }
-.profile-milestone { border-top:3px solid color-mix(in srgb,#a78334 65%,var(--line));background:linear-gradient(155deg,#e4bb5410,var(--panel) 52%); }
-.profile-milestone > header > svg { width:29px;height:29px;color:#9a7836;stroke-width:1.5; }
-.profile-milestone-hero { padding:4px 0 14px;border-bottom:1px solid var(--line); }
-.profile-milestone .profile-next-goal { gap:14px;margin-bottom:12px;align-items:center; }
-.profile-milestone .profile-next-goal > strong { font-size:56px; }
-.profile-next-goal > span > b { font-size:19px;color:var(--text); }
-.profile-next-goal > span > small { display:block;margin-top:6px;color:var(--muted);font-size:10px; }
-.profile-milestone-hero .profile-record-track { height:7px; }
-.profile-milestone .profile-mastery-next { margin-top:0; }
-.profile-milestone .profile-mastery-next a { padding:10px 0;min-height:45px; }
-.profile-mastery-next a > span { flex:1; }
-.profile-next-tier { display:inline-block;font-size:9px;font-style:normal;padding:1px 5px;border-radius:2px;margin-right:3px;background:#eed3b7;color:#744a26; }
-.profile-next-tier[data-tier="Silver"] { background:#dfe3e6;color:#475762; }.profile-next-tier[data-tier="Gold"] { background:#f1dfa1;color:#745b1c; }.profile-next-tier[data-tier="Platinum"] { background:#d2e8e6;color:#31666b; }.profile-next-tier[data-tier="Amethyst"] { background:#e4d7ef;color:#69418a; }.profile-next-tier[data-tier="IXL"] { background:linear-gradient(100deg,#f1d44166,#56b4e566,#65bb4666);color:#375b48; }
-.profile-mastery-meter { display:block;max-width:170px;height:3px;margin-top:7px;background:color-mix(in srgb,var(--profile-ink) 10%,var(--panel));overflow:hidden; }
-.profile-mastery-meter > i { display:block;height:100%;background:color-mix(in srgb,var(--profile-ink) 60%,var(--panel)); }
 .profile-record-book { --best-color:var(--profile-color); }
 .profile-record-feature { display:grid;position:relative;grid-template-columns:18px minmax(0,1fr) 88px;gap:12px;align-items:center;padding:14px 0;border-top:1px solid var(--line);min-height:92px; }
 .profile-record-number { align-self:start;font:500 11px var(--heading-font);color:var(--muted);padding-top:3px; }

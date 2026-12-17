@@ -52,15 +52,18 @@ function Titles({model}:{model:Model}) {
     {!cups.length&&<Link to="/tournaments">Explore tournaments <ArrowUpRight size={15}/></Link>}
   </section>;
 }
-const pageSize=5;
+const maxPerPage=5;
 
 export function Career({model}:{model:Model}) {
   const {entries,passport:p}=model;
   const events=timeline(model);
   const [page,setPage]=useState(0);
-  const lastPage=Math.max(0,Math.ceil(events.length/pageSize)-1);
+  // Balance the pages so an older page never has a lone milestone to stretch.
+  const pages=Math.max(1,Math.ceil(events.length/maxPerPage));
+  const lastPage=pages-1;
   const current=Math.min(page,lastPage);
-  const start=current*pageSize;
+  const start=Math.ceil(current*events.length/pages);
+  const end=Math.ceil((current+1)*events.length/pages);
   const recent=entries.slice(0,10).reverse();
   const next=(Math.floor(p.goals/100)+1)*100;
   return <div className="career-spread">
@@ -74,7 +77,7 @@ export function Career({model}:{model:Model}) {
         </nav>}
       </header>
       {events.length===0&&<p>Your first game starts the timeline.</p>}
-      {events.slice(start,start+pageSize).map((e,i)=><Link key={e.game.id} to={'/game/'+e.game.id}>
+      {events.slice(start,end).map((e,i)=><Link key={e.game.id} to={'/game/'+e.game.id}>
         <span>{start+i===events.length-1?<Flag size={14}/>:e.title.includes('Quickest')?<Zap size={15}/>:<Medal size={15}/>}</span>
         <span><b>{e.title}</b><small>{gameDate(e.game.ended_at!)} · vs {e.opponent}</small></span>
         <strong>{e.own}–{e.against}</strong>

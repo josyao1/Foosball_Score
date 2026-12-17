@@ -15,7 +15,7 @@ HTMLDialogElement.prototype.close = function () {
 
 const state = vi.hoisted(() => ({ profile: null as string | null, tournaments: [] as Tournament[], games: [] as Game[], rivalries: [], players: [
   { id: 'a', name: 'Josh', created_at: '' }, { id: 'b', name: 'Chris', created_at: '' },
-] as Player[], saveTournament: vi.fn().mockResolvedValue(undefined) }));
+] as Player[], createTeamRivalry: vi.fn(), saveGame: vi.fn(), saveTournament: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('../lib/store', () => ({ useStore: () => state }));
 vi.mock('../lib/profile', () => ({ useProfile: () => state.profile }));
 vi.mock('../lib/useElo', () => ({ useElo: (mode:string) => ({ rows: state.players.filter(p=>p.id!=='guest').map((player,i)=>({
@@ -30,9 +30,41 @@ function show(path = '/tournaments') {
   render(<MemoryRouter initialEntries={[path]}><Routes>
     <Route path='/tournaments' element={<Tournaments />} />
     <Route path='/tournaments/:id' element={<Tournaments />} />
+    <Route path='/game/:id' element={<p>Scoreboard</p>} />
   </Routes></MemoryRouter>);
 }
 afterEach(() => { cleanup(); vi.useRealTimers(); state.profile = null; state.tournaments = []; state.games = []; state.players.forEach(p => delete p.availability); vi.clearAllMocks(); });
+
+it('starts the chosen tournament from Up next even when draws share a match ID', async () => {
+  state.tournaments = [draw('Winter'), draw('Cup'), draw('Future','2099-01-01T00:00:00Z'),
+    {...draw('Done'),forfeits:{'W1-0':'a'}}, {...draw('Cancelled'),cancelled:true}];
+  const [a,b] = state.players;
+  state.createTeamRivalry.mockResolvedValueOnce({id:'r',player_a:a.name,player_b:b.name,members:{a:[a],b:[b]}});
+  state.saveGame.mockImplementationOnce(async g=>g);
+  show();
+  const active = screen.getByRole('heading',{name:'Active tournaments 2'}).parentElement!;
+  expect(within(active).queryByRole('button',{name:'New'})).toBeNull();
+  fireEvent.click(within(active).getByRole('button',{name:'Up next 2'}));
+  const dialog = within(screen.getByRole('dialog',{name:'Tournament matchups'}));
+  expect(dialog.getAllByRole('heading',{level:3}).map(h=>h.textContent)).toEqual(['Winter','Cup']);
+  expect(state.saveGame).not.toHaveBeenCalled();
+  const cup = within(dialog.getByRole('heading',{name:'Cup'}).closest('section')!);
+  fireEvent.click(cup.getByRole('button',{name:'Start game'}));
+  expect(await screen.findByText('Scoreboard')).toBeTruthy();
+  expect(state.saveGame).toHaveBeenCalledTimes(1);
+  expect(state.saveGame.mock.calls[0][0].tournament).toMatchObject({id:'Cup',match:'W1-0',number:1});
+});
+
+it('shows live games only once and links to the existing scoreboard', () => {
+  state.tournaments = [draw('Winter')];
+  state.games = [{id:'live',rivalry_id:'r',revision:1,started_at:'2026-12-10T18:00:00Z',ended_at:null,goals:[],
+    tournament:{id:'Winter',match:'W1-0',a:'a',b:'b',number:1,start:{a:0,b:0}}}];
+  show();
+  fireEvent.click(screen.getByRole('button',{name:'Up next 1'}));
+  const dialog = within(screen.getByRole('dialog'));
+  expect(dialog.getByRole('link',{name:'Resume'}).getAttribute('href')).toBe('/game/live');
+  expect(dialog.queryByRole('button',{name:/Start game/})).toBeNull();
+});
 
 it('shows one progress segment per playable series and counts finished series only', () => {
   const cup = draw('Winter');

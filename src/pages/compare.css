@@ -47,6 +47,13 @@
 .compare-coverage { max-width:860px;margin:10px auto;font-size:12px;color:var(--muted);line-height:1.6; }.compare-coverage summary { cursor:pointer;min-height:36px;align-content:center; }
 .compare-meetings { margin-top:30px; }.compare-meetings header { display:flex;justify-content:space-between;align-items:center; }.compare-meetings h2 { font:600 27px/1.2 var(--heading-font); }.compare-meetings header span { font-size:11px;color:var(--muted); }
 .compare-matches { list-style:none;padding:0;margin:0; }.compare-matches li { border-bottom:1px solid var(--line); }.compare-matches a { display:flex;align-items:center;gap:12px;padding:13px 0;font-size:12px; }.compare-matches a > span { flex:1;min-width:0;overflow-wrap:anywhere; }.compare-matches small { display:block;font-size:10px;line-height:1.6;color:var(--muted);margin-top:4px; }.compare-matches b { white-space:nowrap;font-size:17px; }.compare-matches svg { flex-shrink:0; }
+.compare-meetings header { gap:12px; flex-wrap:wrap; }
+.compare-meetings header span { font-size:13px; overflow-wrap:anywhere; }
+.compare-matches a { gap:9px; padding:10px 0; min-height:46px; }
+.compare-matches a > .compare-duration,.compare-matches a > .compare-game-winner { flex:none; display:flex; align-items:center; }
+.compare-duration { gap:4px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.compare-game-winner .player-jersey { width:21px; height:auto; }
+.compare-matches b { min-width:3em; text-align:right; font-variant-numeric:tabular-nums; }
 .compare-more { display:block;background:none;border:1px solid var(--line);border-radius:25px;padding:10px 18px;margin:18px auto;min-height:44px; }
 .compare-opponent { border-bottom:1px solid var(--line); }.compare-opponent > summary { display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,1fr) minmax(0,1fr);gap:12px;align-items:center;text-align:center;padding:22px 10px;cursor:pointer;list-style:none; }.compare-opponent > summary::-webkit-details-marker { display:none; }.compare-opponent summary > span { min-width:0; }.compare-opponent summary strong { font-size:20px; }.compare-opponent summary small { display:block;font-size:11px;color:var(--muted);margin-top:6px; }
 .compare-common-player { display:flex;flex-direction:column;align-items:center;gap:4px; }.compare-common-player .player-jersey { width:42px;height:48px; }.compare-common-player b { font-size:13px;overflow-wrap:anywhere; }.compare-opponent[open] .compare-common-player > svg:last-child { transform:rotate(180deg); }

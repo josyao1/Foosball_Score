@@ -13,6 +13,13 @@ it('uses original goal and name snapshots, not a later correction, and preserves
  expect(result?.payload.game_url).toBe(job.payload.game_url);
  expect(persist).toHaveBeenCalledTimes(1);
 });
+it('adds a single tournament highlight and the usual milestone after the crown',async()=>{
+ const message='josh 10–8 brooks · 10:00\n🏆 Week · Final\n👑 josh wins the tournament.';
+ const cup={...job,payload:{...job.payload,message},story_snapshot:{game,rivalry,tournamentNotice:true}};
+ const games=Array.from({length:9},(_,i)=>({...game,id:'old'+i,started_at:'2026-11-19T18:00:00Z',ended_at:'2026-11-19T18:10:00Z'}));
+ const result=await prepareJob(cup,async()=>({games,rivalries:[rivalry]}),async(j,text)=>({...j,payload:{...j.payload,message:text}}));
+ expect(result?.payload.message).toMatch(/^josh 10–8 brooks · 10:00\n🏆 Week · Final\n👑 josh wins the tournament\.\n🏆 Enters the Hall of Fame at #\d+\.\n     josh reached 100 career goals\.$/);
+});
 it('reuses a frozen message on retries and leaves pre-rollout jobs untouched',async()=>{
  const context=vi.fn(),persist=vi.fn();
  for(const value of [{...job,story_prepared:true},{...job,story_snapshot:null}])expect(await prepareJob(value,context,persist)).toBe(value);

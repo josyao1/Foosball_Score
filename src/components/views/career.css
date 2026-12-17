@@ -8,7 +8,10 @@
 .career-pages button:disabled{opacity:.35}
 .career-pages button:enabled:hover{background:var(--bg)}
 .career-chronicle a{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:52px;position:relative;padding:6px 0}
-.career-chronicle a:not(:last-child):before{content:'';position:absolute;left:13px;top:50%;height:100%;border-left:1px dashed var(--profile-ink)}
+.career-chronicle a:before{content:'';position:absolute;left:13px;inset-block:0;border-left:1px dashed var(--profile-ink)}
+.career-chronicle a:first-of-type:before{top:50%}
+.career-chronicle a:last-of-type:before{bottom:50%}
+.career-chronicle a>span:nth-child(2){overflow-wrap:anywhere}
 .career-chronicle a>span:first-child{display:grid;place-items:center;background:var(--panel);border:1px solid var(--profile-ink);width:28px;height:28px;border-radius:50%;color:var(--profile-ink);position:relative}
 .career-chronicle a:first-of-type>span:first-child{background:var(--profile-ink);color:var(--panel)}
 .career-spread a:hover b{text-decoration:underline}
@@ -36,7 +39,9 @@
 .career-cups b{overflow-wrap:anywhere}
 
 @container profile (min-width:721px){
- .career-chronicle{min-height:332px}
+ .career-chronicle{display:flex;flex-direction:column}
+ .career-chronicle:has(a:nth-of-type(3)) a{flex:1 0 auto}
+ .career-chronicle:not(:has(a:nth-of-type(3))){align-self:start}
  .career-summary{display:flex;flex-direction:column}
  .career-cups{flex:1;display:flex;flex-direction:column;justify-content:space-evenly}
 }

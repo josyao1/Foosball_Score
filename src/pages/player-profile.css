@@ -42,16 +42,8 @@
 .profile-record-track i { display:block;height:100%;background:var(--profile-ink); }
 .profile-caption { font-size:11px;line-height:1.6;color:var(--muted);margin:15px 0 0; }
 .profile-panel-link { display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:14px;margin-top:16px;border-top:1px solid var(--line);font-size:12px;min-height:44px;box-sizing:border-box; }
-.profile-next-goal { display:flex;align-items:baseline;gap:12px;margin-bottom:14px; }
-.profile-next-goal > strong { font:650 42px/1 var(--heading-font);color:var(--profile-ink); }
-.profile-next-goal > span { font-size:13px;color:var(--muted); }
-.profile-mastery-next,.profile-rivalries { list-style:none;margin:12px 0 0;padding:0; }
-.profile-mastery-next li + li,.profile-rivalries li + li { border-top:1px solid var(--line); }
-.profile-mastery-next a { display:flex;justify-content:space-between;gap:10px;padding:12px 0;align-items:center;font-size:12px; }
-.profile-mastery-next a > span { min-width:0; }
-.profile-mastery-next a > span small { display:block;margin-top:4px;font-size:10px;color:var(--muted); }
-.profile-mastery-next a > b { white-space:nowrap;font-size:15px; }
-.profile-mastery-next b small { font-size:10px;font-weight:400;color:var(--muted); }
+.profile-rivalries { list-style:none;margin:12px 0 0;padding:0; }
+.profile-rivalries li + li { border-top:1px solid var(--line); }
 .profile-recent .passport-recent-list { margin:0;padding:0; }
 .profile-best { display:flex;align-items:center;gap:14px;padding:16px 0;border-top:1px solid var(--line); }
 .profile-best > svg { color:var(--profile-ink);flex-shrink:0; }
@@ -153,10 +145,9 @@
 
 @container profile (max-width:720px) { .profile-special-rates { grid-template-columns:minmax(0,1fr);gap:16px; }.profile-special-rates > div + div { padding-top:16px;border-top:1px solid var(--line); } }
 .profile-breadcrumb .profile-back { display:inline-flex;align-items:center;gap:6px; }
-.profile-page .profile-milestone { background:transparent; border:0; }
 .profile-page .profile-panel .profile-panel-link { border-top:0; margin-top:8px; padding-top:6px; min-height:40px; }
 @container profile (max-width:720px) {
-  .profile-page :is(.profile-milestone,.profile-scoring) { background:transparent; border:0; padding:4px 0; }
+  .profile-page .profile-scoring { background:transparent; border:0; padding:4px 0; }
   .profile-page .profile-hero-record { border-top:0; padding-top:0; }
 }
 
@@ -176,12 +167,6 @@
 .profile-card .profile-career-strip dt { margin:0; }
 .profile-card .profile-career-strip dd { font-size:17px; }
 .profile-section-nav { margin-top:5px; }
-.profile-win-mark { display:flex;align-items:center;gap:10px;color:var(--profile-ink);font-size:13px;padding-top:12px; }
-.profile-win-mark span { flex:1;min-width:0;overflow-wrap:anywhere; }
-.profile-win-mark svg { flex-shrink:0; }
-.profile-win-mark small { display:block;margin-top:3px;color:var(--muted); }
-.profile-page .profile-mastery-next a { padding-block:8px; }
-.profile-page .profile-milestone .profile-next-goal > strong { font-size:40px; }
 @container profile (max-width:720px) {
  .profile-card .profile-hero,.profile-card .profile-hero:has(.profile-rating) { grid-template-columns:80px minmax(0,1fr); gap:6px 10px; padding:10px 14px; }
  .profile-card .profile-hero::before { width:98px; height:104px; border-bottom-left-radius:8px; }

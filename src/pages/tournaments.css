@@ -751,6 +751,30 @@
 
 /* Tournament directory and series list */
 .cup-none { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+.cup-section-heading {
+  display:flex; align-items:center; justify-content:space-between; gap:6px;
+}
+.cup-up-next-trigger {
+  display:inline-flex; align-items:center; gap:6px; flex:none;
+  min-height:44px; margin-block:-7px; padding:0 2px 0 6px;
+  border:0; border-radius:6px; background:transparent;
+  color:var(--text); font-size:14px; font-weight:650;
+}
+.cup-up-next-trigger span {
+  background:var(--text); color:var(--panel); border-radius:20px;
+  min-width:21px; padding:0 5px; font-size:12px; line-height:21px;
+  font-variant-numeric:tabular-nums;
+}
+.cup-up-next-trigger svg { margin-left:-4px; }
+.cup-up-next-trigger:hover { text-decoration:underline; text-underline-offset:3px; }
+.cup-up-next-trigger:focus-visible { outline:2px solid var(--text); outline-offset:1px; }
+@media(max-width:450px) {
+  .cup-section-heading:has(.cup-up-next-trigger) h2 { font-size:clamp(17px,5.45vw,23px); }
+  .cup-up-next-trigger { font-size:13px; gap:5px; }
+}
+@media(max-width:355px) {
+  .cup-up-next-trigger svg { display:none; }
+}
 .cup-card-title { display:flex; justify-content:space-between; align-items:center; gap:10px; }
 .cup-card-title svg { flex:none; width:18px; height:18px; }
 .cup-series-track { display:flex; gap:clamp(2px,.35vw,4px); height:10px; margin-top:3px; }
@@ -894,6 +918,55 @@
   .cup-champ > .button { width: 100%; }
   .cup-champ small { font-size: 12px; }
   .cup-jump .text-button { padding-inline: 0; }
+}
+
+/* Shared fixtures sit directly on the paper in the cross-tournament list. */
+dialog.cup-up-next {
+  width:min(604px,calc(100% - 24px)); padding:0 20px 10px;
+  scroll-padding-top:66px;
+}
+.cup-up-next .dialog-head {
+  position:sticky; top:0; z-index:1; margin:0 -20px 6px; padding:16px 20px 12px;
+  background:linear-gradient(90deg,#542988 50%,#113c66 50%) top / 100% 4px no-repeat,var(--panel);
+}
+.cup-up-next section + section { margin-top:12px; }
+.cup-up-next h3 { display:flex; align-items:center; gap:8px; font-size:17px; }
+.cup-up-next h3 svg { color:#aa741d; flex:none; }
+.cup-up-next .cup-queue { margin-top:2px; }
+.cup-up-next .cup-fixture {
+  display:grid; grid-template-columns:minmax(0,1fr) auto;
+  gap:8px; padding:11px 0;
+}
+.cup-up-next .cup-fixture.cup-mine {
+  padding-inline:0; margin:0; background:none; border:0; border-radius:0;
+}
+.cup-up-next .cup-fixture + .cup-fixture { border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent); }
+.cup-up-next .cup-fixture > div { gap:4px; }
+.cup-up-next .cup-fixture small:not(.cup-you) { font-size:11px; }
+.cup-up-next .cup-fixture .cup-pair { font-size:14px; gap:7px; }
+.cup-up-next .cup-fixture .cup-person .player-jersey { width:25px; flex:none; }
+.cup-up-next .cup-fixture .button {
+  gap:6px; border-radius:9px; min-height:40px; padding:8px 12px;
+  font-size:13px; font-variant-numeric:tabular-nums;
+}
+@media (max-width:600px) {
+  dialog.cup-up-next { padding-inline:14px; }
+  .cup-up-next .dialog-head { margin-inline:-14px; padding-inline:14px; }
+  .cup-up-next .dialog-head h2 { font-size:clamp(18px,5.3vw,21px); }
+  .cup-up-next h3 { font-size:16px; }
+}
+@container (max-width:560px) {
+  .cup-up-next .cup-fixture .cup-pair { font-size:13px; gap:5px; }
+  .cup-up-next .cup-fixture .cup-person .player-jersey { width:22px; }
+  .cup-up-next .cup-fixture .cup-pair:has(.duo-shirts) > .cup-versus {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+  }
+  .cup-up-next .cup-fixture .cup-live-actions { grid-column:1/-1; }
+  .cup-up-next .cup-fixture .button { min-height:44px; padding-inline:10px; }
+}
+@container (max-width:290px) {
+  .cup-up-next .cup-fixture .cup-pair:has(.cup-versus) { display:grid; justify-items:start; }
+  .cup-up-next .cup-versus { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 }
 
 /* Tournament setup shares the journal's two-color binding. */

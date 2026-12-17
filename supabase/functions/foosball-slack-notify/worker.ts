@@ -1,6 +1,6 @@
 import type { Game, Rivalry } from '../../../src/lib/types.ts';
 
-export type Job = { story_snapshot?: {game:Game;rivalry:Rivalry}|null; story_prepared?:boolean; id: string; claim_token: string; attempt_count: number; payload: { message: string; game_url: string } };
+export type Job = { story_snapshot?: {game:Game;rivalry:Rivalry;tournamentNotice?:boolean}|null; story_prepared?:boolean; id: string; claim_token: string; attempt_count: number; payload: { message: string; game_url: string } };
 export type Outcome = 'sent' | 'retry' | 'failed' | 'uncertain';
 export interface Queue {
   authorize(token: string): Promise<boolean>;

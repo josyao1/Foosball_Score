@@ -1,4 +1,5 @@
 import {attachGame,type Attachment} from './attachGame';
+import { slackHighlights, withSlackHighlights } from './slackHighlights';
 import { scorigami } from './scorigami';
 import { scorigamiRecords, type RecordChoice } from './scorigamiDiscoveries';
 import { validateAvailability } from './playerAvailability';
@@ -217,6 +218,10 @@ export class LocalRepository implements Repository {
       return lineup?{...goal,lineup}:goal;
     });
     const saved = { ...g, paused_at: old?.paused_at ?? null, paused_ms: old?.paused_ms ?? 0, goals, revision: g.revision + 1 };
+    if (options?.notifySlack && !old?.ended_at && saved.ended_at && saved.tournament?.notice && eligible(saved)) {
+      const lines = slackHighlights(saved, rivalry, d.games.filter(eligible), d.rivalries, 'tournament');
+      saved.tournament = {...saved.tournament, notice: withSlackHighlights(saved.tournament.notice, lines)};
+    }
     this.write({
       ...d,
       games: [...d.games.filter((x) => x.id !== g.id), saved],

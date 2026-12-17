@@ -105,6 +105,12 @@ Bundle the Edge Function for deployment with `node scripts/build-slack-function.
 
 `slack-highlights-check.sql` suppresses the wake trigger transactionally and rolls back all fixtures. It checks snapshots, lease guards, service-only access, original-score preservation and frozen retries without making HTTP requests. Worker tests use mocked transport; no Slack test messages are needed.
 
+### Tournament results
+
+Deploy the bundled sender and apply `20261216000100_tournament_slack_highlights.sql` before publishing the new scoreboard. The database checks the tournament name on the second line and still accepts older scoreboards. Run `tournament-slack-check.sql` to check the trigger using a temporary table.
+
+The score line shows seeds only for Elo draws. The next two lines give the tournament, round and outcome. A one-game round skips the series tally. The crown marks the deciding final, including a reset if needed. Rated games can add one table record, top-ten Hall of Fame entry or major game highlight, in that order. Milestones follow in the usual format. Handicap games keep their unrated notice.
+
 ### Score-line formatting
 
 The sender also supplies `score_line` and `highlights` Text fields, while retaining `message` for existing workflows. Add the two fields to the webhook trigger, then replace the message step's `message` variable with `score_line` on the first line and `highlights` on the next. Apply bold to the `score_line` variable only and republish. Empty highlights are sent as an empty string. The existing workflow continues working until this edit is made; bold is controlled by Slack's editor, not literal asterisks in a Text variable.

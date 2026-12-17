@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import postcss from 'postcss';
-import { cleanup, render, fireEvent } from '@testing-library/react';
+import { cleanup, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Elo } from './Elo';
@@ -54,6 +54,7 @@ it.each([320,375,390,768,1024,1280,1440])('constrains ranking columns and profil
  const overview=render(<MemoryRouter initialEntries={['/players/josh']}><Routes><Route path="/players/:playerId" element={<PlayerProfile/>}/></Routes></MemoryRouter>);
  expect(getComputedStyle(overview.container.querySelector('.profile-overview-grid')!).gridTemplateColumns.replaceAll(' ','')).toBe(pageWidth<=720?'minmax(0,1fr)':'repeat(2,minmax(0,1fr))');
  expect(getComputedStyle(overview.container.querySelector('.career-spread')!).gridTemplateColumns.replaceAll(' ','')).toBe(pageWidth<=720?'minmax(0,1fr)':'repeat(2,minmax(0,1fr))');
- fireEvent.click(overview.getByRole('button',{name:'Classic'}));
- expect(getComputedStyle(overview.container.querySelector('.profile-record-feature')!).gridTemplateColumns.replaceAll(' ','')).toBe(pageWidth<=430?'15pxminmax(0,1fr)72px':'18pxminmax(0,1fr)88px');
+ expect(overview.queryByRole('button',{name:'Classic'})).toBeNull();
+ const chronicle = overview.container.querySelector('.career-chronicle')!;
+ expect(getComputedStyle(chronicle).display).toBe(pageWidth<=720?'block':'flex');
 });

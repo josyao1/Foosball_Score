@@ -66,9 +66,10 @@ html[data-design] .search-field > button {
 
   html[data-design] :is(.league-home-heading, .league-stats-heading, .leader-heading,
     .players-heading, .rp-page-heading, .home-heading, .divisions-heading,
-    .elo-heading, .compare-heading, .rivalry-directory-heading, .cup > header.cup-row) {
+    .elo-heading, .compare-heading, .rivalry-directory-heading) {
     margin-block: 4px 14px;
   }
+  .cup > header.cup-row { margin-top:4px; }
   html[data-design] :is(.league-home-heading, .league-stats-heading, .leader-heading,
     .players-heading, .rp-page-heading, .home-heading, .divisions-heading,
     .elo-heading, .compare-heading, .rivalry-directory-heading, .cup > header.cup-row) h1 {

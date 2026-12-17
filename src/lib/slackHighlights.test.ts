@@ -57,6 +57,15 @@ it('uses strict new records before Hall of Fame and never repeats the headline f
  const newScore=game('ab'.repeat(7)+'aaa');
  newScore.goals.slice(0,4).forEach(goal=>{goal.flags=['bank'];});
  expect(slackHighlights(newScore,rivalry,[old,game('aaaaabbbbbbbbbb','run-record',18)],[rivalry])).toEqual(['First-ever 10–7 finish at the table.','New table record: 4 banks.']);
+ expect(slackHighlights(newScore,rivalry,[old,game('aaaaabbbbbbbbbb','run-record',18)],[rivalry],'tournament')).toEqual(['New table record: 4 banks.']);
+});
+it('keeps only major tournament moments outside the Hall of Fame',()=>{
+ const history=Array.from({length:12},(_,i)=>game('bbbbbbbbbaaaaaaaaaaa',`better-${i}`,8+i));
+ const g=game('ababababababababaa');
+ g.goals.slice(0,4).forEach(goal=>{goal.flags=['bank'];});
+ const previous={...g,id:'previous',ended_at:'2026-11-19T18:10:00Z'};
+ expect(slackHighlights(g,rivalry,[...history,previous],[rivalry],'tournament')).toEqual([]);
+ expect(slackHighlights(game('ab'.repeat(7)+'aaa'),rivalry,[...history,previous],[rivalry],'tournament')).toEqual(['First-ever 10–7 finish at the table.']);
 });
 it('allows HoF #10, excludes #11, and does not call tied records new',()=>{
  const g=game('ababababababababaa');
