@@ -109,7 +109,7 @@ Bundle the Edge Function for deployment with `node scripts/build-slack-function.
 
 Deploy the bundled sender and apply `20261216000100_tournament_slack_highlights.sql` before publishing the new scoreboard. The database checks the tournament name on the second line and still accepts older scoreboards. Run `tournament-slack-check.sql` to check the trigger using a temporary table.
 
-The score line shows seeds only for Elo draws. The next two lines give the tournament, round and outcome. A one-game round skips the series tally. The crown marks the deciding final, including a reset if needed. Rated games can add one table record, top-ten Hall of Fame entry or major game highlight, in that order. Milestones follow in the usual format. Handicap games keep their unrated notice.
+The score line shows each player’s or team’s original bracket seed for every draw. The next two lines give the tournament, round and outcome. A one-game round skips the series tally. The crown marks the deciding final, including a reset if needed. Rated games can add one table record, top-ten Hall of Fame entry or major game highlight, in that order. Milestones follow in the usual format. Handicap games keep their unrated notice.
 
 ### Score-line formatting
 

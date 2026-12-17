@@ -340,8 +340,10 @@ export function prepareGame(g: Game, d: Data, notify: boolean) {
   if (!g.ended_at || old?.ended_at || !notify) return g;
   const m = state.matches.find((x) => x.id === k.match)!;
   const name = (id: Slot) => t.entries.find((e) => e.id === id)?.name ?? "";
-  const seededName = (id: Slot) => t.seeding === "Elo"
-    ? `#${t.entries.findIndex(e => e.id === id) + 1} ${name(id)}` : name(id);
+  const seededName = (id: Slot) => {
+    const index = t.entries.findIndex(e => e.id === id);
+    return `#${index + 1} ${t.entries[index].name}`;
+  };
   const s = gameScore(g),
     first = s.a > s.b ? k.a : k.b,
     last = first === k.a ? k.b : k.a;

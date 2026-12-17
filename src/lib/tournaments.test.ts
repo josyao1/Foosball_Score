@@ -119,7 +119,7 @@ it("keeps ordinary rivalry games separate and stops BO3 at two wins", () => {
     prepareGame({ ...second, revision: 0 }, d, true).tournament?.notice,
   ).toContain("P4 is eliminated");
   expect(prepareGame({...second,revision:0},d,true).tournament?.notice).toBe(
-    "P1 1–0 P4 · 0:00\n🏆 Week · Semifinals\nP1 wins the series 2–0 and advances to the final. P4 is eliminated."
+    "#1 P1 1–0 #4 P4 · 0:00\n🏆 Week · Semifinals\nP1 wins the series 2–0 and advances to the final. P4 is eliminated."
   );
   expect(
     prepareGame({ ...second, revision: 0 }, d, false).tournament?.notice,
@@ -130,17 +130,25 @@ function notice(t: Tournament, g: Game, games: Game[] = []) {
     tournaments: [t], rivalries: [], games: [...games, { ...g, ended_at: null }],
   }, true).tournament?.notice;
 }
-it.each(["Random", "Manual", "Elo"] as const)("only shows seeds for Elo and skips BO1 details in %s", seeding => {
+it.each(["Random", "Manual", "Elo"] as const)("shows both seeds winner-first and skips BO1 details in %s", seeding => {
   const t = draw(4, true);
   t.seeding = seeding;
   const game = result(t, bracket(t, []).matches[0], "b");
-  const score = seeding === "Elo" ? "#4 P4 1–0 #1 P1" : "P4 1–0 P1";
-  expect(notice(t, game)).toBe(score + " · 0:00\n🏆 Week · Winners Semifinals\nP4 advances to the winners final. P1 enters the losers bracket.");
+  expect(notice(t, game)).toBe("#4 P4 1–0 #1 P1 · 0:00\n🏆 Week · Winners Semifinals\nP4 advances to the winners final. P1 enters the losers bracket.");
+});
+it("shows one bracket seed per team in a random doubles draw", () => {
+  const t = draw(4);
+  const [a, b, c, d] = t.entries;
+  t.entries = [team(c, d), team(a, b)];
+  t.doubles = true;
+  t.seeding = "Random";
+  const game = result(t, bracket(t, []).matches[0], "b");
+  expect(notice(t, game)?.split("\n")[0]).toBe("#2 P1 & P2 1–0 #1 P3 & P4 · 0:00");
 });
 it("announces the championship without an extra series or elimination line", () => {
   const t = draw(2);
   expect(notice(t, result(t, bracket(t, []).matches[0], "b"))).toBe(
-    "P2 1–0 P1 · 0:00\n🏆 Week · Final\n👑 P2 wins the tournament."
+    "#2 P2 1–0 #1 P1 · 0:00\n🏆 Week · Final\n👑 P2 wins the tournament."
   );
   t.best = 5;
   const games: Game[] = [];
@@ -180,6 +188,7 @@ it("applies relative starts without fake goals, excludes only unequal starts and
   const m = bracket(t, []).matches[0],
     g = result(t, m, "a");
   expect(gameScore(g)).toEqual({ a: 1, b: 2 });
+  expect(notice(t, g)?.split("\n")[0]).toBe("#2 P2 2–1 #1 P1 · 0:00");
   expect(g.goals).toHaveLength(1);
   expect(eligible(g)).toBe(false);
   expect(bracket(t, [g]).champion).toBe("2");
