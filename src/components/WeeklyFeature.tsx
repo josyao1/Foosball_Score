@@ -50,7 +50,7 @@ export function WeeklyFeatureCards({ feature, onNavigate }: { feature: Feature; 
             : <><strong>A fresh matchup</strong><span>Chosen for this week.</span></>}
         </div>
         <Link className="weekly-action" to={`/rivalry/${matchup.id}`} onClick={onNavigate}>Open matchup <ArrowUpRight size={16}/></Link>
-      </> : <div className="weekly-empty"><strong>The next rivalry starts here.</strong><p>Finish a first-to-10 game to build the first recommendation, or choose a matchup in Backlog.</p><Link to="/rivalries" onClick={onNavigate}>Explore rivalries <ArrowUpRight size={15}/></Link></div>}
+      </> : <div className="weekly-empty"><strong>The next rivalry starts here.</strong><p>Finish a first-to-10 game to build the first recommendation.</p><Link to="/rivalries" onClick={onNavigate}>Explore rivalries <ArrowUpRight size={15}/></Link></div>}
     </article>
     <article id={`${id}-game`} className="weekly-card weekly-best" aria-label="Game of the week">
       <header><span><Trophy size={16} aria-hidden="true"/>Game of the week</span><small>{feature.manualGame ? 'Weekly pick' : 'Best so far'}</small></header>

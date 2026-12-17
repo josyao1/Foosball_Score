@@ -1,3 +1,4 @@
+import { backfillGame, prepareBackfill, type Backfill } from './backfill';
 import {sampleLeague} from './tournamentPreview';
 import type {Attachment} from './attachGame';
 import { PlayerAppearanceContext } from './PlayerAppearanceContext';
@@ -161,6 +162,19 @@ function useDataStore() {
         (r) => r.createRivalry(a, b),
         (d, r) => ({ ...d, rivalries: [...d.rivalries, r] }),
       ),
+    saveBackfill: (draft:Backfill) => mutate(async repo=>{
+      // Check fresh history, including unrated games, before making any writes.
+      let snapshot=await repo.load({fresh:true});
+      const {game,rivalry}=prepareBackfill(draft,snapshot);
+      let result=game;
+      if(!rivalry.id) {
+        const created=await repo.createTeamRivalry(draft.rosters.Black,draft.rosters.White);
+        result=backfillGame(draft,created);
+        snapshot={...snapshot,rivalries:[...snapshot.rivalries,created]};
+      }
+      const saved=await repo.saveGame(result,{notifySlack:false});
+      return {snapshot,saved};
+    },(_,{snapshot,saved})=>({...snapshot,games:[...snapshot.games,saved]})).then(({saved})=>saved),
     saveGame: (g: Game, options?: SaveGameOptions) =>
       g.tournament&&cloudConfigured
         ? mutate(async r=>{

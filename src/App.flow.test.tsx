@@ -134,28 +134,16 @@ it('keeps each position assignment over its rungs after side flips, color flips 
   checkAssignments([['Max','Andrew'],['Brooks','Josh']]);
 });
 
-it('selects a shared scouting note in Backlog, keeps it after reload, and returns to automatic',async()=>{
-  const goals=Array.from({length:10},(_,i)=>({...goal,id:`scout${i}`,rung:'goalie' as const,flags:i<6?['bank' as const]:[],elapsed_ms:1000+i}));
-  seed({rivalries:[rivalry],games:[{...baseGame,ended_at:'2026-01-01T00:05:00Z',goals}]});
-  const view=openApp('/backlog?tab=scouting');
-  await screen.findByRole('region',{name:'Scouting notes'});
-  fireEvent.click(screen.getByText('Ada',{selector:'summary strong'}).closest('summary')!);
-  fireEvent.click(screen.getByRole('button',{name:'Use First chapter for Ada'}));
-  await screen.findByText('Ada: scouting note updated for everyone.');
-  expect(stored().players!.find(p=>p.name==='Ada')?.scouting_override?.noteId).toBe('outing');
-  view.unmount();
-  const profile=openApp('/players');
-  await screen.findByRole('article',{name:'Ada passport'});
-  expect(screen.queryByRole('button',{name:/Scouting note for Ada/})).toBeNull();
-  profile.unmount();
-  openApp('/backlog?tab=scouting');
-  await screen.findByRole('region',{name:'Scouting notes'});
-  fireEvent.click(screen.getByText('Ada',{selector:'summary strong'}).closest('summary')!);
-  expect(screen.getByText('First chapter · Manual')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button',{name:'Use automatic selection for Ada'}));
-  await screen.findByText('Ada: automatic selection restored.');
-  expect(stored().players!.find(p=>p.name==='Ada')?.scouting_override).toBeNull();
-  expect(screen.getByText('Bank branch · Automatic')).toBeTruthy();
+it('replaces the old Backlog editors with backfill and keeps stale links on Trash',async()=>{
+  for(const tab of ['scouting','weekly']){
+    const view=openApp('/backlog?tab='+tab);
+    const nav=within(await screen.findByRole('navigation',{name:'Backlog sections'}));
+    expect(nav.getByRole('button',{name:'Trash'}).getAttribute('aria-current')).toBe('page');
+    expect(nav.queryByRole('button',{name:/Scouting notes|Weekly feature/})).toBeNull();
+    fireEvent.click(nav.getByRole('button',{name:'Backfill game'}));
+    await screen.findByRole('heading',{name:'Backfill game'});
+    view.unmount();
+  }
 });
 
 it('clears an ineligible shared pick so restoring old game data cannot revive it',async()=>{
@@ -1011,15 +999,8 @@ it('preserves shared weekly settings and presents the weekly game inline on Home
   const ended=new Date(Date.now()-3000000).toISOString();
   const finished={...baseGame,started_at:new Date(Date.now()-3600000).toISOString(),ended_at:ended,
     goals:[...'ab'.repeat(8)+'aa'].map((side,i)=>({...goal,id:`weekly-${i}`,actor_side:side as Goal['actor_side'],elapsed_ms:(i+1)*20000,occurred_at:ended}))};
-  seed({rivalries:[rivalry],games:[finished]});
-  openApp('/backlog?tab=weekly');
-  const settings=await screen.findByRole('region',{name:'Weekly feature settings'});
-  fireEvent.change(within(settings).getByLabelText('Feature day'),{target:{value:'3'}});
-  fireEvent.click(within(settings).getByRole('radio',{name:'Ada vs Bea'}));
-  fireEvent.click(within(settings).getByRole('button',{name:'Save weekly feature'}));
-  await screen.findByText('Weekly feature updated for everyone.');
-  expect(stored().weekly_settings).toMatchObject({weekday:3,rivalry_id:'r',revision:1});
-  fireEvent.click(screen.getAllByRole('link',{name:'Home'})[0]);
+  seed({rivalries:[rivalry],games:[finished],weekly_settings:{enabled:true,weekday:3,override_week:'2026-11-23',rivalry_id:'r',game_id:null,revision:1}});
+  openApp('/');
   await screen.findByRole('heading',{name:'Home'});
   const weekly=await screen.findByRole('region',{name:'Game of the week'});
   expect(within(weekly).getByRole('link',{name:'View game'}).getAttribute('href')).toBe('/game/g');
@@ -1443,4 +1424,37 @@ it('restores table mode after a page reload with no extra taps or goals',async()
   await openRecoveryGame();
   expect(await screen.findByRole('dialog',{name:'Full screen scoring'})).toBeTruthy();
   expect(stored().games[0].goals).toEqual([]);
+});
+
+it('reviews a manual backfill without writing first and saves only the confirmed game with Slack off',async()=>{
+  vi.spyOn(Date,'now').mockReturnValue(Date.parse('2026-12-17T19:00Z'));
+  seed({rivalries:[rivalry],games:[]});
+  const save=vi.spyOn(LocalRepository.prototype,'saveGame');
+  openApp('/backlog?tab=backfill');
+  fireEvent.change(await screen.findByLabelText('Game date'),{target:{value:'2026-12-08'}});
+  fireEvent.change(screen.getByLabelText(/Start time/),{target:{value:'13:43'}});
+  fireEvent.click(await screen.findByRole('button',{name:'Select Bea'}));
+  fireEvent.click(screen.getByRole('button',{name:'Select Ada'}));
+  const editor=screen.getByRole('region',{name:'Backfill game'});
+  for (let i=1;i<=3;i++) {
+    fireEvent.click(within(editor).getByRole('button',{name:i===2?'Ada':'Bea'}));
+    const input=screen.getByLabelText(`Goal ${i} elapsed time`);
+    fireEvent.change(input,{target:{value:String(24*i)}});
+    fireEvent.blur(input);
+  }
+  fireEvent.change(screen.getByLabelText('Goal 1 type'),{target:{value:'bank'}});
+  fireEvent.change(screen.getByLabelText('Goal 2 rod'),{target:{value:'middle'}});
+  fireEvent.click(screen.getByRole('button',{name:'Review game'}));
+  const dialog=within(await screen.findByRole('dialog',{name:'Review game'}));
+  expect(dialog.getByText('Bea 2–1 Ada')).toBeTruthy();
+  expect(save).not.toHaveBeenCalled();
+  fireEvent.click(dialog.getByRole('button',{name:'Save game'}));
+  await waitFor(()=>expect(stored().games).toHaveLength(1));
+  expect(save).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({rivalry_id:'r'}),{notifySlack:false});
+  const saved=stored().games[0];
+  expect(saved.tournament).toBeUndefined();
+  expect(saved.ended_at).toBe('2026-12-08T21:44:12.000Z');
+  expect(saved.goals[0]).toMatchObject({flags:['bank'],actor_side:'b'});
+  expect(saved.goals[1].rung).toBe('middle');
+  await screen.findByRole('heading',{name:'Game result'},{timeout:5000});
 });

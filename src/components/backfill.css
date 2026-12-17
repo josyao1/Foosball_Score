@@ -1,0 +1,35 @@
+.bf {max-width:760px;margin:auto;min-width:0}
+.bf header,.bf header span,.bf-review>div,.bf-score .text-button {display:flex;align-items:center;gap:7px}
+.bf header,.bf-review>div {justify-content:space-between}
+.backlog-page .bf h2,.bf h3 {margin:0}
+.bf header span,.bf small,.bf .muted,.bf-review .muted {font-size:.86rem;color:var(--muted)}
+.bf header span {white-space:nowrap}
+.bf p {margin:6px 0 16px}
+.bf-card {background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(12px,3vw,22px);margin-bottom:16px}
+.bf-card .segmented-switch {margin:18px 0 12px}
+.bf-fields,.bf-add,.bf-score {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.bf-fields label {display:grid;grid-template-columns:minmax(0,1fr);gap:6px;font-size:.84rem;font-weight:600}
+.bf input,.bf select {min-width:0;width:100%;height:44px;font-size:16px;border-radius:8px;background:var(--panel-light);color:var(--text);border:1px solid var(--line);padding:6px 8px}
+.bf-score {margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.bf-score>div {display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 8px;overflow-wrap:anywhere}
+.bf-score>div+div {padding-left:12px;border-left:1px solid var(--line)}
+.bf-score b {grid-area:1/2/3/3;font-size:1.65rem;font-variant-numeric:tabular-nums}
+.bf-score .text-button {grid-column:1/-1;justify-self:center;min-height:40px}
+.bf-add button {overflow-wrap:anywhere;min-height:48px;min-width:0;gap:7px;padding:6px}
+.bf-add .player-jersey {width:26px;height:28px;flex-shrink:0}
+.bf-list {list-style:none;padding:0;margin:12px 0}
+.bf-list li {display:grid;grid-template-columns:70px 84px repeat(3,minmax(0,1fr)) 40px;gap:8px;padding:10px 0;align-items:center;border-top:1px solid var(--line)}
+.bf-progress {display:flex;gap:6px;align-items:center;font-size:.86rem;font-weight:700;font-variant-numeric:tabular-nums}
+.bf-list input {text-align:center;font-variant-numeric:tabular-nums}
+.bf-review>div {border-bottom:1px solid var(--line);padding:9px 0}
+.bf-review h3 {margin:4px 0 16px}
+@media(max-width:700px){
+ .bf-list li {grid-template-columns: minmax(0,1fr) minmax(0,1fr) 40px;gap:6px}
+ .bf-list li button {grid-area:1/3}
+ .bf-list li .bf-progress {grid-column:1}
+ .bf-list li input {grid-column:2}
+ .bf-list li select:nth-of-type(2) {grid-column:2/4}
+ .bf-list li select:last-of-type {grid-column:1/-1}
+ .bf-fields {gap:6px}
+ .bf input,.bf select {padding:5px}
+}
