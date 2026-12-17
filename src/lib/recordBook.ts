@@ -4,7 +4,7 @@ import type { Tournament } from './tournaments';
 import type { Game, Player, Rivalry } from './types';
 import { goalPlayer, hasDistinctSides, sidePlayers } from './participants';
 import { clock, playingTimeLabel, score, winner } from './stats';
-import { leagueWeek, pacificDay } from './weeklyFeature';
+import { lastDayOfWeek, leagueWeekKey, pacificDay } from './weeklyFeature';
 import { featuredRecordGames, scorigamiRecords } from './scorigamiDiscoveries';
 import type { OddityMatch, RecordChoice } from './scorigamiDiscoveries';
 
@@ -38,15 +38,15 @@ const definitions: Omit<BookRecord, 'candidates' | 'holders'>[] = [
   {id:'ownGoals',chapter:'scoring',title:'Own goals in a game',unit:'count',explanation:'Own goals committed by both sides combined.'},
   {id:'rung',chapter:'scoring',title:'Goals from one rung',unit:'count',explanation:'One side’s goals from a single rung, including teammates. Own goals excluded.'},
   {id:'specials',chapter:'scoring',title:'Special goals in a game',unit:'count',explanation:'Dunks, banks and own goals across both sides. Each goal counts once.'},
-  {id:'playerWins',chapter:'players',title:'Most wins in a week',unit:'count',explanation:'Wins by a player in any Monday–Sunday Pacific week. Each teammate receives one win.'},
-  {id:'playerGoals',chapter:'players',title:'Most goals in a week',unit:'count',explanation:'Personally attributed goals in a Monday–Sunday Pacific week. Own goals and older team goals without a known scorer are excluded.'},
-  {id:'playerTime',chapter:'players',title:'Most time in a week',unit:'time',explanation:'A player’s recorded playing time in any Monday–Sunday Pacific week, through each game’s final goal.'},
-  {id:'playerGames',chapter:'players',title:'Most games in a week',unit:'count',explanation:'Completed games played by one player in any Monday–Sunday Pacific week.'},
-  {id:'opponents',chapter:'players',title:'Most opponents beaten in a week',unit:'count',explanation:'Distinct opposing players beaten in a Monday–Sunday Pacific week. Repeated wins over the same player count once.'},
+  {id:'playerWins',chapter:'players',title:'Most wins in a week',unit:'count',explanation:'Wins by a player in any Pacific week. Each teammate receives one win.'},
+  {id:'playerGoals',chapter:'players',title:'Most goals in a week',unit:'count',explanation:'Personally attributed goals in a Pacific week. Own goals and older team goals without a known scorer are excluded.'},
+  {id:'playerTime',chapter:'players',title:'Most time in a week',unit:'time',explanation:'A player’s recorded playing time in any Pacific week, through each game’s final goal.'},
+  {id:'playerGames',chapter:'players',title:'Most games in a week',unit:'count',explanation:'Completed games played by one player in any Pacific week.'},
+  {id:'opponents',chapter:'players',title:'Most opponents beaten in a week',unit:'count',explanation:'Distinct opposing players beaten in a Pacific week. Repeated wins over the same player count once.'},
   {id:'streak',chapter:'players',title:'Longest winning streak',unit:'count',explanation:'Consecutive wins in the selected match format. A loss or draw ends the streak.'},
-  {id:'weekGames',chapter:'league',title:'Busiest week',unit:'count',explanation:'League games completed in one Monday–Sunday Pacific week.'},
-  {id:'weekGoals',chapter:'league',title:'Most goals in a week',unit:'count',explanation:'All goals, including own goals, in games completed during one Monday–Sunday Pacific week.'},
-  {id:'weekTime',chapter:'league',title:'Most table time in a week',unit:'time',explanation:'Recorded time through the final goal of each game in a Monday–Sunday Pacific week. Each game counts once.'},
+  {id:'weekGames',chapter:'league',title:'Busiest week',unit:'count',explanation:'League games completed in one Pacific week.'},
+  {id:'weekGoals',chapter:'league',title:'Most goals in a week',unit:'count',explanation:'All goals, including own goals, in games completed during one Pacific week.'},
+  {id:'weekTime',chapter:'league',title:'Most table time in a week',unit:'time',explanation:'Recorded time through the final goal of each game in a Pacific week. Each game counts once.'},
   {id:'dayGames',chapter:'league',title:'Busiest day',unit:'count',explanation:'Games completed on one Pacific calendar day.'},
   {id:'dayGoals',chapter:'league',title:'Most goals in a day',unit:'count',explanation:'All goals in games completed on one Pacific calendar day.'},
   {id:'dayTime',chapter:'league',title:'Most table time in a day',unit:'time',explanation:'Recorded time through the final goal of each game completed on one Pacific calendar day.'},
@@ -63,7 +63,7 @@ export function bookPeriod(day: string, weekly = false) {
   const date = new Date(`${day}T12:00:00Z`);
   const fmt = (d: Date) => d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
   if (!weekly) return fmt(date);
-  const end = new Date(date.getTime()+6*86400000);
+  const end = new Date(`${lastDayOfWeek(day)}T12:00:00Z`);
   return `${date.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})}–${fmt(end)}`;
 }
 
@@ -114,7 +114,7 @@ export function buildRecordBook(games: Game[], rivalries: Rivalry[], choices: Re
       }
     }
     add('longest',{...candidate,value:time});add('highest',{...candidate,value:game.goals.length});
-    const week=leagueWeek(Date.parse(at)).key,day=pacificDay(Date.parse(at));
+    const day=pacificDay(Date.parse(at)),week=leagueWeekKey(day);
     for(const [prefix,key,weekly] of [['week',week,true],['day',day,false]] as const){
       increase(`${prefix}Games`,key,1,game,bookPeriod(key,weekly));
       increase(`${prefix}Goals`,key,game.goals.length,game,bookPeriod(key,weekly));

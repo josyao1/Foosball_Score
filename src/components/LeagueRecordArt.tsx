@@ -1,3 +1,4 @@
+import { leagueDays } from '../lib/weeklyFeature';
 import { Timer } from 'lucide-react';
 import { clock } from '../lib/stats';
 import { dateFormatter } from '../lib/time';
@@ -9,7 +10,6 @@ import { PlayerJersey } from './PlayerJersey';
 
 const weekday = dateFormatter({weekday:'short'});
 const hour = dateFormatter({hour:'numeric', hourCycle:'h23'});
-const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const duration = (g:Game) => g.goals.reduce((max,goal)=>Math.max(max,goal.elapsed_ms),0);
 
 export function TableSketch() {
@@ -76,12 +76,13 @@ function HourlyGames({games}:{games:Game[]}) {
 }
 
 function WeekStrip({games,timed}:{games:Game[];timed:boolean}) {
+  const days=leagueDays(Date.parse(games[0].ended_at!)).map(day=>day.slice(0,3));
   const totals=days.map(()=>0);
   for (const g of games) totals[days.indexOf(weekday(g.ended_at!))]+=timed?duration(g):1;
   const peak=Math.max(...totals);
   return <span className={timed?'book-dials':'book-calendar'}>{days.map((day,i)=>{
     const n=totals[i], minutes=Math.round(n/60000);
-    if (i>=5 && !n) return null;
+    if ((day==='Sat'||day==='Sun') && !n) return null;
     const detail=timed?`${minutes} min`:`${n} ${n===1?'game':'games'}`;
     return <span key={day} role="img" aria-label={`${day}: ${detail}`} data-peak={n===peak || undefined}>
       <small>{day}</small>

@@ -1,3 +1,4 @@
+import { leagueDays } from '../lib/weeklyFeature';
 import { BackLink } from '../components/PageHistory';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
@@ -116,7 +117,7 @@ export function Leaderboard() {
         <LeaderFilter label="Leaderboard division" value={division} options={[["all","All league"],["d1","D1"],["d2","D2"]]} onChange={value=>{
           const next=new URLSearchParams(params);next.set('division',value);setParams(next);
         }}/>
-        <LeaderFilter label="Leaderboard period" hint={period==='week'?'Since Monday, Pacific time · All formats':period==='month'?'Since the 1st, Pacific time · All formats':'All completed games · All formats'} value={period} options={[["week","This week"],["month","This month"],["all","All time"]]} onChange={value=>{
+        <LeaderFilter label="Leaderboard period" hint={period==='week'?`Since ${leagueDays(Math.max(now,Date.now()))[0]}, Pacific time · All formats`:period==='month'?'Since the 1st, Pacific time · All formats':'All completed games · All formats'} value={period} options={[["week","This week"],["month","This month"],["all","All time"]]} onChange={value=>{
           const next=new URLSearchParams(params);next.set('period',value);setParams(next);
         }}/>
       </div>

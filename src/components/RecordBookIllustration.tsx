@@ -4,7 +4,7 @@ import type {BookRecord} from '../lib/recordBook';
 import type {Game, Rivalry} from '../lib/types';
 import {gameHighlights} from '../lib/records';
 import {creditedSide, orderedGoals, score, winner} from '../lib/stats';
-import {pacificDay} from '../lib/weeklyFeature';
+import {leagueDays, pacificDay, WEEKDAYS} from '../lib/weeklyFeature';
 import {usePlayerAppearance} from '../lib/PlayerAppearanceContext';
 import {goalPlayer, sidePlayers} from '../lib/participants';
 import {GoalBall} from './GoalBall';
@@ -34,6 +34,7 @@ export function RecordBookIllustration({record,games,rivalries}:{record:BookReco
  }
  if(record.chapter==='league')return <LeagueRecordArt id={id} entry={entry} games={games} rivalries={rivalries}/>;
  if(['playerWins','playerGoals','playerTime','playerGames','opponents'].includes(id)){
+   const days=leagueDays(Date.parse(entry.at));
    const counts=Array(7).fill(0) as number[],beaten=new Set<string>();
    const unit=id.includes('Time')?'min':id.includes('Goals')?'goals':id==='playerWins'?'wins':id==='opponents'?'new opponents':'games';
    entry.gameIds.forEach(key=>{
@@ -48,11 +49,10 @@ export function RecordBookIllustration({record,games,rivalries}:{record:BookReco
        n=beaten.size-before;
      }
      const at=Date.parse(g.ended_at),day=new Date(`${pacificDay(at)}T12:00:00Z`).getUTCDay();
-     counts[(day+6)%7]+=n;
+     counts[days.indexOf(WEEKDAYS[day])]+=n;
    });
-   const indices=counts.map((_,i)=>i).filter(i=>i<5||counts[i]>0);
+   const indices=counts.map((_,i)=>i).filter(i=>!['Saturday','Sunday'].includes(days[i])||counts[i]>0);
    const visible=indices.map(i=>counts[i]),max=Math.max(1,...visible);
-   const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
    const labels=indices.map(i=>days[i]);
    return <span className="book-week-story" aria-label={`${unit}, ${labels.join(', ')}: ${visible.map(n=>Math.round(n)).join(', ')}`}><span className="book-week-bars">{visible.map((n,i)=><span key={i} title={`${labels[i]}: ${Math.round(n)} ${unit}`}><i style={{height:`${n/max*30}px`}}/><small>{labels[i].slice(0,3)}</small></span>)}</span><small>{unit==='new opponents'?'First wins over each opponent':`${unit.charAt(0).toUpperCase()+unit.slice(1)} through the week`}</small></span>;
  }

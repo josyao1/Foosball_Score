@@ -155,7 +155,7 @@ export function RecordBook(){
     </div>}
    </div>
    {newest&&<button className="book-latest" onClick={()=>setSelected(newest.id)} aria-haspopup="dialog"><span className="book-eyebrow">Latest record set</span><span><b>{newest.title}</b> · {bookValue(newest,newest.featured!.value)} · {newest.holders[0].label}</span><span>{gameDate(newest.setAt!)} <ArrowUpRight size={16}/></span></button>}
-   <div className="book-bottom"><Link to="/league-stats#scorelines">Explore Scorigami in League stats <ArrowUpRight size={15}/></Link><span>Weekly records · Monday–Sunday, Pacific</span></div>
+   <div className="book-bottom"><Link to="/league-stats#scorelines">Explore Scorigami in League stats <ArrowUpRight size={15}/></Link><span>Weekly records · Pacific time</span></div>
    {detail&&<Dialog title={detail.title} onClose={()=>setSelected(null)} closeOnBackdrop className="book-detail">
      <p className="book-detail-rule">{detail.explanation}</p>
      <div className="book-detail-summary"><strong>{detail.featured?bookValue(detail,detail.featured.value):'—'}</strong><span>{recordTieSummary(detail)}{detail.unit!=='rate'&&detail.setAt&&<small>First set {gameDate(detail.setAt)}</small>}{detail.unit!=='rate'&&detail.holders.length>1&&<small>Last matched {gameDate(detail.holders.at(-1)!.at)}</small>}</span></div>

@@ -42,7 +42,7 @@ export function WeeklyFeatureCards({ feature, onNavigate }: { feature: Feature; 
   return <div className="weekly-carousel">
     <div className="weekly-cards" ref={track} onScroll={followSwipe}>
     <article id={`${id}-matchup`} className="weekly-card weekly-upcoming" aria-label="Recommended matchup">
-      <header><span><Swords size={16} aria-hidden="true"/>{WEEKDAYS[settings.weekday]} matchup</span><small>{calendarDate(feature.week.featureDay)}</small></header>
+      <header><span><Swords size={16} aria-hidden="true"/>{feature.week.featureDay ? `${WEEKDAYS[settings.weekday]} matchup` : 'Matchup of the week'}</span>{feature.week.featureDay && <small>{calendarDate(feature.week.featureDay)}</small>}</header>
       {matchup ? <>
         <WeeklyTeams rivalry={matchup} result={evidence ? {a:evidence.winsA,b:evidence.winsB} : undefined} label={evidence ? `Series wins · last ${evidence.count}` : 'Next matchup'} />
         <div className="weekly-reason">

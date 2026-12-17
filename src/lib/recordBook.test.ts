@@ -86,3 +86,12 @@ it('ranks wins by total milliseconds ahead, including separate leads, not by per
  expect(records(data,'teams').find(r=>r.id==='leastLead')?.featured?.label).toBe('Josh & Brooks');
  expect(records(data.filter(g=>g!==solo)).find(r=>r.id==='leastLead')?.featured?.value).toBe(7413);
 });
+
+it('keeps the short week separate and records a Sunday and Monday together after the switch',()=>{
+ const games=[game('sat','2026-12-20T07:59:59Z'),game('sun','2026-12-20T08:00:00Z'),game('mon','2026-12-21T18:30:00Z')];
+ const book=buildRecordBook(games,rivals,[],'all',Date.parse('2027-01-03T08:00:00Z'));
+ const weeks=book.find(r=>r.id==='weekGames')!;
+ expect(weeks.candidates.map(w=>[w.label,w.gameIds])).toEqual([
+   ['Dec 20–Dec 26, 2026',['sun','mon']],['Dec 14–Dec 19, 2026',['sat']]
+ ]);
+});

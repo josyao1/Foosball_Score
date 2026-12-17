@@ -43,15 +43,30 @@ export function pacificMidnight(day: string) {
   }
   return result;
 }
-export function mondayOf(today: string) {
-  const dayOfWeek = new Date(`${today}T12:00:00Z`).getUTCDay();
-  return shiftDay(today, -((dayOfWeek + 6) % 7));
+// Use each game's Pacific date, so a later rebuild never regroups past records.
+const FIRST_SUNDAY = '2026-12-20';
+const mondayFirst = [...WEEKDAYS.slice(1), WEEKDAYS[0]];
+export function leagueDays(now: number) {
+  return pacificDay(now) >= FIRST_SUNDAY ? WEEKDAYS : mondayFirst;
+}
+export function leagueWeekKey(day: string) {
+  const weekday = new Date(`${day}T12:00:00Z`).getUTCDay();
+  return shiftDay(day, day >= FIRST_SUNDAY ? -weekday : -((weekday + 6) % 7));
+}
+export function lastDayOfWeek(key: string) {
+  const last = shiftDay(key, 6);
+  return key < FIRST_SUNDAY && last >= FIRST_SUNDAY ? shiftDay(FIRST_SUNDAY, -1) : last;
 }
 export function leagueWeek(now: number, weekday = 5) {
   const today = pacificDay(now);
-  const key = mondayOf(today);
-  const featureDay = shiftDay(key, (weekday + 6) % 7);
-  return { key, start: pacificMidnight(key), end: pacificMidnight(shiftDay(key, 7)), featureDay, isFeatureDay: today === featureDay };
+  const key = leagueWeekKey(today);
+  const last = lastDayOfWeek(key);
+  // foos_weekly_settings identifies each week by the Monday within it.
+  const overrideKey = key >= FIRST_SUNDAY ? shiftDay(key, 1) : key;
+  const scheduled = shiftDay(key, key >= FIRST_SUNDAY ? weekday : (weekday + 6) % 7);
+  // The six-day transition has no Sunday. Don't advertise next week's pick.
+  const featureDay = scheduled <= last ? scheduled : null;
+  return { key, overrideKey, start: pacificMidnight(key), end: pacificMidnight(shiftDay(last, 1)), featureDay, isFeatureDay: today === featureDay };
 }
 export function validateWeeklySettings(settings: WeeklySettings) {
   if (typeof settings.enabled !== 'boolean' || !Number.isInteger(settings.weekday) || settings.weekday < 0 || settings.weekday > 6
@@ -68,10 +83,10 @@ export function weeklyFeature(games: Game[], rivalries: Rivalry[], settings = DE
   const week = leagueWeek(now, settings.weekday);
   const classics = rankedClassics(games.filter(g => g.ended_at && Date.parse(g.ended_at) <= now), rivalries);
   const weekGames = classics.filter(entry => Date.parse(entry.game.ended_at!) >= week.start && Date.parse(entry.game.ended_at!) < week.end);
-  const overrides = settings.override_week === week.key;
+  const overrides = settings.override_week === week.overrideKey;
   const best = (overrides && settings.game_id ? weekGames.find(e => e.game.id === settings.game_id) : undefined) ?? weekGames.at(0) ?? null;
   const bestRank = best ? classics.indexOf(best) + 1 : undefined;
-  // Freeze the evidence at Monday. Fresh leagues can still build a first pick.
+  // Freeze the evidence at the start of the week. Fresh leagues can still build a first pick.
   const prior = classics.filter(e => Date.parse(e.game.ended_at!) < week.start);
   const source = prior.length ? prior : classics;
   const cutoff = prior.length ? week.start : now;

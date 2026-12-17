@@ -6,7 +6,7 @@ import {useSearchParams} from 'react-router-dom';
 import {Activity,ArrowUpRight,Timer,Users,Swords,Gauge,Goal} from 'lucide-react';
 import {useStore} from '../lib/store';
 import {useAvailabilityDate} from '../lib/playerAvailability';
-import {leagueStats,leaguePercent,LEAGUE_RUNGS,LEAGUE_DAYS} from '../lib/leagueStats';
+import {leagueStats,leaguePercent,LEAGUE_RUNGS} from '../lib/leagueStats';
 import type {LeaderPeriod} from '../lib/leaderboard';
 import type {GoalFlag} from '../lib/types';
 import {clock,playingTimeLabel} from '../lib/stats';
@@ -50,7 +50,7 @@ export function LeagueStats() {
   const requested=params.get('period'),period:LeaderPeriod=requested==='week'||requested==='month'?requested:'all';
   const s=useMemo(()=>leagueStats(games,rivalries,period,Date.now()),[games,rivalries,period,today]);
   const scored=s.goals-s.types.own;
-  const visibleDays=LEAGUE_DAYS.map((label,i)=>({label,count:s.days[i]})).filter((day,i)=>i<5||day.count>0);
+  const visibleDays=s.dayLabels.map((label,i)=>({label,count:s.days[i]})).filter(day=>!['Sun','Sat'].includes(day.label)||day.count>0);
   const visibleHours=s.hours.map((count,hour)=>({count,hour})).filter(({count,hour})=>(hour>=9&&hour<19)||count>0);
   let offset=0;
   const wheel=goalTypes.map(type=>{const start=offset;offset+=s.goals?s.types[type.key]/s.goals*100:0;return `${type.color} ${start}% ${offset}%`;}).join(',');
@@ -77,7 +77,7 @@ export function LeagueStats() {
       </div>}
       {show('activity')&&<section className="league-activity"  aria-labelledby="league-activity-title"><header className="league-section-head"><div><h2 id="league-activity-title">When the table comes alive</h2><span className="activity-zone">Starts · Pacific time</span></div><span>{s.busiest&&<>Busiest date <b>{gameDate(`${s.busiest[0]}T12:00:00-08:00`)}</b> · {s.busiest[1]} games</>}</span></header>
         <div className="league-activity-pair"><div><h3>Day of the week</h3><ActivityChart key={`days-${period}-${visibleDays.map(d=>d.label).join()}`} values={visibleDays.map(d=>d.count)} labels={visibleDays.map(d=>d.label)} name="Games by weekday"/></div><div><h3>Time of day</h3><ActivityChart key={`hours-${period}-${visibleHours.map(h=>h.hour).join()}`} values={visibleHours.map(h=>h.count)} labels={visibleHours.map(h=>hourLabel(h.hour))} fullLabels={visibleHours.map(h=>`${hourLabel(h.hour)}–${hourLabel((h.hour+1)%24)}`)} name="Games by hour"/></div></div>
-        <ActivityMap key={period} activity={s.activity}/>
+        <ActivityMap key={period+s.dayLabels[0]} activity={s.activity} days={s.dayLabels}/>
       </section>}
       {show('overview')&&<section className="league-match-texture"  aria-labelledby="league-match-title"><header className="league-section-head"><div><h2 id="league-match-title">How the games play out</h2></div></header>
         <div className="league-game-facts">

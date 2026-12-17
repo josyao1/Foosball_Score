@@ -2,11 +2,10 @@ import { hasDistinctSides, sidePlayers } from './participants';
 import { leaderPeriodStart, type LeaderPeriod } from './leaderboard';
 import { gameHighlights } from './records';
 import { creditedSide, winner } from './stats';
-import { pacificDay } from './weeklyFeature';
+import { leagueDays, pacificDay } from './weeklyFeature';
 import type { Game, Rivalry, Rung } from './types';
 
 export const LEAGUE_RUNGS: Rung[] = ['attacker', 'middle', 'defender', 'goalie'];
-export const LEAGUE_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const localStart = new Intl.DateTimeFormat('en-US', {timeZone:'America/Los_Angeles',weekday:'short',hour:'numeric',hourCycle:'h23'});
 export const leaguePercent = (value:number,total:number) => total ? Math.round(value/total*100) : 0;
 
@@ -18,7 +17,8 @@ export function leagueStats(games:Game[],rivalries:Rivalry[],period:LeaderPeriod
   const rungs:Record<Rung,number>={attacker:0,middle:0,defender:0,goalie:0};
   const types={regular:0,dunk:0,bank:0,combo:0,own:0};
   const days=Array<number>(7).fill(0),hours=Array<number>(24).fill(0),lengths=Array<number>(4).fill(0);
-  const activity=LEAGUE_DAYS.map(()=>Array<number>(24).fill(0));
+  const dayLabels=leagueDays(now).map(day=>day.slice(0,3));
+  const activity=dayLabels.map(()=>Array<number>(24).fill(0));
   const formats={singles:0,doubles:0,uneven:0},people=new Set<string>(),playedRivals=new Set<string>();
   const dates=new Map<string,number>(),scores=new Map<string,number>(),times:number[]=[];
   let goals=0,totalMs=0,timedGoals=0,close=0,comebacks=0,deuce=0,openerWins=0,openerGames=0,decided=0;
@@ -38,7 +38,7 @@ export function leagueStats(games:Game[],rivalries:Rivalry[],period:LeaderPeriod
     const start=Date.parse(game.started_at);
     if(Number.isFinite(start)&&start<=Date.parse(game.ended_at!)) {
       const parts=localStart.formatToParts(start),day=parts.find(p=>p.type==='weekday')!.value,hour=Number(parts.find(p=>p.type==='hour')!.value);
-      const weekday=LEAGUE_DAYS.indexOf(day);
+      const weekday=dayLabels.indexOf(day);
       days[weekday]++;hours[hour]++;activity[weekday][hour]++;
       const date=pacificDay(start);dates.set(date,(dates.get(date)??0)+1);
     }
@@ -60,7 +60,7 @@ export function leagueStats(games:Game[],rivalries:Rivalry[],period:LeaderPeriod
   const popular=[...scores].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0]??null;
   const busiest=[...dates].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0]??null;
   return {completedGames:completed,played:completed.length,goals,totalMs,players:people.size,rivalries:period==='all'?active.length:playedRivals.size,
-    rungs,types,days,hours,activity,lengths,formats,timedGames:times.length,medianMs,
+    rungs,types,dayLabels,days,hours,activity,lengths,formats,timedGames:times.length,medianMs,
     pace:totalMs?timedGoals/(totalMs/60000):null,goalsPerGame:completed.length?goals/completed.length:null,
     close,comebacks,deuce,openerWins,openerGames,decided,popular,busiest};
 }

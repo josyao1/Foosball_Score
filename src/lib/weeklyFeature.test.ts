@@ -123,3 +123,43 @@ it('does not let a future-dated unfinished game suppress an eligible personal su
  const feature=weeklyFeature(games,[r],DEFAULT_WEEKLY_SETTINGS,now);
  expect(personalMatchup(feature.candidates,'josh')?.rivalry.id).toBe('r');
 });
+
+it('keeps Dec 14–19 together and switches at Sunday midnight Pacific without gaps or overlap', () => {
+  const short = leagueWeek(Date.parse('2026-12-20T07:59:59.999Z'));
+  expect(short).toMatchObject({key:'2026-12-14', overrideKey:'2026-12-14', featureDay:'2026-12-18'});
+  expect(short.start).toBe(Date.parse('2026-12-14T08:00:00Z'));
+  expect(leagueWeek(short.start-1).end).toBe(short.start);
+  expect(leagueWeek(short.start,0).featureDay).toBeNull();
+  expect(short.end).toBe(Date.parse('2026-12-20T08:00:00Z'));
+  const sunday = leagueWeek(short.end, 0);
+  expect(sunday).toMatchObject({key:'2026-12-20', start:short.end, featureDay:'2026-12-20', isFeatureDay:true, overrideKey:'2026-12-21'});
+  expect(leagueWeek(sunday.start+86400000).key).toBe(sunday.key);
+  expect(leagueWeek(sunday.end-1).featureDay).toBe('2026-12-25');
+  expect(leagueWeek(sunday.end).key).toBe('2026-12-27');
+});
+it('keeps a Sunday pick on Monday and expires it the following Sunday', async () => {
+  vi.useFakeTimers();
+  const start = pacificMidnight('2026-12-27');
+  vi.setSystemTime(start+3600000);
+  const games = [game('saturday','r','2026-12-27T07:59:59Z'),game('sunday','r','2026-12-27T08:00:00Z')];
+  let raw:string|null=null;
+  const repo = new LocalRepository({getItem:()=>raw,setItem:(_k,v)=>{raw=v;}},{rivalries:[r],games});
+  const settings = {...DEFAULT_WEEKLY_SETTINGS,override_week:leagueWeek(start).overrideKey,game_id:'sunday'};
+  await repo.updateWeeklySettings(settings);
+  const saved = (await repo.load()).weekly_settings;
+  for (const date of [start,start+86400000]) {
+    const current = weeklyFeature(games,[r],saved,date);
+    expect(current.manualGame).toBe(true);
+    expect(current.weekGames.map(e=>e.game.id)).toEqual(['sunday']);
+  }
+  expect(weeklyFeature(games,[r],saved,pacificMidnight('2027-01-03')).manualGame).toBe(false);
+});
+it('uses Pacific midnight on both Sunday DST transitions', () => {
+  for (const [day,hours] of [['2027-03-14',167],['2027-11-07',169]] as const) {
+    const week = leagueWeek(pacificMidnight(day));
+    expect(week.key).toBe(day);
+    expect(week.end-week.start).toBe(hours*3600000);
+    expect(leagueWeek(week.end-1).key).toBe(day);
+    expect(leagueWeek(week.end).start).toBe(week.end);
+  }
+});

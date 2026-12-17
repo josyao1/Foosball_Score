@@ -1,3 +1,4 @@
+import { leagueDays } from '../lib/weeklyFeature';
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -44,7 +45,7 @@ export function EloWeeklyGames({impacts,weekStart}:{impacts:readonly EloGame[];w
     element.scrollTo({left:offset(element,next),behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   };
   return <section className="elo-weekly-games" aria-label="Biggest swings this week">
-    <header><h2>Biggest swings this week</h2><span>Since Monday · Pacific time</span></header>
+    <header><h2>Biggest swings this week</h2><span>Since {leagueDays(weekStart)[0]} · Pacific time</span></header>
     <p className="elo-impact-note">Ranked by the largest individual rating change.</p>
     {games.length?<div className="elo-impact-carousel"><ol ref={list} id={listId} className="elo-impact-grid" aria-label="Biggest rating swings" tabIndex={carousel?0:undefined} onKeyDown={event=>{
       if(!carousel||event.target!==event.currentTarget)return;

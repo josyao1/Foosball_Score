@@ -1,3 +1,4 @@
+import { leagueDays } from '../lib/weeklyFeature';
 import { SearchField } from '../components/SearchField';
 import { usePageState } from '../components/PageHistory';
 import { useMemo, useState, type CSSProperties } from 'react';
@@ -96,7 +97,7 @@ export function Compare(){
  const kits=[playerAppearance(left),playerAppearance(right)],scope=tab==='h2h'?model.h2h:model;
  const l=scope.left,r=scope.right;
  const ls=schedules.get(left.id),rs=schedules.get(right.id);
- const periodLabel=period==='all'?'All time':period==='week'?'Since Monday':'This month';
+ const periodLabel=period==='all'?'All time':period==='week'?`Since ${leagueDays(now)[0]}`:'This month';
  const count=(s:ComparisonStats,key:'goals'|'dunks'|'banks'|'ownGoals')=>perGame?(s.scoringGames?s[({goals:'rateGoals',dunks:'rateDunks',banks:'rateBanks',ownGoals:'rateOwnGoals'} as const)[key]]/s.scoringGames:null):s[key];
  const countText=(n:number|null)=>n===null?'—':perGame?n.toFixed(2):n.toLocaleString();
  const totalMeetings=model.h2h.left.played;

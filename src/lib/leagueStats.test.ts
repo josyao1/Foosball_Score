@@ -32,3 +32,12 @@ it('measures comebacks, close finishes and opening-goal wins from the actual sco
  const oneGoal=game('one','2026-12-01T21:00:00Z',[[]]);
  expect(leagueStats([oneGoal],rivals,'all',now).close).toBe(0);
 });
+
+it('orders the activity chart from Sunday and excludes the previous Saturday',()=>{
+ const now=Date.parse('2026-12-28T23:00:00Z');
+ const stats=leagueStats([game('sat','2026-12-27T07:55:00Z'),game('sun','2026-12-27T08:00:00Z'),game('mon','2026-12-28T22:00:00Z')],rivals,'week',now);
+ expect(stats.dayLabels).toEqual(['Sun','Mon','Tue','Wed','Thu','Fri','Sat']);
+ expect(stats.days).toEqual([1,1,0,0,0,0,0]);
+ expect(stats.activity[0][0]).toBe(1);
+ expect(stats.activity[1][14]).toBe(1);
+});

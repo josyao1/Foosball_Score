@@ -13,10 +13,10 @@ export function WeeklySettings() {
   const [draft, setDraft] = useState<Settings | null>(null);
   const [notice, setNotice] = useState(''), [error, setError] = useState('');
   const current = draft ?? feature.settings;
-  const currentOverride = current.override_week === feature.week.key;
+  const currentOverride = current.override_week === feature.week.overrideKey;
   function edit(patch: Partial<Settings>) { setNotice(''); setDraft({...current, ...patch}); }
   function choose(patch: Partial<Settings>) {
-    edit({ ...(!currentOverride ? {rivalry_id:null,game_id:null} : {}), override_week:feature.week.key, ...patch });
+    edit({ ...(!currentOverride ? {rivalry_id:null,game_id:null} : {}), override_week:feature.week.overrideKey, ...patch });
   }
   async function save() {
     setError(''); setNotice('');
@@ -24,7 +24,7 @@ export function WeeklySettings() {
     catch (e) { setError(e instanceof Error ? e.message : 'Could not save the weekly feature.'); }
   }
   return <section className="weekly-settings" aria-label="Weekly feature settings">
-    <p>Two weekly picks for everyone. Weeks run Monday–Sunday, Pacific time. Manual picks last for this week only.</p>
+    <p>Two weekly picks for everyone. This week runs from {gameDate(feature.week.start)} through {gameDate(feature.week.end - 1)}, Pacific time. Manual picks last for this week only.</p>
     <div className="weekly-settings-fields">
       <label className="weekly-enabled"><input type="checkbox" checked={current.enabled} disabled={store.busy} onChange={e => edit({enabled:e.target.checked})}/>Show the weekly feature</label>
       <label>Feature day<select aria-label="Feature day" value={current.weekday} disabled={store.busy} onChange={e => edit({weekday:Number(e.target.value)})}>{WEEKDAYS.map((day, index) => <option key={day} value={index}>{day}</option>)}</select><small>The banner stays on Home; the popup appears once on this day.</small></label>
@@ -42,7 +42,7 @@ export function WeeklySettings() {
       <button className="text-button" disabled={store.busy} onClick={() => edit({override_week:null,rivalry_id:null,game_id:null})}>Use automatic picks</button>
     </div>
     <h3>Current feature</h3><WeeklyFeatureCards feature={feature}/>
-    <details className="weekly-method"><summary>How the matchup is picked</summary><p>Ranked games contribute intensity, close finishes and even win records. A larger sample counts more than a one-off result. Players must have played in the last 30 days. Rivalries lose 45 points after a meeting in the last day, 30 within three days, or 15 within a week. Live matchups are excluded. Game-quality evidence is fixed on Monday; the recent-play penalty updates so a played recommendation can make room for another matchup. Near-equal contenders rotate weekly.</p>
+    <details className="weekly-method"><summary>How the matchup is picked</summary><p>Ranked games contribute intensity, close finishes and even win records. A larger sample counts more than a one-off result. Players must have played in the last 30 days. Rivalries lose 45 points after a meeting in the last day, 30 within three days, or 15 within a week. Live matchups are excluded. Game quality is fixed at the start of the week. The recent-play penalty updates so a played recommendation can make room for another matchup. Near-equal contenders rotate weekly.</p>
     </details>
   </section>;
 }

@@ -31,6 +31,7 @@ function applyWidth(width:number,height=640) {
 
 it.each([320,375,390,600,700,701,1024,1280,1440])('keeps filters, cards and navigation constrained at %ipx',async width=>{
   vi.spyOn(window,'scrollTo').mockImplementation(()=>{});
+  vi.spyOn(Date,'now').mockReturnValue(Date.parse('2027-01-03T08:00:00Z'));
   applyWidth(width);
   const {container}=render(<MemoryRouter initialEntries={['/leaderboard']}><App/></MemoryRouter>);
   await screen.findByRole('heading',{name:'Leaderboard'});
@@ -51,7 +52,7 @@ it.each([320,375,390,600,700,701,1024,1280,1440])('keeps filters, cards and navi
   if(width<=600) {
     expect(css('.leader-heading').marginTop).toBe('0px');
     expect(container.querySelector('.leader-scope')).toBeNull();
-    expect(screen.getByLabelText('Leaderboard period').getAttribute('aria-description')).toBe('Since Monday, Pacific time · All formats');
+    expect(screen.getByLabelText('Leaderboard period').getAttribute('aria-description')).toBe('Since Sunday, Pacific time · All formats');
     expect(css('.profile-picker').maxWidth).toBe(width<=380?'116px':'145px');
   }
   expect(container.querySelectorAll('.shell-sidebar nav a')).toHaveLength(13);

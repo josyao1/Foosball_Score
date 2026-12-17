@@ -16,17 +16,10 @@ import { isTournamentScheduled, localDateTime } from "../lib/tournamentSchedule"
 import { seedEntries, eloSeedDescription, type Seeding } from "../lib/tournamentSeeding";
 import { useElo } from "../lib/useElo";
 import { saveTournamentSlackDefault, tournamentSlackDefault } from "../lib/useGameSlackChoice";
+import { leagueWeek } from "../lib/weeklyFeature";
+import { dateFormatter } from "../lib/time";
 
-function week() {
-  const date = new Date(
-    new Date().toLocaleString("en-US", { timeZone: "America/Los_Angeles" }),
-  );
-  date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
-  return (
-    "Week of " +
-    date.toLocaleDateString("en-US", { month: "short", day: "numeric" })
-  );
-}
+const weekDate = dateFormatter({ month: "short", day: "numeric" });
 const lengths = [1,3,5,7] as const;
 const methods: readonly Seeding[] = ["Elo","Random","Manual"];
 
@@ -78,7 +71,7 @@ export function TournamentSetup({initial, close, Draw}:{
 
   const [t,set] = useState<Tournament>(() => initial
     ? {...initial, entries:initial.entries.map(refreshTeam)}
-    : {id:crypto.randomUUID(), revision:0, name:week(), created:new Date().toISOString(),
+    : {id:crypto.randomUUID(), revision:0, name:"Week of " + weekDate(leagueWeek(Date.now()).start), created:new Date().toISOString(),
        entries:seedEntries(defaults,"Elo"), seeding:"Elo", double:false, best:1, rounds:{}, forfeits:{}});
   const [pool,setPool] = useState<Entry[]>(() => initial ? t.entries.flatMap(members) : []);
   const [step,setStep] = useState<Step>("settings");
