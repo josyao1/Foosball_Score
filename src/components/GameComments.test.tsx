@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import {it,expect,afterEach} from 'vitest';
-import {render,screen,fireEvent,waitFor,cleanup} from '@testing-library/react';
+import {render,screen,fireEvent,waitFor,cleanup,within} from '@testing-library/react';
+import {COMMENT_EMOJIS} from '../lib/commentEmojis';
 import {MemoryRouter} from 'react-router-dom';
 import {CommentsJump,GameComments} from './GameComments';
 import {GameCommentsProvider} from '../lib/useGameComments';
@@ -52,19 +53,23 @@ it('sends a supplied image from the picker while preserving draft and supports r
  render(<MemoryRouter><GameCommentsProvider game={game} rivalry={rivalry} players={[player]} repository={repo}><GameComments/></GameCommentsProvider></MemoryRouter>);
  await screen.findByRole('button',{name:'Send :frank-good-boy:'});
  fireEvent.change(screen.getByLabelText('Add a comment'),{target:{value:'my draft'}});
- fireEvent.click(screen.getByRole('button',{name:'More emojis'}));
- fireEvent.change(screen.getByLabelText('Find emoji'),{target:{value:':hunrgy-max:'}});
- fireEvent.click(screen.getByRole('button',{name:'Send :hunrgy-max:'}));
+ const quick=within(screen.getByRole('group',{name:'Quick emojis'}));
+ const labels=()=>quick.getAllByRole('button',{name:/^Send :/}).map(b=>b.getAttribute('aria-label'));
+ const expected=COMMENT_EMOJIS.filter(e=>e.enabled).map(e=>'Send :'+e.shortcode+':');
+ expect(labels()).toEqual(expected);
+ fireEvent.click(quick.getByRole('button',{name:'Send :hunrgy-max:'}));
  const sent=await screen.findByRole('img',{name:':hunrgy-max:'});
  expect(sent.getAttribute('src')).toBe('/emojis/v1/hunrgy-max.png');
- expect(screen.getByRole('button',{name:'Send :hunrgy-max:'})).toBeTruthy();
+ expect(labels()).toEqual(expected);
  expect((screen.getByLabelText('Add a comment') as HTMLTextAreaElement).value).toBe('my draft');
  expect(screen.queryByRole('button',{name:'Edit comment'})).toBeNull();
  fireEvent.click(screen.getByRole('button',{name:'Delete comment'}));fireEvent.click(screen.getByRole('button',{name:'Remove'}));
  await screen.findByText('Be the first to comment.');expect(screen.queryByRole('article')).toBeNull();expect(screen.queryByRole('img',{name:':hunrgy-max:'})).toBeNull();
- fireEvent.click(screen.getByRole('button',{name:'More emojis'}));
- fireEvent.change(screen.getByLabelText('Find emoji'),{target:{value:'shell'}});
- expect(screen.getByRole('button',{name:'Send :max-shell:'})).toBeTruthy();
+ fireEvent.click(quick.getByRole('button',{name:'Search emojis'}));
+ fireEvent.change(screen.getByLabelText('Find emoji'),{target:{value:':max-shell:'}});
+ const picker=within(screen.getByRole('dialog'));
+ expect(picker.getByRole('button',{name:'Send :max-shell:'})).toBeTruthy();
+ expect(picker.queryByRole('button',{name:'Send :hunrgy-max:'})).toBeNull();
 });
 
 it('hides deleted parents and their quotes while keeping replies and drafts',async()=>{
