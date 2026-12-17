@@ -399,7 +399,7 @@ export function Tournaments() {
       label?: string;
     } | null>(null);
   const [editingDetails, setEditingDetails] = useState(false);
-  const [queueOpen, setQueueOpen] = useState(false);
+  const [queueOpen, setQueueOpen] = useState(() => !id && window.location.search.includes('upNext=1'));
   const [starting, setStarting] = useState(false);
   const [forfeiting, setForfeiting] = useState<Match | null>(null);
   const profile = useProfile(),

@@ -1,57 +1,23 @@
-import type { Data, Game, Rivalry } from "./types";
-
-// A few local practice results give the pairing controls a range of real computed ratings.
+// Isolated review fixture for the three Dec 17 draws. No production IDs or connection.
+import type {Data, Game, Rivalry, Player} from './types';
+import type {Tournament} from './tournaments';
 export function sampleLeague(): Data {
-  const created_at = "2026-01-01T12:00:00Z";
-  const players = [
-    "Andrew",
-    "Josh",
-    "Drew",
-    "Frank",
-    "Chris",
-    "Brooks",
-    "Joanna",
-    "Senara",
-  ].map((name) => ({ name, id: crypto.randomUUID(), created_at }));
-  const games: Game[] = [],
-    rivalries: Rivalry[] = [];
-  for (let i = 0; i < players.length; i++)
-    for (let j = i + 1; j < players.length; j++) {
-      const a = players[i],
-        b = players[j],
-        id = crypto.randomUUID();
-      rivalries.push({
-        id,
-        created_at,
-        player_a: a.name,
-        player_b: b.name,
-        members: { a: [a], b: [b] },
-      });
-      // Give the local preview both featured series and short matchups.
-      const rounds = i === 0 ? [0, 24, 11, 5][j] ?? 1 : 1;
-      for (let round = 0; round < rounds; round++) {
-        const interval = 30000 + ((i + j + round) % 6) * 7000;
-        const started_at = new Date(
-          Date.parse(created_at) + games.length * 1200000,
-        ).toISOString();
-        games.push({
-          id: crypto.randomUUID(),
-          rivalry_id: id,
-          revision: 1,
-          started_at,
-          ended_at: new Date(Date.parse(started_at) + 7 * interval + 10000).toISOString(),
-          goals: Array.from({ length: 7 }, (_, n) => ({
-            id: crypto.randomUUID(),
-            actor_side: (n < 2) !== (round % 3 === 1) ? "b" : "a",
-            rung: "attacker",
-            flags: [],
-            elapsed_ms: (n + 1) * interval,
-            occurred_at: new Date(
-              Date.parse(started_at) + (n + 1) * interval,
-            ).toISOString(),
-          })),
-        });
-      }
-    }
-  return { players, games, rivalries };
+  const players: Player[] = [{"name":"chris","id":"chris","created_at":"2026-12-01T00:00:00Z","appearance":{"trim":"#fdb515","color":"#003262","letters":"LC1","lettering":"#bc9b6a","subtitle":""}},{"name":"jeremy","id":"jeremy","created_at":"2026-12-01T00:00:00Z"},{"name":"brooks","id":"brooks","created_at":"2026-12-01T00:00:00Z"},{"name":"josh","id":"josh","created_at":"2026-12-01T00:00:00Z"},{"name":"aiden","id":"aiden","created_at":"2026-12-01T00:00:00Z"},{"name":"drew","id":"drew","created_at":"2026-12-01T00:00:00Z","appearance":{"trim":"#ffffff","color":"#00356b","letters":"TE","lettering":"#FFFFFF","subtitle":""}},{"name":"frank","id":"frank","created_at":"2026-12-01T00:00:00Z"},{"name":"thomas","id":"thomas","created_at":"2026-12-01T00:00:00Z"},{"name":"kevin","id":"kevin","created_at":"2026-12-01T00:00:00Z"},{"name":"andrew","id":"andrew","created_at":"2026-12-01T00:00:00Z"},{"name":"max","id":"max","created_at":"2026-12-01T00:00:00Z","appearance":{"trim":"#FFD100","color":"#2774AE","letters":"RSLN","lettering":"#FFD100","subtitle":""}}];
+  const tournaments: Tournament[] = [{"id":"random","best":1,"name":"Inaugural Random Tourney","double":true,"rounds":{},"created":"2026-12-08T06:38:37.881Z","entries":[{"id":"chris","name":"chris","penalty":0,"rating":1500},{"id":"jeremy","name":"jeremy","penalty":0,"rating":1500},{"id":"brooks","name":"brooks","penalty":0,"rating":1500},{"id":"josh","name":"josh","penalty":0,"rating":1500},{"id":"aiden","name":"aiden","penalty":0,"rating":1500},{"id":"drew","name":"drew","penalty":0,"rating":1500},{"id":"frank","name":"frank","penalty":0,"rating":1500},{"id":"thomas","name":"thomas","penalty":0,"rating":1500},{"id":"kevin","name":"kevin","penalty":0,"rating":1500},{"id":"andrew","name":"andrew","penalty":0,"rating":1500},{"id":"max","name":"max","penalty":0,"rating":1500}],"forfeits":{"L2-3":"kevin","L3-0":"jeremy"},"revision":245},{"id":"ranked","best":1,"name":"Inaugural RANKED Tournament","double":true,"rounds":{"Final":3,"Semifinals":3,"Final reset":3,"Grand final":3},"created":"2026-12-08T18:24:42.831Z","entries":[{"id":"andrew","name":"andrew","penalty":0,"rating":1500},{"id":"kevin","name":"kevin","penalty":0,"rating":1500},{"id":"brooks","name":"brooks","penalty":0,"rating":1500},{"id":"josh","name":"josh","penalty":0,"rating":1500},{"id":"chris","name":"chris","penalty":0,"rating":1500},{"id":"drew","name":"drew","penalty":0,"rating":1500},{"id":"max","name":"max","penalty":0,"rating":1500},{"id":"aiden","name":"aiden","penalty":0,"rating":1500},{"id":"frank","name":"frank","penalty":0,"rating":1500},{"id":"jeremy","name":"jeremy","penalty":0,"rating":1500},{"id":"thomas","name":"thomas","penalty":0,"rating":1500}],"seeding":"Elo","forfeits":{"L3-0":"kevin","W2-2":"kevin"},"revision":187},{"id":"duos","best":1,"name":"Inaugural DUOs Tournament","double":true,"rounds":{"Grand final":3},"created":"2026-12-09T19:33:14.542Z","doubles":true,"entries":[{"id":"drew+thomas","name":"drew & thomas","penalty":0,"rating":3000,"members":[{"id":"drew","name":"drew","penalty":0,"rating":1500},{"id":"thomas","name":"thomas","penalty":0,"rating":1500}]},{"id":"frank+josh","name":"josh & frank","penalty":0,"rating":3000,"members":[{"id":"josh","name":"josh","penalty":0,"rating":1500},{"id":"frank","name":"frank","penalty":0,"rating":1500}]},{"id":"aiden+andrew","name":"andrew & aiden","penalty":0,"rating":3000,"members":[{"id":"andrew","name":"andrew","penalty":0,"rating":1500},{"id":"aiden","name":"aiden","penalty":0,"rating":1500}]},{"id":"brooks+max","name":"brooks & max","penalty":0,"rating":3000,"members":[{"id":"brooks","name":"brooks","penalty":0,"rating":1500},{"id":"max","name":"max","penalty":0,"rating":1500}]},{"id":"chris+jeremy","name":"chris & jeremy","penalty":0,"rating":3000,"members":[{"id":"chris","name":"chris","penalty":0,"rating":1500},{"id":"jeremy","name":"jeremy","penalty":0,"rating":1500}]}],"pairing":"Balanced","seeding":"Random","forfeits":{},"revision":25,"starts_at":"2026-12-15T19:33:00.000Z"}];
+  const series = [{"id":"random","a":"frank","b":"andrew","match":"W1-5","number":1,"start":{"a":0,"b":0},"scores":"bbbbabbbbbb","started_at":"2026-12-08T20:57:40.932Z","ended_at":"2026-12-08T21:03:46.670Z"},{"id":"random","a":"thomas","b":"kevin","match":"W1-1","number":1,"start":{"a":0,"b":0},"scores":"bbbbbbbaBBbabb","started_at":"2026-12-08T21:04:38.323Z","ended_at":"2026-12-08T21:12:47.344Z"},{"id":"random","a":"drew","b":"max","match":"W1-7","number":1,"start":{"a":0,"b":0},"scores":"abaabbbabbbabbab","started_at":"2026-12-08T21:13:14.637Z","ended_at":"2026-12-08T21:20:36.028Z"},{"id":"random","a":"josh","b":"aiden","match":"W2-1","number":1,"start":{"a":0,"b":0},"scores":"abbbaaaaaaaaa","started_at":"2026-12-08T21:36:56.765Z","ended_at":"2026-12-08T21:42:07.993Z"},{"id":"random","a":"brooks","b":"max","match":"W2-3","number":1,"start":{"a":0,"b":0},"scores":"baaaaaaaabAaa","started_at":"2026-12-08T23:08:41.262Z","ended_at":"2026-12-08T23:15:16.377Z"},{"id":"ranked","a":"max","b":"jeremy","match":"W1-5","number":1,"start":{"a":0,"b":0},"scores":"bababbabaaabbabbaabb","started_at":"2026-12-08T23:15:48.902Z","ended_at":"2026-12-08T23:22:28.770Z"},{"id":"random","a":"frank","b":"aiden","match":"L2-2","number":1,"start":{"a":0,"b":0},"scores":"ababaabbaaaaaa","started_at":"2026-12-08T23:23:19.326Z","ended_at":"2026-12-08T23:32:47.043Z"},{"id":"ranked","a":"drew","b":"thomas","match":"W1-7","number":1,"start":{"a":0,"b":0},"scores":"abbaabaaaaabbaa","started_at":"2026-12-08T23:33:29.548Z","ended_at":"2026-12-08T23:42:28.791Z"},{"id":"random","a":"jeremy","b":"andrew","match":"W2-2","number":1,"start":{"a":0,"b":0},"scores":"bbbbabbbbbb","started_at":"2026-12-09T00:46:07.532Z","ended_at":"2026-12-09T00:49:49.373Z"},{"id":"random","a":"brooks","b":"andrew","match":"W3-1","number":1,"start":{"a":0,"b":0},"scores":"abbaaaabbababbbbab","started_at":"2026-12-09T00:57:39.507Z","ended_at":"2026-12-09T01:05:47.015Z"},{"id":"ranked","a":"chris","b":"josh","match":"W2-1","number":1,"start":{"a":0,"b":0},"scores":"aabbbaaabbbbaaaabbaa","started_at":"2026-12-09T01:39:58.938Z","ended_at":"2026-12-09T01:54:32.358Z"},{"id":"ranked","a":"drew","b":"brooks","match":"W2-3","number":1,"start":{"a":0,"b":0},"scores":"abbbaBbaaabbbbabb","started_at":"2026-12-09T20:41:05.715Z","ended_at":"2026-12-09T20:46:57.136Z"},{"id":"random","a":"chris","b":"kevin","match":"W2-0","number":1,"start":{"a":0,"b":0},"scores":"abbabaaabbabaaaa","started_at":"2026-12-09T20:56:23.714Z","ended_at":"2026-12-09T21:04:56.921Z"},{"id":"ranked","a":"frank","b":"aiden","match":"W1-1","number":1,"start":{"a":0,"b":0},"scores":"baabaababbbabaabbb","started_at":"2026-12-09T21:46:43.125Z","ended_at":"2026-12-09T21:55:37.291Z"},{"id":"ranked","a":"frank","b":"drew","match":"L2-0","number":1,"start":{"a":0,"b":0},"scores":"ababaabbbbaabbabab","started_at":"2026-12-09T22:16:13.964Z","ended_at":"2026-12-09T22:25:36.031Z"},{"id":"ranked","a":"aiden","b":"andrew","match":"W2-0","number":1,"start":{"a":0,"b":0},"scores":"bbbbaaabbbbbb","started_at":"2026-12-10T00:08:53.512Z","ended_at":"2026-12-10T00:14:30.728Z"},{"id":"ranked","a":"chris","b":"andrew","match":"W3-0","number":1,"start":{"a":0,"b":0},"scores":"bbbbabbbbabb","started_at":"2026-12-10T00:15:07.292Z","ended_at":"2026-12-10T00:20:00.173Z"},{"id":"random","a":"frank","b":"drew","match":"L3-1","number":1,"start":{"a":0,"b":0},"scores":"aaaaabbbaaabaa","started_at":"2026-12-14T21:28:15.610Z","ended_at":"2026-12-14T21:38:07.587Z"},{"id":"random","a":"max","b":"thomas","match":"L2-0","number":1,"start":{"a":0,"b":0},"scores":"aaababbaabbbaaaba","started_at":"2026-12-15T23:20:26.257Z","ended_at":"2026-12-15T23:27:41.847Z"},{"id":"duos","a":"frank+josh","b":"aiden+andrew","match":"W2-1","number":1,"start":{"a":0,"b":0},"scores":"babaaabbababbAbab","started_at":"2026-12-15T23:59:48.418Z","ended_at":"2026-12-16T00:08:11.483Z"},{"id":"ranked","a":"max","b":"josh","match":"L2-2","number":1,"start":{"a":0,"b":0},"scores":"bbbabbbbbabab","started_at":"2026-12-16T21:08:05.848Z","ended_at":"2026-12-16T21:13:29.630Z"},{"id":"random","a":"brooks","b":"max","match":"L4-0","number":1,"start":{"a":0,"b":0},"scores":"babbaaababaaaaa","started_at":"2026-12-16T21:31:28.562Z","ended_at":"2026-12-16T21:38:36.569Z"},{"id":"random","a":"chris","b":"josh","match":"W3-0","number":1,"start":{"a":0,"b":0},"scores":"abaabbbbbabaabbb","started_at":"2026-12-17T00:10:33.164Z","ended_at":"2026-12-17T00:17:37.589Z"},{"id":"random","a":"frank","b":"chris","match":"L4-1","number":1,"start":{"a":0,"b":0},"scores":"aBbabababAabbbabb","started_at":"2026-12-17T00:35:36.917Z","ended_at":"2026-12-17T00:44:51.032Z"},{"id":"ranked","a":"jeremy","b":"brooks","match":"W3-1","number":1,"start":{"a":0,"b":0},"scores":"bbbbbbaabbbab","started_at":"2026-12-17T00:45:13.134Z","ended_at":"2026-12-17T00:51:53.204Z"},{"id":"random","a":"chris","b":"brooks","match":"L5-0","number":1,"start":{"a":0,"b":0},"scores":"abbbbaabbbaaaaaaa","started_at":"2026-12-17T00:58:35.203Z","ended_at":"2026-12-17T01:05:13.617Z"}];
+  const rivalries: Rivalry[] = [];
+  const side = (id:string) => id.split('+').map(key=>players.find(p=>p.id===key)!);
+  const games = series.map(({scores,started_at,ended_at,...tournament}, index):Game=>{
+    const id = 'match-' + index;
+    const a=side(tournament.a), b=side(tournament.b);
+    const rivalry_id = [tournament.a,tournament.b].join('-');
+    if(!rivalries.some(r=>r.id===rivalry_id))rivalries.push({id:rivalry_id,created_at:started_at,
+      player_a:a.map(p=>p.name).join(' and '),player_b:b.map(p=>p.name).join(' and '),members:{a,b}});
+    return {id,rivalry_id,revision:1,started_at,ended_at,tournament,
+      goals:[...scores].map((s,i)=>({
+        id:id+'-'+i, actor_side:s.toLowerCase()==='a'?'a':'b', flags:s===s.toUpperCase()?['own_goal']:[],
+        rung:'attacker',elapsed_ms:(i+1)*1000,occurred_at:started_at,
+      }))};
+  });
+  return {players,tournaments,games,rivalries};
 }

@@ -12,6 +12,7 @@ import "./live-scoring.css";
 import "./scroll-behavior.css";
 import "./mobile.css";
 retireRecordPreview();
+if (!localStorage.getItem('tabletalk.profile.v1')) localStorage.setItem('tabletalk.profile.v1','josh');
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
