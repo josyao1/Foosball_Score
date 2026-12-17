@@ -8,7 +8,7 @@ export function CommentEmojiPicker({onSend,disabled}:{onSend:(id:string)=>void;d
  const [open,setOpen]=useState(false),[query,setQuery]=useState('');
  const [recent,setRecent]=useState<string[]>(()=>{try{const value=JSON.parse(localStorage.getItem('tabletalk.emoji-recents')??'[]');return Array.isArray(value)?value.filter(id=>typeof id==='string'):[];}catch{return [];}});
  const choices=COMMENT_EMOJIS.filter(e=>e.enabled).sort((a,b)=>{const ai=recent.indexOf(a.id),bi=recent.indexOf(b.id);return (ai<0?100+a.sortOrder:ai)-(bi<0?100+b.sortOrder:bi);});
- const search=query.trim().toLowerCase();
+ const search=query.trim().toLowerCase().replace(/^:|:$/g,'');
  const matches=choices.filter(e=>`${e.shortcode} ${e.label}`.includes(search));
  function send(id:string){if(disabled)return;const next=[id,...recent.filter(r=>r!==id)].slice(0,6);setRecent(next);try{localStorage.setItem('tabletalk.emoji-recents',JSON.stringify(next));}catch{}setOpen(false);onSend(id);}
  return <><div className="comment-emoji-toolbar" aria-label="Quick emojis">
