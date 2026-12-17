@@ -24,7 +24,7 @@
 @media(min-width:851px){
  .race-main .division-upset-watch{grid-column:2;margin:0;border:0;padding:0}
  .race-main .division-upset-watch h2{font-size:18px}
- .race-main .division-upset-watch header p,.race-main .upset-watch-matchup small{display:none}
+ .race-main .upset-watch-matchup small{display:none}
  .race-main .division-upset-watch a{padding:9px 0;grid-template-columns:24px 1fr auto 14px;gap:7px}
  .race-main .division-upset-watch .player-jersey{width:24px}
  .race-main .upset-watch-matchup{font-size:12px}

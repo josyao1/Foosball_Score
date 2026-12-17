@@ -33,10 +33,7 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
   const selected=[...records.d1,...records.d2].find(row=>row.player.id===selectedId);
   const matches=selected?.matches.filter(m=>!opponent||opponent.id===m.opponent.id)??[];
   const upsets=<section className="division-upset-watch" aria-labelledby="upset-watch-title">
-      <header>
-        <h2 id="upset-watch-title">Closest to a first upset</h2>
-        <p>Each D2 player’s closest loss against a D1 opponent they’ve yet to beat.</p>
-      </header>
+      <h2 id="upset-watch-title">Closest to a first upset</h2>
       {records.upsetWatch.length ? <ol>{records.upsetWatch.map(entry=><li key={entry.game.id}>
         <Link to={`/game/${entry.game.id}`}>
           <PlayerJersey name={entry.challenger.name} appearance={playerAppearance(entry.challenger)} decorative/>
@@ -83,7 +80,7 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
         {!records[division].length && <p className="division-roster-empty">No players in this division yet.</p>}
       </section>)}
     </div>
-    <p className="division-promotion-note">Beat 4 unique Division 1 players for promotion. Andrew counts as 3.</p>{upsets}</>}
+    {upsets}</>}
     {selected && <Dialog title={`${selected.player.name} · Cross-division matches`} className="division-matches-dialog" closeOnBackdrop onClose={()=>{setSelectedId(null);setOpponent(undefined);}}>
       <p className="division-matches-summary">{opponent?<>vs {opponent.name} · {matches.length} {matches.length===1?'game':'games'}</>:<>vs Division {playerDivision(selected.player)==='d1'?2:1} · {selected.wins}W–{selected.losses}L{selected.draws?` · ${selected.draws} ${selected.draws===1?'draw':'draws'}`:''}</>}</p>
       {matches.length ? <ol className="division-matches-list">{matches.map(match=><li key={match.game.id}>

@@ -29,7 +29,7 @@ it('shows both rosters, the selected player and honest empty records',()=>{
   expect(d1.getByText('josh')).toBeTruthy();expect(d1.getByText('You')).toBeTruthy();
   expect(d2.getByText('max')).toBeTruthy();expect(d2.getByText('Yet to play')).toBeTruthy();
   expect(d2.getByText('0/4 beaten')).toBeTruthy();
-  expect(screen.getByText('Beat 4 unique Division 1 players for promotion. Andrew counts as 3.')).toBeTruthy();
+  expect(screen.queryByText(/Beat 4 unique Division 1 players/)).toBeNull();
   expect(screen.getByText('0 cross-division games')).toBeTruthy();
   expect(screen.queryByText(/NaN|Infinity/)).toBeNull();
   fireEvent.click(d1.getByRole('button',{name:'View josh’s cross-division matches'}));
@@ -54,7 +54,7 @@ it('links a near upset to its game with the Division 2 player and score first',(
   try {
     render(<MemoryRouter><Divisions/></MemoryRouter>);
     const watch=within(screen.getByRole('region',{name:'Closest to a first upset'}));
-    expect(screen.queryByText('Division 2’s closest calls against Division 1, chasing an upset.')).toBeNull();
+    expect(watch.queryByText(/Each D2 player’s closest loss/)).toBeNull();
     expect(watch.getByRole('link').getAttribute('href')).toBe('/game/near-upset');
     expect(watch.getByText('8–10')).toBeTruthy();
     expect(watch.getByText('Lost by 2 goals')).toBeTruthy();
@@ -78,6 +78,5 @@ it('updates a D2 player progress after beating Andrew without promoting the play
     const d2=within(screen.getByRole('region',{name:'Division 2 roster'}));
     expect(d2.getByText('3/4 beaten')).toBeTruthy();
     expect(d2.getByText('max')).toBeTruthy();
-    expect(screen.getByText('Beat 4 unique Division 1 players for promotion. Andrew counts as 3.')).toBeTruthy();
   } finally {state.games=[];}
 });
