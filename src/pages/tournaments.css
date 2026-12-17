@@ -942,6 +942,16 @@ dialog.cup-up-next {
 }
 .cup-up-next .cup-fixture + .cup-fixture { border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent); }
 .cup-up-next .cup-fixture > div { gap:4px; }
+.cup-next-opponents {
+  display:flex;
+  flex-wrap:wrap;
+  gap:2px 16px;
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.4;
+}
+.cup-next-opponents strong { font-weight:600; }
+.cup-next-opponents > span { min-width:0; }
 .cup-up-next .cup-fixture small:not(.cup-you) { font-size:11px; }
 .cup-up-next .cup-fixture .cup-pair { font-size:14px; gap:7px; }
 .cup-up-next .cup-fixture .cup-person .player-jersey { width:25px; flex:none; }

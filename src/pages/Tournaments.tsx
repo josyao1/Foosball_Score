@@ -36,7 +36,7 @@ import { TournamentStart } from "../components/TournamentStart";
 import { isTournamentScheduled, localDateTime } from '../lib/tournamentSchedule';
 import { useTournamentClock } from '../lib/useTournamentClock';
 import { gameDate } from '../lib/time';
-import { entryForPlayer, liveGame, nextSeries, seriesLabel, startLabel } from '../lib/tournamentView';
+import { entryForPlayer, liveGame, nextSeries, seriesLabel, startLabel, waitingOpponents } from '../lib/tournamentView';
 import "./tournaments.css";
 
 function YouMarker() {
@@ -255,22 +255,29 @@ function LiveActions({ game, mine }: { game: Game; mine: boolean }) {
   </span>;
 }
 
-function Fixtures({ t, items, playerEntry, play, busy, compact }: {
+function Fixtures({ t, items, playerEntry, play, busy, compact, matches }: {
   t: Tournament;
   items: Match[];
   playerEntry?: string;
   play: (match: Match, draw: Tournament) => void;
   busy: boolean;
   compact?: boolean;
+  matches?: Match[];
 }) {
+  const opponents = matches && waitingOpponents(t, matches);
   return <div className="cup-queue">
     {items.map(m => {
       const game = liveGame(m);
+      const next = opponents?.get(m.id);
       const mine = !!playerEntry && (m.a === playerEntry || m.b === playerEntry);
       return <div key={m.id} className={'cup-fixture' + (mine ? ' cup-mine' : '')}>
         <div>
           <small>{game && 'Live · '}{roundLabel(m.round)}{m.best > 1 && ' · ' + seriesLabel(m)}</small>
           <Pair t={t} m={m} playerEntry={playerEntry}/>
+          {next && <div className="cup-next-opponents">
+            {next.winner && <span>Winner plays <strong>{next.winner}</strong></span>}
+            {next.loser && <span>Loser plays <strong>{next.loser}</strong></span>}
+          </div>}
         </div>
         {game ? <LiveActions game={game} mine={mine}/> :
           <button className={mine ? "button primary" : "button secondary"} disabled={busy}
@@ -445,7 +452,7 @@ export function Tournaments() {
     const playerEntry = entryForPlayer(t, me)?.id;
     const involvesMe = (m: Match) => !!playerEntry && (m.a === playerEntry || m.b === playerEntry);
     const items = matches.filter(m => m.ready).sort((a,b) => Number(involvesMe(b))-Number(involvesMe(a)));
-    return items.length ? [{t, items, playerEntry, mine: involvesMe(items[0])}] : [];
+    return items.length ? [{t, items, matches, playerEntry, mine: involvesMe(items[0])}] : [];
   }).sort((a,b) => Number(b.mine)-Number(a.mine));
   const queueCount = queue.reduce((sum, group) => sum + group.items.length, 0);
   const ready = current?.matches.filter((m) => m.ready) ?? [];

@@ -18,8 +18,7 @@ export function entryForPlayer(t: Tournament, playerId?: string) {
 
 // A lower-bracket slot fed from the main draw gets the loser. A bye can
 // forward an undecided slot, so follow it to the actual deciding series.
-function decidingSeries(matches: Match[], next: Match, slot: number) {
-  const byId = new Map(matches.map(m => [m.id, m]));
+function decidingSeries(byId: Map<string, Match>, next: Match, slot: number) {
   let target = next;
   let source = byId.get(target.sources[slot]);
   while (source?.bye) {
@@ -28,6 +27,25 @@ function decidingSeries(matches: Match[], next: Match, slot: number) {
   }
   if (!source) return;
   return { match: source, loser: target.group === 'Lower' && source.group === 'Winners' };
+}
+
+// Work backwards from a waiting player so we never guess an undecided opponent.
+export function waitingOpponents(t: Tournament, matches: Match[]) {
+  const byId = new Map(matches.map(m => [m.id, m]));
+  const names = new Map(t.entries.map(entry => [entry.id, entry.name]));
+  const opponents = new Map<string, { winner?: string; loser?: string }>();
+  for (const next of matches) {
+    const waiting = next.a ?? next.b;
+    if (!waiting || next.bye || next.winner || (next.a && next.b)) continue;
+    const name = names.get(waiting);
+    const source = decidingSeries(byId, next, next.a ? 1 : 0);
+    if (!name || !source?.match.ready) continue;
+    const id = source.match.id;
+    const paths = opponents.get(id) ?? {};
+    paths[source.loser ? 'loser' : 'winner'] = name;
+    opponents.set(id, paths);
+  }
+  return opponents;
 }
 
 export function nextSeries(t: Tournament, matches: Match[], playerId?: string) {
@@ -40,7 +58,7 @@ export function nextSeries(t: Tournament, matches: Match[], playerId?: string) {
   const game = liveGame(next);
   const round = roundLabel(next.round);
   if (!opponent) {
-    const source = decidingSeries(matches, next, reversed ? 0 : 1);
+    const source = decidingSeries(new Map(matches.map(m => [m.id, m])), next, reversed ? 0 : 1);
     let waiting = 'Waiting for opponent';
     if (source) {
       const { match, loser } = source;

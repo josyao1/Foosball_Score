@@ -441,3 +441,16 @@ it('keeps the scheduled-start note without a countdown for a later bracket', () 
   expect(screen.queryByRole('timer')).toBeNull();
   expect(screen.queryByRole('button',{name:'Start game'})).toBeNull();
 });
+
+it('shows the waiting opponent only in the relevant Up next matchup', () => {
+  const cup = draw('Winter');
+  cup.entries.push({...cup.entries[0], id:'c', name:'Drew'});
+  state.tournaments = [cup,draw('Summer')];
+  show();
+  fireEvent.click(screen.getByRole('button',{name:'Up next 2'}));
+  const dialog = within(screen.getByRole('dialog',{name:'Tournament matchups'}));
+  const hint = dialog.getByText('Winner plays');
+  expect(hint.textContent).toBe('Winner plays Josh');
+  expect(hint.closest('section')?.querySelector('h3')?.textContent).toBe('Winter');
+  expect(dialog.queryByText('Loser plays')).toBeNull();
+});

@@ -1,4 +1,4 @@
-import { nextSeries, seriesLabel, startLabel } from "./tournamentView";
+import { nextSeries, seriesLabel, startLabel, waitingOpponents } from "./tournamentView";
 import { team } from "./doubles";
 import {attachmentOptions,attachGame} from "./attachGame";
 import { it, expect } from "vitest";
@@ -321,4 +321,36 @@ it('finds both teammates, skips eliminated players and follows a grand final res
   expect(nextSeries(doubles,bracket({...doubles,forfeits:{'W1-0':'1+2'}},[]).matches,a.id)).toBeUndefined();
   const reset = {...draw(2,true), forfeits:{'W1-0':'2','G1-0':'1'}};
   expect(nextSeries(reset,bracket(reset,[]).matches,'1')?.round).toBe('Final reset');
+});
+
+it('only names a known opponent and distinguishes a lower bracket drop from advancement', () => {
+  const t = draw(3, true);
+  const first = bracket(t, []).matches;
+  expect([...waitingOpponents(t, first)]).toEqual([['W1-1', {winner:'P1'}]]);
+  const after = bracket(t, [result(t, first.find(m => m.id==='W1-1')!, 'a')]);
+  expect([...waitingOpponents(t, after.matches)]).toEqual([['W2-0', {loser:'P3'}]]);
+  for (const drawSize of [2,4,8]) {
+    const initial = draw(drawSize, true);
+    expect(waitingOpponents(initial, bracket(initial, []).matches).size).toBe(0);
+  }
+});
+
+it('shows both paths for a doubles series through a lower bracket bye', () => {
+  const t = draw(10, true);
+  const players = t.entries;
+  t.entries = [0,2,4,6,8].map(i=>team(players[i],players[i+1]));
+  t.doubles = true;
+  t.forfeits = {'W2-1': t.entries[1].id};
+  expect(waitingOpponents(t, bracket(t, []).matches).get('W1-1')).toEqual({
+    winner:'P1 & P2', loser:'P3 & P4',
+  });
+});
+
+it('keeps the known opponent during a series and drops the hint for the final', () => {
+  const t = {...draw(3), best:3};
+  const first = result(t, bracket(t, []).matches.find(m=>m.ready)!, 'a');
+  const second = result(t, bracket(t, [first]).matches.find(m=>m.ready)!, 'a');
+  const live = bracket(t, [first, {...second, ended_at:null}]);
+  expect(waitingOpponents(t, live.matches).get('W1-1')).toEqual({winner:'P1'});
+  expect(waitingOpponents(t, bracket(t, [first,second]).matches).size).toBe(0);
 });
