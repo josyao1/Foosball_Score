@@ -24,7 +24,7 @@ import { matchesProfile, sidePlayers } from '../lib/participants';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigationType, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
-  RotateCcw, Shuffle,
+  RotateCcw, Shuffle, Swords,
   ArrowDownUp,
   Contrast,
   Flag,
@@ -60,6 +60,7 @@ import { GoalDialog } from "../components/GoalDialog";
 import { ManageGoals } from "../components/ManageGoals";
 import { ConfirmDialog } from "../components/Dialog";
 import { Momentum, RungStats, Timeline } from "../components/GameReport";
+import './game-heading.css';
 import {eligible} from '../lib/tournaments'
 type Rematch = {gameId:string;previous:Record<Side,number>};
 export function GamePage() {
@@ -234,26 +235,38 @@ function GameScreen({rematch,setRematch}:{rematch:Rematch|null;setRematch:(next:
 
   return (
     <GameCommentsProvider key={game.id} game={shared!} rivalry={r} players={store.players??[]}><GameColors.Provider value={live && colorsFlipped}>
-      {game.tournament&&<aside className="cup-banner"><Link to={'/tournaments/'+game.tournament.id}>Return to bracket · Game {game.tournament.number}</Link>
-      {!eligible(game)&&<div>Started {game.tournament.start.a}–{game.tournament.start.b} · Tournament only · No league stats or Elo</div>}
-      {live&&<SlackNotificationChoice checked={notifySlack} onChange={setNotifySlack}/>}
-      {!store.cloud&&game.tournament.notice&&<details open><summary>Slack preview · Nothing sent</summary><p style={{whiteSpace:'pre-line'}}>{game.tournament.notice}</p></details>}</aside>}
       <BackLink to={`/rivalry/${r.id}`}>{`${r.player_a} vs ${r.player_b}`}</BackLink>
-      <div className="section-heading game-heading">
+      <div className={`section-heading game-heading${live ? "" : " result-heading"}`}>
         <div>
           <h1>{live && !game.paused_at && <i className="dot live-dot" aria-hidden="true"/>}{live ? "Live game" : "Game result"}</h1>
           <p>
             {gameDate(game.started_at)} ·{" "}
-            {gameTime(game.started_at)}
+            {gameTime(game.started_at)}{game.tournament && <span className="game-number"> · Game {game.tournament.number}</span>}
           </p>
         </div>
+        {(!live || game.tournament) && <nav className="game-shortcuts" aria-label="Game shortcuts">
+          {!live && <>
+            <Link to={`/rivalry/${r.id}`}><Swords size={15} aria-hidden="true"/>Rivalry</Link>
+            <button type="button" onClick={()=>setRerun({gameId:game.id,setup:repeatSetup(r,game),shuffle:false})}>
+              <RotateCcw size={15} aria-hidden="true"/>Play again
+            </button>
+          </>}
+          {game.tournament && <Link className="bracket-link" to={`/tournaments/${game.tournament.id}`}>
+            <Trophy size={15} aria-hidden="true"/>Tournament
+          </Link>}
+          {!live && <CommentsJump/>}
+        </nav>}
         {!live && <div className="game-heading-actions">
           {!game.tournament && sidePlayers(r,'a').length===sidePlayers(r,'b').length &&
             <AttachTournamentGame key={game.id} game={game} rivalry={r}/>}
-          <CommentsJump/>
           <MatchTicketActions game={game} rivalry={r} mode="share"/>
         </div>}
       </div>
+      {game.tournament && <>
+        {!eligible(game) && <p className="game-handicap">Started {game.tournament.start.a}–{game.tournament.start.b} · Tournament only · No league stats or Elo</p>}
+        {live && <SlackNotificationChoice checked={notifySlack} onChange={setNotifySlack}/>}
+        {!store.cloud && game.tournament.notice && <details open><summary>Slack preview · Nothing sent</summary><p style={{whiteSpace:'pre-line'}}>{game.tournament.notice}</p></details>}
+      </>}
       {!live && unsynced && <ScoringNotice game={game} rivalry={r} recovery={recovery} busy={store.busy} otherScorer={false}/>}
       {!live ? <><GameResult key={game.id} game={game} rivalry={r} tournament={game.tournament && store.tournaments?.find(t=>t.id===game.tournament?.id)} games={store.allGames??store.games} animate={lastLiveId === game.id}/>{eligible(game)&&<GameEloImpact gameId={game.id}/>}</>
         : <section ref={panel} className={`live-score-panel scorer-layout-${design.scorerLayout} is-live`}>
@@ -351,13 +364,10 @@ function GameScreen({rematch,setRematch}:{rematch:Rematch|null;setRematch:(next:
         </div>
       ) : (
         <>
-          {!game.tournament && <div className="result-replay-actions">
-            <button className="button secondary" onClick={()=>setRerun({gameId:game.id,setup:repeatSetup(r,game),shuffle:false})}>
-              <RotateCcw size={16}/>Rematch
-            </button>
-            {canScramble(r) && <button className="button secondary" onClick={()=>setRerun({gameId:game.id,setup:scrambleSetup(r),shuffle:true})}>
+          {!game.tournament && canScramble(r) && <div className="result-replay-actions">
+            <button className="button secondary" onClick={()=>setRerun({gameId:game.id,setup:scrambleSetup(r),shuffle:true})}>
               <Shuffle size={16}/>Scramble teams
-            </button>}
+            </button>
           </div>}
           <div className="game-report-overview">
             <Momentum key={`${game.id}-${recordKey}`} game={game} rivalry={r} highlight={highlight} watchMoment={watchReplay} />
@@ -391,14 +401,11 @@ function GameScreen({rematch,setRematch}:{rematch:Rematch|null;setRematch:(next:
             />
           </FinishedGoalTimeline>
           <GameComments archive/>
-          {!game.tournament && <div className="report-footer">
-            <Link to={`/rivalry/${r.id}`} className="button secondary">View rivalry</Link>
-          </div>}
         </>
       )}
       {!live && !game.tournament && <div className="danger-actions"><button className="text-button muted" disabled={store.busy} onClick={()=>openConfirm('delete')}><Trash2 size={15}/>Delete game</button></div>}
       {confirm==='delete'&&<ConfirmDialog title="Delete game?" description={`Delete this game (${gameScore(cg).a}–${gameScore(cg).b})? It’ll move to the backlog and stop counting toward stats until restored.`} confirm="Delete game" danger onClose={()=>setConfirm(null)} onConfirm={async()=>{await store.deleteGame(cg);navigate(`/rivalry/${r.id}`, {replace:true})}}/>}
-      {rerun && rerun.gameId === id && !live && !game.tournament && <NewGameDialog
+      {rerun && rerun.gameId === id && !live && <NewGameDialog fromTournament={!!game.tournament}
         initial={rerun.setup} scrambleFrom={rerun.shuffle ? r : undefined} onClose={()=>setRerun(null)}/>}
       {winningGame && winningGame.id === id && <WinningGameDialog
         autoFinishSeconds={autoFinishSeconds}

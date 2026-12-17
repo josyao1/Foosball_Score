@@ -1,0 +1,75 @@
+.game-heading {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.game-number { white-space: nowrap; }
+.game-shortcuts, .game-heading-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.game-shortcuts { margin-left: auto; }
+.game-heading .game-shortcuts > :is(a, button),
+.game-heading-actions :is(.attach-cup, .share-match-button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  height: auto;
+  width: auto;
+  padding: 8px 13px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  color: var(--text);
+  background: var(--panel);
+  font: 600 12px/1.25 var(--body-font);
+  text-decoration: none;
+  cursor: pointer;
+}
+.game-heading .game-shortcuts > a.bracket-link {
+  background: color-mix(in srgb, #dcaa38 14%, var(--panel));
+  border-color: color-mix(in srgb, #b48215 32%, var(--line));
+}
+.game-heading .game-shortcuts > :is(a, button):hover,
+.game-heading-actions :is(.attach-cup, .share-match-button):hover {
+  border-color: var(--text);
+}
+.game-handicap {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+@media (max-width: 1150px) {
+  .result-heading .game-shortcuts { order: 1; flex-basis: 100%; }
+  .game-heading-actions { margin-left: auto; }
+}
+@media (max-width: 700px) {
+  .game-heading .game-shortcuts > :is(a, button) { min-height: 44px; }
+  .game-heading-actions :is(.attach-cup, .share-match-button) {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  .game-heading-actions button span { display: none; }
+  .result-heading .game-shortcuts { gap: 6px; }
+  .result-heading .game-shortcuts > :is(a, button) { flex: 1 0 auto; padding-inline: 8px; }
+  .result-heading .game-shortcuts .comment-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 420px) {
+  .result-heading .game-shortcuts:has(.bracket-link):has(.comments-jump) > :not(.comments-jump) svg { display: none; }
+}
+@media (max-width: 360px) {
+  .game-heading:not(.result-heading) .bracket-link svg { display: none; }
+  .game-heading:not(.result-heading) .game-shortcuts > a { padding-inline: 8px; }
+  .result-heading .game-shortcuts:has(.bracket-link) > :not(.comments-jump) svg { display: none; }
+  .result-heading .game-shortcuts > :is(a, button) { padding-inline: 5px; gap: 4px; }
+  .game-heading-actions { gap: 4px; }
+}

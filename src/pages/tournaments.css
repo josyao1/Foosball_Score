@@ -38,7 +38,6 @@
 .cup-card,
 .cup-empty,
 .cup-champ,
-.cup-banner,
 .cup-match,
 .cup-scroll {
   background: var(--panel);
@@ -77,8 +76,7 @@
   flex-direction: column;
   gap: 7px;
 }
-.cup-champ,
-.cup-banner {
+.cup-champ {
   background: color-mix(in srgb, #dcaa38 12%, var(--panel));
   margin-bottom: 12px;
 }
@@ -92,10 +90,6 @@
   cursor: pointer;
   text-align: left;
   font: inherit;
-}
-.cup-banner a {
-  font-size: 14px;
-  font-weight: 600;
 }
 .cup-card:hover,
 .cup-match.ready {
@@ -249,9 +243,6 @@
 .cup [role="alert"] {
   color: #bd4545;
 }
-.cup-banner label {
-  margin-top: 10px;
-}
 @media (max-width: 540px) {
   .cup-scroll {
     padding: 10px;
@@ -275,9 +266,6 @@
 }
 .cup-row > select {
   width: auto;
-}
-.cup-banner {
-  margin-top: 14px;
 }
 .cup > header h1 {
   margin-bottom: 5px;

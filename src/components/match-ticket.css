@@ -14,10 +14,6 @@
 .share-ticket-actions .button { min-height: 44px; padding: 10px 16px; font-size: 13px; }
 @media (max-width: 380px) { .match-ticket-actions { gap: 4px; } }
 
-.game-heading-actions { display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-shrink:0; }
-.game-heading-actions .share-match-button { display:inline-flex; align-items:center; justify-content:center; gap:7px; width:auto; min-height:40px; height:auto; padding:8px 12px; border:1px solid var(--line); border-radius:24px; font:inherit; font-size:12px; }
-@media(max-width:480px) { .game-heading { flex-wrap:wrap; gap:12px; } .game-heading-actions { margin-left:auto; } }
-
 .all-time-rank { display:inline-flex; align-items:baseline; gap:5px; color:var(--muted); font-size:12px; white-space:nowrap; text-decoration:none; }
 .all-time-rank .hall-rank-label { font-size:12px; text-transform:none; letter-spacing:0; font-weight:400; }
 .all-time-rank b { font-weight:600; color:var(--text); }

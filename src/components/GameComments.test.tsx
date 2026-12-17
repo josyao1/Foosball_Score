@@ -2,7 +2,7 @@
 import {it,expect,afterEach} from 'vitest';
 import {render,screen,fireEvent,waitFor,cleanup} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
-import {GameComments} from './GameComments';
+import {CommentsJump,GameComments} from './GameComments';
 import {GameCommentsProvider} from '../lib/useGameComments';
 import {createLocalCommentsRepository} from '../lib/commentsRepository';
 import {selectProfile} from '../lib/profile';
@@ -14,14 +14,21 @@ it('posts literal text and exposes author actions without a login',async()=>{
  localStorage.clear();selectProfile('p');const game:Game={id:'g',rivalry_id:'r',revision:1,started_at:new Date().toISOString(),ended_at:null,goals:[]};
  const player:Player={id:'p',name:'josh',created_at:game.started_at},rivalry:Rivalry={id:'r',player_a:'josh',player_b:'brooks',created_at:game.started_at};
  const repo=createLocalCommentsRepository(localStorage,'mine',()=>({game,player,rivalry}));
- render(<MemoryRouter><GameCommentsProvider game={game} rivalry={rivalry} players={[player]} repository={repo}><GameComments/></GameCommentsProvider></MemoryRouter>);
+ render(<MemoryRouter><GameCommentsProvider game={game} rivalry={rivalry} players={[player]} repository={repo}><CommentsJump/><GameComments archive/></GameCommentsProvider></MemoryRouter>);
+ expect(screen.queryByRole('link',{name:/Comments/})).toBeNull();
+ expect(screen.getByRole('heading',{name:'Comments'})).toBeTruthy();
  await waitFor(()=>expect(screen.getByRole('button',{name:'Send comment'}).hasAttribute('disabled')).toBe(true));
  fireEvent.change(screen.getByLabelText('Add a comment'),{target:{value:'<b>nice shot</b>'}});
  fireEvent.click(screen.getByRole('button',{name:'Send comment'}));
  await screen.findByText('<b>nice shot</b>');
+ expect(screen.getByRole('link',{name:'Comments 1'}).getAttribute('href')).toBe('#game-comments');
  expect(screen.getByText('<b>nice shot</b>').querySelector('b')).toBeNull();
  expect(screen.getByRole('button',{name:'Edit comment'})).toBeTruthy();
  expect(screen.queryByLabelText('Password')).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'Delete comment'}));
+ fireEvent.click(screen.getByRole('button',{name:'Remove'}));
+ await waitFor(()=>expect(screen.queryByRole('link',{name:/Comments/})).toBeNull());
+ expect(screen.getByRole('heading',{name:'Comments'})).toBeTruthy();
 });
 
 it('does not overwrite a newer edit made while the author editor is open',async()=>{

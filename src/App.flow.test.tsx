@@ -781,6 +781,12 @@ it('keeps repeat achievements and the removed highlight pills out of the result'
   expect(screen.queryByRole('region',{name:'Achievements earned this game'})).toBeNull();
   expect(screen.queryByRole('button',{name:/Ada: Perfect paper. Achievement details/})).toBeNull();
   expect(screen.getByRole('button',{name:'Share ticket'}).closest('.game-heading-actions')).toBeTruthy();
+  const shortcuts=within(screen.getByRole('navigation',{name:'Game shortcuts'}));
+  expect(shortcuts.getByRole('link',{name:'Rivalry'}).getAttribute('href')).toBe('/rivalry/r');
+  expect(shortcuts.queryByRole('link',{name:'Tournament'})).toBeNull();
+  expect(shortcuts.queryByRole('link',{name:/Comments/})).toBeNull();
+  fireEvent.click(shortcuts.getByRole('button',{name:'Play again'}));
+  expect(await screen.findByRole('dialog',{name:'New game'})).toBeTruthy();
 });
 
 it('stamps a first achievement on the live game’s saved result ticket', async () => {
@@ -1147,7 +1153,14 @@ it('attaches the original finished game to the chosen bracket without replaying 
  expect(add.disabled).toBe(true);
  fireEvent.click(dialog.getByRole('radio',{name:/Winter Cup/}));
  fireEvent.click(add);
- expect((await screen.findByText(/Return to bracket · Game 1/)).getAttribute('href')).toBe('/tournaments/cup');
+ const links=within(await screen.findByRole('navigation',{name:'Game shortcuts'}));
+ expect((await links.findByRole('link',{name:'Tournament'})).getAttribute('href')).toBe('/tournaments/cup');
+ expect(links.getByRole('link',{name:'Rivalry'}).getAttribute('href')).toBe('/rivalry/r');
+ expect(screen.getByText(/· Game 1/)).toBeTruthy();
+ fireEvent.click(links.getByRole('button',{name:'Play again'}));
+ const replay=within(await screen.findByRole('dialog',{name:'New game'}));
+ expect(replay.getByText(/This is a regular game/)).toBeTruthy();
+ fireEvent.click(replay.getByRole('button',{name:'Close dialog'}));
  expect(stored().games).toHaveLength(1);
  expect(stored().games[0]).toMatchObject({...game,revision:2,tournament:{id:'cup',match:'W1-0',a:'ada',b:'bea',number:1}});
  expect(stored().tournaments?.map(t=>t.revision)).toEqual([2,1]);

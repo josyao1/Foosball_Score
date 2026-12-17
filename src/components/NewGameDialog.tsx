@@ -21,8 +21,8 @@ function RecentSide({rivalry, side}: {rivalry:Rivalry; side:Side}) {
   </span>;
 }
 
-type Props = {onClose:()=>void; rivalryOnly?:boolean; initial?:Setup; scrambleFrom?:Rivalry};
-export function NewGameDialog({ onClose, rivalryOnly=false, initial, scrambleFrom }: Props) {
+type Props = {onClose:()=>void; rivalryOnly?:boolean; initial?:Setup; scrambleFrom?:Rivalry; fromTournament?:boolean};
+export function NewGameDialog({ onClose, rivalryOnly=false, initial, scrambleFrom, fromTournament }: Props) {
   const store = useStore();
   const latest = useRef(store);
   useLayoutEffect(() => { latest.current = store; });
@@ -112,6 +112,7 @@ export function NewGameDialog({ onClose, rivalryOnly=false, initial, scrambleFro
     <span className="muted">Manage it at /backlog</span></div>
   </Dialog>;
   return <Dialog className={`roster-dialog${adding ? ' player-create-dialog' : ''}`} title={adding ? 'Add player' : rivalryOnly ? 'Find or create rivalry' : shuffle ? 'Scramble teams' : 'New game'} onClose={onClose} dismissible={!busy}>
+    {fromTournament && !adding && !live && <p className="muted dialog-copy">This is a regular game. Start tournament games from the bracket.</p>}
     <form onSubmit={submit}>
       {!adding && !format && <div className="rivalry-formats" role="group" aria-label="Game format">
         {(['1v1','1v2','2v2'] as const).map(option=><button type="button" key={option} className="rivalry-format" aria-label={option}

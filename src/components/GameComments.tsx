@@ -38,7 +38,7 @@ export function GameComments({archive=false}:{archive?:boolean}){
  async function earlier(){const el=list.current,height=el?.scrollHeight??0,top=el?.scrollTop??0;atBottom.current=false;await c.loadEarlier();requestAnimationFrame(()=>{if(el)el.scrollTop=top+el.scrollHeight-height;});}
  async function send(){if(!player&&!c.pending)return;atBottom.current=true;await c.send(c.pending?.authorPlayerId??player!.id);}
  return <section className={`game-comments${archive?' comments-archive':''}`} id={archive?'game-comments':undefined} aria-label="Game comments">
-  <header className="comments-heading"><h2><MessageCircle size={18}/>Comments <span>{c.total}</span></h2>{c.status==='reconnecting'&&<small>Reconnecting…</small>}</header>
+  <header className="comments-heading"><h2><MessageCircle size={18}/>Comments {c.total>0 && <span>{c.total}</span>}</h2>{c.status==='reconnecting'&&<small>Reconnecting…</small>}</header>
   {c.local&&<div className="comments-preview">Local preview · saved on this browser</div>}
   <div className="comments-list" ref={list} onScroll={onScroll} tabIndex={0} aria-label="Conversation">
    {c.earlier&&c.total>0&&<button className="comments-earlier" onClick={()=>void earlier()} disabled={c.loading}>Load earlier</button>}
@@ -63,15 +63,21 @@ export function GameComments({archive=false}:{archive?:boolean}){
 }
 export function CommentsDisclosure({fullscreen=false}:{fullscreen?:boolean}){
  const c=useOptionalGameComments(),[open,setOpen]=useState(false);if(!c)return null;
- const trigger=<button type="button" className={fullscreen?'table-tool':'comments-toggle'} aria-expanded={open} onClick={()=>setOpen(v=>!v)}><MessageCircle size={16}/>Comments <span>{c.total}</span>{c.unread>0&&<b className="comments-unread">{c.unread}</b>}{!fullscreen&&<ChevronDown size={15}/>}</button>;
+ const trigger=<button type="button" className={fullscreen?'table-tool':'comments-toggle'} aria-expanded={open} onClick={()=>setOpen(v=>!v)}><MessageCircle size={16}/>Comments {c.total>0 && <span>{c.total}</span>}{c.unread>0&&<b className="comments-unread">{c.unread}</b>}{!fullscreen&&<ChevronDown size={15}/>}</button>;
  return <div className={fullscreen?'comments-fullscreen-control':'comments-disclosure'}>{trigger}{open&&(fullscreen?<Dialog title="Comments" className="comments-modal" onClose={()=>setOpen(false)} closeOnBackdrop><GameComments/></Dialog>:<GameComments/>)}</div>;
 }
 export function WatchCommentsLayout({arena,timeline}:{arena:ReactNode;timeline:ReactNode}){
  const c=useGameComments(),[tab,setTab]=useState<'goals'|'comments'>('goals');
  return <div className="watch-conversation-layout" data-tab={tab}>
   {arena}
-  <div className="watch-conversation-tabs"><button aria-pressed={tab==='goals'} onClick={()=>setTab('goals')}>Goals</button><button aria-pressed={tab==='comments'} onClick={()=>setTab('comments')}>Comments · {c.total}{c.unread>0&&<b className="comments-unread">{c.unread}</b>}</button></div>
+  <div className="watch-conversation-tabs"><button aria-pressed={tab==='goals'} onClick={()=>setTab('goals')}>Goals</button><button aria-pressed={tab==='comments'} onClick={()=>setTab('comments')}>Comments{c.total>0 && ` · ${c.total}`}{c.unread>0&&<b className="comments-unread">{c.unread}</b>}</button></div>
   <aside className="watch-comments-rail"><GameComments/></aside><div className="watch-feed">{timeline}</div>
  </div>;
 }
-export function CommentsJump(){const c=useGameComments();return <JumpLink className="comments-jump" id="game-comments"><MessageCircle size={15}/>Comments · {c.total}</JumpLink>;}
+export function CommentsJump(){
+ const {total}=useGameComments();
+ if(!total)return null;
+ return <JumpLink className="comments-jump" id="game-comments">
+   <MessageCircle size={15} aria-hidden="true"/><span className="comment-label">Comments</span> {total}
+ </JumpLink>;
+}
