@@ -32,7 +32,7 @@ export function PostReactions({thread,author,players,open,close,react}:{
     return <button key={emoji} type="button" title={names||label} aria-pressed={mine}
       aria-label={(mine?'Remove reaction ':'React with ')+label+(names?' · '+names:'')}
       onClick={()=>toggle(emoji,!mine)} disabled={pending}>
-      {custom?<CommentEmoji id={emoji} decorative size={picker?32:22}/>:<span>{emoji}</span>}
+      {custom?<CommentEmoji id={emoji} decorative size={picker?32:16}/>:<span>{emoji}</span>}
       {!picker && <b>{ids.length}</b>}
     </button>;
   }
