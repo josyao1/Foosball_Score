@@ -1,3 +1,4 @@
+import { team } from "../lib/doubles";
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within, act } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
@@ -453,4 +454,32 @@ it('shows the waiting opponent only in the relevant Up next matchup', () => {
   expect(hint.textContent).toBe('Winner plays Josh');
   expect(hint.closest('section')?.querySelector('h3')?.textContent).toBe('Winter');
   expect(dialog.queryByText('Loser plays')).toBeNull();
+});
+
+it('lets one teammate sit out from Up next, preserving the seeded pair and marking only their game',async()=>{
+  const cup=draw("Pairs");
+  const [a,b]=cup.entries;
+  const c={...a,id:'c',name:'Andrew'},d={...b,id:'d',name:'Aiden'};
+  cup.doubles=true;
+  cup.entries=[team(a,b),team(c,d)];
+  state.tournaments=[cup];
+  state.createTeamRivalry.mockResolvedValueOnce({id:'short',members:{a:[a,b],b:[c]}});
+  state.saveGame.mockImplementationOnce(async g=>g);
+  show();
+  fireEvent.click(screen.getByRole('button',{name:'Up next 1'}));
+  fireEvent.click(screen.getByRole('button',{name:'Start game'}));
+  const picker=within(screen.getByRole('dialog',{name:'Game lineup'}));
+  expect(picker.getByRole('button',{name:'Start 2v2 game'})).toBeTruthy();
+  fireEvent.click(picker.getByRole('button',{name:'Andrew sitting out'}));
+  fireEvent.click(picker.getByRole('button',{name:'Aiden sitting out'}));
+  expect(picker.getByText(/Andrew covers all four rods/)).toBeTruthy();
+  expect(state.createTeamRivalry).not.toHaveBeenCalled();
+  fireEvent.click(picker.getByRole('button',{name:'Start 2v1 game'}));
+  expect(await screen.findByText('Scoreboard')).toBeTruthy();
+  expect(state.createTeamRivalry).toHaveBeenCalledWith(['a','b'],['c']);
+  expect(state.saveGame.mock.calls[0][0]).toMatchObject({rivalry_id:'short',tournament:{a:'a+b',b:'c+d',out:'d'}});
+  state.games=[state.saveGame.mock.calls[0][0]];
+  cleanup();
+  show('/tournaments/Pairs');
+  expect(within(screen.getByLabelText('Tournament bracket')).getByText('Game 1 · Aiden out')).toBeTruthy();
 });

@@ -1,7 +1,8 @@
 import { BackLink } from '../components/PageHistory';
 import { TournamentSetup, ScheduledStart } from "../components/TournamentSetup";
 import { Jerseys } from "../components/DoublesSetup";
-import { members, sideId } from "../lib/doubles";
+import { members } from "../lib/doubles";
+import { DoublesLineup } from "../components/DoublesLineup";
 import { useState, useLayoutEffect, useRef } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import {
@@ -15,10 +16,11 @@ import {
 import { Dialog, ConfirmDialog } from "../components/Dialog";
 
 import { useStore } from "../lib/store";
-import { defaultLineup, sidePlayers } from "../lib/participants";
+import { defaultLineup, rosterKey, sidePlayers } from "../lib/participants";
 import { gameScore } from "../lib/stats";
 import {
   bracket,
+  gameTeams,
   roundLabel,
   standings,
   ticket,
@@ -44,6 +46,13 @@ function YouMarker() {
 }
 function Person({entry, playerEntry}:{entry:Entry; playerEntry?:string}) {
   return <span className="cup-person"><Jerseys entry={entry}/><span>{entry.name}{entry.id === playerEntry && <YouMarker/>}</span></span>;
+}
+
+function OutNote({ t, game }: { t: Tournament; game: Game }) {
+  const out = game.tournament?.out;
+  if (!out) return null;
+  const player = t.entries.flatMap(members).find(p => p.id === out);
+  return <small className="cup-out">Game {game.tournament!.number} · {player?.name} out</small>;
 }
 
 function jumpToMatch(id: string) {
@@ -201,6 +210,7 @@ function Draw({
                                   key={g.id} game={g} index={i} players={[entry(m.a), entry(m.b)]}
                                 />)}
                               </div>
+                              {m.games.map(game => <OutNote key={game.id} game={game} t={t}/>)}
                               {live && <LiveActions game={live} mine={!!playerEntry && [m.a,m.b].includes(playerEntry)} />}
                               {m.forfeit && (
                                 <small>
@@ -274,6 +284,7 @@ function Fixtures({ t, items, playerEntry, play, busy, compact, matches }: {
         <div>
           <small>{game && 'Live · '}{roundLabel(m.round)}{m.best > 1 && ' · ' + seriesLabel(m)}</small>
           <Pair t={t} m={m} playerEntry={playerEntry}/>
+          {game && <OutNote game={game} t={t}/>}
           {next && <div className="cup-next-opponents">
             {next.winner && <span>Winner plays <strong>{next.winner}</strong></span>}
             {next.loser && <span>Loser plays <strong>{next.loser}</strong></span>}
@@ -413,20 +424,28 @@ export function Tournaments() {
     t = current?.t;
   const scheduled = !!t && isTournamentScheduled(t, now);
   const name = (id: Match["a"]) => t?.entries.find((p) => p.id === id)?.name;
-  async function play(m: Match, t: Tournament) {
+  const [lineup, setLineup] = useState<{m: Match; t: Tournament} | null>(null);
+  function play(m: Match, t: Tournament) {
+    if (t.doubles) {
+      fail("");
+      setLineup({m,t});
+    } else void startGame(m,t);
+  }
+  async function startGame(m: Match, t: Tournament, out?: string) {
     if (starting || s.busy || isTournamentScheduled(t)) return;
     setStarting(true);
     fail("");
     try {
-      const ids=(id:string)=>members(t.entries.find(e=>e.id===id)!).map(p=>p.id);
-      const r =
-        s.rivalries.find((r) => {
-          const a = sidePlayers(r, "a"),
-            b = sidePlayers(r, "b");
-          return (
-            [m.a,m.b].includes(sideId(a)) && [m.a,m.b].includes(sideId(b)) && sideId(a)!==sideId(b)
-          );
-        }) ?? (await s.createTeamRivalry(ids(m.a!), ids(m.b!)));
+      const latest = list.find(draw => draw.t.id === t.id);
+      const series = latest?.matches.find(x => x.id === m.id);
+      if (!latest || !series?.ready || liveGame(series) || series.a !== m.a || series.b !== m.b ||
+          series.games.length !== m.games.length || isTournamentScheduled(latest.t))
+        throw Error("The series changed. Reopen the bracket.");
+      const [a,b] = gameTeams(t, m, out).map(team => team.playing);
+      const key = rosterKey(a,b);
+      const r = s.rivalries.find(r => !r.deleted_at &&
+        rosterKey(sidePlayers(r,"a"), sidePlayers(r,"b")) === key)
+        ?? (await s.createTeamRivalry(a.map(p=>p.id), b.map(p=>p.id)));
       const g = await s.saveGame({
         id: crypto.randomUUID(),
         rivalry_id: r.id,
@@ -435,14 +454,15 @@ export function Tournaments() {
         ended_at: null,
         revision: 0,
         goals: [],
-        tournament: ticket(t, m, r),
+        tournament: ticket(t, m, r, out),
       });
       initializeTournamentSlack(g.id, t.id);
+      setLineup(null);
       setQueueOpen(false);
       nav("/game/" + g.id, { state: { kickoff: true } });
     } catch (e) {
       fail(String(e));
-      if (!queueOpen) window.scrollTo(0, 0);
+      if (!queueOpen && !lineup) window.scrollTo(0, 0);
     } finally {
       setStarting(false);
     }
@@ -470,7 +490,7 @@ export function Tournaments() {
   ];
   return (
     <div className="cup">
-      {error && !queueOpen && <p role="alert">{error}</p>}
+      {error && !lineup && !queueOpen && <p role="alert">{error}</p>}
       {!id ? (
         <>
           <header className="cup-row">
@@ -480,7 +500,7 @@ export function Tournaments() {
               New
             </button>
           </header>
-          {queueOpen && <Dialog title="Tournament matchups" className="cup-up-next" closeOnBackdrop
+          {queueOpen && !lineup && <Dialog title="Tournament matchups" className="cup-up-next" closeOnBackdrop
             dismissible={!starting} onClose={() => { setQueueOpen(false); fail(""); }}>
             {error && <p role="alert">{error}</p>}
             {!queue.length && <p className="muted">No tournament games are ready or in progress.</p>}
@@ -605,6 +625,9 @@ export function Tournaments() {
 
         </>
       )}
+      {lineup && <DoublesLineup t={lineup.t} match={lineup.m} busy={starting || s.busy} error={error}
+        close={() => { setLineup(null); fail(""); }}
+        start={out => startGame(lineup.m, lineup.t, out)}/>}
       {setup && <TournamentSetup initial={t} close={()=>show(false)} Draw={Draw}/>}
       {forfeiting && t && <Dialog title="Forfeit series" onClose={() => setForfeiting(null)}>
         <p className="muted dialog-copy">Choose the {t.doubles?"team":"player"} forfeiting this series.</p>

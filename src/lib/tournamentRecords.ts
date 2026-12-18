@@ -135,6 +135,7 @@ export function tournamentRecords(
       score = gameScore(g);
     for (const side of ["a", "b"] as const) {
       for (const { id } of credited(entries.get(k[side])!)) {
+        if (individual && id === k.out) continue;
         const other = side === "a" ? "b" : "a";
         const current =
           score[side] > score[other] ? (streaks.get(id) ?? 0) + 1 : 0;

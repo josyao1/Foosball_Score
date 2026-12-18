@@ -34,6 +34,8 @@ export type Ticket = {
   b: string;
   start: { a: number; b: number };
   number: number;
+  // a and b remain the seeded entries. Only the game rivalry loses this player.
+  out?: string;
   notice?: string;
 };
 // Keep persisted round keys unchanged; simplify only their visible labels.
@@ -226,15 +228,27 @@ export function bracket(t: Tournament, games: Game[]) {
   }
   return { matches, champion: final.winner };
 }
-export function ticket(t: Tournament, m: Match, r: Rivalry): Ticket {
-  const [a, b] = (["a", "b"] as const).map((s) => sideId(sidePlayers(r, s)));
-  if (
-    !m.ready ||
-    m.games.some((g) => !g.ended_at) ||
-    !([m.a, m.b].includes(a) && [m.a, m.b].includes(b)) ||
-    a === b ||
-    ![a,b].every(id=>t.entries.some(e=>e.id===id))
-  )
+export function gameTeams(t: Tournament, m: Match, out?: string) {
+  const first = t.entries.find(e => e.id === m.a);
+  const second = t.entries.find(e => e.id === m.b);
+  if (!m.ready || m.games.some(g => !g.ended_at) || !first || !second || m.a === m.b)
+    throw Error("Refresh the bracket before starting this game.");
+  const teams = [first, second];
+  if (out !== undefined && (!t.doubles || !teams.some(e => e.members?.some(p => p.id === out))))
+    throw Error("Choose one player from this doubles matchup.");
+  return teams.map(entry => ({
+    id: entry.id,
+    playing: members(entry).filter(p => p.id !== out),
+  }));
+}
+
+export function ticket(t: Tournament, m: Match, r: Rivalry, out?: string): Ticket {
+  const teams = gameTeams(t, m, out);
+  // Existing 1v2 rivalries can be stored in the opposite order to the bracket.
+  const [a, b] = (["a", "b"] as const).map(side =>
+    teams.find(team => sideId(team.playing) === sideId(sidePlayers(r, side)))?.id
+  );
+  if (!a || !b || a === b)
     throw Error("Refresh the bracket before starting this game.");
   const delta =
     t.entries.find((e) => e.id === a)!.penalty -
@@ -246,6 +260,7 @@ export function ticket(t: Tournament, m: Match, r: Rivalry): Ticket {
     b,
     start: { a: Math.max(0, -delta), b: Math.max(0, delta) },
     number: m.games.length + 1,
+    ...(out === undefined ? {} : {out}),
   };
 }
 export function validateTournament(t: Tournament, d: Data) {
@@ -325,12 +340,14 @@ export function prepareGame(g: Game, d: Data, notify: boolean) {
   const t = d.tournaments?.find((x) => x.id === k.id);
   if (!t || t.cancelled || t.deleted_at) throw Error("Tournament unavailable.");
   const old = d.games.find((x) => x.id === g.id);
+  if (old && (old.tournament?.out !== k.out || old.rivalry_id !== g.rivalry_id))
+    throw Error("The lineup is fixed for this game.");
   if (!old) {
     if (isTournamentScheduled(t)) throw Error('This tournament has not started yet.');
     const m = bracket(t, d.games).matches.find((x) => x.id === k.match);
     const rivalry = d.rivalries.find(r => r.id === g.rivalry_id && !r.deleted_at);
     // JSON key order can change when a saved ticket is restored.
-    const expected = m && rivalry && ticket(t, m, rivalry);
+    const expected = m && rivalry && ticket(t, m, rivalry, k.out);
     if (!expected || k.a !== expected.a || k.b !== expected.b ||
         k.number !== expected.number || k.notice !== undefined ||
         k.start?.a !== expected.start.a || k.start?.b !== expected.start.b)
@@ -342,7 +359,10 @@ export function prepareGame(g: Game, d: Data, notify: boolean) {
   const name = (id: Slot) => t.entries.find((e) => e.id === id)?.name ?? "";
   const seededName = (id: Slot) => {
     const index = t.entries.findIndex(e => e.id === id);
-    return `#${index + 1} ${t.entries[index].name}`;
+    const team = t.entries[index];
+    const absent = team.members?.find(p => p.id === k.out);
+    const label = absent ? team.members!.find(p => p.id !== k.out)!.name + " (" + absent.name + " out)" : team.name;
+    return `#${index + 1} ${label}`;
   };
   const s = gameScore(g),
     first = s.a > s.b ? k.a : k.b,

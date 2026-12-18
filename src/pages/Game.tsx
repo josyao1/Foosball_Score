@@ -263,6 +263,7 @@ function GameScreen({rematch,setRematch}:{rematch:Rematch|null;setRematch:(next:
         </div>}
       </div>
       {game.tournament && <>
+        {game.tournament.out && <p className="game-handicap">{store.players?.find(p=>p.id===game.tournament?.out)?.name} out for this game</p>}
         {!eligible(game) && <p className="game-handicap">Started {game.tournament.start.a}–{game.tournament.start.b} · Tournament only · No league stats or Elo</p>}
         {live && <SlackNotificationChoice checked={notifySlack} onChange={setNotifySlack}/>}
         {!store.cloud && game.tournament.notice && <details open><summary>Slack preview · Nothing sent</summary><p style={{whiteSpace:'pre-line'}}>{game.tournament.notice}</p></details>}
