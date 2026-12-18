@@ -54,6 +54,23 @@ function scan(table: Table, power: number) {
   return { goals, clean, windows, wideWindows, angles: angles.size };
 }
 
+// Count rebounds too. A ball banked in by a moving defender still rewards
+// tapping Kick without aiming. Include windows crossing the end of the cycle.
+function unattended(table: Table, power: number) {
+  const samples = 200;
+  let hits = 0, clean = 0, streak = 0, first = 0, longest = 0;
+  for (let i = 0; i < samples; i++) {
+    const shot = simulate(table, power, cycle * i / samples, false);
+    if (shot.goal) {
+      if (!shot.hits.length) clean++;
+      hits++;
+      if (i === first) first++;
+      longest = Math.max(longest, ++streak);
+    } else streak = 0;
+  }
+  return { clean, rate: hits / samples, window: Math.min(samples, Math.max(longest, streak + first)) * cycle / samples };
+}
+
 describe('Daily Shot tables', () => {
   it('rolls over at Pacific midnight in winter and summer', () => {
     expect(dayKey(new Date('2026-12-18T07:59:59Z'))).toBe('2026-12-17');
@@ -120,6 +137,38 @@ describe('Daily Shot tables', () => {
       }
     }
   });
+
+  it('limits accidental goals across the whole rotation, even after a pass or a power change', () => {
+    // Cover all seeds, including the slot hidden by the one-off Dec 18 substitution.
+    for (let i = 2; i < 368; i++) {
+      const date = dateAt(i);
+      const base = daily(date);
+      const run = newRun(base);
+      for (let r = base.active; r < base.blue.length; r++) {
+        const table = run.table;
+        const label = date + ' ' + formations[base.formation][r];
+        const easy = unattended(table, 70);
+        expect(easy.clean, label).toBe(0);
+        expect(easy.rate, label).toBeLessThanOrEqual(r === base.active ? 0.05 : 0.12);
+        expect(easy.window, label).toBeLessThanOrEqual(0.8);
+        expect(unattended(table, 80).rate, label).toBeLessThanOrEqual(0.20);
+        if (r === base.blue.length - 1) {
+          expect(unattended(table, 100).rate, label).toBeLessThanOrEqual(0.20);
+          align(table, 0);
+          expect(unattended(table, 70).rate, label).toBeLessThanOrEqual(0.25);
+          break;
+        }
+        align(table, 0);
+        for (let t = 0; t < cycle; t += 0.5) {
+          const pass = simulate(table, 70, t, false);
+          if (pass.caught !== r + 1 || pass.hits.length) continue;
+          play(run, base, kickInput(table, 70, t), false);
+          break;
+        }
+        expect(run.table.active, label).toBe(r + 1);
+      }
+    }
+  }, 60_000);
 
   it('offers several forgiving but nontrivial routes both from a pass and after a dribble', () => {
     for (const [i, base] of season.entries()) {

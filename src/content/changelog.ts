@@ -36,7 +36,7 @@ export const changelog: ChangelogEntry[] = [
     title: 'Talk tactics in the Forum',
     bullets: [
       'Start a discussion, share a highlight, or break down a play in Film study. Attach a finished game, pick a goal, or link a video.',
-      'Mention teammates with @, reply with emotes, and copy a link straight to a discussion. A gold dot flags new posts.',
+      'Tap a preview to open the full discussion. Mention teammates with @, reply with emotes, or copy a link. The new-post indicator follows your selected profile across devices.',
       'Edit or delete your posts and replies from the browser you used to write them. Deleting a post leaves the replies in place.',
     ],
     links: [{ label: 'Open the forum', to: '/forum' }],

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Check, Link2, MessageCircle, Reply, Plus, Pencil, Pin, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, Ellipsis, Film, Link2, MessageCircle, Reply, Plus, Pencil, Pin, Trash2 } from 'lucide-react';
 import { ConfirmDialog } from '../components/Dialog';
 import { usePageState } from '../components/PageHistory';
 import { gameHistory } from '../components/RecentGames';
@@ -29,15 +29,17 @@ function Byline({post,players}:{post:Post;players:Player[]}) {
     {player && <Link className="forum-by" to={profilePath(player)}>
       <PlayerJersey name={player.name} decorative/>{player.name}
     </Link>}
-    <time dateTime={post.createdAt} title={gameDate(post.createdAt)}>
-      {!today && shortDate(post.createdAt)+' · '}{shortTime(post.createdAt)}
-      {post.editedAt && <span title={gameDate(post.editedAt)+' · '+shortTime(post.editedAt)}> · edited</span>}
+    <time dateTime={post.createdAt} title={gameDate(post.createdAt)+' · '+shortTime(post.createdAt)}>
+      {!today && <>{shortDate(post.createdAt)}<span className="forum-exact-time"> · </span></>}
+      <span className={today?undefined:'forum-exact-time'}>{shortTime(post.createdAt)}</span>
+      {post.editedAt && <span className="forum-edited" title={gameDate(post.editedAt)+' · '+shortTime(post.editedAt)}> · edited</span>}
     </time>
   </>;
 }
 
-function Text({body,players}:{body:string;players:Player[]}) {
+function Text({body,players,preview}:{body:string;players:Player[];preview?:boolean}) {
   return <>{forumParts(body,players).map((part,i)=>typeof part==='string' ? part :
+    'player' in part && preview ? <span key={i} className="forum-tag" style={tint(part.player)}>@{part.player.name}</span> :
     'player' in part ? <Link key={i} className="forum-tag" style={tint(part.player)}
       to={profilePath(part.player)}>@{part.player.name}</Link> :
       <CommentEmoji key={i} id={part.emote} size={32}/>
@@ -107,8 +109,8 @@ function Discussion({thread,isNew,players,author,send,matches,local,direct,chang
   const match = thread.gameId ? matches.find(m=>m.game.id===thread.gameId) : undefined;
   const editingRoot = editing?.id===thread.id;
   const [target,setTarget] = useState<Post|null>(null);
-  const [expanded,setExpanded] = usePageState('replies-'+thread.id,direct);
-  const [reading,setReading] = usePageState('read-'+thread.id,direct);
+  const [open,setOpen] = usePageState('open-'+thread.id,false);
+  const summary = !direct && !open && !editing && !target;
   const count = thread.replies.length;
   const mention = target && target.id!==thread.id ? players.find(p=>p.id===target.authorId)?.name : undefined;
   const owner = players.find(p=>p.id===thread.authorId);
@@ -118,32 +120,44 @@ function Discussion({thread,isNew,players,author,send,matches,local,direct,chang
     if (thread.removed) setTarget(null);
     if (editing && (editingRoot ? thread.removed : !thread.replies.some(r=>r.id===editing.id))) setEditing(null);
   },[thread,editing,editingRoot]);
-  return <article className="forum-thread" style={owner && tint(owner)}>
+  const card = useRef<HTMLElement>(null);
+  function collapse() {
+    setOpen(false);
+    if (card.current && card.current.getBoundingClientRect().top<0) {
+      card.current.scrollIntoView({block:'start'});
+    }
+  }
+  const toggle = !direct && <button className="forum-toggle" type="button"
+    aria-expanded={!summary} disabled={!!editing || !!target}
+    aria-label={(summary?'Open':'Collapse')+' discussion · '+(thread.title || owner?.name || 'Post deleted')+
+      ' · '+count+(count===1?' reply':' replies')}
+    onClick={summary?()=>setOpen(true):collapse}>
+    <MessageCircle size={15}/>{count}<ChevronDown size={16}/>
+  </button>;
+  return <article ref={card} className={'forum-thread'+(summary?' is-summary':'')} style={owner && tint(owner)}>
     {thread.removed ? <div className="forum-actions forum-removed">
       <span>Post deleted</span>
-      {count>1 && <button onClick={()=>setExpanded(!expanded)} aria-expanded={expanded}>
-        <MessageCircle size={16}/>{count} comments
-      </button>}
+      {toggle}
     </div> : <>
     <div className="forum-entry forum-author">
       <Byline post={thread} players={players}/>
       {isNew && <span className="forum-new">New</span>}
       <span className="forum-flair" data-topic={thread.topic}>{thread.topic??'Discussion'}</span>
-      <ForumPin key={author?.id} pinned={!!thread.pinnedAt} change={changePin}/>
+      <ForumPin key={author?.id} pinned={!!thread.pinnedAt} change={summary?undefined:changePin}/>
+      {toggle}
     </div>
-    {editingRoot ? <ForumComposer author={author} players={players} editing={editing} matches={matches} moderatorId={thread.moderatorId}
+    {summary ? <div className="forum-preview">
+      {thread.title && <h2><Text body={thread.title} players={players} preview/></h2>}
+      {thread.body && <p><Text body={excerpt} players={players} preview/></p>}
+      {(thread.gameId || thread.clip) && <span><Film size={13}/>{thread.gameId?'Game attached':'Video clip'}</span>}
+    </div> : editingRoot ? <ForumComposer author={author} players={players} editing={editing} matches={matches} moderatorId={thread.moderatorId}
       close={()=>setEditing(null)} send={send}/> : <>
     {thread.title && <h2><Text body={thread.title} players={players}/></h2>}
     {thread.body && <p className="forum-copy">
-      <Text body={long&&!reading ? excerpt+'…' : thread.body} players={players}/>
-      {long && <button className="forum-read" aria-expanded={reading}
-        onClick={()=>setReading(!reading)}>{reading?'Show less':'Read more'}</button>}
+      <Text body={thread.body} players={players}/>
     </p>}
     <ForumFilm details={thread} match={match}/>
     <div className="forum-actions">
-      {count>1 && <button disabled={!!editing} onClick={()=>setExpanded(!expanded)} aria-expanded={expanded}>
-        <MessageCircle size={16}/>{count} <span className="forum-count-label">comments</span>
-      </button>}
       <button type="button" onClick={()=>setTarget(thread)} aria-label={'Reply to '+(owner?.name??'post')}>
         <Reply size={16}/> Reply
       </button>
@@ -155,27 +169,37 @@ function Discussion({thread,isNew,players,author,send,matches,local,direct,chang
     </div>
     </>}
     </>}
-    {(count>0 || target) && <div className="forum-chain">
-      {(expanded ? thread.replies : thread.replies.slice(-1)).map(post=><div key={post.id} className="forum-entry">
+    {!summary && (count>0 || target) && <div className="forum-chain">
+      {thread.replies.map(post=>{
+        const controls = <>
+          {canEdit(post) && <button type="button" className="forum-edit-reply" aria-label="Edit reply"
+            title="Edit reply" disabled={!!editing} onClick={()=>setEditing(post)}>
+            <Pencil size={14}/>Edit
+          </button>}
+          {deleteButton(post)}
+        </>;
+        return <div key={post.id} className="forum-entry">
         <div className="forum-reply-byline"><Byline post={post} players={players}/></div>
         {editing?.id===post.id ?
           <ForumComposer author={author} players={players} editing={editing} threadId={thread.id}
             close={()=>setEditing(null)} send={send}/> : <>
-        {canEdit(post) && <button type="button" className="forum-edit-reply" aria-label="Edit reply"
-          title="Edit reply" disabled={!!editing} onClick={()=>{setExpanded(true);setEditing(post);}}>
-          <Pencil size={14}/>
-        </button>}
-        {deleteButton(post)}
+        {(canEdit(post) || (author && author.id===thread.moderatorId)) &&
+          <details className="forum-reply-options">
+            <summary aria-label="Reply options"><Ellipsis size={17}/></summary>
+            <div>{controls}</div>
+          </details>}
         {!thread.removed && <button type="button" className="forum-reply" onClick={()=>setTarget(post)}
           aria-label={'Reply to '+(players.find(p=>p.id===post.authorId)?.name??'comment')}>
           <Reply size={15}/> <span>Reply</span>
         </button>}
         <p><Text body={post.body} players={players}/></p>
         </>}
-      </div>)}
+      </div>;})}
       {target && <ForumComposer key={target.id} threadId={thread.id} author={author} players={players} mention={mention}
-        send={async draft=>{await send(draft);setExpanded(true);}} close={()=>setTarget(null)}/>}
+        send={send} close={()=>setTarget(null)}/>}
     </div>}
+    {!direct && open && !target && !editing && (long || count>2) &&
+      <button type="button" className="forum-fold" onClick={collapse}>Collapse <ChevronDown size={15}/></button>}
   </article>;
 }
 
@@ -258,7 +282,7 @@ function ForumFeed({postId}:{postId?:string}) {
         await load();
       }}
     />}
-    <div className="forum-page">
+    <div className="forum-page forum-compact">
     <div className="forum-heading">
       <h1>Forum</h1>
       {repository.local && <small>Saved on this device</small>}

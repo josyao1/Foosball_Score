@@ -34,18 +34,69 @@ function seen(key:string) {
   } catch { return fallback; }
 }
 
+function remember(key:string, value:string) {
+  if (value <= seen(key)) return;
+  try { localStorage.setItem(key,value); }
+  catch { session.set(key,value); }
+  window.dispatchEvent(new Event(readEvent));
+}
+
+// Local previews of the league never acknowledge real posts for a player.
+const syncProfiles = !import.meta.env.DEV || import.meta.env.MODE === 'test';
+
+async function status(key:string,viewer?:string) {
+  if (!viewer || !syncProfiles) {
+    const {data,error} = await leagueClient().rpc('foos_forum_latest',{p_exclude:viewer??null});
+    if (error) throw error;
+    return {latest:data, prior:''};
+  }
+  // A failed acknowledgement (or pre-upgrade visit) travels with the next poll.
+  const local = seen(key);
+  const ack = key+'.synced';
+  const pending = local > seen(ack) ? local.split('|')[1] : null;
+  const {data,error} = await leagueClient().rpc('foos_forum_status',{p_viewer:viewer,p_seen:pending});
+  if (error) throw error;
+  const prior = data.seen ? cursor(data.seen) : '';
+  remember(ack,prior > local ? prior : local);
+  remember(key,prior);
+  return {latest:data.latest,prior};
+}
+
 // Freeze the previous visit's boundary so the tags stay in place while reading.
 export function useForumVisit(cloud:boolean, viewer:string|undefined, roots:Root[]|undefined) {
   const key = readKey(cloud,viewer);
-  const before = useMemo(()=>seen(key),[key]);
+  const visit = useMemo(()=>({before:seen(key)}),[key]);
+  const [boundary,setBoundary] = useState<{visit:typeof visit; prior:string}>();
+  const shared = cloud && viewer && syncProfiles;
+  const newest = roots && latest(roots,viewer);
   useEffect(()=>{
-    if (!roots || document.hidden) return;
-    const newest = latest(roots,viewer);
-    if (!newest || newest <= seen(key)) return;
-    try { localStorage.setItem(key,newest); }
-    catch { session.set(key,newest); }
-    window.dispatchEvent(new Event(readEvent));
-  },[key,roots,viewer]);
+    if (!newest) return;
+    let active = true;
+    let pending = false;
+    const mark = () => {
+      if (document.hidden) return;
+      remember(key,newest);
+      if (!shared || pending || !navigator.onLine || seen(key)<=seen(key+'.synced')) return;
+      pending = true;
+      void status(key,viewer).then(({prior})=>{
+        if (!active) return;
+        setBoundary(current=>current?.visit===visit ? current : {visit,prior});
+      }).catch(()=>{ /* Local read persists until a successful retry. */ })
+        .finally(()=>{pending=false;});
+    };
+    mark();
+    document.addEventListener('visibilitychange',mark);
+    window.addEventListener('online',mark);
+    window.addEventListener('focus',mark);
+    return ()=>{
+      active = false;
+      window.removeEventListener('focus',mark);
+      document.removeEventListener('visibilitychange',mark);
+      window.removeEventListener('online',mark);
+    };
+  },[key,shared,newest,viewer,visit]);
+  const prior = boundary?.visit===visit ? boundary.prior : '';
+  const before = prior > visit.before ? prior : visit.before;
   return (post:Root)=>!post.removed && post.authorId!==viewer && cursor(post)>before;
 }
 
@@ -62,9 +113,9 @@ export function useForumUnread(cloud:boolean, viewer:string|undefined, inForum:b
       pending = true;
       try {
         if (cloud) {
-          const {data,error} = await leagueClient().rpc('foos_forum_latest',{p_exclude:viewer??null});
-          if (error || !active) return;
-          newest = data ? cursor(data) : '';
+          const result = await status(key,viewer);
+          if (!active) return;
+          newest = result.latest ? cursor(result.latest) : '';
         } else {
           newest = latest(JSON.parse(localStorage.getItem(forumKey) ?? '[]'),viewer);
         }
@@ -80,6 +131,7 @@ export function useForumUnread(cloud:boolean, viewer:string|undefined, inForum:b
     const timer = cloud && !inForum ? window.setInterval(refresh,60000) : undefined;
     document.addEventListener('visibilitychange',refresh);
     window.addEventListener('online',refresh);
+    window.addEventListener('focus',refresh);
     window.addEventListener('storage',storage);
     window.addEventListener(readEvent,update);
     return ()=>{
@@ -87,6 +139,7 @@ export function useForumUnread(cloud:boolean, viewer:string|undefined, inForum:b
       clearInterval(timer);
       document.removeEventListener('visibilitychange',refresh);
       window.removeEventListener('online',refresh);
+      window.removeEventListener('focus',refresh);
       window.removeEventListener('storage',storage);
       window.removeEventListener(readEvent,update);
     };
