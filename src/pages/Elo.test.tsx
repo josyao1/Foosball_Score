@@ -143,10 +143,15 @@ it('explains actual historical factors under the post-game change without invent
 
 it('keeps singles SOS in the record line on overall and solo standings',()=>{
  fixture.games.push(...previousTeamGames(8));
- render(<MemoryRouter initialEntries={['/elo?mode=all']}><Elo/></MemoryRouter>);
+ const page=render(<MemoryRouter initialEntries={['/elo?mode=all']}><Elo/></MemoryRouter>);
+ expect(within(screen.getByRole('table')).getByRole('button',{name:/josh/i})).toBeTruthy();
+ expect(document.querySelector('.elo-sos')).toBeNull();
+ fixture.games=[...fixture.games,...Array.from({length:9},(_,i)=>({...fixture.games[0],id:`solo-${i}`}))];
+ page.rerender(<MemoryRouter initialEntries={['/elo?mode=all']}><Elo/></MemoryRouter>);
  const check=()=>{
    expect(screen.queryByRole('columnheader',{name:'SOS'})).toBeNull();
-   expect(document.querySelector('.elo-player small .elo-sos')?.textContent).toContain('SOS #1');
+   const labels=Array.from(document.querySelectorAll('.elo-player small .elo-sos'),el=>el.textContent?.trim());
+   expect(labels.sort()).toEqual(['· SOS #1','· SOS #2']);
  };
  check();
  fireEvent.click(screen.getByRole('button',{name:'Solo · 1v1'}));

@@ -3,6 +3,7 @@ import { ELO_CALIBRATION } from './eloCalibration';
 import { eligible } from './tournaments';
 
 export type Schedule = { rank:number; average:number; games:number };
+const MIN_SCHEDULE_SINGLES = 10;
 
 // Use the singles impact ledger so missing games stay out even if their
 // ratings contributed to the immutable calibration.
@@ -20,7 +21,9 @@ export function scheduleStrength(impacts:Iterable<EloGame>) {
       totals.set(player.player.id,total);
     }
   }
-  const ordered = [...totals].map(([id,{sum,games}])=>({id,games,average:sum/games}))
+  const ordered = [...totals]
+    .filter(([,total])=>total.games>=MIN_SCHEDULE_SINGLES)
+    .map(([id,{sum,games}])=>({id,games,average:sum/games}))
     .sort((a,b)=>b.average-a.average);
   const result = new Map<string,Schedule>();
   let rank = 0;
