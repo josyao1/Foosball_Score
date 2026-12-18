@@ -257,3 +257,20 @@ html[data-design] .watch-stakes-scenarios h2 { margin:0;font:600 18px/1.25 var(-
 @media(prefers-reduced-motion:no-preference) {
  .watch-stakes > summary svg { transition:rotate .18s ease; }
 }
+
+.watch-crowns { margin:0 0 14px; }
+.watch-crowns > div {
+  display:flex;align-items:center;justify-content:center;gap:9px;padding:9px 14px;
+  color:#724312;background:repeating-linear-gradient(115deg,#fff6d826 0 2px,transparent 2px 9px),#f9e7bd;
+  border-bottom:1px solid #ba87354d;font-size:14px;line-height:1.3;
+}
+.watch-crowns svg{flex:none;fill:#efb949;stroke:#8e5919}
+.watch-crowns span{display:flex;align-items:baseline;justify-content:center;gap:3px 10px;flex-wrap:wrap;overflow-wrap:anywhere}
+.watch-crowns .in-danger{color:#ffefd5;background:repeating-linear-gradient(115deg,#fff1 0 1px,transparent 1px 9px),linear-gradient(102deg,#752622,#982f24,#76251c)}
+.watch-crowns .in-danger svg{stroke:#ffe2a1;fill:#d99c33}
+.watch-crowns b{font-size:13px;color:#ffe098;border-left:1px solid #ffdf9866;padding-left:10px}
+@container watch-comments (max-width:540px){
+  .watch-crowns span{flex-direction:column;align-items:center}
+  .watch-crowns b{border:0;padding:0;font-size:12px}
+  .watch-crowns > div{padding:7px 10px;font-size:13px}
+}

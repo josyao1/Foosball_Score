@@ -6,6 +6,7 @@ import {WatchCommentsLayout} from '../components/GameComments';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CircleDot, Radio, Timer, Flame } from 'lucide-react';
+import { LiveCrownStakes } from '../components/LiveCrownStakes';
 import { LiveEloStakes } from '../components/LiveEloStakes';
 import { PlayerJersey } from '../components/PlayerJersey';
 import { GoalBall, GOAL_LABELS, goalKind } from '../components/GoalBall';
@@ -67,6 +68,8 @@ export function LiveWatch() {
         <h1 className={!ended && tournamentName ? "watch-tournament-name" : undefined}>{heading}</h1>
         <span className={'watch-broadcast-status'+(ended?' is-final':'')}><Radio size={14} aria-hidden="true"/>{ended?'Final':game.paused_at?'Paused':'Live'}</span>
       </header>
+      {!ended&&!game.tournament?.start.a&&!game.tournament?.start.b&&
+        <LiveCrownStakes games={games} rivalries={rivalries} rivalry={rivalry} scores={scores}/>}
       <div className={'watch-table-plan'+(shot?' watch-table-is-playing watch-table-'+shot.kind+' watch-point-'+shot.credited:'')} aria-label={shot?shot.rod.rung+' rung '+GOAL_LABELS[shot.kind]+' animation':'Foosball table illustration'} role="img">
         <span className="watch-table-goal watch-table-goal-a"/>
         <span className="watch-table-goal watch-table-goal-b"/>
