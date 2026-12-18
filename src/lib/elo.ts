@@ -1,3 +1,4 @@
+import { seasonTransition, type SeasonRating } from './seasons';
 import { allPlayers, hasDistinctSides, sidePlayers } from './participants';
 import { score } from './stats';
 import { leaderPeriodStart } from './leaderboard';
@@ -10,7 +11,7 @@ export type FormatRecord={played:number;wins:number;losses:number;draws:number};
 export type EloChange={player:Player;side:Side;before:number;after:number;delta:number;expected:number};
 export type EloGame={game:Game;rivalry:Rivalry;changes:EloChange[];marginMultiplier:number;method?:'legacy'|'standard'};
 export type EloPoint={gameId:string;at:string;before:number;rating:number;delta:number;participated:boolean};
-export type EloRow={player:Player;rating:number;rank:number|null;played:number;wins:number;losses:number;draws:number;peak:number;weekDelta:number;weekGames:number;history:EloPoint[];records:{singles:FormatRecord;doubles:FormatRecord;uneven:FormatRecord}};
+export type EloRow={season0?:SeasonRating;player:Player;rating:number;rank:number|null;played:number;wins:number;losses:number;draws:number;peak:number;weekDelta:number;weekGames:number;history:EloPoint[];records:{singles:FormatRecord;doubles:FormatRecord;uneven:FormatRecord}};
 export const eloNumber=(n:number)=>n.toFixed(1);
 export function weeklyMovers(rows:EloRow[]) {
   return {
@@ -35,6 +36,7 @@ export function qualifiedStandings(rows:EloRow[]) {
 export const eloDelta=(n:number)=>`${Math.abs(n)<.05?'':n>0?'+':'−'}${Math.abs(n).toFixed(1)}`;
 export const formatRecord=(r:FormatRecord)=>r.played?`${r.wins}W–${r.losses}L${r.draws?` · ${r.draws}D`:''}`:'—';
 export const eloMarginWeight=(margin:number,draw=false)=>draw?1:1+Math.min(1,Math.max(0,margin-2)/8);
+const seasonOffset=(row:EloRow)=>row.season0 ? row.season0.opening-row.season0.closing : 0;
 const emptyRecord=():FormatRecord=>({played:0,wins:0,losses:0,draws:0});
 const addResult=(record:FormatRecord,outcome:number)=>{record.played++;if(outcome===1)record.wins++;else if(outcome===0)record.losses++;else record.draws++;};
 /** Elo-scale schedule-adjusted ratings. Fit all results jointly after each finish.
@@ -62,7 +64,9 @@ export function eloRatings(games:Game[],rivalries:Rivalry[],players:Player[]=[],
   const eligible=records.filter(r=>mode==='all'||(mode==='solo'?r.format==='singles':r.format!=='singles'));
   const impacts=new Map<string,EloGame>(),evidence:RatingEvidence[]=[];
   let values=roster.map(()=>0);
+  const advanceSeason=seasonTransition(rows);
   for(const record of eligible){
+    advanceSeason(Date.parse(record.game.ended_at!));
     const {game,rivalry,a,b,format,outcome,margin}=record;
     const multiplier=eloMarginWeight(margin,outcome===.5);
     const members=[...a.map(p=>({index:index.get(p.id)!,coefficient:1/a.length})),...b.map(p=>({index:index.get(p.id)!,coefficient:-1/b.length}))];
@@ -73,7 +77,9 @@ export function eloRatings(games:Game[],rivalries:Rivalry[],players:Player[]=[],
     const participants=new Set([...a,...b].map(p=>p.id));
     rows.forEach((row,i)=>{
       const delta=(next[i]-values[i])*RATING_SCALE;
-      row.rating=1500+next[i]*RATING_SCALE;row.peak=Math.max(row.peak,row.rating);
+      // The offline schedule fit still uses all results. Carry the fixed
+      // season adjustment forward through each subsequent refit.
+      row.rating=1500+next[i]*RATING_SCALE+seasonOffset(row);row.peak=Math.max(row.peak,row.rating);
       // Weekly totals include indirect schedule updates, even without a new game.
       if(Date.parse(game.ended_at!)>=cutoff)row.weekDelta+=delta;
       if(participants.has(row.player.id)||Math.abs(delta)>1e-6)row.history.push({gameId:game.id,at:game.ended_at!,before:before[i],rating:row.rating,delta,participated:participants.has(row.player.id)});
@@ -86,9 +92,10 @@ export function eloRatings(games:Game[],rivalries:Rivalry[],players:Player[]=[],
     }
     impacts.set(game.id,{game,rivalry,changes,marginMultiplier:multiplier});values=next;
   }
+  advanceSeason(now);
   const table=rows.filter(row=>row.records.singles.played>0).sort((a,b)=>Number(b.played>0)-Number(a.played>0)||Number(b.rating.toFixed(1))-Number(a.rating.toFixed(1))||a.player.name.localeCompare(b.player.name)||a.player.id.localeCompare(b.player.id));
   table.forEach((row,i)=>{row.rank=row.played?(i>0&&eloNumber(table[i-1].rating)===eloNumber(row.rating)?table[i-1].rank:i+1):null;});
-  return {fit:{evidence,values,roster},rows:table,impacts,gameCount:eligible.length,weekStart:cutoff,
+  return {fit:{evidence,values,roster,ratings:Object.fromEntries(rows.map(r=>[r.player.id,r.rating]))},rows:table,allRows:rows,impacts,gameCount:eligible.length,weekStart:cutoff,
     ...weeklyMovers(table)};
 }
 

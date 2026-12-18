@@ -199,3 +199,50 @@ it('updates both weekly Elo captions on Sunday and keeps them on Monday',()=>{
  act(()=>{vi.setSystemTime(new Date('2026-12-21T08:00:00Z'));vi.advanceTimersByTime(60000);});
  expect(screen.getAllByText('Since Sunday · Pacific time')).toHaveLength(2);
 });
+
+it('shows all three projected ratings and retires the strip at midnight without another game',()=>{
+  vi.setSystemTime(new Date('2027-01-15T07:59:59Z'));
+  localStorage.setItem('tabletalk.profile.v1','josh');
+  try {
+    fixture.games.push(...previousTeamGames(8));
+    render(<MemoryRouter><Elo/></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button',{name:/1 day to .*reset.*Learn more/}));
+    const dialog=screen.getByRole('dialog');
+    expect(within(dialog).getAllByRole('row')).toHaveLength(4);
+    expect(dialog.textContent).not.toContain('Andrew');
+    const solo=within(dialog).getAllByRole('row')[1];
+    const opening=within(solo).getAllByRole('cell')[2].textContent;
+    act(()=>{vi.advanceTimersByTime(1000);});
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByText('Learn more')).toBeNull();
+    const standings=screen.getByRole('table');
+    expect(within(standings).getByText(opening!)).toBeTruthy();
+    fireEvent.click(within(standings).getByRole('button',{name:/Josh/i}));
+    expect(screen.getByText('Season 0 final')).toBeTruthy();
+    expect(screen.getByText('Season 1 reset')).toBeTruthy();
+  } finally {
+    localStorage.removeItem('tabletalk.profile.v1');
+  }
+});
+
+it('opens the ranked league preview on the current board and switches boards without changing the Elo page',()=>{
+ fixture.games.push(...previousTeamGames(8));
+ fixture.rivalries.push({id:'extra',player_a:'Drew',player_b:'Frank',created_at:''});
+ fixture.games.push({...fixture.games[0],id:'unranked',rivalry_id:'extra'});
+ try {
+   render(<MemoryRouter initialEntries={['/elo?mode=team']}><Elo/></MemoryRouter>);
+   fireEvent.click(screen.getByRole('button',{name:/Learn more/}));
+   fireEvent.click(screen.getByRole('button',{name:'Preview league Elo'}));
+   const dialog=within(screen.getByRole('dialog',{name:'Season 1 Elo'}));
+   expect(dialog.getByRole('button',{name:'Team'}).getAttribute('aria-pressed')).toBe('true');
+   for(const name of ['Solo','All games','Team']) {
+     fireEvent.click(dialog.getByRole('button',{name}));
+     expect(dialog.getByText('Josh')).toBeTruthy();
+     expect(dialog.queryByText(/Drew|Frank|Unranked/)).toBeNull();
+   }
+   fireEvent.click(dialog.getByRole('button',{name:'Reset details'}));
+   expect(screen.getByRole('dialog',{name:'Season 1 reset'})).toBeTruthy();
+ } finally {
+   fixture.rivalries.pop();
+ }
+});

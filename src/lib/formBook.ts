@@ -1,3 +1,4 @@
+import { SEASON_ONE_START, type SeasonRating } from './seasons';
 import type { Game, Rivalry, Side } from './types';
 import type { EloPoint } from './elo';
 import { otherSide } from './types';
@@ -8,7 +9,7 @@ import { TREND_RUNGS } from './personalTrends';
 type Result = { game: Game; rivalry: Rivalry; side: Side };
 
 // Results are newest first. Keep unrated and untimed games on the same x-axis.
-export function formBook(results: Result[], id: string, history: EloPoint[]) {
+export function formBook(results: Result[], id: string, history: EloPoint[], season0?:SeasonRating) {
   const ratings = new Map(history.filter(p=>p.participated).map(p=>[p.gameId,p]));
   const entries = results.slice(0,20).map(({game,rivalry,side})=>{
     const rungs = {attacker:0,middle:0,defender:0,goalie:0};
@@ -42,6 +43,10 @@ export function formBook(results: Result[], id: string, history: EloPoint[]) {
   const comparable=previous.count===10;
   const elo=points.slice().reverse().find(point=>point.elo!==null)?.elo??null;
   const before=points.find(point=>point.before!==null)?.before??null;
+  // Report only changes from play when the last ten games span a reset.
+  const spansReset=season0 && points.some(p=>p.elo!==null && Date.parse(p.game.ended_at!)<SEASON_ONE_START) &&
+    points.some(p=>p.elo!==null && Date.parse(p.game.ended_at!)>=SEASON_ONE_START);
+  const adjustment=spansReset ? season0.opening-season0.closing : 0;
   const levels=points.flatMap(point=>point.elo===null?[]:[point.elo]);
   if(before!==null) levels.push(before);
   const low=Math.min(...levels),high=Math.max(...levels);
@@ -49,5 +54,5 @@ export function formBook(results: Result[], id: string, history: EloPoint[]) {
   return {points,current,previous,comparable,elo,before,
     bounds:levels.length?[low-pad,high+pad] as const:undefined,
     paceDelta:comparable&&current.timedCount===10&&previous.timedCount===10?current.pace!-previous.pace!:null,
-    eloDelta:elo!==null&&before!==null?elo-before:null};
+    eloDelta:elo!==null&&before!==null?elo-before-adjustment:null};
 }

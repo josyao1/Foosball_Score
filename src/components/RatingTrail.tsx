@@ -1,3 +1,4 @@
+import { SEASON_ONE_START } from '../lib/seasons';
 import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
@@ -10,7 +11,17 @@ const recentCount = 20;
 const x = (i:number, total:number) => 8 + i / (total || 1) * 304;
 
 function plot(row:EloRow, recent:boolean) {
-  const history = recent ? row.history.slice(-recentCount) : row.history;
+  // A season boundary belongs on the chart, never in game history or weekly movers.
+  const history: (EloRow['history'][number] | {gameId:null; at:string; before:number; rating:number; delta:number; participated:false})[] =
+    recent ? row.history.slice(-recentCount) : [...row.history];
+  const reset=row.season0;
+  if(reset && reset.opening!==reset.closing) {
+    const next=history.findIndex(p=>Date.parse(p.at)>=SEASON_ONE_START);
+    if(next!==0 || !recent) history.splice(next<0?history.length:next,0,{
+      gameId:null,at:new Date(SEASON_ONE_START).toISOString(),before:reset.closing,
+      rating:reset.opening,delta:reset.opening-reset.closing,participated:false,
+    });
+  }
   const initial = history[0]?.before ?? row.rating;
   const values = [initial, ...history.map(p => p.rating)];
   const low = Math.min(...values) - 20, high = Math.max(...values) + 20;
@@ -43,11 +54,11 @@ export function RatingTrail({row,compact=false,impacts,format}:Props) {
   </svg>;
 
   const point = history[at-1];
-  const impact = point && impacts?.get(point.gameId);
+  const impact = point?.gameId ? impacts?.get(point.gameId) : undefined;
   const reason = impact && point.participated ? eloExplanation(impact,row.player.id) : null;
   const rating = eloNumber(point?.rating ?? initial);
   const when = point ? gameDate(point.at)+' · '+shortTime(point.at) : recent ? 'Before the last 20 changes' : 'Starting rating';
-  const match = reason ? `${reason.outcome} ${reason.ownScore}–${reason.opponentScore} vs ${reason.opponents.map(p=>p.name).join(' & ')}`
+  const match = point?.gameId===null ? 'Season 1 reset' : reason ? `${reason.outcome} ${reason.ownScore}–${reason.opponentScore} vs ${reason.opponents.map(p=>p.name).join(' & ')}`
     : point?.participated ? 'Game result' : impact ? `Opponent adjustment · ${impact.rivalry.player_a} vs ${impact.rivalry.player_b}` : 'Opponent adjustment';
   const delta = point ? eloDelta(point.delta) : '';
   return <div className="elo-plot">

@@ -1,0 +1,99 @@
+.elo-page .elo-heading:has(+ .season-strip) { margin-bottom:8px; }
+.season-strip {
+  display:flex; align-items:center; gap:10px; width:100%; min-height:48px;
+  margin:0 0 22px; padding:6px 14px 6px 18px; border:1px solid #6d1f1c; border-radius:10px;
+  color:#fff7e9; font-size:14px; box-shadow:0 3px #54371e22;
+  background:
+    repeating-linear-gradient(-55deg,#ffcc8a36 0 3px,transparent 3px 7px) left / 6px 100% no-repeat,
+    radial-gradient(circle at 62% 50%,transparent 30px,#fff2 31px 32px,transparent 33px),
+    linear-gradient(#fff2,#fff2) 62% 50% / 2px 100% no-repeat,
+    repeating-linear-gradient(90deg,transparent 0 58px,#ffffff07 58px 116px),linear-gradient(100deg,#732521,#9c332a 60%,#76231f);
+}
+.season-strip > svg,.season-strip b { color:#ffe2ac; }
+.season-strip strong { font:700 18px/1.2 var(--heading-font); }
+.season-strip > span { padding-left:10px; border-left:1px solid #fff5; }
+.season-strip b,.season-pick { display:flex; align-items:center; gap:4px; }
+.season-strip b { margin-left:auto; }
+.season-strip:hover b { color:white; }
+.season-strip:focus-visible { outline:2px solid var(--text); outline-offset:3px; }
+@container elo (max-width:350px) { .season-strip strong span { display:none; } }
+@container elo (max-width:470px) {
+  .season-strip { padding:6px 9px 6px 13px; gap:6px; font-size:12px; }
+  .season-strip strong { font-size:16px; }
+  .season-strip > span { padding-left:6px; }
+  .season-strip b { gap:0; }
+}
+@container elo (max-width:380px) { .season-strip > svg { display:none; } }
+html[data-design] dialog.season-dialog {
+  width:min(470px,calc(100% - 24px)); max-height:calc(100dvh - 32px);
+  margin:auto; padding:clamp(14px,4vw,24px); border-radius:18px; overflow-y:auto;
+  font-size:14px; line-height:1.4; border-top:4px solid #932e26;
+}
+.season-dialog .dialog-head { margin:0; }
+.season-dialog .dialog-head h2 { font-size:26px; color:#842b24; }
+.season-dialog p { margin:0; color:var(--muted); }
+.season-dialog h3 { font:700 19px/1.2 var(--heading-font); margin:18px 0 6px; }
+.season-estimate {
+  margin-top:15px; padding:12px; border:1px solid var(--line); border-radius:10px;
+  background:repeating-linear-gradient(117deg,#9b662909 0 1px,transparent 1px 7px),#d69c4010;
+}
+.season-estimate header,.season-credit { display:flex; align-items:center; gap:7px; }
+.season-dialog .player-jersey { width:28px; height:30px; flex-shrink:0; }
+.season-estimate header strong { font:700 18px var(--heading-font); overflow-wrap:anywhere; }
+.season-estimate header span,.season-credit small { color:var(--muted); font-size:12px; margin-left:auto; text-align:right; }
+.season-dialog table { width:100%; font-variant-numeric:tabular-nums; border-collapse:collapse; margin-top:8px; }
+.season-dialog :is(th,td) { text-align:right; padding:4px 0; }
+.season-dialog th:first-child { text-align:left; }
+.season-dialog thead th { font-size:12px; color:var(--muted); font-weight:500; border-bottom:1px solid var(--line); }
+.season-dialog td strong { font-size:17px; }
+.season-dialog .cut { color:#a4412e; }
+.season-pick { padding:0; background:transparent; border:0; color:#892c24; margin-top:12px; min-height:44px; font-weight:700; text-align:left; }
+.season-rates { display:grid; grid-template-columns:1fr auto auto; gap:3px 12px; font-size:13px; margin:9px 0; }
+.season-rates dd { font-weight:700; margin:0; }
+.season-credit { margin:10px 0 6px; }
+.season-credit small { display:block; text-align:left; }
+.season-credit b { display:flex; gap:5px; align-items:center; margin-left:auto; }
+.season-dialog footer { margin-top:16px; border-top:1px dashed var(--line); padding-top:10px; color:var(--muted); font-size:13px; }
+@media(max-width:380px) {
+  .season-estimate { padding:8px; font-size:13px; }
+  .season-dialog td strong { font-size:15px; }
+  .season-rates { gap:4px 7px; font-size:12px; }
+}
+.season-preview,.season-actions > button {
+  display:flex; align-items:center; justify-content:center; gap:6px;
+  padding:0; border:0; background:transparent; cursor:pointer;
+  font-weight:700; color:#892c24; min-height:44px; font-size:13px;
+}
+.season-preview {
+  width:100%; margin:8px 0 0; border:1px solid #962c243d; border-radius:9px;
+  background:#a837260c; font-size:14px;
+}
+.season-preview:hover,.season-actions > button:hover { text-decoration:underline; }
+html[data-design] dialog.season-league { width:min(520px,calc(100% - 20px)); }
+.season-league[open] { display:flex; flex-direction:column; }
+.season-actions { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0 8px; }
+.season-actions .elo-modes { gap:0; flex-wrap:nowrap; }
+.season-actions .elo-modes button { padding:5px 10px; font-size:13px; }
+.season-actions .elo-modes button[aria-pressed=true] { color:#892c24; border-color:currentColor; }
+.season-table-scroll { overflow-y:auto; overscroll-behavior:contain; }
+.season-league thead { position:sticky; top:0; background:var(--panel); z-index:1; }
+.season-league tbody tr + tr { border-top:1px solid color-mix(in srgb,var(--line) 50%,transparent); }
+.season-league tbody th span { display:flex; align-items:center; gap:6px; overflow-wrap:anywhere; }
+.season-league tbody th small { width:1.5em; flex-shrink:0; font-weight:500; color:var(--muted); }
+.season-league tbody .player-jersey { width:22px; height:25px; }
+.season-league .is-selected { background:#b8732414; }
+.season-league td strong { color:#842b24; }
+@media(max-width:460px) {
+  .season-actions .elo-modes button { padding:4px 6px; font-size:12px; }
+  .season-actions > button { font-size:12px; gap:3px; }
+  .season-league table { font-size:13px; }
+  .season-league tbody th span { gap:3px; }
+  .season-league td strong { font-size:15px; }
+}
+@media(max-width:359px) {
+  .season-league tbody th small { display:none; }
+  .season-league tbody .player-jersey { width:18px; }
+  .season-league table { font-size:12px; }
+  .season-league td strong { font-size:13px; }
+  .season-actions .elo-modes button { padding-inline:4px; }
+}

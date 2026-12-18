@@ -114,7 +114,7 @@ export function HomePersonal({ weekStart, now, eloRows, weeklyGame, rank, activi
   const kit = usePlayerAppearance(player?.name ?? '');
   const results=useMemo(()=>player ? personalResults(games,rivalries,player.id,now):[],[games,rivalries,player?.id,now]);
   const rating=eloRows.find(row=>row.player.id===player?.id);
-  const book=useMemo(()=>formBook(results,player?.id??'',rating?.history??[]),[results,player?.id,rating]);
+  const book=useMemo(()=>formBook(results,player?.id??'',rating?.history??[],rating?.season0),[results,player?.id,rating]);
   if (!player) return <><section className="home-personal home-profile-prompt" aria-label="Your home">
     <UserRound size={26} aria-hidden="true"/>
     <div><h2>Your stats</h2><p>Select your player for your weekly record, milestones and rankings.</p></div>

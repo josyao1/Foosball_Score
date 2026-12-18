@@ -23,9 +23,12 @@ export function projectMatchElo(fit:ReturnType<typeof eloRatings>['fit']|HybridE
  const formatWeight=aIds.length===1&&bIds.length===1?1:aIds.length===bIds.length?ELO_RULES.teamWeight:ELO_RULES.unevenWeight;
  const scenario=(outcome:number,margin:number)=>{
   const next=fitRatings([...fit.evidence,{members,offset,outcome,weight:eloMarginWeight(margin)*formatWeight}],fit.values);
-  return indices.map(i=>({before:1500+fit.values[i]*RATING_SCALE,after:1500+next[i]*RATING_SCALE,delta:(next[i]-fit.values[i])*RATING_SCALE}));
+  return indices.map(i=>{
+    const before=fit.ratings[fit.roster[i].id],delta=(next[i]-fit.values[i])*RATING_SCALE;
+    return {before,after:before+delta,delta};
+  });
  };
- return {expected:probability(offset+members.reduce((sum,m)=>sum+fit.values[m.index]*m.coefficient,0)),marginWeight:eloMarginWeight(aMargin),leftWins:scenario(1,aMargin),rightWins:scenario(0,bMargin)};
+ return {expected:probability(offset+members.reduce((sum,m)=>sum+(fit.ratings[fit.roster[m.index].id]-1500)*m.coefficient/RATING_SCALE,0)),marginWeight:eloMarginWeight(aMargin),leftWins:scenario(1,aMargin),rightWins:scenario(0,bMargin)};
 }
 
 /** Start with a 10–5 result, then 10–8, then a valid overtime finish. */

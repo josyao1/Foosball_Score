@@ -228,3 +228,22 @@ it('starts Alex at 1050, retains the prior doubles loss and settles the projecte
  expect(row.peak).toBe(1050);
  expect(row.rating).toBe(preview.leftWins[1].after);
 });
+
+it('resets only at Pacific midnight, preserving earlier history, weekly gains and peaks',()=>{
+  const boundary=Date.parse('2027-01-15T08:00:00Z');
+  const games=[old,match('eve','ab',10,8,'2027-01-15T07:58:00Z')];
+  const before=hybridEloRatings(games,[ab],[], 'solo',boundary-1,snapshot);
+  const after=hybridEloRatings(games,[ab],[], 'solo',boundary,snapshot);
+  const a=before.rows[0];
+  expect(a.season0).toBeUndefined();
+  const opening=a.rating-(25+(a.rating-1500)*.1);
+  expect(after.rows[0]).toEqual({...a,rating:opening,season0:{closing:a.rating,opening}});
+  expect(after.impacts).toEqual(before.impacts);
+  expect(after.fit.ratings.a).toBe(opening);
+  const next=match('new','ab',10,8,'2027-01-15T07:59:00Z');
+  const played=hybridEloRatings([next,...games],[ab],[], 'solo',boundary+1,snapshot);
+  expect(played.impacts.get('new')!.changes[0].before).toBe(opening);
+  expect(played.rows[0].season0).toEqual(after.rows[0].season0);
+  expect(played.rows[0].rating).toBeCloseTo(projectSoloElo(after.fit,'a','b',2)!.leftWins[0].after);
+  expect(played.rows[0].history).toHaveLength(a.history.length+1);
+});

@@ -1,3 +1,4 @@
+import { useAvailabilityDate } from '../lib/playerAvailability';
 import { useView } from '../components/views/Views';
 import { DivisionMatrix } from '../components/views/DivisionMatrix';
 import type { Player } from '../lib/types';
@@ -23,10 +24,11 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
   const [selectedId,setSelectedId]=useState<string|null>(null);
   const [opponent,setOpponent]=useState<Player>();
   const {view,tabs}=useView({standings:'Standings',matrix:'Matrix'});
+  const today=useAvailabilityDate();
   const records=useMemo(()=>{
     const result=divisionRecords(games,rivalries,players);
     return {...result,d2:result.d2.filter(row=>visibleInDivisions(row.player))};
-  },[games,rivalries,players]);
+  },[games,rivalries,players,today]);
   const {totals}=records,decided=totals.d1+totals.d2;
   const ahead=totals.d1>totals.d2?'d1':'d2';
   const share=decided?Math.round(totals[ahead]/decided*100):0;
@@ -70,7 +72,7 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
             <span className="division-player"><strong>{player.name}{mine && <small>You</small>}</strong>
               <span>{played?`${played} ${played===1?'game':'games'}`:player.name.trim().toLowerCase()==='andrew'?'(hes not allowed to)':'Yet to play'}{draws?` · ${draws} ${draws===1?'draw':'draws'}`:''}</span>
               <span className="division-own-rate" title={`${ownWins} wins and ${ownLosses} losses against their own division`}>{ownWins+ownLosses?<><CountUp value={Math.round(ownWins/(ownWins+ownLosses)*100)}/>%</>:'—'} against own division</span>
-              {division==='d2' && <span className="division-promotion-progress" title="Unique Division 1 opponents beaten. Andrew counts as 3.">{promotionProgress}/{DIVISION_PROMOTION_TARGET} beaten</span>}
+              {division==='d2' && <span className="division-promotion-progress" title="Promotion credit for distinct D1 wins. Andrew counts for up to 3.">{promotionProgress}/{DIVISION_PROMOTION_TARGET} beaten</span>}
               {rate!==null && <span className="division-player-bar" aria-hidden="true"><span style={{width:`${rate}%`}}/></span>}
             </span>
             <span className="division-player-record"><strong>{played?<><CountUp value={wins}/>W–<CountUp value={losses}/>L</>:'—'}</strong></span>

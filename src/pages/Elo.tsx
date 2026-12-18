@@ -1,3 +1,4 @@
+import { SeasonReset } from '../components/SeasonReset';
 import { leagueDays } from '../lib/weeklyFeature';
 import { RatingDialog } from '../components/RatingDialog';
 import { EloWeeklyGames } from '../components/EloWeeklyGames';
@@ -31,6 +32,7 @@ export function Elo() {
   const row = standings.find(r=>r.player.id===viewing);
   return <section className="elo-page">
     <header className="elo-heading"><div><h1>Elo</h1></div></header>
+    <SeasonReset profile={selected} mode={mode}/>
     <div className="elo-week-head"><h2>This week’s movers</h2><span>Since {leagueDays(data.weekStart)[0]} · Pacific time</span></div>
     <div className="elo-movers">{[{title:'Climbing',rows:movers.risers,up:true},{title:'Losing ground',rows:movers.fallers,up:false}].map(group=><section key={group.title} className={`elo-mover ${group.up?'is-up':'is-down'}`}><header>{group.up?<ArrowUpRight size={20}/>:<ArrowDownRight size={20}/>}<h3>{group.title}</h3></header>{group.rows.length?<ol>{group.rows.map((r,i)=><li key={r.player.id}><button onClick={()=>openPlayer(r.player.id)}><span className="elo-mover-person"><PlayerJersey name={r.player.name} appearance={playerAppearance(r.player)} decorative/><span>{r.player.name}<small>{r.weekGames?`${r.weekGames} rated ${r.weekGames===1?'game':'games'}`:calibrated?'No games since cutover':'Opponent results'}</small></span></span><strong className={i===0?'elo-mover-top':''}>{eloDelta(r.weekDelta)}</strong></button></li>)}</ol>:<p>No {group.up?'gains':'drops'} this week.</p>}</section>)}</div>
     <EloWeeklyGames impacts={[...data.impacts.values()]} weekStart={data.weekStart}/>

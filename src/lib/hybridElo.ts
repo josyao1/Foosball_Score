@@ -1,3 +1,4 @@
+import { seasonTransition } from './seasons';
 import { ELO_CALIBRATION } from './eloCalibration';
 import { weeklyMovers, ELO_RULES, eloMarginWeight, eloNumber, type EloMode, type EloRow, type EloGame, type EloChange, type FormatRecord } from './elo';
 import { probability, RATING_SCALE, type RatingEvidence } from './eloFit';
@@ -121,7 +122,9 @@ export function hybridEloRatings(
     Date.parse(game.ended_at)>cutoff&&Date.parse(game.ended_at)<=now)
     .sort((a,b)=>Date.parse(a.ended_at!)-Date.parse(b.ended_at!)||
       Date.parse(a.started_at)-Date.parse(b.started_at)||a.id.localeCompare(b.id));
+  const advanceSeason=seasonTransition([...rowById.values()]);
   for(const game of post) {
+    advanceSeason(Date.parse(game.ended_at!));
     const rivalry=parents.get(game.rivalry_id)!;
     const a=sidePlayers(rivalry,'a'),b=sidePlayers(rivalry,'b');
     const format=a.length===1&&b.length===1?'singles':a.length===2&&b.length===2?'doubles':'uneven';
@@ -150,6 +153,7 @@ export function hybridEloRatings(
     }
     impacts.set(game.id,{game,rivalry,changes,marginMultiplier:update.marginMultiplier,method:'standard'});
   }
+  advanceSeason(now);
   const rows=[...rowById.values()].filter(row=>row.records.singles.played>0)
     .sort((a,b)=>Number(b.played>0)-Number(a.played>0) ||
       Number(b.rating.toFixed(1))-Number(a.rating.toFixed(1)) ||
@@ -161,7 +165,7 @@ export function hybridEloRatings(
     ratings:Object.fromEntries(allRows.map(row=>[row.player.id,row.rating])),
     values:roster.map(player=>(rowById.get(player.id)!.rating-ELO_RULES.initial)/RATING_SCALE),
     evidence:[]};
-  return {fit,rows,impacts,gameCount,weekStart,
+  return {fit,rows,allRows,impacts,gameCount,weekStart,
     calibrationCutoff:calibration.cutoff,
     ...weeklyMovers(rows)};
 }

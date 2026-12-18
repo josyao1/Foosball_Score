@@ -14,6 +14,7 @@ export function ProfileRating({playerId}:{playerId:string}) {
     <span>1v1 Elo <b>{eloNumber(row.rating)}</b></span>
     <RatingTrail row={row} compact/>
     <span>Peak <b>{eloNumber(row.peak)}</b></span>
+    {row.season0&&<span>Season 0 final <b>{eloNumber(row.season0.closing)}</b></span>}
   </>;
   return <>
     <button className="profile-rating" aria-haspopup="dialog" aria-label={`Explore ${row.player.name}’s 1v1 Elo history`} onClick={()=>setOpen(true)}>{summary}</button>

@@ -1,3 +1,4 @@
+import { SEASON_ONE_START } from './seasons';
 import { scheduleStrength } from './schedule';
 import { useEffect, useMemo, useState } from 'react';
 import { useStore } from './store';
@@ -12,6 +13,7 @@ type Snapshot = {
   players?: Player[];
   cloud: boolean;
   week: number;
+  seasonOne: boolean;
   completed: number;
   modes: Map<EloMode, Ratings>;
 };
@@ -24,18 +26,27 @@ export function useElo(mode:EloMode = 'all') {
   const {games,rivalries,players,cloud} = useStore();
   const [tick,setTick] = useState(Date.now);
   useEffect(() => {
-    const timer = window.setInterval(() => setTick(Date.now()),60_000);
-    return () => clearInterval(timer);
+    let timer:number;
+    const refresh=()=>{
+      clearTimeout(timer);
+      const now=Date.now();
+      setTick(now);
+      timer=window.setTimeout(refresh,60_000-now%60_000);
+    };
+    refresh();
+    window.addEventListener('focus',refresh);
+    return () => {clearTimeout(timer);window.removeEventListener('focus',refresh);};
   },[]);
 
   return useMemo(() => {
     const now = Date.now();
+    const seasonOne=now>=SEASON_ONE_START;
     const week = leaderPeriodStart('week',now);
     const completed = games.filter(g => g.ended_at && Date.parse(g.ended_at) <= now).length;
     let snapshot = ratings.get(games);
     if (!snapshot || snapshot.rivalries !== rivalries || snapshot.players !== players ||
-        snapshot.cloud !== cloud || snapshot.week !== week || snapshot.completed !== completed) {
-      snapshot = {rivalries,players,cloud,week,completed,modes:new Map()};
+        snapshot.cloud !== cloud || snapshot.seasonOne !== seasonOne || snapshot.week !== week || snapshot.completed !== completed) {
+      snapshot = {rivalries,players,cloud,week,seasonOne,completed,modes:new Map()};
       ratings.set(games,snapshot);
     }
     const cached = snapshot.modes.get(mode);

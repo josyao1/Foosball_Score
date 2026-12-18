@@ -56,3 +56,10 @@ it('follows the personal lineup at each goal and excludes own goals',()=>{
   expect(data.current.rungs.attacker).toBe(1);
   expect(data.eloDelta).toBe(1);
 });
+it('keeps the reset out of ten-game gains even when the chart spans seasons',()=>{
+  const current=result(2),old=result(1);
+  current.game.ended_at='2027-01-15T08:00:00Z';
+  const book=formBook([current,old],'josh',[point(1),{...point(2),before:1500,rating:1501}],{closing:1502,opening:1500});
+  expect(book.eloDelta).toBe(2);
+  expect(book.points.map(p=>p.elo)).toEqual([1502,1501]);
+});
