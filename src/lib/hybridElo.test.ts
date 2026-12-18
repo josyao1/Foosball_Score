@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hybridEloRatings, standardEloUpdate } from './hybridElo';
+import { hybridEloRatings, standardEloUpdate, startingElo } from './hybridElo';
 import { projectLiveElo, projectSoloElo } from './eloProjection';
 import { weeklyImpactGames } from './elo';
 import type { EloCalibration, FrozenModeSnapshot } from './hybridEloTypes';
@@ -196,8 +196,8 @@ it('starts Senara and Joanna at 1050 across formats and settles their first game
  const r=rivalry('new',[a],[b]);
  for(const mode of ['all','solo','team'] as const){
    const {fit}=hybridEloRatings([], [r], [player('other')],mode,now);
-   expect([fit.ratings[a],fit.ratings[b],fit.ratings.other]).toEqual([1050,1050,1500]);
-   expect(projectSoloElo(fit,a,'other',2)!.expected).toBeLessThan(.16);
+   expect([fit.ratings[a],fit.ratings[b],fit.ratings.other]).toEqual([1050,1050,1200]);
+   expect(projectSoloElo(fit,a,'other',2)!.expected).toBeCloseTo(1/(1+10**(150/400)),6);
  }
  const {rows}=hybridEloRatings([match('first','new',10,8)],[r],[],'solo',now);
  const loser=rows.find(x=>x.player.id===b)!;
@@ -246,4 +246,23 @@ it('resets only at Pacific midnight, preserving earlier history, weekly gains an
   expect(played.rows[0].season0).toEqual(after.rows[0].season0);
   expect(played.rows[0].rating).toBeCloseTo(projectSoloElo(after.fit,'a','b',2)!.leftWins[0].after);
   expect(played.rows[0].history).toHaveLength(a.history.length+1);
+});
+
+it('starts newcomers at 1200 in all formats and replays their games from that opening',()=>{
+ const id='5bf85e1a-54c2-43bb-b448-85ef68837426';
+ const frank='c35fa305-4eda-4263-afea-e2aca52cc97b';
+ const r=rivalry('newcomer',[id],[frank]);
+ expect(startingElo(frank)).toBe(1500);
+ expect(startingElo('future-player')).toBe(1200);
+ const afterReset=Date.parse('2027-01-16T21:00:00Z');
+ for (const mode of ['all','solo','team'] as const) {
+  const data=hybridEloRatings([], [r], [player('future-player')],mode,afterReset);
+  expect(data.fit.ratings[id]).toBe(1200);
+  expect(data.fit.ratings['future-player']).toBe(1200);
+  expect(projectLiveElo(data.fit,r,{a:0,b:0})!.leftWins[0].before).toBe(1200);
+ }
+ const games=[match('one',r.id,10,5),match('two',r.id,5,10,'2026-12-08T15:10:00Z')];
+ const {impacts}=hybridEloRatings(games.reverse(),[r],[],'all',now);
+ expect(impacts.get('one')!.changes[0].before).toBe(1200);
+ expect(impacts.get('two')!.changes[0].before).toBe(impacts.get('one')!.changes[0].after);
 });
