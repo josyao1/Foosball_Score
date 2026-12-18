@@ -15,9 +15,12 @@ const startingRatings = new Map<string,number>([
   ['0301016f-64a9-4d7a-a4ba-1d235aec4b9a',1050], // Joanna
   ['cbf23210-808d-43df-a089-a8929c899200',1050], // Alex
 ]);
-export const startingElo = (id:string) => startingRatings.get(id) ?? ELO_RULES.initial;
+// Only the original calibration roster uses the historical 1500 baseline.
+export const NEW_PLAYER_ELO = 1200;
+export const startingElo = (id:string, calibration:EloCalibration=ELO_CALIBRATION) =>
+  startingRatings.get(id) ?? (Object.hasOwn(calibration.playerNames,id) ? ELO_RULES.initial : NEW_PLAYER_ELO);
 // Frozen ratings are relative to 1500. Keep their original deltas when correcting a player's start.
-const frozenOffset = (id:string) => startingElo(id) - ELO_RULES.initial;
+const frozenOffset = (id:string) => (startingRatings.get(id) ?? ELO_RULES.initial) - ELO_RULES.initial;
 
 const emptyRecord=():FormatRecord=>({played:0,wins:0,losses:0,draws:0});
 function addResult(record:FormatRecord,outcome:number) {
@@ -83,7 +86,7 @@ export function hybridEloRatings(
   const modeSnapshot=calibration.modes[mode];
   const rowById=new Map<string,EloRow>(roster.map(player=>{
     const frozen:FrozenModePlayer|undefined=modeSnapshot.rows[player.id];
-    const initial=startingElo(player.id);
+    const initial=startingElo(player.id,calibration);
     const offset=frozenOffset(player.id);
     const trail=frozen?.history??[];
     const history=trail.map(([gameIndex,rawRating,participated],i)=>{

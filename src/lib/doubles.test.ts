@@ -193,8 +193,8 @@ it("uses a three-player rivalry for goals and Elo while the original pair advanc
   expect(changes.map(c=>c.player.id)).toEqual(["d","c","a"]);
   expect(changes.map(c=>c.delta)).toEqual(preview.rightWins.map(c=>c.delta));
   // The public Elo table filters players with no singles. Check the underlying ratings.
-  expect(ratings.fit.ratings.a).toBeGreaterThan(1500);
-  expect(ratings.fit.ratings.b).toBe(1500);
+  expect(ratings.fit.ratings.a).toBeGreaterThan(1200);
+  expect(ratings.fit.ratings.b).toBe(1200);
   const boards=buildLeaderboards([game],data.rivalries,players,"all",Date.parse(date)+1);
   for (const rod of RUNGS) {
     expect(boards[rod].find(row=>row.player.id==="a")?.value).toBe(1);
