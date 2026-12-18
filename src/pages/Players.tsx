@@ -6,6 +6,7 @@ import type { PlayerChemistry } from '../lib/chemistry';
 import { TabUnderline } from "../components/TabUnderline";
 import { NewPlayer } from '../components/NewPlayer';
 import { useProfile, profileFirst } from "../lib/profile";
+import { divisionQualifiers } from '../lib/divisionRecords';
 import { playerDivision } from '../lib/divisions';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -51,7 +52,7 @@ function Specialty({label, title, count, percentage, children}: {
 
 const passportTabs = ['overview','scoring','chemistry','badges','recent'] as const;
 export type PassportTab = typeof passportTabs[number];
-export function PlayerPassportCard({ player: p, profilePath, schedule, players, tab, setTab, recordsOpen, setRecordsOpen, chemistry, availability }: { profilePath?:string; recordsOpen:boolean; setRecordsOpen:(open:boolean)=>void; player: PlayerPassport; schedule?:Schedule; players:PlayerPassport[]; tab:PassportTab; setTab:(tab:PassportTab)=>void; chemistry?:PlayerChemistry; availability?:AvailabilityDraft|null }) {
+export function PlayerPassportCard({ player: p, qualified, profilePath, schedule, players, tab, setTab, recordsOpen, setRecordsOpen, chemistry, availability }: { qualified?:boolean; profilePath?:string; recordsOpen:boolean; setRecordsOpen:(open:boolean)=>void; player: PlayerPassport; schedule?:Schedule; players:PlayerPassport[]; tab:PassportTab; setTab:(tab:PassportTab)=>void; chemistry?:PlayerChemistry; availability?:AvailabilityDraft|null }) {
   const jerseyOut=availability?.status==='out';
   const kit = usePlayerAppearance(p.name);
   const team = kit.subtitle;
@@ -103,7 +104,7 @@ export function PlayerPassportCard({ player: p, profilePath, schedule, players, 
   ];
   const summary = <>
     <header className="passport-header">
-      <div className="passport-kit"><div className={`passport-portrait${jerseyOut?' passport-portrait-out':''}`}><PlayerJersey name={p.name} showHeadshot/>{jerseyOut&&<PlayerOutJerseyTag/>}</div><span className="passport-division">Division {playerDivision(p)==='d1'?1:2}</span></div>
+      <div className="passport-kit"><div className={`passport-portrait${jerseyOut?' passport-portrait-out':''}`}><PlayerJersey name={p.name} showHeadshot/>{jerseyOut&&<PlayerOutJerseyTag/>}</div><span className="passport-division">{qualified?(playerDivision(p)==='d1'?'Division 1':'Division 2'):'Unranked'}</span></div>
       <div className="passport-identity"><h2>{p.name}{profilePath && <ArrowUpRight size={15} aria-hidden="true"/>}</h2>{team && <span className="passport-team">{team}</span>}{jerseyOut?<PlayerAvailabilityInline draft={availability!}/>:<span>{p.firstPlayed ? `Playing since ${gameDate(p.firstPlayed)}` : 'First game still to come'}</span>}</div>
       <div className="passport-winrate"><strong>{p.played ? `${share(p.wins,p.played)}%` : '—'}</strong><span>win rate</span></div>
     </header>
@@ -209,6 +210,7 @@ export function Players() {
   const {games,rivalries,players} = useStore();
   const today=useAvailabilityDate();
   const profile=useProfile();
+  const qualified=useMemo(()=>divisionQualifiers(games,rivalries),[games,rivalries]);
   const people = useMemo(()=>playerPassports(games,rivalries,players),[games,rivalries,players]);
   // Keep expired shared picks from reappearing after later game edits.
   useScoutingManager();
@@ -236,7 +238,7 @@ export function Players() {
   );
   const visible = profileFirst(ranked, p => p.key === profile || p.name.trim().toLowerCase() === profile);
   const availabilityFor = (p:PlayerPassport) => activeAvailability(players?.find(player=>player.id===p.key)?.availability,today);
-  const passport = (p:PlayerPassport) => <PlayerPassportCard profilePath={'/players/' + encodeURIComponent(p.key)} schedule={schedules.get(p.key)} player={p} players={people}
+  const passport = (p:PlayerPassport) => <PlayerPassportCard qualified={qualified.has(p.key)} profilePath={'/players/' + encodeURIComponent(p.key)} schedule={schedules.get(p.key)} player={p} players={people}
     tab={tab} setTab={setTab} recordsOpen={recordsOpen} setRecordsOpen={setRecordsOpen} chemistry={chemistry[p.key]} availability={availabilityFor(p)}/>;
   return <section ref={pageRef} className="players-page">
     <header className="players-heading"><div><h1>Players</h1></div><button className="button primary" onClick={()=>setCreating(true)}><Plus size={18}/>New player</button></header>

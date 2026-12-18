@@ -4,7 +4,7 @@ import { gameHighlights } from './records';
 import { playerPassports } from './players';
 import { playerGameHistory, type PlayerGameEntry } from './playerGameHistory';
 import { playerChemistry } from './chemistry';
-import { divisionRecords } from './divisionRecords';
+import { divisionStandings } from './divisionRecords';
 import { allPlayers, hasDistinctSides, matchesProfile, sidePlayers } from './participants';
 import type { Game, Player, Rivalry } from './types';
 
@@ -22,7 +22,7 @@ export function fullPlayerProfile(games: Game[], rivalries: Rivalry[], registry:
   const passport = people.find(p => p.key === player?.id);
   if (!player || !passport) return null;
   const entries = playerGameHistory(completed, active, player.id);
-  const divisions = divisionRecords(completed, active, registry, now);
+  const divisions = divisionStandings(completed, active, registry, now);
   const activePeople = people.filter(p => p.played > 0);
   const rare = ACHIEVEMENTS.filter(award => passport.achievements[award.id]).map(award => ({
     ...award, owners:activePeople.filter(p => p.achievements[award.id]).length,

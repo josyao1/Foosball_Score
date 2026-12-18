@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, beforeAll, expect, it, vi } from 'vitest';
 import { Divisions } from './Divisions';
 import type { Game } from '../lib/types';
-const state=vi.hoisted(()=>({games:[] as Game[],rivalries:[{id:'r',player_a:'andrew',player_b:'max',created_at:''}],players:[
+const state=vi.hoisted(()=>({games:[] as Game[],rivalries:[{id:'r',player_a:'andrew',player_b:'max',created_at:''},{id:'d1',player_a:'andrew',player_b:'josh',created_at:''},{id:'d2',player_a:'max',player_b:'alex',created_at:''}],players:[
   {id:'josh',name:'josh',created_at:''},{id:'max',name:'max',created_at:''},{id:'andrew',name:'andrew',created_at:''}
 ]}));
 vi.mock('../lib/store',()=>({useStore:()=>state}));
@@ -21,6 +21,11 @@ afterAll(()=>{
   if(originalClose)Object.defineProperty(HTMLDialogElement.prototype,'close',originalClose);
   else Reflect.deleteProperty(HTMLDialogElement.prototype,'close');
 });
+const qualifiers=['d1','d2'].flatMap(rivalry_id=>Array.from({length:10},(_,i):Game=>({
+  id:rivalry_id+i,rivalry_id,revision:1,started_at:'2025-12-01T00:00:00Z',ended_at:'2025-12-01T00:10:00Z',
+  goals:[{id:'goal',actor_side:'a',rung:'middle',flags:[],elapsed_ms:1000,occurred_at:''}],
+})));
+beforeEach(()=>{state.games=qualifiers;});
 afterEach(cleanup);
 it('shows both rosters, the selected player and honest empty records',()=>{
   render(<MemoryRouter><Divisions/></MemoryRouter>);
@@ -41,7 +46,7 @@ it('shows both rosters, the selected player and honest empty records',()=>{
 it('removes Andrew’s temporary note after his first cross-division finish',()=>{
   const view=render(<MemoryRouter><Divisions/></MemoryRouter>);
   expect(screen.getByText('(hes not allowed to)')).toBeTruthy();
-  state.games=[{id:'g',rivalry_id:'r',revision:1,started_at:'2026-01-01T20:00:00Z',ended_at:'2026-01-01T20:10:00Z',goals:[]}];
+  state.games=[...qualifiers,{id:'g',rivalry_id:'r',revision:1,started_at:'2026-01-01T20:00:00Z',ended_at:'2026-01-01T20:10:00Z',goals:[]}];
   try {
     view.rerender(<MemoryRouter><Divisions/></MemoryRouter>);
     expect(screen.queryByText('(hes not allowed to)')).toBeNull();
@@ -49,7 +54,7 @@ it('removes Andrew’s temporary note after his first cross-division finish',()=
   } finally {state.games=[];}
 });
 it('links a near upset to its game with the Division 2 player and score first',()=>{
-  state.games=[{id:'near-upset',rivalry_id:'r',revision:1,started_at:'2026-01-01T20:00:00Z',ended_at:'2026-01-01T20:10:00Z',
+  state.games=[...qualifiers,{id:'near-upset',rivalry_id:'r',revision:1,started_at:'2026-01-01T20:00:00Z',ended_at:'2026-01-01T20:10:00Z',
     goals:[...('a'.repeat(10)+'b'.repeat(8))].map((side,i)=>({id:String(i),actor_side:side as 'a'|'b',rung:'attacker',flags:[],elapsed_ms:i*1000,occurred_at:''}))}];
   try {
     render(<MemoryRouter><Divisions/></MemoryRouter>);
@@ -71,7 +76,7 @@ it('links a near upset to its game with the Division 2 player and score first',(
 
 
 it('updates a D2 player progress after beating Andrew without promoting the player automatically',()=>{
-  state.games=[{id:'andrew-upset',rivalry_id:'r',revision:1,started_at:'2026-01-01T20:00:00Z',ended_at:'2026-01-01T20:10:00Z',
+  state.games=[...qualifiers,{id:'andrew-upset',rivalry_id:'r',revision:1,started_at:'2026-01-01T20:00:00Z',ended_at:'2026-01-01T20:10:00Z',
     goals:[{id:'goal',actor_side:'b',rung:'attacker',flags:[],elapsed_ms:1000,occurred_at:''}]}];
   try {
     render(<MemoryRouter><Divisions/></MemoryRouter>);

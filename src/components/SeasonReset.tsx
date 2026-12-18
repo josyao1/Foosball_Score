@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronRight, Hourglass } from 'lucide-react';
-import { divisionRecords, DIVISION_PROMOTION_TARGET } from '../lib/divisionRecords';
+import { divisionStandings, DIVISION_PROMOTION_TARGET } from '../lib/divisionRecords';
 import { playerDivision } from '../lib/divisions';
 import { eloDelta, eloNumber, qualifiedStandings, type EloMode } from '../lib/elo';
 import { useAvailabilityDate } from '../lib/playerAvailability';
@@ -128,10 +128,11 @@ function LeaguePreview({
 function Promotion({ id }: { id: string }) {
   const { games, rivalries, players } = useStore();
   const record = useMemo(
-    () => divisionRecords(games, rivalries, players).d2.find((r) => r.player.id === id),
+    () => divisionStandings(games, rivalries, players).d2.find((r) => r.player.id === id),
     [games, rivalries, players, id],
   );
-  const reset = record?.promotionReset;
+  if (!record) return <p>Play 10 singles games to qualify for a division.</p>;
+  const reset = record.promotionReset;
   if (!reset) return <p>No D1 wins to expire.</p>;
   const { match, before, after, repeat, andrew } = reset;
   return (

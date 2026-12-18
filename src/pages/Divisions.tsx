@@ -13,8 +13,8 @@ import { useStore } from '../lib/store';
 import { useProfile } from '../lib/profile';
 import { matchesProfile } from '../lib/participants';
 import { playerAppearance } from '../lib/playerAppearance';
-import { DIVISION_PROMOTION_TARGET, divisionRecords } from '../lib/divisionRecords';
-import { playerDivision, visibleInDivisions } from '../lib/divisions';
+import { DIVISION_PROMOTION_TARGET, divisionStandings } from '../lib/divisionRecords';
+import { playerDivision } from '../lib/divisions';
 import { gameDate, gameTime } from '../lib/time';
 import './divisions.css';
 
@@ -25,10 +25,7 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
   const [opponent,setOpponent]=useState<Player>();
   const {view,tabs}=useView({standings:'Standings',matrix:'Matrix'});
   const today=useAvailabilityDate();
-  const records=useMemo(()=>{
-    const result=divisionRecords(games,rivalries,players);
-    return {...result,d2:result.d2.filter(row=>visibleInDivisions(row.player))};
-  },[games,rivalries,players,today]);
+  const records=useMemo(()=>divisionStandings(games,rivalries,players),[games,rivalries,players,today]);
   const {totals}=records,decided=totals.d1+totals.d2;
   const ahead=totals.d1>totals.d2?'d1':'d2';
   const share=decided?Math.round(totals[ahead]/decided*100):0;
@@ -54,7 +51,7 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
       </div>
       {decided>0 && <div className="division-balance" aria-hidden="true"><span style={{width:`${totals.d1/decided*100}%`}}/></div>}
       <p className="division-verdict">{!decided?'The first cross-division win is still to come.':totals.d1===totals.d2?'The divisions are level.':`Division ${ahead==='d1'?1:2} has won ${share}% of decided games.`}</p>
-      <p className="division-sample">All-time 1v1 · <span>{totals.games} cross-division {totals.games===1?'game':'games'}</span>{totals.draws>0?` · ${totals.draws} ${totals.draws===1?'draw':'draws'}`:''}</p>
+      <p className="division-sample">10 solo games to qualify · <span>{totals.games} cross-division {totals.games===1?'game':'games'}</span>{totals.draws>0?` · ${totals.draws} ${totals.draws===1?'draw':'draws'}`:''}</p>
     </section>
     {view==='matrix'?<DivisionMatrix records={records} upsets={upsets} open={(id,other)=>{setSelectedId(id);setOpponent(other);}}/>:<>
     <div className="division-rosters">

@@ -39,12 +39,15 @@ it('shows nine full Matchday tickets and keeps the complete directory accessible
   }
   expect(screen.getByRole('link',{name:/All rivalries · 10/}).getAttribute('href')).toBe('/rivalries/all');
 });
-it('maps the same D2 win to a promotion credit and matrix record',()=>{
+it('maps repeat D2 wins to one promotion credit and the full matrix record',({onTestFinished})=>{
+  const original=store.games;
+  onTestFinished(()=>{store.games=original;});
+  store.games=[...original,...Array.from({length:9},(_,i)=>({...original[0],id:'earlier-'+i,ended_at:'2026-11-01T18:00:00Z'}))];
   render(<MemoryRouter><Divisions standalone/></MemoryRouter>);
   expect(screen.getByText('1/4 beaten')).toBeTruthy();
   click('Matrix');
   expect(screen.getByText('Latest upset').closest('a')?.getAttribute('href')).toBe('/game/g');
-  expect(screen.getByRole('button',{name:/Drew vs Josh/}).textContent).toBe('1–0');
+  expect(screen.getByRole('button',{name:/Drew vs Josh/}).textContent).toBe('10–0');
 });
 it('keeps Scorigami deep links and makes the correct Pacific activity cell accessible',()=>{
   render(<MemoryRouter initialEntries={['/league-stats#scorelines']}><LeagueStats/></MemoryRouter>);

@@ -116,7 +116,7 @@ it('defaults to this week and all league, preserving an explicit division throug
   expect(filter.value).toBe('d2');
   fireEvent.click(screen.getByRole('link',{name:'View own goals rankings'}));
   expect(filter.value).toBe('d2');
-  expect(screen.getByText('Your profile is in the other division.')).toBeTruthy();
+  expect(screen.getByText('Play 10 singles games to qualify.')).toBeTruthy();
   fireEvent.change(filter,{target:{value:'all'}});
   act(()=>{selectProfile('brooks');});
   expect(filter.value).toBe('all');

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { divisionRecords } from './divisionRecords';
+import { divisionRecords, divisionStandings } from './divisionRecords';
 import type { Game, Rivalry } from './types';
 
 const rivalry:Rivalry={id:'cross',player_a:'josh',player_b:'max',created_at:''};
@@ -8,6 +8,19 @@ function game(id:string,sides:string,rivalry_id='cross'):Game {
     goals:[...sides].map((side,i)=>({id:`${id}-${i}`,actor_side:side==='a'?'a':'b',rung:'attacker',flags:[],elapsed_ms:i*1000,occurred_at:''}))};
 }
 const now=Date.parse('2026-11-30T20:00:00Z');
+it('requires ten eligible singles for standings and upset watch, retaining earlier matches',()=>{
+  const rivals=[rivalry,{...rivalry,id:'team',player_a:'josh and brooks'}];
+  const games=Array.from({length:9},(_,i)=>game(String(i),'aaab'));
+  const extra=[game('team','a','team'),game('draw','ab'),{...game('live','b'),ended_at:null},
+    {...game('deleted','a'),deleted_at:'2026-11-29'}, {...game('future','a'),ended_at:'2027-02-01'}];
+  const nine=divisionStandings([...games,...extra],rivals,[],now);
+  expect([nine.d1,nine.d2,nine.upsetWatch]).toEqual([[],[],[]]);
+  const ten=divisionStandings([...games,game('ten','a')],rivals,[],now);
+  expect(ten.d1[0].wins).toBe(10);
+  expect(ten.d2[0].matches).toHaveLength(10);
+  expect(ten.upsetWatch[0].challenger.name).toBe('max');
+});
+
 it('tracks own-division wins separately without altering cross-division totals or match histories',()=>{
   const rivals=[rivalry,{...rivalry,id:'own-d1',player_b:'chris'},{...rivalry,id:'own-d2',player_a:'max',player_b:'frank'}];
   const games=[game('cross','aaab'),game('win','aa','own-d1'),game('loss','bb','own-d1'),game('draw','ab','own-d1'),
