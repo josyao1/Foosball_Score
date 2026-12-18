@@ -459,3 +459,75 @@ it('opens compact summaries in place, including the whole chain, attachments and
   click('Collapse discussion · Study · 2 replies');
   expect(screen.queryByText('Thanks')).toBeNull();
 });
+
+it('formats a selection, keeps tags and emotes, and edits the saved formatting',async()=>{
+  selectProfile('josh');
+  mount();
+  click('New post');
+  const field = screen.getByLabelText('Start a discussion') as HTMLTextAreaElement;
+  const body='Watch @brooks :happy-drew:';
+  fireEvent.change(field,{target:{value:body}});
+  field.setSelectionRange(0,body.length);
+  click('Bold');
+  expect(field.value).toBe('**'+body+'**');
+  expect(field.selectionStart).toBe(2);
+  fireEvent.keyDown(field,{key:'i',metaKey:true});
+  expect(field.value).toBe('***'+body+'***');
+  click('Underline');
+  click('Post');
+  const preview = await screen.findByRole('article');
+  await waitFor(()=>expect(preview.querySelector('.forum-preview strong em u')?.textContent).toContain('@brooks'));
+  await openThread();
+  expect((await screen.findByRole('link',{name:'@brooks'})).closest('strong em u')).toBeTruthy();
+  expect(screen.getByRole('img',{name:':happy-drew:'}).closest('u')).toBeTruthy();
+  click('Edit post');
+  const edit = screen.getByLabelText('Edit post') as HTMLTextAreaElement;
+  expect(edit.value).toBe('***++'+body+'++***');
+  edit.setSelectionRange(5,5+body.length);
+  fireEvent.keyDown(edit,{key:'u',ctrlKey:true});
+  expect(edit.value).toBe('***'+body+'***');
+  click('Save');
+  await screen.findByText('· edited');
+  expect(preview.querySelector('u')).toBeNull();
+});
+
+it('places the caret inside a new style and formats replies without interpreting HTML',async()=>{
+  selectProfile('josh');
+  await forumRepository(false).post({id:'one',authorId:'p0',body:'Look',threadId:null});
+  mount();
+  await openThread();
+  click('Reply to josh');
+  const field = screen.getByLabelText('Write a reply') as HTMLTextAreaElement;
+  click('Underline');
+  expect(field.value).toBe('++++');
+  expect(field.selectionStart).toBe(2);
+  click('Underline');
+  expect(field.value).toBe('');
+  fireEvent.change(field,{target:{value:'++<script>safe</script>++ *nice* **unclosed'}});
+  click('Reply');
+  expect((await screen.findByText('<script>safe</script>')).tagName).toBe('U');
+  expect(screen.getByText('nice').tagName).toBe('EM');
+  expect(screen.getByRole('article').textContent).toContain('**unclosed');
+});
+
+it('closes formatting in a clipped preview when the closing marker falls outside it',async()=>{
+  await forumRepository(false).post({id:'one',authorId:'p0',body:'**'+ 'a'.repeat(400)+'**',threadId:null});
+  mount();
+  const card=await screen.findByRole('article');
+  expect(card.querySelector('.forum-preview strong')?.textContent).toBe('a'.repeat(298));
+});
+
+it('toggles styles independently and keeps selected spaces outside the marks',()=>{
+  render(<ForumComposer author={players[0]} players={players} send={vi.fn()}/>);
+  const field=screen.getByLabelText('Start a discussion') as HTMLTextAreaElement;
+  fireEvent.change(field,{target:{value:' a pass '}});
+  field.select();
+  click('Bold');
+  click('Italic');
+  click('Underline');
+  click('Bold');
+  expect(field.value).toBe(' *++a pass++* ');
+  click('Underline');
+  click('Italic');
+  expect(field.value).toBe(' a pass ');
+});

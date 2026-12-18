@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Check, ChevronDown, Ellipsis, Film, Link2, MessageCircle, Reply, Plus, Pencil, Pin, Trash2 } from 'lucide-react';
 import { ConfirmDialog } from '../components/Dialog';
 import { usePageState } from '../components/PageHistory';
 import { gameHistory } from '../components/RecentGames';
+import { forumInlines, type Inline } from '../lib/forumFormatting';
 import { ForumFilm } from '../components/ForumFilm';
 import { CommentEmoji } from '../components/CommentEmoji';
 import { ForumComposer } from '../components/ForumComposer';
@@ -37,13 +38,23 @@ function Byline({post,players}:{post:Post;players:Player[]}) {
   </>;
 }
 
-function Text({body,players,preview}:{body:string;players:Player[];preview?:boolean}) {
-  return <>{forumParts(body,players).map((part,i)=>typeof part==='string' ? part :
-    'player' in part && preview ? <span key={i} className="forum-tag" style={tint(part.player)}>@{part.player.name}</span> :
-    'player' in part ? <Link key={i} className="forum-tag" style={tint(part.player)}
-      to={profilePath(part.player)}>@{part.player.name}</Link> :
-      <CommentEmoji key={i} id={part.emote} size={32}/>
-  )}</>;
+function Text({body,players,preview,limit}:{body:string;players:Player[];preview?:boolean;limit?:number}) {
+  function render(items:Inline[]):ReactNode {
+    return items.map((item,i)=>{
+      if (typeof item!=='string') {
+        const Tag = item.mark==='**' ? 'strong' : item.mark==='*' ? 'em' : 'u';
+        return <Tag key={i}>{render(item.children)}</Tag>;
+      }
+      return forumParts(item,players).map((part,j)=>{
+        if (typeof part==='string') return part;
+        if ('emote' in part) return <CommentEmoji key={j} id={part.emote} size={32}/>;
+        const props = {className:'forum-tag',style:tint(part.player)};
+        return preview ? <span key={j} {...props}>@{part.player.name}</span> :
+          <Link key={j} {...props} to={profilePath(part.player)}>@{part.player.name}</Link>;
+      });
+    });
+  }
+  return <>{render(forumInlines(body,limit))}</>;
 }
 
 function CopyPostLink({id}:{id:string}) {
@@ -148,7 +159,7 @@ function Discussion({thread,isNew,players,author,send,matches,local,direct,chang
     </div>
     {summary ? <div className="forum-preview">
       {thread.title && <h2><Text body={thread.title} players={players} preview/></h2>}
-      {thread.body && <p><Text body={excerpt} players={players} preview/></p>}
+      {thread.body && <p><Text body={thread.body} limit={excerpt.length} players={players} preview/></p>}
       {(thread.gameId || thread.clip) && <span><Film size={13}/>{thread.gameId?'Game attached':'Video clip'}</span>}
     </div> : editingRoot ? <ForumComposer author={author} players={players} editing={editing} matches={matches} moderatorId={thread.moderatorId}
       close={()=>setEditing(null)} send={send}/> : <>
