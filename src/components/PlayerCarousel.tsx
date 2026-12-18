@@ -1,5 +1,6 @@
 import { CarouselTrack, updateCarouselProgress } from './CarouselTrack';
-import { useEffect, useId, useRef, useState } from "react";
+import { usePageState } from './PageHistory';
+import { useLayoutEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -16,11 +17,12 @@ export function PlayerCarousel({ entries }: { entries: {id:string;content:ReactN
   const listId = useId();
   const hintId = useId();
   const [narrow, setNarrow] = useState(false);
-  const [current, setCurrent] = useState(0);
+  const [playerId, setPlayerId] = usePageState<string | null>("passport-player", null);
   const entryIds = entries.map(entry => entry.id).join("|");
-  const index = Math.min(current, entries.length - 1);
+  const previousIds = useRef(entryIds);
+  const index = Math.max(0, entries.findIndex(entry => entry.id === playerId));
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const list = listRef.current;
     if (!list) return;
     const sync = () => {
@@ -37,9 +39,11 @@ export function PlayerCarousel({ entries }: { entries: {id:string;content:ReactN
         }
       }
       updateCarouselProgress(list);
-      setCurrent(nearest);
+      setPlayerId(entries[nearest]?.id ?? null);
     };
-    list.scrollLeft = 0;
+    // Restore the player on Back. A newly selected profile still moves to the front.
+    list.scrollLeft = previousIds.current === entryIds ? ticketOffset(list, index) : 0;
+    previousIds.current = entryIds;
     sync();
     list.addEventListener("scroll", sync, { passive: true });
     window.addEventListener("resize", sync);

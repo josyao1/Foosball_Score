@@ -11,6 +11,7 @@ import {
   Trash2,
   Plus,
   Play,
+  Swords,
   ChevronRight,
 } from "lucide-react";
 import { Dialog, ConfirmDialog } from "../components/Dialog";
@@ -275,6 +276,7 @@ function Fixtures({ t, items, playerEntry, play, busy, compact, matches }: {
   matches?: Match[];
 }) {
   const opponents = matches && waitingOpponents(t, matches);
+  const name = (id: Match["a"]) => t.entries.find(e => e.id === id)?.name;
   return <div className="cup-queue">
     {items.map(m => {
       const game = liveGame(m);
@@ -291,8 +293,9 @@ function Fixtures({ t, items, playerEntry, play, busy, compact, matches }: {
           </div>}
         </div>
         {game ? <LiveActions game={game} mine={mine}/> :
-          <button className={mine ? "button primary" : "button secondary"} disabled={busy}
-            aria-label={compact ? startLabel(m) : undefined} onClick={() => play(m,t)}>
+          <button className={compact || mine ? "button primary" : "button secondary"} disabled={busy}
+            aria-label={compact ? `${startLabel(m)} · ${name(m.a)} vs ${name(m.b)} · ${t.name}` : undefined}
+            onClick={() => play(m,t)}>
             {compact ? <><Play size={12} fill="currentColor" aria-hidden="true"/>{m.best === 1 ? "Start" : `Game ${m.games.length + 1}`}</> : startLabel(m)}
           </button>}
       </div>;
@@ -300,18 +303,23 @@ function Fixtures({ t, items, playerEntry, play, busy, compact, matches }: {
   </div>;
 }
 
-function Cards({ items, now, playerId }: {
-  items: ({ t: Tournament } & ReturnType<typeof bracket>)[];
-  now: number;
-  playerId?: string;
-}) {
-  return items.map(({ t, matches, champion }) => {
+type DrawSummary = { t: Tournament; fixtures: ReturnType<typeof matchups> } & ReturnType<typeof bracket>;
+
+function matchups(matches: Match[]) {
+  const ready = matches.filter(m => m.ready && !liveGame(m));
+  const live = matches.filter(liveGame);
+  return { items: [...ready, ...live], ready: ready.length, live: live.length };
+}
+
+function Cards({ items, now, playerId }: { items: DrawSummary[]; now: number; playerId?: string }) {
+  return items.map(({ t, matches, champion, fixtures }) => {
     const played = matches.filter(m => !m.bye);
     const done = played.filter(m => m.winner).length;
-    const live = matches.filter(liveGame);
-    const ready = matches.filter(m => m.ready && !liveGame(m)).length;
     const scheduled = isTournamentScheduled(t, now);
-    const next = !champion && !scheduled ? nextSeries(t, matches, playerId) : undefined;
+    const entry = entryForPlayer(t, playerId);
+    const eliminated = entry && matches.some(m => m.eliminated === entry.id);
+    const mine = entry && fixtures.items.find(m =>
+      (m.a === entry.id || m.b === entry.id) && liveGame(m)?.tournament?.out !== playerId);
     const winner = t.entries.find(e => e.id === champion);
     return <Link className={`cup-card${t.double ? " is-double" : ""}`} key={t.id} to={"/tournaments/" + t.id}>
       <div>
@@ -323,20 +331,17 @@ function Cards({ items, now, playerId }: {
         </small>
         {winner ? <span className="cup-person"><Trophy size={18}/> {t.doubles ? "Champions" : "Champion"} <Person entry={winner}/></span>
           : !scheduled && <>
-            {live.filter(m => m !== next?.next).map(m => <div key={m.id} className="cup-row">
-              <small>Live · {roundLabel(m.round)}{m.best > 1 && ' · ' + seriesLabel(m)}</small>
-              <Pair t={t} m={m}/>
-            </div>)}
+            {mine && <div className="cup-preview">
+              <small>{liveGame(mine) && "Live · "}{roundLabel(mine.round)}{mine.best > 1 && ' · ' + seriesLabel(mine)}</small>
+              <Pair t={t} m={mine}/>
+            </div>}
             <span className="cup-progress">
-              {next && <span className="cup-next">
-                {next.opponent && <Jerseys entry={next.opponent}/>}
-                <span><strong>{next.round}</strong> · {next.summary}</span>
-              </span>}
-              <small><strong>{done}/{played.length}</strong> series{ready > 0 && ' · ' + ready + ' ready'}{live.length > 0 && ' · ' + live.length + ' live'}</small>
-            </span>
-            <span className="cup-series-track" role="progressbar" aria-label="Completed series"
-              aria-valuenow={done} aria-valuemax={played.length}>
-              {played.map((m, i) => <span key={m.id} className={i < done ? 'complete' : undefined}/>)}
+              {eliminated && <span className="cup-eliminated">Eliminated</span>}
+              <span className="cup-series-track" role="progressbar" aria-label="Completed series"
+                aria-valuenow={done} aria-valuemax={played.length}>
+                {played.map((m, i) => <span key={m.id} className={i < done ? 'complete' : undefined}/>)}
+              </span>
+              <small>{done}/{played.length} series</small>
             </span>
           </>}
       </div>
@@ -419,7 +424,10 @@ export function Tournaments() {
   const now = useTournamentClock(s.tournaments ?? []);
   const list = (s.tournaments ?? []).filter(t => !t.deleted_at && (id ? t.id === id : !t.cancelled))
     .sort((a, b) => b.created.localeCompare(a.created))
-    .map((t) => ({ t, ...bracket(t, games) }));
+    .map(t => {
+      const draw = bracket(t, games);
+      return { t, ...draw, fixtures: matchups(draw.matches) };
+    });
   const current = list.find((x) => x.t.id === id),
     t = current?.t;
   const scheduled = !!t && isTournamentScheduled(t, now);
@@ -467,14 +475,11 @@ export function Tournaments() {
       setStarting(false);
     }
   }
-  const queue = id ? [] : list.flatMap(({ t, champion, matches }) => {
-    if (champion || isTournamentScheduled(t, now)) return [];
-    const playerEntry = entryForPlayer(t, me)?.id;
-    const involvesMe = (m: Match) => !!playerEntry && (m.a === playerEntry || m.b === playerEntry);
-    const items = matches.filter(m => m.ready).sort((a,b) => Number(involvesMe(b))-Number(involvesMe(a)));
-    return items.length ? [{t, items, matches, playerEntry, mine: involvesMe(items[0])}] : [];
-  }).sort((a,b) => Number(b.mine)-Number(a.mine));
-  const queueCount = queue.reduce((sum, group) => sum + group.items.length, 0);
+  // Everyone sees the same draw and bracket order, regardless of profile.
+  const queue = id ? [] : list.filter(({ t, champion, fixtures }) =>
+    !champion && !isTournamentScheduled(t, now) && fixtures.items.length > 0);
+  const readyCount = queue.reduce((sum, group) => sum + group.fixtures.ready, 0);
+  const liveCount = queue.reduce((sum, group) => sum + group.fixtures.live, 0);
   const ready = current?.matches.filter((m) => m.ready) ?? [];
   const playerEntry = t && entryForPlayer(t, me)?.id;
   const mine = (m: Match) => !!playerEntry && (m.a === playerEntry || m.b === playerEntry);
@@ -500,13 +505,24 @@ export function Tournaments() {
               New
             </button>
           </header>
+          {queue.length > 0 && <button type="button" className="cup-up-next-trigger" aria-haspopup="dialog"
+            onClick={() => { fail(""); setQueueOpen(true); }}>
+            <Swords size={22} aria-hidden="true"/>
+            <strong>{readyCount ? "Up next" : "In progress"}</strong>{" "}
+            <span>
+              {readyCount > 0 && `${readyCount} ${readyCount === 1 ? "game" : "games"} ready`}
+              {readyCount > 0 && liveCount > 0 && " · "}
+              {liveCount > 0 && `${liveCount} live`}
+            </span>{" "}
+            <b>View all <ChevronRight size={16} aria-hidden="true"/></b>
+          </button>}
           {queueOpen && !lineup && <Dialog title="Tournament matchups" className="cup-up-next" closeOnBackdrop
             dismissible={!starting} onClose={() => { setQueueOpen(false); fail(""); }}>
             {error && <p role="alert">{error}</p>}
             {!queue.length && <p className="muted">No tournament games are ready or in progress.</p>}
             {queue.map(group => <section key={group.t.id}>
               <h3><Trophy size={16} aria-hidden="true"/>{group.t.name}</h3>
-              <Fixtures {...group} compact play={play} busy={s.busy || starting}/>
+              <Fixtures t={group.t} matches={group.matches} items={group.fixtures.items} compact play={play} busy={s.busy || starting}/>
             </section>)}
           </Dialog>}
           {['Active', 'Scheduled', 'Past'].map((section) => {
@@ -516,16 +532,7 @@ export function Tournaments() {
             if (section === 'Scheduled') items.sort((a, b) => Date.parse(a.t.starts_at!) - Date.parse(b.t.starts_at!));
             return (
               <section key={section}>
-                <div className="cup-section-heading">
-                  <h2 className="cup-section-title">
-                    {section} tournaments{" "}
-                    <small>{items.length}</small>
-                  </h2>
-                  {section === 'Active' && <button className="cup-up-next-trigger" aria-haspopup="dialog"
-                    onClick={() => { fail(""); setQueueOpen(true); }}>
-                    Up next <span>{queueCount}</span><ChevronRight size={15} aria-hidden="true"/>
-                  </button>}
-                </div>
+                <h2 className="cup-section-title">{section} tournaments <small>{items.length}</small></h2>
                 {!items.length && <p className="cup-none">No {section.toLowerCase()} tournaments.</p>}
                 <Cards items={items} now={now} playerId={me}/>
               </section>

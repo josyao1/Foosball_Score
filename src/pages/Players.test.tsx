@@ -24,6 +24,29 @@ it('pins the selected player ahead of the wins ranking even when they have no wi
     selectProfile(null);
   }
 });
+it('links the whole summary to another player without switching the selected profile', async () => {
+  vi.spyOn(window,'scrollTo').mockImplementation(()=>{});
+  fixture.games=[game]; fixture.rivalries=[rivalry];
+  selectProfile('Brooks');
+  try {
+    render(<MemoryRouter initialEntries={['/players']}><App/></MemoryRouter>);
+    const card=within(await screen.findByRole('article',{name:'Josh passport'}));
+    const link=card.getByRole('link',{name:'View Josh’s profile'});
+    expect(link.contains(card.getByRole('heading',{name:'Josh'}))).toBe(true);
+    expect(link.contains(card.getByText('Goals scored'))).toBe(true);
+    fireEvent.click(card.getByRole('tab',{name:'Scoring'}));
+    fireEvent.click(card.getByText('Goals scored'));
+    expect(await screen.findByRole('heading',{level:1,name:'Josh'})).toBeTruthy();
+    expect(screen.queryByRole('link',{name:'Manage profile'})).toBeNull();
+    expect(screen.getByRole('button',{name:/Your profile: Brooks/})).toBeTruthy();
+    fireEvent.click(within(screen.getByRole('main')).getByRole('link',{name:'Players'}));
+    const restored=within(await screen.findByRole('article',{name:'Josh passport'}));
+    expect(restored.getByRole('tab',{name:'Scoring'}).getAttribute('aria-selected')).toBe('true');
+  } finally {
+    cleanup();
+    selectProfile(null);
+  }
+});
 it('renders style, result and best-game links without a search box',()=>{
   fixture.games=[game]; fixture.rivalries=[rivalry];
   const {container}=render(<MemoryRouter><Players/></MemoryRouter>);
@@ -49,8 +72,7 @@ it('handles empty and unplayed profiles without made-up favorites or percentages
   const passport=screen.getByRole('article',{name:'Josh passport'});
   expect(within(passport).getAllByText('Not set yet')).toHaveLength(2);
   expect(within(passport).getByText('No finished games')).toBeTruthy();
-  expect(within(passport).queryAllByRole('link')).toHaveLength(0);
-  expect(within(passport).queryByRole('link',{name:'Full profile'})).toBeNull();
+  expect(within(passport).getByRole('link',{name:'View Josh’s profile'}).getAttribute('href')).toBe('/players/josh');
 });
 it.each(['/players','/Players/'])('selects only the Players tab at %s',async path=>{
   vi.spyOn(window,'scrollTo').mockImplementation(()=>{});

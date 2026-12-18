@@ -22,6 +22,7 @@ import { GoalBall } from '../components/GoalBall';
 import { PassportGameList } from '../components/PassportGameList';
 import { Achievements } from '../components/Achievements';
 import { MasteryBadges } from '../components/MasteryBadges';
+import { usePageState } from '../components/PageHistory';
 import { PlayerCarousel } from '../components/PlayerCarousel';
 import { usePlayerAppearance } from '../lib/PlayerAppearanceContext';
 import { PlayerJersey } from '../components/PlayerJersey';
@@ -50,7 +51,7 @@ function Specialty({label, title, count, percentage, children}: {
 
 const passportTabs = ['overview','scoring','chemistry','badges','recent'] as const;
 export type PassportTab = typeof passportTabs[number];
-export function PlayerPassportCard({ player: p, schedule, players, tab, setTab, recordsOpen, setRecordsOpen, chemistry, availability }: { recordsOpen:boolean; setRecordsOpen:(open:boolean)=>void; player: PlayerPassport; schedule?:Schedule; players:PlayerPassport[]; tab:PassportTab; setTab:(tab:PassportTab)=>void; chemistry?:PlayerChemistry; availability?:AvailabilityDraft|null }) {
+export function PlayerPassportCard({ player: p, profilePath, schedule, players, tab, setTab, recordsOpen, setRecordsOpen, chemistry, availability }: { profilePath?:string; recordsOpen:boolean; setRecordsOpen:(open:boolean)=>void; player: PlayerPassport; schedule?:Schedule; players:PlayerPassport[]; tab:PassportTab; setTab:(tab:PassportTab)=>void; chemistry?:PlayerChemistry; availability?:AvailabilityDraft|null }) {
   const jerseyOut=availability?.status==='out';
   const kit = usePlayerAppearance(p.name);
   const team = kit.subtitle;
@@ -100,10 +101,10 @@ export function PlayerPassportCard({ player: p, schedule, players, tab, setTab, 
     {label:'Winning comeback',caption:'Comeback',record:p.bestComeback,value:`${p.bestComeback?.value} down`},
     {label:'Quickest win',caption:'Quickest win',record:p.quickestWin,value:clock(p.quickestWin?.value ?? 0)},
   ];
-  return <article className="player-passport" aria-label={`${p.name} passport`} style={{'--passport-jersey':kit.color,'--passport-trim':kit.trim} as CSSProperties}>
+  const summary = <>
     <header className="passport-header">
       <div className="passport-kit"><div className={`passport-portrait${jerseyOut?' passport-portrait-out':''}`}><PlayerJersey name={p.name} showHeadshot/>{jerseyOut&&<PlayerOutJerseyTag/>}</div><span className="passport-division">Division {playerDivision(p)==='d1'?1:2}</span></div>
-      <div className="passport-identity"><h2>{p.name}</h2>{team && <span className="passport-team">{team}</span>}{jerseyOut?<PlayerAvailabilityInline draft={availability!}/>:<span>{p.firstPlayed ? `Playing since ${gameDate(p.firstPlayed)}` : 'First game still to come'}</span>}</div>
+      <div className="passport-identity"><h2>{p.name}{profilePath && <ArrowUpRight size={15} aria-hidden="true"/>}</h2>{team && <span className="passport-team">{team}</span>}{jerseyOut?<PlayerAvailabilityInline draft={availability!}/>:<span>{p.firstPlayed ? `Playing since ${gameDate(p.firstPlayed)}` : 'First game still to come'}</span>}</div>
       <div className="passport-winrate"><strong>{p.played ? `${share(p.wins,p.played)}%` : '—'}</strong><span>win rate</span></div>
     </header>
     <dl className="passport-totals">
@@ -111,6 +112,11 @@ export function PlayerPassportCard({ player: p, schedule, players, tab, setTab, 
       <div><dt>Goals scored</dt><dd>{p.goals}</dd></div>
       <div><dt>At the table</dt><dd>{playingTimeLabel(p.playingMs)}</dd></div>
     </dl>
+  </>;
+  return <article className="player-passport" aria-label={`${p.name} passport`} style={{'--passport-jersey':kit.color,'--passport-trim':kit.trim} as CSSProperties}>
+    {profilePath ? <Link className="passport-profile-link" to={profilePath} aria-label={`View ${p.name}’s profile`}>
+      {summary}
+    </Link> : summary}
     <div ref={tabsRef} className="passport-tabs tab-underline-row" role="tablist" aria-label={`${p.name} passport pages`} onKeyDown={e=>{
       const keys=passportTabs;
       if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
@@ -207,9 +213,9 @@ export function Players() {
   // Keep expired shared picks from reappearing after later game edits.
   useScoutingManager();
   const chemistry=useMemo(()=>playerChemistry(games,rivalries),[games,rivalries]);
-  const [recordsOpen,setRecordsOpen]=useState(false);
+  const [recordsOpen,setRecordsOpen]=usePageState('passport-bests',false);
   const [creating,setCreating] = useState(false);
-  const [tab,setTab] = useState<PassportTab>('overview');
+  const [tab,setTab] = usePageState<PassportTab>('passport-tab','overview');
   const pageRef=useRef<HTMLElement>(null);
   useEffect(()=>{
     // Release spare space as the visitor scrolls upward. Never shrink past the
@@ -230,7 +236,7 @@ export function Players() {
   );
   const visible = profileFirst(ranked, p => p.key === profile || p.name.trim().toLowerCase() === profile);
   const availabilityFor = (p:PlayerPassport) => activeAvailability(players?.find(player=>player.id===p.key)?.availability,today);
-  const passport = (p:PlayerPassport) => <PlayerPassportCard schedule={schedules.get(p.key)} player={p} players={people}
+  const passport = (p:PlayerPassport) => <PlayerPassportCard profilePath={'/players/' + encodeURIComponent(p.key)} schedule={schedules.get(p.key)} player={p} players={people}
     tab={tab} setTab={setTab} recordsOpen={recordsOpen} setRecordsOpen={setRecordsOpen} chemistry={chemistry[p.key]} availability={availabilityFor(p)}/>;
   return <section ref={pageRef} className="players-page">
     <header className="players-heading"><div><h1>Players</h1></div><button className="button primary" onClick={()=>setCreating(true)}><Plus size={18}/>New player</button></header>

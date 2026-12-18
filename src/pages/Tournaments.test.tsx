@@ -43,14 +43,15 @@ it('starts the chosen tournament from Up next even when draws share a match ID',
   state.createTeamRivalry.mockResolvedValueOnce({id:'r',player_a:a.name,player_b:b.name,members:{a:[a],b:[b]}});
   state.saveGame.mockImplementationOnce(async g=>g);
   show();
-  const active = screen.getByRole('heading',{name:'Active tournaments 2'}).parentElement!;
-  expect(within(active).queryByRole('button',{name:'New'})).toBeNull();
-  fireEvent.click(within(active).getByRole('button',{name:'Up next 2'}));
+  const trigger = screen.getByRole('button',{name:'Up next 2 games ready View all'});
+  expect(trigger.getAttribute('aria-haspopup')).toBe('dialog');
+  expect(screen.queryByRole('button',{name:/^Start game/})).toBeNull();
+  fireEvent.click(trigger);
   const dialog = within(screen.getByRole('dialog',{name:'Tournament matchups'}));
   expect(dialog.getAllByRole('heading',{level:3}).map(h=>h.textContent)).toEqual(['Winter','Cup']);
   expect(state.saveGame).not.toHaveBeenCalled();
   const cup = within(dialog.getByRole('heading',{name:'Cup'}).closest('section')!);
-  fireEvent.click(cup.getByRole('button',{name:'Start game'}));
+  fireEvent.click(cup.getByRole('button',{name:'Start game · Josh vs Chris · Cup'}));
   expect(await screen.findByText('Scoreboard')).toBeTruthy();
   expect(state.saveGame).toHaveBeenCalledTimes(1);
   expect(state.saveGame.mock.calls[0][0].tournament).toMatchObject({id:'Cup',match:'W1-0',number:1});
@@ -61,10 +62,63 @@ it('shows live games only once and links to the existing scoreboard', () => {
   state.games = [{id:'live',rivalry_id:'r',revision:1,started_at:'2026-12-10T18:00:00Z',ended_at:null,goals:[],
     tournament:{id:'Winter',match:'W1-0',a:'a',b:'b',number:1,start:{a:0,b:0}}}];
   show();
-  fireEvent.click(screen.getByRole('button',{name:'Up next 1'}));
+  fireEvent.click(screen.getByRole('button',{name:'In progress 1 live View all'}));
   const dialog = within(screen.getByRole('dialog'));
   expect(dialog.getByRole('link',{name:'Resume'}).getAttribute('href')).toBe('/game/live');
   expect(dialog.queryByRole('button',{name:/Start game/})).toBeNull();
+});
+
+it('only previews the selected player’s matchup but opens the same full list for any profile', () => {
+  const cup = draw('Winter');
+  cup.entries = Array.from({length:8}, (_,i) => ({ ...cup.entries[0], id:String(i), name:'Player '+i }));
+  state.tournaments = [cup,draw('Summer')];
+  for (const profile of [null, 'chris']) {
+    state.profile = profile;
+    show();
+    const winter = within(screen.getByRole('link',{name:/Winter/}));
+    expect(winter.queryByText(/^Player /)).toBeNull();
+    const summer = within(screen.getByRole('link',{name:/Summer/}));
+    expect(!!summer.queryByText('Chris')).toBe(!!profile);
+    expect(!!summer.queryByText('Josh')).toBe(!!profile);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button',{name:'Up next 5 games ready View all'}));
+    const dialog = within(screen.getByRole('dialog',{name:'Tournament matchups'}));
+    expect(dialog.getAllByRole('heading',{level:3}).map(h=>h.textContent)).toEqual(['Winter','Summer']);
+    expect(dialog.queryByText('You')).toBeNull();
+    expect(dialog.getAllByRole('button',{name:/^Start game/})).toHaveLength(5);
+    expect(state.saveGame).not.toHaveBeenCalled();
+    cleanup();
+  }
+});
+
+it('finds my pairing even when another game comes first in the bracket', () => {
+  const cup = draw('Winter');
+  cup.entries.push({...cup.entries[0], id:'c', name:'Drew'}, {...cup.entries[1], id:'d', name:'Frank'});
+  state.tournaments = [cup];
+  state.profile = 'chris';
+  show();
+  const card = within(screen.getByRole('link',{name:/Winter/}));
+  expect(card.getByText('Chris')).toBeTruthy();
+  expect(card.getByText('Drew')).toBeTruthy();
+  expect(card.queryByText('Josh')).toBeNull();
+  expect(card.queryByText(/more/)).toBeNull();
+});
+
+it('counts live and playable series separately and labels multi-game starts', () => {
+  state.tournaments = [draw('Winter'), {...draw('Spring'),best:3}];
+  state.games = [{id:'live',rivalry_id:'r',revision:1,started_at:'2026-12-10T18:00:00Z',ended_at:null,goals:[],
+    tournament:{id:'Winter',match:'W1-0',a:'a',b:'b',number:1,start:{a:0,b:0}}}];
+  show();
+  fireEvent.click(screen.getByRole('button',{name:'Up next 1 game ready · 1 live View all'}));
+  expect(screen.getByRole('button',{name:/^Start game 1 .*Spring/})).toBeTruthy();
+  expect(screen.queryByRole('button',{name:/^Start game .*Winter/})).toBeNull();
+  expect(screen.getByRole('link',{name:'Watch'}).getAttribute('href')).toBe('/game/live/watch');
+});
+
+it('does not offer an empty matchups dialog for a future-only schedule', () => {
+  state.tournaments = [draw('Later', '2099-01-01T00:00:00Z')];
+  show();
+  expect(screen.queryByRole('button',{name:/View all/})).toBeNull();
 });
 
 it('shows one progress segment per playable series and counts finished series only', () => {
@@ -77,6 +131,40 @@ it('shows one progress segment per playable series and counts finished series on
   expect(track.children).toHaveLength(2);
   expect(track.getAttribute('aria-valuenow')).toBe('0');
   expect(track.querySelectorAll('.complete')).toHaveLength(0);
+});
+
+it('only marks the selected player’s official elimination on active cards', () => {
+  const cup = draw('Winter');
+  cup.entries.push({...cup.entries[0], id:'c', name:'Drew'}, {...cup.entries[1], id:'d', name:'Frank'});
+  const firstLoss = { 'W1-1': 'b' };
+  state.tournaments = [
+    {...cup, forfeits:firstLoss},
+    {...cup, id:'Lower', name:'Lower', double:true, forfeits:firstLoss},
+    {...cup, id:'Out', name:'Out', double:true, forfeits:{...firstLoss, 'W1-0':'d', 'L1-0':'b'}},
+  ];
+  state.profile = 'chris';
+  show();
+  expect(screen.getAllByText('Eliminated')).toHaveLength(2);
+  expect(within(screen.getByRole('link',{name:/Lower/})).queryByText('Eliminated')).toBeNull();
+  cleanup();
+  state.profile = 'josh';
+  show();
+  expect(screen.queryByText('Eliminated')).toBeNull();
+});
+
+it('marks elimination for either member of a doubles entry', () => {
+  const cup = draw('Pairs');
+  const [a,b] = cup.entries;
+  cup.doubles = true;
+  cup.entries = [team(a,b), ...['c','e','g'].map(id => team({...a,id,name:id}, {...b,id:id+'2',name:id+'2'}))];
+  cup.forfeits = {'W1-0':cup.entries[0].id};
+  state.tournaments = [cup];
+  for (const profile of ['josh','chris']) {
+    state.profile = profile;
+    show();
+    expect(screen.getByText('Eliminated')).toBeTruthy();
+    cleanup();
+  }
 });
 
 it('marks only the selected player in their upcoming series and bracket', () => {
@@ -124,8 +212,10 @@ it('separates scheduled draws and moves them to Active when due without a reload
   const scheduled = section('Scheduled tournaments 1').getByRole('link',{name:/Later/});
   expect(scheduled.textContent).toContain('Dec 10, 2026 · 10:01 AM PST');
   expect(scheduled.textContent).not.toContain('Dec 1, 2026');
+  expect(screen.getByRole('button',{name:'Up next 1 game ready View all'})).toBeTruthy();
   expect(section('Active tournaments 1').queryByRole('link', {name:/Later/})).toBeNull();
   act(() => vi.advanceTimersByTime(60_000));
+  expect(screen.getByRole('button',{name:'Up next 2 games ready View all'})).toBeTruthy();
   expect(section('Active tournaments 2').getByRole('link', {name:/Later/})).toBeTruthy();
   expect(screen.getByRole('heading', {name:'Scheduled tournaments 0'})).toBeTruthy();
 });
@@ -448,7 +538,7 @@ it('shows the waiting opponent only in the relevant Up next matchup', () => {
   cup.entries.push({...cup.entries[0], id:'c', name:'Drew'});
   state.tournaments = [cup,draw('Summer')];
   show();
-  fireEvent.click(screen.getByRole('button',{name:'Up next 2'}));
+  fireEvent.click(screen.getByRole('button',{name:'Up next 2 games ready View all'}));
   const dialog = within(screen.getByRole('dialog',{name:'Tournament matchups'}));
   const hint = dialog.getByText('Winner plays');
   expect(hint.textContent).toBe('Winner plays Josh');
@@ -466,8 +556,8 @@ it('lets one teammate sit out from Up next, preserving the seeded pair and marki
   state.createTeamRivalry.mockResolvedValueOnce({id:'short',members:{a:[a,b],b:[c]}});
   state.saveGame.mockImplementationOnce(async g=>g);
   show();
-  fireEvent.click(screen.getByRole('button',{name:'Up next 1'}));
-  fireEvent.click(screen.getByRole('button',{name:'Start game'}));
+  fireEvent.click(screen.getByRole('button',{name:'Up next 1 game ready View all'}));
+  fireEvent.click(screen.getByRole('button',{name:/^Start game .*Pairs/}));
   const picker=within(screen.getByRole('dialog',{name:'Game lineup'}));
   expect(picker.getByRole('button',{name:'Start 2v2 game'})).toBeTruthy();
   fireEvent.click(picker.getByRole('button',{name:'Andrew sitting out'}));
