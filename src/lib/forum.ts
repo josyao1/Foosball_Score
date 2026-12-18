@@ -17,7 +17,9 @@ export function clipUrl(input:string) {
     if (url.protocol==='https:' && !url.username && !url.password && url.href.length<=2048) return url;
   } catch { /* An incomplete URL isn't a link. */ }
 }
-export type Thread = Post & Details & { replies:Post[]; moderatorId?:string|null; pinnedAt?:string|null; removed?:boolean };
+export const postReactions=['👍','❤️','😂','🔥','😮','😢','⚽',...COMMENT_EMOJIS.filter(e=>e.enabled).map(e=>e.id)];
+export type Reactions=Record<string,string[]>;
+export type Thread = Post & Details & { reactions?:Reactions; replies:Post[]; replyCount?:number; hasClip?:boolean; moderatorId?:string|null; pinnedAt?:string|null; removed?:boolean };
 export type Draft = Details & Pick<Post,'id'|'authorId'|'body'> & { threadId:string|null; revision?:number };
 export { forumKey };
 
@@ -65,10 +67,12 @@ export function forumRepository(cloud:boolean, localModeratorId?:string) {
   // Before the shared migration, localhost can preview pins without changing anyone else's feed.
   const previewKey = key+'.preview-pins';
   const previewPins = ():Record<string,string> => JSON.parse(localStorage.getItem(previewKey)??'{}');
+  let indexAvailable=true;
+  let cached:{key:string;version:string;threads:Thread[]}|undefined;
   let previewModerator: string | undefined;
   return {
     key, local,
-    async load(limit:number,topic?:Topic,postId?:string):Promise<Thread[]> {
+    async load(limit:number,topic?:Topic,postId?:string,expanded?:string[]):Promise<Thread[]> {
       if (local) {
         return read().filter(t=>postId!==undefined ? t.id===postId : !topic || (t.topic??'Discussion')===topic)
           // Sort a copy so unpinning restores the original activity order.
@@ -78,6 +82,21 @@ export function forumRepository(cloud:boolean, localModeratorId?:string) {
       if (postId!==undefined && !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(postId)) return [];
       let token:string|null = null;
       try { token = commentToken(); } catch { /* Reading is still available with storage disabled. */ }
+      if(indexAvailable && expanded){
+        const key=JSON.stringify([limit,topic,expanded,token,postId]);
+        const prior=cached?.key===key ? cached : undefined;
+        const {data,error}=await leagueClient().rpc('foos_forum_index',{
+          p_limit:limit,p_topic:postId?null:topic??null,p_post:postId??null,p_token:token,p_open:expanded,p_version:prior?.version??null
+        });
+        if(error?.code==='PGRST202') indexAvailable=false;
+        else {
+          if(error) throw error;
+          if(prior && data?.unchanged && prior.version===data.version) return prior.threads;
+          if(!data?.version || !Array.isArray(data.threads)) throw Error('Incomplete discussion feed');
+          cached={key,version:data.version,threads:data.threads};
+          return cached.threads;
+        }
+      }
       const {data,error} = postId===undefined
         ? await leagueClient().rpc('foos_forum_feed',{p_limit:limit,p_topic:topic??null,p_token:token})
         : await leagueClient().rpc('foos_forum_thread',{p_id:postId,p_token:token});
@@ -90,6 +109,24 @@ export function forumRepository(cloud:boolean, localModeratorId?:string) {
         }
       }
       return data;
+    },
+    async react(id:string,actor:string,emoji:string,active:boolean) {
+      if(!actor || !postReactions.includes(emoji)) throw Error('Choose a player and reaction.');
+      if(!local) {
+        const {error}=await leagueClient().rpc('foos_react_to_post',{
+          p_token:commentToken(),p_post:id,p_actor:actor,p_emoji:emoji,p_active:active
+        });
+        if(error) throw Error(error.code==='P0001'?error.message:'Couldn’t save reaction. Try again.');
+        return;
+      }
+      const threads=read();
+      const thread=threads.find(t=>t.id===id && !t.removed);
+      if(!thread) throw Error('This post is unavailable.');
+      const reactions=thread.reactions??={};
+      const ids=new Set(reactions[emoji]);
+      if(active) ids.add(actor); else ids.delete(actor);
+      if(ids.size) reactions[emoji]=[...ids]; else delete reactions[emoji];
+      localStorage.setItem(key,JSON.stringify(threads));
     },
     async setPinned(id:string,actor:string,pinned:boolean) {
       if (import.meta.env.DEV && previewModerator) {

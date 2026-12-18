@@ -63,3 +63,16 @@ html[data-design] .rp-preview .rp-tools select { box-sizing:border-box;width:aut
   .rp-preview .rp-tools .rp-search { flex:1 1 155px; }
   .rp-preview .rp-tools select { flex:1 1 112px; }
 }
+
+/* Keep every matchup searchable and focusable. Let the browser skip layout
+   and painting outside the viewport and remember actual heights on return. */
+.rp-preview .rv-ticket {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 166px;
+}
+@container duels (max-width:779.99px) {
+  .rp-preview .rv-ticket { contain-intrinsic-block-size: auto 95px; }
+}
+@container duels (min-width:525px) and (max-width:779.99px) {
+  .rp-preview .rv-ticket { contain-intrinsic-block-size: auto 68px; }
+}

@@ -69,6 +69,17 @@ export function bookPeriod(day: string, weekly = false) {
 
 /** A read-only rebuild: edits/deletions automatically repair every record and its evidence. */
 export function buildRecordBook(games: Game[], rivalries: Rivalry[], choices: RecordChoice[] = [], format: BookFormat = 'all', now = Date.now(), tournaments:Tournament[] = []): BookRecord[] {
+  // A date is shared by many matches and by every participant that week.
+  const labels = new Map<string,string>();
+  function period(day:string, weekly:boolean) {
+    const key = (weekly?'week:':'day:')+day;
+    let label = labels.get(key);
+    if (label===undefined) {
+      label=bookPeriod(day,weekly);
+      labels.set(key,label);
+    }
+    return label;
+  }
   const parents = new Map(rivalries.filter(r => !r.deleted_at && hasDistinctSides(r)).map(r => [r.id,r]));
   const completed = games.filter(g => {
     const r=parents.get(g.rivalry_id), start=Date.parse(g.started_at), end=Date.parse(g.ended_at??'');
@@ -116,14 +127,14 @@ export function buildRecordBook(games: Game[], rivalries: Rivalry[], choices: Re
     add('longest',{...candidate,value:time});add('highest',{...candidate,value:game.goals.length});
     const day=pacificDay(Date.parse(at)),week=leagueWeekKey(day);
     for(const [prefix,key,weekly] of [['week',week,true],['day',day,false]] as const){
-      increase(`${prefix}Games`,key,1,game,bookPeriod(key,weekly));
-      increase(`${prefix}Goals`,key,game.goals.length,game,bookPeriod(key,weekly));
-      increase(`${prefix}Time`,key,time,game,bookPeriod(key,weekly));
+      increase(`${prefix}Games`,key,1,game,period(key,weekly));
+      increase(`${prefix}Goals`,key,game.goals.length,game,period(key,weekly));
+      increase(`${prefix}Time`,key,time,game,period(key,weekly));
     }
     const roster=[sidePlayers(r,'a').map(p=>p.id).sort().join(','),sidePlayers(r,'b').map(p=>p.id).sort().join(',')].sort().join('|');
     increase('rivalry',roster,1,game,name,all);
     for(const side of ['a','b'] as const)for(const p of sidePlayers(r,side)){
-      const key=`${p.id}:${week}`,context=bookPeriod(week,true);
+      const key=`${p.id}:${week}`,context=period(week,true);
       increase('playerGames',key,1,game,p.name,[p],context);
       increase('playerTime',key,time,game,p.name,[p],context);
       increase('playerGoals',key,game.goals.filter(g=>!g.flags.includes('own_goal')&&goalPlayer(g,r)===p.id).length,game,p.name,[p],context);

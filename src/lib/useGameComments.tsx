@@ -146,19 +146,30 @@ function useController(game: Game, rivalry: Rivalry, players: Player[], provided
         }
       });
     };
-    const stop = repo.subscribe(game.id, reconcile, state => {
+    // Keep live events immediate. Hidden tabs catch up from the last watermark.
+    const visibleSync=()=>{if(!document.hidden) reconcile();};
+    const stop = repo.subscribe(game.id, visibleSync, state => {
       if (dead) return;
       if(state!=='connected'||!connected){suppress=true;epoch++;echoes.clear();}
-      connected = state === 'connected'; setStatus(state); if (connected) reconcile();
+      connected = state === 'connected'; setStatus(state); if (connected) visibleSync();
     });
     requestSync.current=reconcile;
-    reconcile();
+    if(!queued) visibleSync();
     const interval = window.setInterval(() => {
       if (!document.hidden && Date.now() - lastSync >= (connected ? 30000 : 8000)) reconcile();
     }, 8000);
-    const focus = () => { suppress=true;epoch++;echoes.clear();if (!document.hidden) { setReferenceEpoch(n=>n+1); reconcile(); } };
+    let wake:number|undefined;
+    const focus = () => {
+      suppress=true;epoch++;echoes.clear();
+      clearTimeout(wake);
+      if(!document.hidden) wake=window.setTimeout(()=>{
+        setReferenceEpoch(n=>n+1);
+        visibleSync();
+      },50);
+    };
     window.addEventListener('focus', focus); document.addEventListener('visibilitychange', focus);
     return () => {
+      clearTimeout(wake);
       dead = true; requestSync.current=()=>{};ready.current = false; stop(); clearInterval(interval);
       window.removeEventListener('focus', focus); document.removeEventListener('visibilitychange', focus);
     };

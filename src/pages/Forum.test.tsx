@@ -533,3 +533,47 @@ it('toggles styles independently and keeps selected spaces outside the marks',()
   click('Italic');
   expect(field.value).toBe(' a pass ');
 });
+
+it('reuses an unchanged feed and hydrates open discussions without losing the closed count',async()=>{
+ const repo=forumRepository(true);
+ const root={id:'root',replies:[],replyCount:1,body:'excerpt'};
+ rpc.mockReset().mockResolvedValueOnce({data:{version:'one',threads:[root]}})
+   .mockResolvedValueOnce({data:{version:'one',unchanged:true}})
+   .mockResolvedValueOnce({data:{version:'two',threads:[{id:'root',body:'full',replies:[{id:'reply'}]}]}});
+ const page=await repo.load(16,undefined,undefined,[]);
+ expect(await repo.load(16,undefined,undefined,[])).toBe(page);
+ expect(rpc.mock.calls[1][1].p_version).toBe('one');
+ expect((await repo.load(16,undefined,undefined,['root']))[0].replies).toHaveLength(1);
+ expect(rpc.mock.calls[2][1]).toMatchObject({p_version:null,p_open:['root']});
+});
+
+it('reacts from the feed and removes only the selected player’s reaction',async()=>{
+  const repo=forumRepository(false);
+  await repo.post({id:'p',authorId:'p0',threadId:null,body:'What a game'});
+  selectProfile('josh');
+  mount();
+  await screen.findByRole('article');
+  click('React to post');
+  const picker=screen.getByRole('dialog',{name:'React to post'});
+  expect(within(picker).getAllByRole('button',{name:/React with/})).toHaveLength(7+COMMENT_EMOJIS.length);
+  click('React with happy drew');
+  await screen.findByRole('button',{name:'Remove reaction happy drew · josh'});
+  expect(screen.getByRole('button',{name:/Open discussion/})).toBeTruthy();
+  act(()=>selectProfile('brooks'));
+  click('React with happy drew · josh');
+  await screen.findByRole('button',{name:'Remove reaction happy drew · josh, brooks'});
+  click('Remove reaction happy drew · josh, brooks');
+  await screen.findByRole('button',{name:'React with happy drew · josh'});
+  expect((await repo.load(1))[0].reactions).toEqual({'happy-drew':['p0']});
+});
+
+it('sends explicit reaction state, rejects unattached emoji and keeps moderation separate',async()=>{
+  rpc.mockReset().mockResolvedValue({error:null});
+  const repo=forumRepository(true);
+  await repo.react('post','actor','🔥',true);
+  expect(rpc).toHaveBeenCalledWith('foos_react_to_post',expect.objectContaining({
+    p_post:'post',p_actor:'actor',p_emoji:'🔥',p_active:true
+  }));
+  await expect(repo.react('post','actor','invalid',false)).rejects.toThrow();
+  expect(rpc).toHaveBeenCalledTimes(1);
+});

@@ -28,3 +28,17 @@ it('reuses a frozen message on retries and leaves pre-rollout jobs untouched',as
 it('does not persist when context indicates that the claim is no longer valid',async()=>{
  const persist=vi.fn();expect(await prepareJob(job,async()=>null,persist)).toBeNull();expect(persist).not.toHaveBeenCalled();
 });
+
+import { storyHistory, type StoryContext } from './storyContext';
+import { orderedGoals } from '../../../src/lib/stats';
+it('preserves tied timestamps, pauses, flags and doubles credit in compact history',()=>{
+ const lineup={a:{attack:'one',defense:'two'},b:{attack:'three',defense:'four'}};
+ const rows:StoryContext['games'][number][7]=Array.from({length:12},(_,i)=>
+   [1000,'a',i===10?'attacker':'middle',i===11?['own_goal']:['bank'],lineup]);
+ const state=storyHistory({rivalries:[rivalry],games:[['g','r','start','end',null,1234,2,rows]]});
+ const game=state!.games[0];
+ expect(game.paused_ms).toBe(1234);
+ expect(orderedGoals(game.goals)[10]).toMatchObject({lineup,rung:'attacker',flags:['bank']});
+ expect(orderedGoals(game.goals)[11].flags).toEqual(['own_goal']);
+ expect(storyHistory(null)).toBeNull();
+});

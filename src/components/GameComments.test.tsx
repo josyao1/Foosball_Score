@@ -59,6 +59,8 @@ it('sends a supplied image from the picker while preserving draft and supports r
  expect(labels()).toEqual(expected);
  fireEvent.click(quick.getByRole('button',{name:'Send :hunrgy-max:'}));
  const sent=await screen.findByRole('img',{name:':hunrgy-max:'});
+ expect(sent.getAttribute('src')).toBe('/emojis/v1/thumb/hunrgy-max.webp');
+ fireEvent.error(sent);
  expect(sent.getAttribute('src')).toBe('/emojis/v1/hunrgy-max.png');
  expect(labels()).toEqual(expected);
  expect((screen.getByLabelText('Add a comment') as HTMLTextAreaElement).value).toBe('my draft');

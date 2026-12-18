@@ -1,5 +1,5 @@
 import { prepareJob } from './prepare.ts';
-import type { Data } from '../../../src/lib/types.ts';
+import { storyHistory, type StoryContext } from './storyContext.ts';
 import { createHandler, type Job } from './worker.ts';
 
 const project = Deno.env.get('SUPABASE_URL') ?? '';
@@ -18,7 +18,7 @@ Deno.serve(createHandler({
   authorize: (token) => rpc<boolean>('foos_slack_authorize', { p_token: token }),
   claim: () => rpc<Job | null>('foos_slack_claim'),
   prepare: (job) => prepareJob(job,
-    claimed => rpc<Data|null>('foos_slack_story_context', { p_id: claimed.id, p_token: claimed.claim_token }),
+    claimed => rpc<StoryContext|null>('foos_slack_story_compact', { p_id: claimed.id, p_token: claimed.claim_token }).then(storyHistory),
     (claimed,message) => rpc<Job|null>('foos_slack_prepare', { p_id: claimed.id, p_token: claimed.claim_token, p_message: message })),
   begin: (id, token) => rpc<boolean>('foos_slack_begin', { p_id: id, p_token: token }),
   settle: async (id, token, outcome, error, delay) => {

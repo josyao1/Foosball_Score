@@ -393,3 +393,25 @@ dialog.forum-write[open] { display:flex; flex-direction:column; align-items:cent
   .forum-write .forum-title-input { font-size:30px; }
   .forum-write textarea { font-size:18px; }
 }
+
+.forum-page button.forum-react {
+  position:relative; z-index:2; width:38px; margin:-3px -5px;
+}
+.post-reactions {
+  display:flex; flex-wrap:wrap; gap:5px; margin-top:8px;
+}
+.forum-page .post-reactions button {
+  position:relative; z-index:2; border:1px solid var(--line); border-radius:18px;
+  min-height:34px; min-width:44px; font-size:16px;
+}
+.post-reactions b { font-size:13px; }
+html[data-design] dialog.reaction-picker {
+  width:min(368px,calc(100% - 24px)); padding:16px; margin:auto; inset:0;
+  max-height:calc(100dvh - 24px); overflow:auto;
+}
+.reaction-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; }
+.forum-page .reaction-grid button { min-height:48px; font-size:24px; padding:0; }
+.forum-page :is(.reaction-grid,.post-reactions) button[aria-pressed=true] {
+  background:color-mix(in srgb,var(--blue) 11%,var(--panel)); color:var(--blue);
+  box-shadow:inset 0 0 0 1.5px var(--blue);
+}

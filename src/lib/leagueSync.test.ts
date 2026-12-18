@@ -40,3 +40,32 @@ it('waits for a pre-write read, then revalidates after the write instead of retu
  const sync=createLeagueSync(rpc,memory(),'test');const old=sync.load();const recovery=sync.reload();resolve(first);
  expect((await old).games[0].revision).toBe(1);expect((await recovery).games[0].revision).toBe(2);expect(rpc).toHaveBeenCalledTimes(2);
 });
+it('sends only the cursor and pairs tournament and game changes through deletion and restore',async()=>{
+ const storage=memory();
+ const rpc=vi.fn().mockResolvedValueOnce({...first,cursor:'v2:a'})
+   .mockResolvedValueOnce({cursor:'v2:b',delta:{g:'2'},games:[game('g',2)],catalogVersion:'9',tournaments:[{id:'cup'}]})
+   .mockResolvedValueOnce({cursor:'v2:c',delta:{g:null},games:[]})
+   .mockResolvedValueOnce({cursor:'v2:d',delta:{g:'4'},games:[game('g',4)]})
+   .mockResolvedValueOnce({resync:true})
+   .mockResolvedValueOnce({...first,cursor:'v2:e'});
+ const sync=createLeagueSync(rpc,storage,'t');
+ await sync.load();
+ expect((await sync.load()).games[0].revision).toBe(2);
+ expect(rpc.mock.calls[1][0]).toEqual({p_cursor:'v2:a',p_manifest:null});
+ expect((await sync.load()).games).toEqual([]);
+ const restored=createLeagueSync(rpc,storage,'t');
+ expect((await restored.load()).tournaments).toEqual([{id:'cup'}]);
+ await restored.load();
+ expect(rpc.mock.calls.at(-1)?.[0]).toEqual({p_cursor:null,p_manifest:{catalog:'9',games:{g:'4'}}});
+});
+it('never advances a cursor on a partial game or tournament response',async()=>{
+ const rpc=vi.fn().mockResolvedValueOnce({...first,cursor:'v2:a'})
+   .mockResolvedValueOnce({cursor:'v2:b',delta:{g:'2'},games:[]})
+   .mockResolvedValueOnce({cursor:'v2:c',delta:{},catalogVersion:'2',games:[]})
+   .mockResolvedValueOnce({cursor:'v2:a',unchanged:true});
+ const sync=createLeagueSync(rpc,memory(),'t');
+ const old=await sync.load();
+ await expect(sync.load()).rejects.toThrow(/incomplete game/);
+ await expect(sync.load()).rejects.toThrow(/incomplete catalog/);
+ expect(await sync.load()).toBe(old);
+});

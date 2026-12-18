@@ -63,7 +63,7 @@ it('confirms live tournament goals with one call each and reconciles the next po
  expect(second.snapshot.games[0]).toEqual({...live,revision:4});
  expect(second.snapshot.tournaments![0].revision).toBe(7);
  expect(initial.tournaments![0].revision).toBe(5);
- expect(calls()).toEqual(['foos_sync_state','foos_tournament_game','foos_tournament_game']);
+ expect(calls()).toEqual(['foos_sync_delta','foos_tournament_game','foos_tournament_game']);
  expect(rpc.mock.calls[2][1].p_version).toBe(6);
  expect((await repo.load()).games[0].revision).toBe(5);
  expect(rpc.mock.calls[3][1].p_cursor).toBe('5');
@@ -73,7 +73,7 @@ it('rechecks the bracket once after a concurrent result in a different series',a
  rpc.mockResolvedValueOnce(rejected).mockResolvedValueOnce(tournamentState(6).refreshed)
    .mockResolvedValueOnce({data:3,error:null}).mockResolvedValueOnce(tournamentState(7,3).refreshed);
  const {snapshot}=await createCloudRepository().saveTournamentGame!(live,current);
- expect(calls()).toEqual(['foos_tournament_game','foos_sync_state','foos_tournament_game','foos_sync_state']);
+ expect(calls()).toEqual(['foos_tournament_game','foos_sync_delta','foos_tournament_game','foos_sync_delta']);
  expect(rpc.mock.calls[2][1].p_version).toBe(6);
  expect(snapshot.games[0].revision).toBe(3);
 });
@@ -81,7 +81,7 @@ it('does not replay a goal after another scorer updated the same game',async()=>
  const {live,current}=tournamentState();
  rpc.mockResolvedValueOnce(rejected).mockResolvedValueOnce(tournamentState(6,3).refreshed);
  await expect(createCloudRepository().saveTournamentGame!(live,current)).rejects.toThrow(/Game changed/);
- expect(calls()).toEqual(['foos_tournament_game','foos_sync_state']);
+ expect(calls()).toEqual(['foos_tournament_game','foos_sync_delta']);
 });
 it('does not replay an ambiguous timeout or assume the next revision',async()=>{
  const {live,current}=tournamentState();
@@ -98,7 +98,7 @@ it('still validates and reconciles the bracket around a finish with a series not
  rpc.mockResolvedValueOnce(refreshed).mockResolvedValueOnce({data:3,error:null}).mockResolvedValueOnce(after);
  const result=await createCloudRepository().saveTournamentGame!(final,current,{notifySlack:true});
  expect(result.snapshot.games[0].ended_at).toBe(game.ended_at);
- expect(calls()).toEqual(['foos_sync_state','foos_tournament_game','foos_sync_state']);
+ expect(calls()).toEqual(['foos_sync_delta','foos_tournament_game','foos_sync_delta']);
  expect(rpc.mock.calls[1][1].p_game.tournament.notice).toContain('wins the tournament');
 });
 
@@ -107,7 +107,7 @@ it('revalidates a new game before kickoff and loads the created series afterward
  const before={data:{cursor:'new',manifest:{catalog:'5',games:{}},catalog:{rivalries:current.rivalries,tournaments:current.tournaments},games:[]},error:null};
  rpc.mockResolvedValueOnce(before).mockResolvedValueOnce({data:1,error:null}).mockResolvedValueOnce(tournamentState(7,1).refreshed);
  const result=await createCloudRepository().saveTournamentGame!({...live,revision:0},{...current,games:[]});
- expect(calls()).toEqual(['foos_sync_state','foos_tournament_game','foos_sync_state']);
+ expect(calls()).toEqual(['foos_sync_delta','foos_tournament_game','foos_sync_delta']);
  expect(result.saved.revision).toBe(1);
  expect(result.snapshot.tournaments![0].revision).toBe(7);
 });
@@ -115,7 +115,7 @@ it('never retries a second rejection, even if another series changes again',asyn
  const {live,current}=tournamentState();
  rpc.mockResolvedValueOnce(rejected).mockResolvedValueOnce(tournamentState(6).refreshed).mockResolvedValueOnce(rejected);
  await expect(createCloudRepository().saveTournamentGame!(live,current)).rejects.toThrow('Bracket changed');
- expect(calls()).toEqual(['foos_tournament_game','foos_sync_state','foos_tournament_game']);
+ expect(calls()).toEqual(['foos_tournament_game','foos_sync_delta','foos_tournament_game']);
 });
 it('rejects a changed starting score even if a ticket was restored with reordered keys',async()=>{
  const {live,current}=tournamentState();
@@ -123,5 +123,12 @@ it('rejects a changed starting score even if a ticket was restored with reordere
  rpc.mockResolvedValueOnce({data:{cursor:'new',manifest:{catalog:'5',games:{}},catalog,games:[]},error:null});
  const altered={...live,revision:0,tournament:{...live.tournament!,start:{b:0,a:1}}};
  await expect(createCloudRepository().saveTournamentGame!(altered,{...catalog,games:[]})).rejects.toThrow(/bracket changed/);
- expect(calls()).toEqual(['foos_sync_state']);
+ expect(calls()).toEqual(['foos_sync_delta']);
+});
+it('falls back once on deployments without the delta endpoint',async()=>{
+ rpc.mockResolvedValueOnce({error:{code:'PGRST202'}})
+    .mockResolvedValue({data:{cursor:'a',manifest:{catalog:'1',games:{}},games:[],catalog:{rivalries:[]}}});
+ const repo=createCloudRepository();
+ await repo.load();await repo.load();
+ expect(calls()).toEqual(['foos_sync_delta','foos_sync_state','foos_sync_state']);
 });

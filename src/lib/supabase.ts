@@ -44,8 +44,19 @@ export function createCloudRepository(): Repository {
   }
   let cache: Storage | undefined;
   try { if (typeof window !== 'undefined') cache = window.localStorage; } catch { /* Optional device cache. */ }
+  let legacySync = false;
   const sync = createLeagueSync(async args => {
-    const {data,error} = await scoringRequest(client.rpc('foos_sync_state',args),15000);
+    // A rolling deploy or rollback can leave only the original endpoint available.
+    if (!legacySync) {
+      const {data,error} = await scoringRequest(client.rpc('foos_sync_delta',args),15000);
+      if (error?.code !== 'PGRST202') {
+        fail(error);
+        return data as LeagueSyncResponse;
+      }
+      legacySync = true;
+    }
+    const fallback=args.p_cursor?.startsWith('v2:') ? {p_cursor:null,p_manifest:null} : args;
+    const {data,error} = await scoringRequest(client.rpc('foos_sync_state',fallback),15000);
     fail(error);
     return data as LeagueSyncResponse;
   },cache,url ?? 'unconfigured');

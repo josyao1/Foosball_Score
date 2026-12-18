@@ -1,6 +1,7 @@
 import type {Data, Game} from './types';
 export interface LeagueManifest { catalog:string; games:Record<string,string> }
 export interface LeagueSyncResponse {
+  resync?:boolean; delta?:Record<string,string|null>; catalogVersion?:string; tournaments?:Data['tournaments'];
   cursor:string; unchanged?:boolean; manifest?:LeagueManifest;
   catalog?:Omit<Data,'games'>; games?:Game[];
 }
@@ -11,6 +12,7 @@ function validSnapshot(value:unknown):value is Snapshot {
   return !!s&&s.schema===1&&typeof s.cursor==='string'&&typeof s.manifest?.catalog==='string'&&
     !!s.manifest.games&&typeof s.manifest.games==='object'&&Array.isArray(s.data?.rivalries)&&Array.isArray(s.data?.games)&&
     s.data.games.every(g=>typeof g.id==='string'&&Number.isInteger(g.revision)&&Array.isArray(g.goals)&&typeof s.manifest.games[g.id]==='string')&&
+    s.data.games.length===Object.keys(s.manifest.games).length&&
     new Set(s.data.games.map(g=>g.id)).size===Object.keys(s.manifest.games).length;
 }
 /** Keep the manifest and its exact snapshot together; never advance a cursor on a failed/partial read. */
@@ -23,13 +25,32 @@ export function createLeagueSync(
   try {const cached=JSON.parse(storage?.getItem(key)??'null');if(validSnapshot(cached))snapshot=cached;}catch{/* Cache is optional. */}
   async function read():Promise<Data>{
     const previous=snapshot;
-    const response=await request({p_cursor:previous?.cursor??null,p_manifest:previous?.manifest??null});
+    const incremental=previous?.cursor.startsWith('v2:');
+    let response=await request({p_cursor:previous?.cursor??null,p_manifest:incremental?null:previous?.manifest??null});
+    if(response.resync && previous)response=await request({p_cursor:null,p_manifest:previous.manifest});
     if(response.unchanged){
       if(!previous||response.cursor!==previous.cursor)throw new Error('League sync returned an invalid version. Please retry.');
       return previous.data;
     }
-    const manifest=response.manifest;
-    if(!manifest||!response.games||(!previous&&!response.catalog))throw new Error('League sync returned an incomplete update. Please retry.');
+    let manifest=response.manifest, catalog=response.catalog;
+    if(response.delta){
+      if(!previous || !incremental || !response.cursor?.startsWith('v2:') || !Array.isArray(response.games))
+        throw new Error('League sync returned an invalid delta. Please retry.');
+      const versions={...previous.manifest.games};
+      const incoming=new Set(response.games.map(g=>g.id));
+      for(const [id,version] of Object.entries(response.delta)){
+        if(version===null) delete versions[id];
+        else {
+          if(!incoming.delete(id))throw new Error('League sync returned an incomplete game. Please retry.');
+          versions[id]=version;
+        }
+      }
+      if(incoming.size)throw new Error('League sync returned unexpected games. Please retry.');
+      manifest={catalog:response.catalogVersion??previous.manifest.catalog,games:versions};
+      if(response.catalogVersion && Array.isArray(response.tournaments))
+        catalog={...previous.data,tournaments:response.tournaments};
+    }
+    if(!manifest||!response.games||(!previous&&!catalog))throw new Error('League sync returned an incomplete update. Please retry.');
     const updates=new Map(response.games.map(g=>[g.id,g]));
     const old=new Map(previous?.data.games.map(g=>[g.id,g]));
     const games=Object.entries(manifest.games).map(([id,version])=>{
@@ -37,8 +58,8 @@ export function createLeagueSync(
       if(!game)throw new Error('League sync returned an incomplete game. Please retry.');
       return game;
     }).sort((a,b)=>a.started_at.localeCompare(b.started_at)||a.id.localeCompare(b.id));
-    if(previous&&manifest.catalog!==previous.manifest.catalog&&!response.catalog)throw new Error('League sync returned an incomplete catalog. Please retry.');
-    const data:Data={...(response.catalog??previous!.data),games};
+    if(previous&&manifest.catalog!==previous.manifest.catalog&&!catalog)throw new Error('League sync returned an incomplete catalog. Please retry.');
+    const data:Data={...(catalog??previous!.data),games};
     const next:Snapshot={schema:1,cursor:response.cursor,manifest,data};
     if(!validSnapshot(next))throw new Error('League sync returned invalid data. Please retry.');
     snapshot=next;
