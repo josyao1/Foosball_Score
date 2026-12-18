@@ -1,3 +1,4 @@
+import { forumKey } from './forumUnread';
 import { COMMENT_EMOJIS } from './commentEmojis';
 import { commentToken, validateCommentBody } from './gameComments';
 import { canSelectProfile } from './profile';
@@ -18,7 +19,7 @@ export function clipUrl(input:string) {
 }
 export type Thread = Post & Details & { replies:Post[] };
 export type Draft = Details & Pick<Post,'id'|'authorId'|'body'> & { threadId:string|null; revision?:number };
-export const forumKey = 'tabletalk.forum.v1';
+export { forumKey };
 
 // Match roster names literally, including spaces and punctuation, longest first.
 export function forumParts(body:string, players:Player[]) {

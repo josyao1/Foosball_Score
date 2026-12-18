@@ -3,6 +3,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { MessagesSquare, Archive, ScrollText, ArrowLeftRight, House, UserRound, TrendingUp, ChartPie, Layers, Swords, History, ChartNoAxesColumnIncreasing, Users, Trophy, Menu, type LucideIcon } from 'lucide-react';
 import { useStore } from '../lib/store';
+import { useForumUnread } from '../lib/forumUnread';
+import { selectedPlayer, useProfile } from '../lib/profile';
 import { ProfilePicker } from './ProfilePicker';
 import { HeaderLiveGame } from './HeaderLiveGame';
 import { MovingNav } from './MovingNav';
@@ -47,7 +49,10 @@ function Brand() {
 }
 export function AppNavigation({ children }: { children: ReactNode }) {
   const { pathname, search } = useLocation();
-  const { rivalries, players } = useStore();
+  const { rivalries, players, cloud } = useStore();
+  const viewer = selectedPlayer(players ?? [], useProfile());
+  const unread = useForumUnread(cloud,viewer?.id,isCurrent('/forum',pathname));
+  const notice = unread ? 'New forum posts' : undefined;
   const [menu, setMenu] = useState(false);
   const [creating, setCreating] = useState(false);
   useEffect(() => { setMenu(false); }, [pathname, search]);
@@ -58,7 +63,7 @@ export function AppNavigation({ children }: { children: ReactNode }) {
     query.addEventListener('change', closeOnDesktop);
     return () => query.removeEventListener('change', closeOnDesktop);
   }, [menu]);
-  const destination = (item: Destination, short = false) => <Link key={item.path} to={item.path} title={item.label} aria-label={item.label} aria-current={isCurrent(item.path, pathname) ? 'page' : undefined} onClick={() => setMenu(false)}><item.icon size={19} strokeWidth={1.7} aria-hidden="true"/><span>{short ? item.short ?? item.label : item.label}</span></Link>;
+  const destination = (item: Destination, short = false) => <Link key={item.path} to={item.path} title={item.label} aria-label={item.label} aria-description={item.path==='/forum' ? notice : undefined} aria-current={isCurrent(item.path, pathname) ? 'page' : undefined} onClick={() => setMenu(false)}><item.icon size={19} strokeWidth={1.7} aria-hidden="true"/><span>{short ? item.short ?? item.label : item.label}</span>{item.path==='/forum' && unread && <i className="forum-dot" aria-hidden="true"/>}</Link>;
   const fullMenu = <>{destination(home)}{destination(myProfile)}{groups.map(group => <div className="shell-nav-group" key={group.label}><span className="shell-group-label">{group.label}</span>{group.items.map(item => destination(item))}</div>)}</>;
   const secondaryActive = !primary.some(item => isCurrent(item.path, pathname));
   return <div className="navigation-shell">
@@ -78,7 +83,7 @@ export function AppNavigation({ children }: { children: ReactNode }) {
       </header>
       {children}
     </div>
-    <MovingNav className="shell-bottom-nav" label="Mobile navigation" activeKey={`${pathname}:${menu}`}>{primary.map(item => destination(item, true))}<button onClick={() => setMenu(true)} aria-label="Open navigation menu" aria-haspopup="dialog" aria-expanded={menu} className={secondaryActive || menu ? 'is-active' : undefined}><Menu size={20} aria-hidden="true"/><span>Menu</span></button></MovingNav>
+    <MovingNav className="shell-bottom-nav" label="Mobile navigation" activeKey={`${pathname}:${menu}`}>{primary.map(item => destination(item, true))}<button onClick={() => setMenu(true)} aria-label="Open navigation menu" aria-description={notice} aria-haspopup="dialog" aria-expanded={menu} className={secondaryActive || menu ? 'is-active' : undefined}><Menu size={20} aria-hidden="true"/>{unread && <i className="forum-dot" aria-hidden="true"/>}<span>Menu</span></button></MovingNav>
     {menu && <Dialog title="Navigation" className="shell-menu-sheet" onClose={() => setMenu(false)} closeOnBackdrop><nav className="shell-nav" aria-label="All pages">{fullMenu}</nav></Dialog>}
     {creating && <NewGameDialog onClose={() => setCreating(false)}/>}
   </div>;

@@ -10,6 +10,7 @@ import { PlayerJersey } from '../components/PlayerJersey';
 import { topics, type Details, type Topic, type Match, forumParts, forumRepository, type Draft, type Post, type Thread } from '../lib/forum';
 import { playerAppearance } from '../lib/playerAppearance';
 import { canSelectProfile, selectedPlayer, useProfile } from '../lib/profile';
+import { useForumVisit } from '../lib/forumUnread';
 import { useStore } from '../lib/store';
 import { dateFormatter, gameDate, shortTime } from '../lib/time';
 import type { Player } from '../lib/types';
@@ -42,12 +43,12 @@ function Text({body,players}:{body:string;players:Player[]}) {
   )}</>;
 }
 
-function Discussion({thread,players,author,send,matches,local}:{
-  thread:Thread;players:Player[];author?:Player;send:(draft:Draft)=>Promise<void>;matches:Match[];local:boolean;
+function Discussion({thread,isNew,players,author,send,matches,local}:{
+  thread:Thread;isNew:boolean;players:Player[];author?:Player;send:(draft:Draft)=>Promise<void>;matches:Match[];local:boolean;
 }) {
   const [editing,setEditing] = useState<(Post & Details)|null>(null);
   const canEdit = (post:Post)=>author?.id===post.authorId && (local || post.owned);
-  useEffect(()=>{setEditing(null);},[author?.id]);
+  useEffect(()=>{setEditing(current=>current?.authorId===author?.id ? current : null);},[author?.id]);
   const match = thread.gameId ? matches.find(m=>m.game.id===thread.gameId) : undefined;
   const editingRoot = editing?.id===thread.id;
   const [target,setTarget] = useState<Post|null>(null);
@@ -61,6 +62,7 @@ function Discussion({thread,players,author,send,matches,local}:{
   return <article className="forum-thread" style={owner && tint(owner)}>
     <div className="forum-entry forum-author">
       <Byline post={thread} players={players}/>
+      {isNew && <span className="forum-new">New</span>}
       <span className="forum-flair" data-topic={thread.topic}>{thread.topic??'Discussion'}</span>
     </div>
     {editingRoot ? <ForumComposer author={author} players={players} editing={editing} matches={matches}
@@ -117,6 +119,8 @@ export function Forum() {
   const repository = useMemo(()=>forumRepository(cloud),[cloud]);
   const [threads,setThreads] = useState<Thread[]>();
   const [limit,setLimit] = usePageState('forumLimit',pageSize);
+  const visible = useMemo(()=>threads?.slice(0,limit),[threads,limit]);
+  const isNew = useForumVisit(cloud,author?.id,visible);
   const [failed,setFailed] = useState(false);
   const [loading,setLoading] = useState(false);
   const latest = useRef(0);
@@ -177,7 +181,7 @@ export function Forum() {
     {!threads && !failed && <p role="status">Loading discussions…</p>}
     {!writing && threads?.length===0 && <div className="forum-empty"><MessageCircle/> {filter?'No posts here yet.':'Start the first discussion.'}</div>}
     <section className="forum-feed" aria-label="Discussions">
-      {threads?.slice(0,limit).map(t=><Discussion key={t.id} thread={t} matches={matches} local={repository.local} author={author} players={roster} send={send}/>)}
+      {visible?.map(t=><Discussion key={t.id} isNew={isNew(t)} thread={t} matches={matches} local={repository.local} author={author} players={roster} send={send}/>)}
     </section>
     {threads && threads.length>limit && <button className="forum-more" disabled={loading}
       onClick={()=>setLimit(limit+pageSize)}>Older discussions</button>}

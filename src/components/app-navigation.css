@@ -121,3 +121,12 @@ html[data-design="forest"] .shell-content > .app-footer { max-width:1024px; }
 @media(prefers-reduced-motion:no-preference) {
   .shell-nav-highlight { transition:transform 260ms cubic-bezier(.22,.8,.25,1),width 180ms ease,height 180ms ease; }
 }
+.forum-dot {
+  flex:none;
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:#d69212;
+  box-shadow:inset 0 0 0 1px #93580066,0 0 0 2px var(--panel);
+}
+.shell-bottom-nav .forum-dot { position:absolute; left:calc(50% + 7px); top:6px; }

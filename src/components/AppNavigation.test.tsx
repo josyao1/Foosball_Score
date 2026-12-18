@@ -105,3 +105,31 @@ it('groups game history with matchups, keeps changelog last in the archive, and 
  const players=within(nav).getByRole('link',{name:'Players'}).querySelector('svg')!;
  expect(divisions.getAttribute('class')).not.toBe(players.getAttribute('class'));
 });
+
+it('shows new posts on the sidebar, phone menu icon and Forum row and clears them across tabs',()=>{
+  const key='tabletalk.forum.v1';
+  const seenKey=key+'.seen.local.guest';
+  const entry={id:'one',authorId:'other',createdAt:'2026-12-17T19:00:00.123+00:00',replies:[]};
+  localStorage.setItem(key,JSON.stringify([entry]));
+  try {
+    open();
+    const menu=screen.getByRole('button',{name:'Open navigation menu'});
+    expect(menu.getAttribute('aria-description')).toBe('New forum posts');
+    fireEvent.click(menu);
+    const links=screen.getAllByRole('link',{name:'Forum'});
+    expect(links).toHaveLength(2);
+    for(const link of links) expect(link.querySelector('.forum-dot')).toBeTruthy();
+    localStorage.setItem(seenKey,'2026-12-17T19:00:00.123000|one');
+    fireEvent(window,new StorageEvent('storage',{key:seenKey}));
+    expect(document.querySelector('.forum-dot')).toBeNull();
+    localStorage.setItem(key,JSON.stringify([{...entry,editedAt:'2026-12-19',replies:[{createdAt:'2026-12-19'}]}]));
+    fireEvent(window,new StorageEvent('storage',{key}));
+    expect(document.querySelector('.forum-dot')).toBeNull();
+    localStorage.setItem(key,JSON.stringify([{...entry,id:'next',createdAt:'2026-12-17T19:00:00.123001+00:00'},entry]));
+    fireEvent(window,new StorageEvent('storage',{key}));
+    expect(menu.querySelector('.forum-dot')).toBeTruthy();
+  } finally {
+    localStorage.removeItem(key);
+    localStorage.removeItem(seenKey);
+  }
+});

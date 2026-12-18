@@ -200,3 +200,26 @@ it('blocks stale edits, missing messages and a different author without changing
   await expect(repo.post({...edit,body:'Stale'})).rejects.toThrow(/changed/);
   expect((await repo.load(5)).map(p=>p.body)).toEqual(['Original','Changed']);
 });
+
+it('keeps New for the current visit only, ignores own posts, and remembers each profile separately',async()=>{
+  const repo = forumRepository(false);
+  await repo.post({id:'one',authorId:'p1',threadId:null,body:'Try a bank shot'});
+  await repo.post({id:'two',authorId:'p0',threadId:null,body:'My post'});
+  selectProfile('josh');
+  const first = mount();
+  const tag = await screen.findByText('New');
+  expect(tag.closest('article')?.textContent).toContain('Try a bank shot');
+  expect(screen.getAllByText('New')).toHaveLength(1);
+  click('Discussion');
+  expect(await screen.findByText('New')).toBeTruthy();
+  first.unmount();
+  await repo.post({id:'one',authorId:'p1',threadId:null,body:'Updated tip',revision:1});
+  await repo.post({id:'reply',authorId:'p1',threadId:'two',body:'Nice'});
+  mount();
+  await screen.findByText('Updated tip');
+  expect(screen.queryByText('New')).toBeNull();
+  act(()=>selectProfile('brooks'));
+  expect(screen.getByText('New').closest('article')?.textContent).toContain('My post');
+  act(()=>selectProfile('josh'));
+  expect(screen.queryByText('New')).toBeNull();
+});
