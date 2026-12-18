@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { dailyShotBoardKey, loadDailyShotBoard, saveDailyShotResult } from './dailyShotResults';
+import { dailyShotBoardKey, loadDailyShotBoard, saveDailyShotResult, skipDailyShot } from './dailyShotResults';
 
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock('./supabase', () => ({ leagueClient: () => ({ rpc }) }));
@@ -26,7 +26,7 @@ it('keeps real-roster development previews separate from local players and leagu
   const board = await saveDailyShotResult(day, true, player, win);
   expect(board.local).toBe(true);
   expect((await loadDailyShotBoard(day, true)).rows).toHaveLength(1);
-  expect(await loadDailyShotBoard(day, false)).toEqual({ local: true, rows: [] });
+  expect(await loadDailyShotBoard(day, false)).toEqual({ local: true, skips: 0, rows: [] });
   expect(rpc).not.toHaveBeenCalled();
   expect(dailyShotBoardKey(day, true)).toContain('preview');
   vi.stubEnv('DEV', false);
@@ -74,12 +74,13 @@ it('rolls over at Pacific midnight, rejects unfinished games and excludes the re
 it('posts summary fields only, returns the first shared result without storing the shared board', async () => {
   vi.stubEnv('DEV', false);
   const shared = { playerId: player.id, ...out };
-  rpc.mockResolvedValue({ data: [shared], error: null });
+  rpc.mockResolvedValue({ data: { skips: 0, rows: [shared] }, error: null });
   const attempt = { ...win, moves: [[0, 1, 2, 3]], playerId: 'b' };
   const board = await saveDailyShotResult(day, true, player, attempt);
-  expect(board).toEqual({ local: false, rows: [{ ...shared, rank: null }] });
-  expect(rpc).toHaveBeenCalledExactlyOnceWith('foos_daily_shot_board', {
+  expect(board).toEqual({ local: false, skips: 0, rows: [{ ...shared, rank: null }] });
+  expect(rpc).toHaveBeenCalledExactlyOnceWith('foos_daily_shot_current', {
     p_day: day,
+    p_expected: 0,
     p_player: player.id,
     p_goal: true,
     p_used: 1,
@@ -91,21 +92,34 @@ it('posts summary fields only, returns the first shared result without storing t
     throw Error('quota');
   });
   expect(await loadDailyShotBoard(day, true)).toEqual(board);
-  expect(rpc).toHaveBeenLastCalledWith('foos_daily_shot_board', { p_day: day });
+  expect(rpc).toHaveBeenLastCalledWith('foos_daily_shot_current', { p_day: day });
 });
 
-it('reads and writes a separate board for the replacement only on December 18', async () => {
+it('advances once per confirmation and excludes finishes from superseded tables', async () => {
+  const old = await saveDailyShotResult(day, true, player, win);
+  expect(old.rows).toHaveLength(1);
+  const fresh = await skipDailyShot(day, true, 0);
+  expect(fresh).toEqual({ local: true, skips: 1, rows: [] });
+  expect(await skipDailyShot(day, true, 0)).toEqual(fresh);
+  expect(await saveDailyShotResult(day, true, player, win, 0)).toEqual(fresh);
+  const saved = await saveDailyShotResult(day, true, player, out, 1);
+  expect(saved.rows[0]).toMatchObject(out);
+  expect(await skipDailyShot(day, true, 1)).toEqual({ local: true, skips: 2, rows: [] });
+  expect(JSON.parse(localStorage.getItem(dailyShotBoardKey(day, true))!)[0]).toMatchObject(win);
+  vi.advanceTimersByTime(1000);
+  await expect(skipDailyShot(day, true, 2)).rejects.toThrow('day changed');
+  expect((await loadDailyShotBoard('2026-12-18', true)).skips).toBe(2);
+  expect(rpc).not.toHaveBeenCalled();
+});
+
+it('uses the same Pacific date for a shared skip and subsequent finish', async () => {
   vi.stubEnv('DEV', false);
-  const today = '2026-12-18';
-  vi.setSystemTime(new Date(today + 'T18:00:00Z'));
-  rpc.mockResolvedValue({ data: [], error: null });
-  await loadDailyShotBoard(today, true);
-  await saveDailyShotResult(today, true, player, win);
-  await loadDailyShotBoard('2026-12-19', true);
+  rpc.mockResolvedValue({ data: { skips: 2, rows: [] }, error: null });
+  const fresh = await skipDailyShot(day, true, 1);
+  await saveDailyShotResult(day, true, player, win, fresh.skips);
   expect(rpc.mock.calls.map(([, args]) => args)).toEqual([
-    { p_day: today, p_replacement: true },
-    expect.objectContaining({ p_day: today, p_replacement: true, p_player: player.id }),
-    { p_day: '2026-12-19' },
+    { p_day: day, p_expected: 1, p_skip: true },
+    expect.objectContaining({ p_day: day, p_expected: 2, p_player: player.id }),
   ]);
 });
 

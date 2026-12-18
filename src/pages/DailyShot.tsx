@@ -302,10 +302,13 @@ function Challenge({
   const [board, setBoard] = useState<DailyShotBoard>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const base = useMemo(() => daily(day), [day]);
+  const skips = board?.skips ?? 0;
+  const base = useMemo(() => daily(day, skips), [day, skips]);
   const result = board?.rows.find((row) => row.playerId === viewer?.id);
-  const roundKey = dailyShotBoardKey('round', cloud, day) + '.' + viewer?.id;
-  const pending = useRef<{ player: Player; result: Run } | null>(null);
+  const roundKey = dailyShotBoardKey('round', cloud, day, skips) + '.' + viewer?.id;
+  const pending = useRef<{ player: Player; result: Run; skips: number } | null>(null);
+  const [changed, setChanged] = useState(false);
+  const lastSkips = useRef<number | undefined>(undefined);
   const request = useRef(0);
   const refresh = useCallback(async () => {
     const id = ++request.current;
@@ -313,10 +316,12 @@ function Challenge({
     const save = pending.current;
     try {
       const data = await (save
-        ? saveDailyShotResult(day, cloud, save.player, save.result)
+        ? saveDailyShotResult(day, cloud, save.player, save.result, save.skips)
         : loadDailyShotBoard(day, cloud));
       if (request.current !== id) return;
       pending.current = null;
+      if (lastSkips.current !== undefined && lastSkips.current !== data.skips) setChanged(true);
+      lastSkips.current = data.skips;
       setBoard(data);
       setError('');
     } catch {
@@ -328,18 +333,24 @@ function Challenge({
   useEffect(() => {
     void refresh();
     function storage(event: StorageEvent) {
-      if (event.key === dailyShotBoardKey(day, cloud) && (!cloud || import.meta.env.DEV)) void refresh();
+      if ((!cloud || import.meta.env.DEV) && (event.key === dailyShotBoardKey('rotation', cloud)
+        || event.key === dailyShotBoardKey(day, cloud, day, lastSkips.current))) void refresh();
     }
+    const onFocus = () => { if (!document.hidden && navigator.onLine !== false) void refresh(); };
+    window.addEventListener('focus', onFocus);
     window.addEventListener('storage', storage);
-    return () => window.removeEventListener('storage', storage);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('storage', storage);
+    };
   }, [refresh, day, cloud]);
   const finish = useCallback(
     (run: Run) => {
       if (!viewer) return;
-      pending.current = { player: viewer, result: run };
+      pending.current = { player: viewer, result: run, skips };
       void refresh();
     },
-    [viewer, refresh],
+    [viewer, refresh, skips],
   );
 
   return (
@@ -353,8 +364,9 @@ function Challenge({
           <CircleHelp size={16} aria-hidden="true" /> How to play
         </button>
       </header>
+      {changed && <p role="status">The table changed. Everyone gets a fresh start.</p>}
       <div className="shot-layout">
-        {!viewer ? (
+        {!board ? <div className="shot-choose" aria-busy={!error}>{error ? 'Table unavailable' : 'Loading table…'}</div> : !viewer ? (
           <div className="shot-choose">
             <div inert>
               <ShotTable
@@ -379,8 +391,8 @@ function Challenge({
             day={day}
             saved={result}
             base={base}
-            paused={help || (!board && !error)}
-            onFinish={board || error ? finish : undefined}
+            paused={help}
+            onFinish={finish}
           />
         )}
         <Finishers board={board} viewer={viewer} people={people} busy={busy} refresh={refresh} error={error} />

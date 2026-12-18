@@ -165,3 +165,9 @@ describe('Daily Shot tables', () => {
     }
   }, 20_000);
 });
+
+it('advances the rotation past the one-off replacement and carries skips across midnight', () => {
+  expect(daily('2026-12-18', 1)).toEqual(daily('2026-12-19'));
+  expect(daily('2026-12-19', 1)).toEqual(daily('2026-12-20'));
+  expect(daily('2026-12-18', 2)).toEqual(daily('2026-12-20'));
+});

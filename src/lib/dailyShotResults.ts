@@ -6,14 +6,14 @@ import type { Player } from './types';
 import { possessionLimit, replacementSeed, type Finish } from './dailyShotRules';
 type Score = Finish & { playerId: string };
 export type DailyShotResult = Score & { rank: number | null };
-export type DailyShotBoard = { local: boolean; rows: DailyShotResult[] };
+export type DailyShotBoard = { local: boolean; skips: number; rows: DailyShotResult[] };
 
 // Development can use the real player roster without writing preview results to the league.
-export function dailyShotBoardKey(day: string, cloud: boolean, roundDay = day) {
+export function dailyShotBoardKey(day: string, cloud: boolean, roundDay = day, skips = 0) {
   const scope = cloud ? (import.meta.env.DEV ? 'preview' : 'league') : 'local';
   // Replay existing kick logs with the new rules, without locking players out at three misses.
   const version = day === 'round' ? 'v1' : 'v2';
-  const suffix = replacementSeed(roundDay) ? '.replacement' : '';
+  const suffix = skips ? '.skip' + skips : replacementSeed(roundDay) ? '.replacement' : '';
   return 'tabletalk.daily-shot.' + version + '.' + scope + '.' + day + suffix;
 }
 
@@ -33,21 +33,31 @@ function ranked(scores: Score[]): DailyShotResult[] {
   });
 }
 
-async function board(day: string, cloud: boolean, score?: Score): Promise<DailyShotBoard> {
-  const key = dailyShotBoardKey(day, cloud);
+type Action = { expected: number; score: Score } | { expected: number; skip: true };
+
+async function board(day: string, cloud: boolean, action?: Action): Promise<DailyShotBoard> {
+  const score = action && 'score' in action ? action.score : undefined;
+  const skip = action && 'skip' in action;
   if (!cloud || import.meta.env.DEV) {
+    const rotation = dailyShotBoardKey('rotation', cloud);
+    let skips = Number(localStorage.getItem(rotation) ?? 0);
+    if (skip && action.expected === skips) {
+      localStorage.setItem(rotation, String(++skips));
+    }
+    const key = dailyShotBoardKey(day, cloud, day, skips);
     const scores = read(key);
-    if (score && !scores.some((row) => row.playerId === score.playerId)) {
+    if (score && action?.expected === skips && !scores.some((row) => row.playerId === score.playerId)) {
       scores.push(score);
       localStorage.setItem(key, JSON.stringify(scores));
     }
-    return { local: true, rows: ranked(scores) };
+    return { local: true, skips, rows: ranked(scores) };
   }
 
   // The write returns the canonical board, including the original score on a retry.
-  const { data, error } = await leagueClient().rpc('foos_daily_shot_board', {
+  const { data, error } = await leagueClient().rpc('foos_daily_shot_current', {
     p_day: day,
-    ...(replacementSeed(day) && { p_replacement: true }),
+    ...(action && { p_expected: action.expected }),
+    ...(skip && { p_skip: true }),
     ...(score && {
       p_player: score.playerId,
       p_goal: score.goal,
@@ -58,11 +68,16 @@ async function board(day: string, cloud: boolean, score?: Score): Promise<DailyS
     }),
   });
   if (error) throw new Error(error.code === 'P0001' ? error.message : 'Couldn’t refresh today’s finishers.');
-  return { local: false, rows: ranked(data) };
+  return { local: false, skips: data.skips, rows: ranked(data.rows) };
 }
 
 export function loadDailyShotBoard(day: string, cloud: boolean) {
   return board(day, cloud);
+}
+
+export async function skipDailyShot(day: string, cloud: boolean, expected: number) {
+  if (day !== availabilityDate()) throw new Error('The day changed. Refresh to review the new table.');
+  return board(day, cloud, { expected, skip: true });
 }
 
 export async function saveDailyShotResult(
@@ -70,6 +85,7 @@ export async function saveDailyShotResult(
   cloud: boolean,
   player: Pick<Player, 'id' | 'name'>,
   result: Finish,
+  expected = 0,
 ) {
   if (!player.id || !player.name.trim() || !canSelectProfile(player)) throw new Error('Choose a player.');
   if (day !== availabilityDate()) throw new Error('A new Daily Shot is available. Refresh to play.');
@@ -87,5 +103,5 @@ export async function saveDailyShotResult(
   ) {
     throw new Error('Finish today’s game first.');
   }
-  return board(day, cloud, { playerId: player.id, goal, used, kicks, own, passes });
+  return board(day, cloud, { expected, score: { playerId: player.id, goal, used, kicks, own, passes } });
 }

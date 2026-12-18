@@ -1492,3 +1492,19 @@ it('locks earlier forfeits in Backlog when a later forfeit relies on them',async
   expect(actions.map(b=>b.hasAttribute('disabled'))).toEqual([false,true,true]);
   expect(screen.getAllByText(/later game or forfeit/)).toHaveLength(2);
 });
+
+it('allows cancelling and confirming the Daily Shot skip in Backlog', async () => {
+  openApp('/backlog');
+  const nav = within(await screen.findByRole('navigation', { name: 'Backlog sections' }));
+  fireEvent.click(nav.getByRole('button', { name: 'Daily Shot' }));
+  const skip = await screen.findByRole('button', { name: 'Skip table' });
+  const section = screen.getByRole('region', { name: 'Daily Shot management' });
+  const before = section.textContent;
+  fireEvent.click(skip);
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+  expect(section.textContent).toBe(before);
+  fireEvent.click(skip);
+  await confirm('Skip table');
+  expect(section.textContent).toContain('is now in play');
+  expect(within(section).getByRole('link').getAttribute('href')).toBe('/daily-shot');
+});

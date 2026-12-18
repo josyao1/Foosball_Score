@@ -12,6 +12,7 @@ declare
   b uuid := '00000000-0000-0000-0000-000000000002';
   reserved uuid := '00000000-0000-0000-0000-000000000003';
   submitted record;
+  board jsonb;
 begin
   select * into strict submitted from public.foos_daily_shot_board(today,a,true,5,4,2,1);
   if submitted."playerId" <> a or submitted.kicks <> 4 or submitted.passes <> 1 then raise exception 'Wrong result'; end if;
@@ -61,6 +62,29 @@ begin
     update public.foos_daily_shot_results set kicks=5;
     raise exception 'Edits allowed';
   exception when insufficient_privilege then null; end;
+  board := public.foos_daily_shot_current(today);
+  if (board->>'skips')::integer <> 0 or jsonb_array_length(board->'rows') <>
+    (case when today = date '2026-12-18' then 1 else 2 end) then raise exception 'Wrong initial board'; end if;
+  board := public.foos_daily_shot_current(today,0,true);
+  if board <> '{"skips":1,"rows":[]}'::jsonb then raise exception 'Skip failed'; end if;
+  if public.foos_daily_shot_current(today,0,true) <> board then raise exception 'Duplicate skip'; end if;
+  if public.foos_daily_shot_current(today,0,false,a,true,1,1,0,0) <> board then raise exception 'Stale finish'; end if;
+  begin
+    perform public.foos_daily_shot_board(today,b,true,1,1,0,0);
+    raise exception 'Old client played new table';
+  exception when raise_exception then
+    if sqlerrm <> 'A new Daily Shot is available. Refresh to play.' then raise; end if;
+  end;
+  begin
+    insert into public.foos_daily_shot_skips values (5,today);
+    raise exception 'Jumped more than one table';
+  exception when insufficient_privilege then null; end;
+  board := public.foos_daily_shot_current(today,1,false,a,true,1,1,0,0);
+  if jsonb_array_length(board->'rows') <> 1 then raise exception 'New score missing'; end if;
+  if public.foos_daily_shot_current(today,1,false,a,false,5,5,0,0) <> board then raise exception 'Second finish replaced first'; end if;
+  if public.foos_daily_shot_current(today,1,true) <> '{"skips":2,"rows":[]}'::jsonb then raise exception 'Second skip failed'; end if;
+  if (select count(*) from public.foos_daily_shot_results where player_id=a and skips=0 and not replacement) <> 1
+    then raise exception 'Previous finish lost'; end if;
 end;
 $$;
 rollback;

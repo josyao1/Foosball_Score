@@ -42,3 +42,6 @@
  .backlog-forfeits .backlog-entry-head{flex-wrap:wrap;align-items:center}
  .backlog-forfeits .backlog-entry-head>div:first-child{flex:1 1 135px}
 }
+.backlog-shot{flex-wrap:wrap;align-items:center}
+.backlog-shot h3 a{display:inline-flex;align-items:center;gap:4px}
+.backlog-shot p{margin-bottom:0}

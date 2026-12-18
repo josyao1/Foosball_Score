@@ -193,3 +193,14 @@ it('keeps instructions behind the pill and restores the same daily attempt after
     }
   }
 });
+
+it('replaces an in-progress table when a skip is detected on refresh', async () => {
+  await open();
+  click('Kick');
+  localStorage.setItem(dailyShotBoardKey('rotation', true), '1');
+  await act(async () => { window.dispatchEvent(new Event('focus')); });
+  expect(screen.getByText('0 kicks')).toBeTruthy();
+  expect(screen.getByText('5 possessions left')).toBeTruthy();
+  expect(screen.getByText('Attacker rung')).toBeTruthy();
+  expect(screen.getByText(/table changed/i)).toBeTruthy();
+});

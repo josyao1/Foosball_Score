@@ -12,6 +12,7 @@ import { gameDate, gameTime } from '../lib/time';
 import { clock, duration, score } from '../lib/stats';
 import { ConfirmDialog } from '../components/Dialog';
 import { TournamentSettings } from '../components/TournamentSettings';
+import { DailyShotSettings } from '../components/DailyShotSettings';
 import './backlog.css';
 
 type Selection = {kind:'game'; game:Game; rivalry:Rivalry} | {kind:'rivalry'; rivalry:Rivalry; games:Game[]};
@@ -29,14 +30,15 @@ export function Backlog() {
   <BackLink to="/">Home</BackLink>
   <div className="page-heading"><h1>Backlog</h1></div>
   <nav className="backlog-tabs" aria-label="Backlog sections">
-   <button aria-current={!['players','backfill','availability','records','tournaments'].includes(tab??'')?'page':undefined} onClick={()=>setParams({})}>Trash</button>
+   <button aria-current={!['players','backfill','availability','records','tournaments','daily-shot'].includes(tab??'')?'page':undefined} onClick={()=>setParams({})}>Trash</button>
    <button aria-current={tab==='backfill'?'page':undefined} onClick={()=>setParams({tab:'backfill'})}>Backfill game</button>
+   <button aria-current={tab==='daily-shot'?'page':undefined} onClick={()=>setParams({tab:'daily-shot'})}>Daily Shot</button>
    <button aria-current={tab==='tournaments'?'page':undefined} onClick={()=>setParams({tab:'tournaments'})}>Tournaments</button>
    <button aria-current={tab==='players'?'page':undefined} onClick={()=>setParams({tab:'players'})}>Player settings</button>
    <button aria-current={tab==='availability'?'page':undefined} onClick={()=>setParams({tab:'availability'})}>Availability</button>
    <button aria-current={tab==='records'?'page':undefined} onClick={()=>setParams({tab:'records'})}>Records</button>
   </nav>
-  {tab==='tournaments'?<TournamentSettings/>:tab==='records'?<RecordSettings/>:tab==='availability'?<PlayerAvailabilitySettings/>:tab==='players'?<PlayerSettings/>:tab==='backfill'?<BackfillGame/>:<BacklogTrash/>}
+  {tab==='daily-shot'?<DailyShotSettings/>:tab==='tournaments'?<TournamentSettings/>:tab==='records'?<RecordSettings/>:tab==='availability'?<PlayerAvailabilitySettings/>:tab==='players'?<PlayerSettings/>:tab==='backfill'?<BackfillGame/>:<BacklogTrash/>}
  </div>;
 }
 function BacklogTrash() {

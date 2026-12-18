@@ -103,12 +103,13 @@ function tableFromSeed(seed: number, formation: Formation): Table {
   };
 }
 
-export function daily(key: string): Table {
-  const index = Date.parse(key + 'T00:00:00Z') / 86_400_000;
+export function daily(key: string, skips = 0): Table {
+  const index = Date.parse(key + 'T00:00:00Z') / 86_400_000 + skips;
   if (!Number.isInteger(index)) throw new Error('Invalid daily challenge date');
   const season = Math.floor(index / dailySeeds.length);
   const day = index - season * dailySeeds.length;
-  const table = tableFromSeed(replacementSeed(key) ?? dailySeeds[day], rotation[day % rotation.length]);
+  const seed = skips === 0 ? replacementSeed(key) ?? dailySeeds[day] : dailySeeds[day];
+  const table = tableFromSeed(seed, rotation[day % rotation.length]);
   // Shift the whole defensive pattern together. This changes the opening
   // after a full rotation while preserving every tested scoring window.
   const offset = (((season / 2) % cycle) + cycle) % cycle;
