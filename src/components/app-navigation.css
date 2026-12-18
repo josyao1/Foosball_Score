@@ -149,4 +149,4 @@ html[data-design="forest"] .shell-content > .app-footer { max-width:1024px; }
   line-height:1.25;
   border-radius:99px;
 }
-.shell-menu-sheet .shell-nav > a:has(.shell-new-tag) { grid-column:1/-1; }
+.shell-menu-sheet .shell-nav > a[href="/daily-shot"] { grid-column:1/-1; }

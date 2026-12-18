@@ -50,11 +50,12 @@ it('excludes deleted, orphaned and future games from the live header',()=>{
  open();
  expect(screen.queryByRole('link',{name:/Watch live:/})).toBeNull();
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 function open(path = '/') {
   return render(<MemoryRouter initialEntries={[path]}><AppNavigation><Routes><Route path="*" element={<h1>Page content</h1>}/></Routes></AppNavigation></MemoryRouter>);
 }
 it('opens the complete phone menu and closes it after navigating to Divisions', () => {
+  vi.useFakeTimers({now:new Date('2026-12-19T12:00:00Z')});
   open();
   fireEvent.click(screen.getByRole('button', { name: 'Open navigation menu' }));
   const sheet = within(screen.getByRole('dialog', { name: 'Navigation' }));
@@ -137,11 +138,29 @@ it('shows new posts on the sidebar, phone menu icon and Forum row and clears the
   }
 });
 
-it('marks Daily Shot as a new standalone destination',()=>{
+it('retires the Daily Shot badge in both open menus 72 hours after launch',()=>{
+  vi.useFakeTimers({now:new Date('2026-12-21T06:54:41.753Z')});
   open('/daily-shot');
   const nav=within(screen.getByRole('navigation',{name:'Main navigation'}));
   const daily=nav.getByRole('link',{name:'Daily Shot'});
   expect(daily.getAttribute('aria-current')).toBe('page');
   expect(within(daily).getByText('New')).toBeTruthy();
   expect(nav.getByRole('link',{name:'My profile'}).hasAttribute('aria-current')).toBe(false);
+  fireEvent.click(screen.getByRole('button',{name:'Open navigation menu'}));
+  const mobile=within(screen.getByRole('dialog',{name:'Navigation'})).getByRole('link',{name:'Daily Shot'});
+  expect(within(mobile).getByText('New')).toBeTruthy();
+  act(()=>vi.advanceTimersByTime(1));
+  for(const link of [daily,mobile]){
+    expect(link.getAttribute('href')).toBe('/daily-shot');
+    expect(link.hasAttribute('aria-description')).toBe(false);
+    expect(within(link).queryByText('New')).toBeNull();
+  }
+});
+
+it('leaves Daily Shot available without a badge on a later first visit',()=>{
+  vi.useFakeTimers({now:new Date('2026-12-22T12:00:00Z')});
+  open();
+  const daily=screen.getByRole('link',{name:'Daily Shot'});
+  expect(daily.getAttribute('href')).toBe('/daily-shot');
+  expect(within(daily).queryByText('New')).toBeNull();
 });

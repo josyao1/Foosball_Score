@@ -16,6 +16,8 @@ type Destination = { label: string; path: string; icon: LucideIcon; short?: stri
 const home: Destination = { label: 'Home', path: '/', icon: House };
 const myProfile: Destination = { label: 'My profile', path: '/profile', icon: UserRound };
 const dailyShot: Destination = { label: 'Daily Shot', path: '/daily-shot', icon: Crosshair };
+// One shared 72-hour launch window, independent of first visit or later deployments.
+const dailyShotNewUntil = Date.parse('2026-12-21T06:54:41.754Z');
 const groups: { label: string; items: Destination[] }[] = [
   { label: 'Matchups', items: [
     { label: 'Rivalries', path: '/rivalries', icon: Swords },
@@ -56,6 +58,18 @@ export function AppNavigation({ children }: { children: ReactNode }) {
   const notice = unread ? 'New forum posts' : undefined;
   const [menu, setMenu] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [dailyShotNew, setDailyShotNew] = useState(() => Date.now() < dailyShotNewUntil);
+  useEffect(() => {
+    if (!dailyShotNew) return;
+    let timer: number;
+    const check = () => {
+      const remaining = dailyShotNewUntil - Date.now();
+      if (remaining <= 0) setDailyShotNew(false);
+      else timer = window.setTimeout(check, Math.min(remaining, 2_147_483_647));
+    };
+    check();
+    return () => window.clearTimeout(timer);
+  }, [dailyShotNew]);
   useEffect(() => { setMenu(false); }, [pathname, search]);
   useEffect(() => {
     if (!menu) return;
@@ -66,15 +80,16 @@ export function AppNavigation({ children }: { children: ReactNode }) {
   }, [menu]);
   const destination = (item: Destination, short = false) => {
     const showDot = item.path === '/forum' && unread;
+    const showNew = item === dailyShot && dailyShotNew;
     return <Link key={item.path} to={item.path} title={item.label} aria-label={item.label}
-      aria-description={showDot ? notice : item === dailyShot ? 'New' : undefined}
+      aria-description={showDot ? notice : showNew ? 'New' : undefined}
       aria-current={isCurrent(item.path, pathname) ? 'page' : undefined} onClick={() => setMenu(false)}>
       <item.icon size={19} strokeWidth={1.7} aria-hidden="true"/>
       <span className={showDot ? 'forum-unread-label' : undefined}>
         {short ? item.short ?? item.label : item.label}
         {showDot && <i className="forum-dot" aria-hidden="true"/>}
       </span>
-      {item === dailyShot && <span className="shell-new-tag" aria-hidden="true">New</span>}
+      {showNew && <span className="shell-new-tag" aria-hidden="true">New</span>}
     </Link>;
   };
   const fullMenu = <>{destination(home)}{destination(myProfile)}{destination(dailyShot)}{groups.map(group => <div className="shell-nav-group" key={group.label}><span className="shell-group-label">{group.label}</span>{group.items.map(item => destination(item))}</div>)}</>;
