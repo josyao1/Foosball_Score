@@ -124,3 +124,28 @@ it('prioritizes an under-10% win above ordinary comebacks, below Scorigami and m
  saves.goals.at(-1)!.elapsed_ms=383000;
  expect(ids(saves).slice(0,4)).toEqual(['scorigami','lateComeback','saves','justInTime']);
 });
+
+it('leads with a takeover even on a comeback, keeping tournament milestones and ignoring later games',()=>{
+ const old=game('bbbbbbbbbb','old',10);
+ const defenses=Array.from({length:9},(_,i)=>game('ab'.repeat(10)+'bb','defense-'+i,11+i));
+ const g=game('bbbbbbbbbaaaaaaaaaaa');
+ const history=[old,...defenses,g,game('bbbbbbbbbb','later',21)];
+ const line='👑 josh takes the League and D1 crowns from andrew.';
+ expect(slackHighlights(g,rivalry,history,[rivalry])[0]).toBe(line);
+ const milestones=slackHighlights(g,rivalry,history,[rivalry],'tournament');
+ expect(milestones).toEqual([line,'josh reached 100 career goals.']);
+});
+
+it('uses a single line for overlapping titles and skips defenses, opening awards and team games',()=>{
+ const r={...rivalry,player_a:'frank',player_b:'drew'};
+ const first=game('bbbbbbbbbb','old',11);
+ const g=game('aaaaaaaaaa');
+ const alerts=(current:Game,history:Game[],pair=r)=>slackHighlights(current,pair,history,[pair]).filter(line=>line.includes('👑'));
+ expect(alerts(first,[])).toEqual([]);
+ expect(alerts(game('bbbbbbbbbb'),[first])).toEqual([]);
+ expect(alerts(g,[first])).toEqual(['👑 frank takes the League and Non-Andrew crowns from drew.']);
+ expect(alerts(g,[first],{...r,player_a:'josh and brooks'})).toEqual([]);
+ const opener={...rivalry,id:'opener'};
+ const history=[{...game('aaaaaaaaaa','other',10),rivalry_id:opener.id},first];
+ expect(slackHighlights(g,r,history,[r,opener])[0]).toBe('👑 frank takes the Non-Andrew crown from drew.');
+});

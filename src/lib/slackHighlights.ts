@@ -1,4 +1,5 @@
 import { gameMilestones, milestoneText } from './goalMilestones';
+import { crownHistories, crownIds } from './crowns';
 import { gameHighlights } from './records';
 import { rankedClassics } from './hallOfFame';
 import { scorigamiRecords, type OddityId } from './scorigamiDiscoveries';
@@ -73,6 +74,18 @@ const recordText=(id:OddityId,n:number)=>({
 
 const tournamentStories = ['lateComeback','hugeComeback','saves','justInTime','scorigami','firstWin'];
 
+function crownTakeover(game:Game,rivalry:Rivalry,others:Game[],rivalries:Rivalry[]):string|undefined {
+ if(sidePlayers(rivalry,'a').length!==1 || sidePlayers(rivalry,'b').length!==1)return;
+ // Reconstruct the titles at this finish, even when preparing a delayed notification.
+ const history=crownHistories([...others.filter(g=>earlier(g,game)<0),game],rivalries,Date.parse(game.ended_at!));
+ const changed=crownIds.filter(id=>history[id].length>1 && history[id].at(-1)!.start.id===game.id);
+ if(!changed.length)return;
+ const labels={league:'League',d1:'D1',d2:'D2','non-andrew':'Non-Andrew'};
+ const titles=new Intl.ListFormat('en').format(changed.map(id=>labels[id]));
+ const {winner,loser}=history[changed[0]].at(-1)!.start;
+ return `👑 ${slackText(winner.name)} takes the ${titles} ${changed.length===1?'crown':'crowns'} from ${slackText(loser.name)}.`;
+}
+
 /** Tournament results have room for one standout moment. Milestones always follow. */
 export function slackHighlights(game:Game,rivalry:Rivalry,games:Game[],rivalries:Rivalry[],mode:'regular'|'tournament'='regular'):string[] {
  if(!game.ended_at || game.deleted_at || rivalry.deleted_at || !hasDistinctSides(rivalry))return [];
@@ -82,8 +95,10 @@ export function slackHighlights(game:Game,rivalry:Rivalry,games:Game[],rivalries
  const activeRivalries=rivalries.filter(r=>!r.deleted_at&&hasDistinctSides(r));
  const rivalryIds=new Set(activeRivalries.map(r=>r.id));
  const others=games.filter(g=>g.id!==game.id&&!g.deleted_at&&g.ended_at&&rivalryIds.has(g.rivalry_id));
- const primary=mode==='regular' ? slackStoryCandidates(game,rivalry,others)[0] : undefined;
- const lines=primary?[primary.text]:[];
+ const crown=crownTakeover(game,rivalry,others,activeRivalries);
+ if(crown&&mode==='tournament')return [crown,...milestones];
+ const primary=!crown&&mode==='regular' ? slackStoryCandidates(game,rivalry,others)[0] : undefined;
+ const lines=crown?[crown]:primary?[primary.text]:[];
  const validOthers=others.filter(standard);
  const oldRecords=scorigamiRecords(validOthers),currentRecords=scorigamiRecords([game]);
  const record=validOthers.length?recordPriority.find(id=>{

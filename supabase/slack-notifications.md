@@ -97,7 +97,7 @@ Reference: Supabase's [scheduled Edge Functions](https://supabase.com/docs/guide
 
 New finalizations snapshot the game and rivalry into the private outbox. The sender uses `src/lib/slackHighlights.ts` before its sending transition to choose one primary story and at most one separate exceptional line. The original score/duration and View game URL are unchanged. Pre-rollout queued jobs keep their old payload; already sent jobs are never reposted.
 
-Primary priority is: Scorigami, late comeback, repeated match-point saves, huge comeback, first rivalry win, long losing streak broken, both held match point, big comeback, repeated lead changes, huge unanswered run, closing run, shorter losing streak broken, dominant rung, special-goal barrage. Thresholds and tests live beside the selector. Only valid standard finishes qualify. Rung/special attribution excludes own goals. The optional line picks a strictly new table record (not a tie) before a Hall of Fame entry ranked 1–10, skipping facts already expressed in the primary story. Nothing qualifying means no additional text.
+Crown takeovers get the first highlight slot. A single line lists every title transferred in the game, using the Crown page’s rules and only results through that finish. First awards and defenses stay quiet. Regular games then prioritize Scorigami, late comebacks, repeated match-point saves, wins with less than 10% of the game in front, huge comebacks, first rivalry wins and streaks. Thresholds and tests live beside the selector. Only valid standard finishes qualify. Rung/special attribution excludes own goals. The optional line picks a strictly new table record (not a tie) before a Hall of Fame entry ranked 1–10, skipping facts already expressed in the primary story. Nothing qualifying means no additional text.
 
 Scorigami and rivalry history use earlier completed games with stable ID ordering for simultaneous finishes. Hall of Fame and table records use active game data read immediately before preparing the first send. The prepared message is persisted once under the claim lease and reused on retries; later corrections remain visible only on the linked game. Enrichment errors leave the job safely claimed for retry without starting the Slack request.
 
@@ -109,7 +109,7 @@ Bundle the Edge Function for deployment with `node scripts/build-slack-function.
 
 Deploy the bundled sender and apply `20261216000100_tournament_slack_highlights.sql` before publishing the new scoreboard. The database checks the tournament name on the second line and still accepts older scoreboards. Run `tournament-slack-check.sql` to check the trigger using a temporary table.
 
-The score line shows each player’s or team’s original bracket seed for every draw. The next two lines give the tournament, round and outcome. A one-game round skips the series tally. The crown marks the deciding final, including a reset if needed. Rated games can add one table record, top-ten Hall of Fame entry or major game highlight, in that order. Milestones follow in the usual format. Handicap games keep their unrated notice.
+The score line shows each player’s or team’s original bracket seed for every draw. The next two lines give the tournament, round and outcome. A one-game round skips the series tally. The crown marks the deciding final, including a reset if needed. Rated games can add one crown takeover, table record, top-ten Hall of Fame entry or major game highlight, in that order. Milestones follow in the usual format. Handicap games keep their unrated notice.
 
 ### Score-line formatting
 
