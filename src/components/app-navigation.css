@@ -129,4 +129,11 @@ html[data-design="forest"] .shell-content > .app-footer { max-width:1024px; }
   background:#d69212;
   box-shadow:inset 0 0 0 1px #93580066,0 0 0 2px var(--panel);
 }
+.forum-unread-label { position:relative; }
+.forum-unread-label .forum-dot {
+  position:absolute;
+  left:calc(100% + 2px);
+  top:calc(50% - .55em);
+  transform:translateY(-50%);
+}
 .shell-bottom-nav .forum-dot { position:absolute; left:calc(50% + 7px); top:6px; }

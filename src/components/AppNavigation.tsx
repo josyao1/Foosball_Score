@@ -63,7 +63,18 @@ export function AppNavigation({ children }: { children: ReactNode }) {
     query.addEventListener('change', closeOnDesktop);
     return () => query.removeEventListener('change', closeOnDesktop);
   }, [menu]);
-  const destination = (item: Destination, short = false) => <Link key={item.path} to={item.path} title={item.label} aria-label={item.label} aria-description={item.path==='/forum' ? notice : undefined} aria-current={isCurrent(item.path, pathname) ? 'page' : undefined} onClick={() => setMenu(false)}><item.icon size={19} strokeWidth={1.7} aria-hidden="true"/><span>{short ? item.short ?? item.label : item.label}</span>{item.path==='/forum' && unread && <i className="forum-dot" aria-hidden="true"/>}</Link>;
+  const destination = (item: Destination, short = false) => {
+    const showDot = item.path === '/forum' && unread;
+    return <Link key={item.path} to={item.path} title={item.label} aria-label={item.label}
+      aria-description={showDot ? notice : undefined}
+      aria-current={isCurrent(item.path, pathname) ? 'page' : undefined} onClick={() => setMenu(false)}>
+      <item.icon size={19} strokeWidth={1.7} aria-hidden="true"/>
+      <span className={showDot ? 'forum-unread-label' : undefined}>
+        {short ? item.short ?? item.label : item.label}
+        {showDot && <i className="forum-dot" aria-hidden="true"/>}
+      </span>
+    </Link>;
+  };
   const fullMenu = <>{destination(home)}{destination(myProfile)}{groups.map(group => <div className="shell-nav-group" key={group.label}><span className="shell-group-label">{group.label}</span>{group.items.map(item => destination(item))}</div>)}</>;
   const secondaryActive = !primary.some(item => isCurrent(item.path, pathname));
   return <div className="navigation-shell">
