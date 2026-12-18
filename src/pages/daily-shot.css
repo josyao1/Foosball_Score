@@ -1,0 +1,474 @@
+.shot-page {
+  container: shot / inline-size;
+}
+.daily-shot {
+  --grass: #1a604f;
+  font-variant-numeric: tabular-nums;
+}
+.daily-shot button:not(.button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  padding: 0;
+  background: none;
+  font-weight: 650;
+  min-height: 40px;
+}
+.shot-heading,
+.shot-heading > div,
+.shot-board header,
+.shot-counts,
+.shot-feedback,
+.shot-power,
+.shot-actions,
+.shot-counts > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.shot-heading {
+  margin-bottom: 18px;
+  gap: 6px;
+}
+.shot-heading > div {
+  flex: 1;
+  align-items: baseline;
+  gap: 16px;
+}
+.shot-heading h1 {
+  font: 650 clamp(30px, 4.3cqi, 44px) / 1.08 var(--heading-font);
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+.shot-heading time {
+  font-size: 13px;
+  color: var(--muted);
+}
+.shot-heading .shot-help:not(.button) {
+  border-radius: 999px;
+  padding: 0 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--text);
+  white-space: nowrap;
+  font-size: 13px;
+  box-shadow: 0 2px 0 #60311314;
+}
+.shot-heading .shot-help:hover {
+  border-color: currentColor;
+}
+.shot-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(314px, 1fr);
+  grid-template-areas: 'pitch controls' 'pitch board';
+  grid-template-rows: auto 1fr;
+  gap: 16px clamp(22px, 4cqi, 48px);
+}
+.shot-surface,
+.shot-choose {
+  grid-area: pitch;
+  position: relative;
+  align-self: start;
+  min-width: 0;
+}
+.shot-choose button {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  box-shadow:
+    0 0 0 4px var(--panel),
+    0 8px 24px #102c23a8;
+}
+.shot-choose .shot-pitch {
+  filter: brightness(0.8);
+}
+.shot-pitch {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 526/400;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  outline-offset: 4px;
+  border-radius: 4%;
+  box-shadow:
+    0 4px 0 #8a5329,
+    0 10px 16px #59351c2c;
+}
+.shot-pitch:active {
+  cursor: grabbing;
+}
+.shot-stamp {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-2deg);
+  background: var(--panel);
+  border: 3px double currentColor;
+  color: #8b3724;
+  box-shadow: 0 5px 12px #12251c55;
+  display: grid;
+  gap: 8px;
+  min-width: 60%;
+  text-align: center;
+  padding: 18px;
+  pointer-events: none;
+}
+.shot-stamp.scored {
+  color: var(--grass);
+}
+.shot-stamp strong {
+  font: 650 clamp(27px, 4cqi, 42px) / 1.1 var(--heading-font);
+  letter-spacing: -0.04em;
+}
+.shot-stamp span {
+  font-size: 13px;
+  font-weight: 650;
+}
+.shot-controls {
+  grid-area: controls;
+  min-width: 0;
+}
+.shot-counts {
+  justify-content: space-between;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.shot-counts > span,
+.shot-feedback {
+  font-size: 13px;
+  color: var(--muted);
+}
+.shot-counts > div {
+  gap: 12px;
+}
+.shot-beads {
+  display: flex;
+  position: relative;
+  width: 94px;
+  justify-content: center;
+  gap: 4px;
+}
+.shot-beads:before {
+  content: '';
+  position: absolute;
+  width: 100%;
+  height: 5px;
+  top: calc(50% - 2px);
+  border-radius: 2px;
+  background: linear-gradient(#805031, #e1bf9a, #67412c);
+}
+.shot-beads i {
+  height: 20px;
+  width: 14px;
+  border-radius: 4px;
+  position: relative;
+  background: linear-gradient(90deg, #b7781a, #ffd271 28%, #df9b28 77%, #b67611);
+  border: 1px solid #955d18;
+  box-shadow:
+    0 2px 0 #955d18,
+    inset 0 2px #ffe4a2;
+}
+.shot-beads [data-spent='true'] {
+  filter: grayscale(0.55);
+  opacity: 0.38;
+  transform: translateX(-4px);
+}
+.shot-feedback {
+  justify-content: space-between;
+  min-height: 42px;
+  line-height: 1.4;
+}
+.shot-feedback span {
+  color: var(--grass);
+  font-weight: 650;
+}
+.shot-feedback[data-miss='true'] span {
+  color: #97351b;
+}
+.shot-feedback small {
+  font-size: 12px;
+  text-align: right;
+}
+.shot-feedback button {
+  flex-shrink: 0;
+  font-size: 12px;
+}
+.shot-power {
+  flex-direction: row;
+  font-weight: 650;
+  gap: 13px;
+  font-size: 14px;
+  margin-bottom: 9px;
+}
+html[data-design] .daily-shot .shot-power input {
+  min-width: 0;
+  flex: 1;
+  accent-color: var(--grass);
+  height: 40px;
+  min-height: 0;
+  border: 0;
+  background: none;
+  padding: 0;
+  margin: 0;
+  box-shadow: none;
+  cursor: pointer;
+}
+.shot-power b {
+  min-width: 38px;
+  text-align: right;
+}
+.shot-actions {
+  gap: 2px;
+}
+.shot-actions .shot-nudge:not(.button) {
+  width: 44px;
+  min-height: 46px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.shot-actions output {
+  min-width: 53px;
+  font-size: 15px;
+  font-weight: 650;
+  text-align: center;
+}
+.shot-actions .button {
+  flex: 1;
+  margin-left: 10px;
+  min-height: 46px;
+  font-size: 16px;
+}
+.shot-board {
+  grid-area: board;
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  align-self: start;
+}
+.shot-board header {
+  gap: 8px;
+}
+.shot-board h2 {
+  font: 600 clamp(19px, 2.3cqi, 24px) / 1.2 var(--heading-font);
+  letter-spacing: -0.035em;
+}
+.shot-board header button {
+  min-width: 40px;
+  margin-left: auto;
+  color: var(--muted);
+}
+.shot-board p {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+.shot-board small {
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.shot-board ol {
+  list-style: none;
+  padding: 0;
+  margin: 5px 0 0;
+}
+.shot-board li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  min-height: 40px;
+}
+.shot-board li b {
+  color: var(--grass);
+  min-width: 23px;
+}
+.shot-board li > span {
+  flex: 1;
+  overflow-wrap: anywhere;
+  font-weight: 650;
+}
+.shot-board .player-jersey {
+  width: 22px;
+}
+.shot-result {
+  display: grid;
+  gap: 2px;
+  padding-block: 5px;
+  text-align: right;
+}
+dialog.daily-help {
+  width: min(448px, calc(100% - 24px));
+  padding: clamp(14px, 4vw, 22px);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-y: auto;
+}
+.daily-help .dialog-head {
+  margin-bottom: 6px;
+}
+.daily-help .shot-objective {
+  font-size: 14px;
+  font-weight: 600;
+}
+.shot-tips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 15px 0;
+}
+.shot-tips figure {
+  margin: 0;
+}
+.shot-tips svg {
+  display: block;
+  width: 100%;
+  background: repeating-linear-gradient(90deg, transparent 0 12.5%, #fff1 12.5% 25%), #176350;
+  border-radius: 9px;
+  border: 2px solid #d5af75;
+  box-shadow: 0 1px 0 #a77849;
+}
+.shot-tips b {
+  display: block;
+  color: var(--text);
+  margin: 7px 0 2px;
+  font: 650 17px/1.2 var(--heading-font);
+}
+.shot-tips figcaption,
+.daily-help details {
+  color: var(--muted);
+}
+.daily-help details,
+.daily-help p + p {
+  margin-top: 8px;
+}
+.daily-help summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding-block: 5px;
+}
+@media (pointer: coarse), (max-width: 500px) {
+  .daily-help details {
+    display: none;
+  }
+}
+@container shot (max-width:760px) {
+  .daily-shot {
+    max-width: 550px;
+    margin: auto;
+  }
+  .shot-heading {
+    margin-bottom: 10px;
+  }
+  .shot-heading time {
+    display: none;
+  }
+  .shot-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'pitch' 'controls' 'board';
+    grid-template-rows: auto;
+    gap: 8px;
+  }
+  .shot-controls {
+    margin-top: 6px;
+  }
+  .shot-counts,
+  .shot-power {
+    font-size: 13px;
+  }
+  .shot-feedback {
+    min-height: 40px;
+    font-size: 12px;
+  }
+  .shot-power {
+    margin-bottom: 3px;
+  }
+  .shot-board {
+    margin-top: 6px;
+    padding-top: 6px;
+  }
+  .shot-stamp {
+    padding: 10px;
+    min-width: 75%;
+  }
+}
+@container shot (max-width:335px) {
+  .shot-counts > div {
+    gap: 6px;
+  }
+  .shot-feedback {
+    min-height: 32px;
+  }
+  .shot-feedback button:not(.button) {
+    min-height: 32px;
+  }
+  .shot-heading h1 {
+    font-size: 26px;
+  }
+  .shot-heading {
+    gap: 3px;
+  }
+  .shot-heading .shot-help:not(.button) {
+    padding: 0 10px;
+  }
+  .shot-beads {
+    width: 78px;
+    gap: 3px;
+  }
+  .shot-beads i {
+    width: 12px;
+  }
+  .shot-board li {
+    gap: 5px;
+    font-size: 12px;
+  }
+  .shot-board header {
+    gap: 4px;
+  }
+  .shot-board h2 {
+    font-size: 18px;
+  }
+}
+
+@media (max-height: 720px) {
+  @container shot (max-width:440px) {
+    .shot-heading {
+      margin-bottom: 7px;
+    }
+    .shot-feedback,
+    .shot-feedback button:not(.button) {
+      min-height: 33px;
+    }
+    .shot-surface,
+    .shot-choose {
+      width: 100%;
+      max-width: max(250px, calc((100dvh - 364px) * 1.315));
+      justify-self: center;
+    }
+  }
+}
+
+@media (max-height: 605px) {
+  @container shot (max-width:440px) {
+    .shot-controls {
+      margin-top: 1px;
+    }
+    .shot-power {
+      margin-bottom: 0;
+    }
+    html[data-design] .daily-shot .shot-power input {
+      height: 34px;
+    }
+    .shot-feedback,
+    .shot-feedback button:not(.button) {
+      min-height: 29px;
+    }
+  }
+}

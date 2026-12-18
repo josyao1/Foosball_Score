@@ -290,10 +290,71 @@ it('lets Josh edit other posts without taking ownership or changing reply permis
 it('fetches only the linked thread in the cloud and sends the selected editor on revisions',async()=>{
   const id='12345678-1234-1234-1234-123456789abc';
   const repo=forumRepository(true);
-  rpc.mockResolvedValueOnce({data:[{id,moderatorId:'p0'}]}).mockResolvedValueOnce({error:null});
-  expect(await repo.load(1,undefined,id)).toEqual([{id,moderatorId:'p0'}]);
+  rpc.mockResolvedValueOnce({data:[{id,moderatorId:'p0',pinnedAt:null}]}).mockResolvedValueOnce({error:null});
+  expect(await repo.load(1,undefined,id)).toEqual([{id,moderatorId:'p0',pinnedAt:null}]);
   expect(rpc).toHaveBeenLastCalledWith('foos_forum_thread',{p_id:id,p_token:expect.any(String)});
   await repo.post({id,authorId:'p0',revision:2,threadId:null,body:'Revised'});
   expect(rpc).toHaveBeenLastCalledWith('foos_post_forum',expect.objectContaining({p_author:'p0',p_revision:2,p_id:id}));
   expect(await repo.load(1,undefined,'not-a-uuid')).toEqual([]);
+});
+
+it('pins and unpins as Josh, with the same order for other readers and direct links',async()=>{
+  const repo=forumRepository(false);
+  const post={authorId:'p1',threadId:null};
+  await repo.post({...post,id:'earlier',body:'House rules'});
+  await repo.post({...post,id:'later',body:'New shots'});
+  selectProfile('josh');
+  mount();
+  const rules=await screen.findByText('House rules');
+  const card=rules.closest('article')!;
+  fireEvent.click(within(card).getByRole('button',{name:'Pin post'}));
+  await screen.findByRole('button',{name:'Unpin post'});
+  expect(screen.getAllByRole('article')[0]).toBe(card);
+  act(()=>selectProfile('brooks'));
+  expect(screen.getByText('Pinned')).toBeTruthy();
+  expect(screen.queryByRole('button',{name:/pin post/i})).toBeNull();
+  cleanup();
+  render(<MemoryRouter initialEntries={['/forum?post=earlier']}><Forum/></MemoryRouter>);
+  await screen.findByText('Pinned');
+  expect(screen.queryByText('New shots')).toBeNull();
+  act(()=>selectProfile('josh'));
+  click('Unpin post');
+  await screen.findByRole('button',{name:'Pin post'});
+  fireEvent.click(screen.getByRole('link',{name:'All posts'}));
+  await screen.findByText('New shots');
+  expect(screen.getAllByRole('article')[0].textContent).toContain('New shots');
+  expect(screen.queryByText('New')).toBeNull();
+});
+
+it('ranks multiple pins before filtering and limiting, tolerates retries, and refuses other actors or replies',async()=>{
+  const repo=forumRepository(false,'p0');
+  const post={authorId:'p1',threadId:null,body:'Test'};
+  await repo.post({...post,id:'a'});
+  await repo.post({...post,id:'b',topic:'Strategy'});
+  for(let i=0;i<20;i++) await repo.post({...post,id:'other'+i});
+  await repo.post({...post,id:'reply',threadId:'other0'});
+  await expect(repo.setPinned('reply','p0',true)).rejects.toThrow(/unavailable/);
+  await expect(repo.setPinned('a','p1',true)).rejects.toThrow(/moderator/);
+  await repo.setPinned('a','p0',true);
+  await repo.setPinned('b','p0',true);
+  await repo.setPinned('a','p0',true);
+  expect((await repo.load(2)).map(t=>t.id)).toEqual(['b','a']);
+  expect((await repo.load(1,'Discussion'))[0].id).toBe('a');
+  await repo.setPinned('b','p0',false);
+  expect((await repo.load(2)).map(t=>t.id)).toEqual(['a','other0']);
+  rpc.mockResolvedValueOnce({error:null});
+  await forumRepository(true).setPinned('a','p0',true);
+  expect(rpc).toHaveBeenLastCalledWith('foos_set_forum_pin',{p_token:expect.any(String),p_actor:'p0',p_id:'a',p_pinned:true});
+});
+
+it('previews pins on localhost without altering the shared feed before migration',async()=>{
+  const posts=[{id:'a',moderatorId:'p0'},{id:'b',moderatorId:'p0'}];
+  rpc.mockResolvedValue({data:posts});
+  const repo=forumRepository(true);
+  await repo.load(2);
+  await repo.setPinned('b','p0',true);
+  expect((await repo.load(2))[0].id).toBe('b');
+  await repo.setPinned('b','p0',false);
+  expect((await repo.load(2))[0].id).toBe('a');
+  expect(rpc.mock.calls.every(([name])=>name==='foos_forum_feed')).toBe(true);
 });

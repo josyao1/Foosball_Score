@@ -261,3 +261,11 @@
   font-weight:700;
   line-height:1.35;
 }
+.forum-pin { display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:700; }
+.forum-page button.forum-pin { margin:-3px -6px -3px -6px; min-width:40px; }
+.forum-page .forum-pin.is-pinned { color:#865711; }
+.forum-pin.is-pinned svg { transform:rotate(30deg); }
+.forum-pin-error { flex-basis:100%; font-size:13px; }
+@media(max-width:600px) {
+  .forum-pin > span { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+}

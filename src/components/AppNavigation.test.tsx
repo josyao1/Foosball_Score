@@ -59,7 +59,10 @@ it('opens the complete phone menu and closes it after navigating to Divisions', 
   fireEvent.click(screen.getByRole('button', { name: 'Open navigation menu' }));
   const sheet = within(screen.getByRole('dialog', { name: 'Navigation' }));
   expect(sheet.queryByRole('link', { name: 'Backlog' })).toBeNull();
-  expect(sheet.getAllByRole('link')).toHaveLength(14);
+  expect(sheet.getAllByRole('link')).toHaveLength(15);
+  const daily=sheet.getByRole('link',{name:'Daily Shot'});
+  expect(daily.getAttribute('href')).toBe('/daily-shot');
+  expect(within(daily).getByText('New')).toBeTruthy();
   expect(sheet.getAllByRole('link').at(-1)?.getAttribute('href')).toBe('/changelog');
   expect(sheet.getByRole('link',{name:'Forum'}).getAttribute('href')).toBe('/forum');
   expect(sheet.getByRole('link',{name:'League stats'}).getAttribute('href')).toBe('/league-stats');
@@ -132,4 +135,13 @@ it('shows new posts on the sidebar, phone menu icon and Forum row and clears the
     localStorage.removeItem(key);
     localStorage.removeItem(seenKey);
   }
+});
+
+it('marks Daily Shot as a new standalone destination',()=>{
+  open('/daily-shot');
+  const nav=within(screen.getByRole('navigation',{name:'Main navigation'}));
+  const daily=nav.getByRole('link',{name:'Daily Shot'});
+  expect(daily.getAttribute('aria-current')).toBe('page');
+  expect(within(daily).getByText('New')).toBeTruthy();
+  expect(nav.getByRole('link',{name:'My profile'}).hasAttribute('aria-current')).toBe(false);
 });

@@ -41,6 +41,7 @@ const Changelog = lazyPage(() => import('./pages/Changelog').then(m => ({default
 const LeagueHistory = lazyPage(() => import('./pages/LeagueHistory').then(m => ({default:m.LeagueHistory})));
 const Compare = lazyPage(() => import('./pages/Compare').then(m => ({default:m.Compare})));
 const Elo = lazyPage(() => import('./pages/Elo').then(m => ({default:m.Elo})));
+const DailyShot = lazyPage(() => import('./pages/DailyShot'));
 const Forum = lazyPage(() => import('./pages/Forum').then(m => ({default:m.Forum})));
 const LeagueStats = lazyPage(() => import('./pages/LeagueStats').then(m => ({default:m.LeagueStats})));
 const PlayerProfile = lazyPage(() => import('./pages/PlayerProfile').then(m => ({default:m.PlayerProfile})));
@@ -121,7 +122,9 @@ function AppContent() {
               <Route path="/hall-of-fame" element={<HallOfFame />} />
               <Route path="/backlog" element={<Backlog />} />
               <Route path="/players" element={<Players />} />
-              <Route path="/profile" element={<PlayerProfile />} />
+              <Route path="/daily-shot" element={<DailyShot />} />
+              <Route path="/profile" element={new URLSearchParams(search).get('tab') === 'daily-shot'
+                ? <Navigate to="/daily-shot" replace /> : <PlayerProfile />} />
               <Route path="/profile/manage" element={<ManageProfile />} />
               <Route path="/players/:playerId" element={<PlayerProfile />} />
               <Route path="/players/:playerId/games" element={<PlayerGameHistory />} />

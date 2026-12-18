@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Check, Link2, MessageCircle, Reply, Plus, Pencil } from 'lucide-react';
+import { ArrowLeft, Check, Link2, MessageCircle, Reply, Plus, Pencil, Pin } from 'lucide-react';
 import { usePageState } from '../components/PageHistory';
 import { gameHistory } from '../components/RecentGames';
 import { ForumFilm } from '../components/ForumFilm';
@@ -64,8 +64,30 @@ function CopyPostLink({id}:{id:string}) {
   </>;
 }
 
-function Discussion({thread,isNew,players,author,send,matches,local,direct}:{
+function ForumPin({pinned,change}:{pinned:boolean;change?:()=>Promise<void>}) {
+  const [pending,setPending]=useState(false);
+  const [error,setError]=useState('');
+  const label=pinned?'Unpin post':'Pin post';
+  const content=<><Pin size={15} fill={pinned?'currentColor':'none'}/><span>{pinned?'Pinned':'Pin'}</span></>;
+  if (!change) return pinned ? <span className="forum-pin is-pinned" title="Pinned">{content}</span> : null;
+  async function toggle() {
+    if (pending || !change) return;
+    setPending(true);
+    setError('');
+    try { await change(); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Couldn’t update the pin. Try again.'); }
+    finally { setPending(false); }
+  }
+  return <>
+    <button type="button" className={'forum-pin'+(pinned?' is-pinned':'')}
+      aria-label={label} title={label} onClick={toggle} disabled={pending}>{content}</button>
+    {error && <span className="forum-pin-error" role="alert">{error}</span>}
+  </>;
+}
+
+function Discussion({thread,isNew,players,author,send,matches,local,direct,changePin}:{
   thread:Thread;isNew:boolean;players:Player[];author?:Player;send:(draft:Draft)=>Promise<void>;matches:Match[];local:boolean;direct:boolean;
+  changePin?:()=>Promise<void>;
 }) {
   const [editing,setEditing] = useState<(Post & Details)|null>(null);
   const canEdit = (post:Post)=>!!author && (
@@ -88,6 +110,7 @@ function Discussion({thread,isNew,players,author,send,matches,local,direct}:{
       <Byline post={thread} players={players}/>
       {isNew && <span className="forum-new">New</span>}
       <span className="forum-flair" data-topic={thread.topic}>{thread.topic??'Discussion'}</span>
+      <ForumPin key={author?.id} pinned={!!thread.pinnedAt} change={changePin}/>
     </div>
     {editingRoot ? <ForumComposer author={author} players={players} editing={editing} matches={matches} moderatorId={thread.moderatorId}
       close={()=>setEditing(null)} send={send}/> : <>
@@ -159,6 +182,7 @@ function ForumFeed({postId}:{postId?:string}) {
   const [failed,setFailed] = useState(false);
   const [loading,setLoading] = useState(false);
   const latest = useRef(0);
+  const [pinVersion,setPinVersion] = useState(0);
 
   const load = useCallback(async () => {
     const request = ++latest.current;
@@ -188,7 +212,7 @@ function ForumFeed({postId}:{postId?:string}) {
       window.removeEventListener('storage',storage);
       document.removeEventListener('visibilitychange',refresh);
     };
-  },[load,repository]);
+  },[load,repository,pinVersion]);
 
   async function send(draft:Draft) {
     await repository.post(draft);
@@ -217,7 +241,12 @@ function ForumFeed({postId}:{postId?:string}) {
     {!threads && !failed && <p role="status">Loading discussions…</p>}
     {!writing && threads?.length===0 && <div className="forum-empty"><MessageCircle/> {direct?'This post is unavailable.':filter?'No posts here yet.':'Start the first discussion.'}</div>}
     <section className="forum-feed" aria-label="Discussions">
-      {visible?.map(t=><Discussion key={t.id} direct={direct} isNew={!direct && isNew(t)} thread={t} matches={matches} local={repository.local} author={author} players={roster} send={send}/>)}
+      {visible?.map(t=><Discussion key={t.id} direct={direct} isNew={!direct && isNew(t)} thread={t} matches={matches}
+        local={repository.local} author={author} players={roster} send={send}
+        changePin={author && author.id===t.moderatorId && t.pinnedAt!==undefined ? async()=>{
+          await repository.setPinned(t.id,author.id,!t.pinnedAt);
+          setPinVersion(version=>version+1);
+        } : undefined}/>)}
     </section>
     {threads && threads.length>limit && <button className="forum-more" disabled={loading}
       onClick={()=>setLimit(limit+pageSize)}>Older discussions</button>}

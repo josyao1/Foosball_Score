@@ -1,7 +1,7 @@
 import { archiveHome, pageSurface } from './ArchiveHeading';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { MessagesSquare, Archive, ScrollText, ArrowLeftRight, House, UserRound, TrendingUp, ChartPie, Layers, Swords, History, ChartNoAxesColumnIncreasing, Users, Trophy, Menu, type LucideIcon } from 'lucide-react';
+import { Crosshair, MessagesSquare, Archive, ScrollText, ArrowLeftRight, House, UserRound, TrendingUp, ChartPie, Layers, Swords, History, ChartNoAxesColumnIncreasing, Users, Trophy, Menu, type LucideIcon } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { useForumUnread } from '../lib/forumUnread';
 import { selectedPlayer, useProfile } from '../lib/profile';
@@ -15,6 +15,7 @@ import './app-navigation.css';
 type Destination = { label: string; path: string; icon: LucideIcon; short?: string };
 const home: Destination = { label: 'Home', path: '/', icon: House };
 const myProfile: Destination = { label: 'My profile', path: '/profile', icon: UserRound };
+const dailyShot: Destination = { label: 'Daily Shot', path: '/daily-shot', icon: Crosshair };
 const groups: { label: string; items: Destination[] }[] = [
   { label: 'Matchups', items: [
     { label: 'Rivalries', path: '/rivalries', icon: Swords },
@@ -66,16 +67,17 @@ export function AppNavigation({ children }: { children: ReactNode }) {
   const destination = (item: Destination, short = false) => {
     const showDot = item.path === '/forum' && unread;
     return <Link key={item.path} to={item.path} title={item.label} aria-label={item.label}
-      aria-description={showDot ? notice : undefined}
+      aria-description={showDot ? notice : item === dailyShot ? 'New' : undefined}
       aria-current={isCurrent(item.path, pathname) ? 'page' : undefined} onClick={() => setMenu(false)}>
       <item.icon size={19} strokeWidth={1.7} aria-hidden="true"/>
       <span className={showDot ? 'forum-unread-label' : undefined}>
         {short ? item.short ?? item.label : item.label}
         {showDot && <i className="forum-dot" aria-hidden="true"/>}
       </span>
+      {item === dailyShot && <span className="shell-new-tag" aria-hidden="true">New</span>}
     </Link>;
   };
-  const fullMenu = <>{destination(home)}{destination(myProfile)}{groups.map(group => <div className="shell-nav-group" key={group.label}><span className="shell-group-label">{group.label}</span>{group.items.map(item => destination(item))}</div>)}</>;
+  const fullMenu = <>{destination(home)}{destination(myProfile)}{destination(dailyShot)}{groups.map(group => <div className="shell-nav-group" key={group.label}><span className="shell-group-label">{group.label}</span>{group.items.map(item => destination(item))}</div>)}</>;
   const secondaryActive = !primary.some(item => isCurrent(item.path, pathname));
   return <div className="navigation-shell">
     <aside className="shell-sidebar" aria-label="Sidebar">
@@ -90,7 +92,7 @@ export function AppNavigation({ children }: { children: ReactNode }) {
         <div className="shell-phone-brand"><Brand/></div>
         <a className="shell-league-mark" href="https://www.ixl.com/" aria-label="IXL League"><svg viewBox="0 0 116 38" aria-hidden="true"><path d="M1 1h15v36H1zM22 1h16l10 11L58 1h16L56 19l18 18H58L48 26 38 37H22l18-18zM79 1h15v25h18v11H79z" fill="currentColor"/></svg><span>League</span></a>
         <HeaderLiveGame/>
-        <ProfilePicker rivalries={rivalries} players={players} showPrompt={pathname !== '/' && !pathname.startsWith('/tournaments') && import.meta.env.VITE_TOURNAMENT_SANDBOX!=='yes'}/>
+        <ProfilePicker rivalries={rivalries} players={players} showPrompt={!isCurrent(dailyShot.path,pathname) && pathname !== '/' && !pathname.startsWith('/tournaments') && import.meta.env.VITE_TOURNAMENT_SANDBOX!=='yes'}/>
       </header>
       {children}
     </div>

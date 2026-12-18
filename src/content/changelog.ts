@@ -10,6 +10,27 @@ export type ChangelogEntry = {
 };
 export const changelog: ChangelogEntry[] = [
   {
+    id: 'daily-shot', date: '2026-12-17',
+    title: 'Take your Daily Shot',
+    bullets: [
+      'Everyone gets the same table and five possessions to score in the gold net. A new table arrives at midnight Pacific.',
+      'Slide a rod to aim, tap a teammate to pass, or bank one off the wall. You can keep playing a rebound you can reach.',
+      'Your first finish counts. Fewest possessions wins, then fewest completed passes on the scoring possession, then fewest kicks overall.',
+    ],
+    links: [{ label: 'Play Daily Shot', to: '/daily-shot' }],
+    commits: [],
+  },
+  {
+    id: 'forum-pins', date: '2026-12-17',
+    title: 'Keep important posts in view',
+    bullets: [
+      'The forum moderator can pin discussions above the rest of the feed. The most recently pinned post appears first.',
+      'Unpinning a post returns it to its usual place without marking it as new.',
+    ],
+    links: [{ label: 'Open the forum', to: '/forum' }],
+    commits: [],
+  },
+  {
     id: 'doubles-tournaments', date: '2026-12-09',
     title: 'Run a doubles tournament',
     bullets: [

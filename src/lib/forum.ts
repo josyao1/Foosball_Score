@@ -17,7 +17,7 @@ export function clipUrl(input:string) {
     if (url.protocol==='https:' && !url.username && !url.password && url.href.length<=2048) return url;
   } catch { /* An incomplete URL isn't a link. */ }
 }
-export type Thread = Post & Details & { replies:Post[]; moderatorId?:string|null };
+export type Thread = Post & Details & { replies:Post[]; moderatorId?:string|null; pinnedAt?:string|null };
 export type Draft = Details & Pick<Post,'id'|'authorId'|'body'> & { threadId:string|null; revision?:number };
 export { forumKey };
 
@@ -53,12 +53,19 @@ export function forumRepository(cloud:boolean, localModeratorId?:string) {
   const key = forumKey;
   const local = !cloud;
   const read = ():Thread[] => JSON.parse(localStorage.getItem(key) ?? '[]');
+  const newestPin = (a:Thread,b:Thread)=>(b.pinnedAt??'').localeCompare(a.pinnedAt??'');
+  // Before the shared migration, localhost can preview pins without changing anyone else's feed.
+  const previewKey = key+'.preview-pins';
+  const previewPins = ():Record<string,string> => JSON.parse(localStorage.getItem(previewKey)??'{}');
+  let previewModerator: string | undefined;
   return {
     key, local,
     async load(limit:number,topic?:Topic,postId?:string):Promise<Thread[]> {
       if (local) {
         return read().filter(t=>postId!==undefined ? t.id===postId : !topic || (t.topic??'Discussion')===topic)
-          .slice(0,limit).map(t=>({...t,moderatorId:localModeratorId}));
+          // Sort a copy so unpinning restores the original activity order.
+          .sort(newestPin)
+          .slice(0,limit).map(t=>({...t,moderatorId:localModeratorId,pinnedAt:t.pinnedAt??null}));
       }
       if (postId!==undefined && !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(postId)) return [];
       let token:string|null = null;
@@ -67,7 +74,39 @@ export function forumRepository(cloud:boolean, localModeratorId?:string) {
         ? await leagueClient().rpc('foos_forum_feed',{p_limit:limit,p_topic:topic??null,p_token:token})
         : await leagueClient().rpc('foos_forum_thread',{p_id:postId,p_token:token});
       if (error) throw error;
+      if (import.meta.env.DEV) {
+        previewModerator = data[0]?.pinnedAt===undefined ? data[0]?.moderatorId : undefined;
+        if (previewModerator) {
+          const pins=previewPins();
+          return data.map((t:Thread)=>({...t,pinnedAt:pins[t.id]??null})).sort(newestPin);
+        }
+      }
       return data;
+    },
+    async setPinned(id:string,actor:string,pinned:boolean) {
+      if (import.meta.env.DEV && previewModerator) {
+        if(actor!==previewModerator) throw new Error('Only the forum moderator can pin a post.');
+        const pins=previewPins();
+        if(pinned) pins[id]??=new Date().toISOString();
+        else delete pins[id];
+        localStorage.setItem(previewKey,JSON.stringify(pins));
+        return;
+      }
+      if (!local) {
+        const {error} = await leagueClient().rpc('foos_set_forum_pin',{
+          p_token:commentToken(), p_id:id, p_actor:actor, p_pinned:pinned
+        });
+        if (error) throw new Error(error.code==='P0001' ? error.message : 'Couldn’t update the pin. Try again.');
+        return;
+      }
+      if (!actor || actor!==localModeratorId) throw new Error('Only the forum moderator can pin a post.');
+      const threads=read();
+      const thread=threads.find(t=>t.id===id);
+      if (!thread) throw new Error('This discussion is unavailable.');
+      if (!!thread.pinnedAt===pinned) return;
+      const now=threads.reduce((time,t)=>t.pinnedAt ? Math.max(time,Date.parse(t.pinnedAt)+1) : time,Date.now());
+      thread.pinnedAt=pinned ? new Date(now).toISOString() : null;
+      localStorage.setItem(key,JSON.stringify(threads));
     },
     async post(input:Draft) {
       const {id,threadId,authorId} = input;

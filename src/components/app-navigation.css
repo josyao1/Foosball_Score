@@ -137,3 +137,16 @@ html[data-design="forest"] .shell-content > .app-footer { max-width:1024px; }
   transform:translateY(-50%);
 }
 .shell-bottom-nav .forum-dot { position:absolute; left:calc(50% + 7px); top:6px; }
+
+.shell-nav .shell-new-tag {
+  display:inline-flex;
+  align-items:center;
+  padding:2px 6px;
+  background:#ae352b;
+  color:#fff8ef;
+  font-size:10px;
+  font-weight:750;
+  line-height:1.25;
+  border-radius:99px;
+}
+.shell-menu-sheet .shell-nav > a:has(.shell-new-tag) { grid-column:1/-1; }
