@@ -1,7 +1,7 @@
 import { archiveHome, pageSurface } from './ArchiveHeading';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Crosshair, MessagesSquare, Archive, ScrollText, ArrowLeftRight, House, UserRound, TrendingUp, ChartPie, Layers, Swords, History, ChartNoAxesColumnIncreasing, Users, Trophy, Menu, type LucideIcon } from 'lucide-react';
+import { Crown, Crosshair, MessagesSquare, Archive, ScrollText, ArrowLeftRight, House, UserRound, TrendingUp, ChartPie, Layers, Swords, History, ChartNoAxesColumnIncreasing, Users, Trophy, Menu, type LucideIcon } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { useForumUnread } from '../lib/forumUnread';
 import { selectedPlayer, useProfile } from '../lib/profile';
@@ -15,6 +15,7 @@ import './app-navigation.css';
 type Destination = { label: string; path: string; icon: LucideIcon; short?: string };
 const home: Destination = { label: 'Home', path: '/', icon: House };
 const myProfile: Destination = { label: 'My profile', path: '/profile', icon: UserRound };
+const theCrown: Destination = { label: 'The Crown', path: '/the-crown', icon: Crown };
 const dailyShot: Destination = { label: 'Daily Shot', path: '/daily-shot', icon: Crosshair };
 // One shared 72-hour launch window, independent of first visit or later deployments.
 const dailyShotNewUntil = Date.parse('2026-12-21T06:54:41.754Z');
@@ -92,7 +93,7 @@ export function AppNavigation({ children }: { children: ReactNode }) {
       {showNew && <span className="shell-new-tag" aria-hidden="true">New</span>}
     </Link>;
   };
-  const fullMenu = <>{destination(home)}{destination(myProfile)}{destination(dailyShot)}{groups.map(group => <div className="shell-nav-group" key={group.label}><span className="shell-group-label">{group.label}</span>{group.items.map(item => destination(item))}</div>)}</>;
+  const fullMenu = <>{destination(home)}{destination(myProfile)}{destination(dailyShot)}{destination(theCrown)}{groups.map(group => <div className="shell-nav-group" key={group.label}><span className="shell-group-label">{group.label}</span>{group.items.map(item => destination(item))}</div>)}</>;
   const secondaryActive = !primary.some(item => isCurrent(item.path, pathname));
   return <div className="navigation-shell">
     <aside className="shell-sidebar" aria-label="Sidebar">

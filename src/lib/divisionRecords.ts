@@ -8,7 +8,10 @@ import type { Game, Player, Rivalry } from './types';
 export interface DivisionMatch { game:Game; opponent:Player; playerScore:number; opponentScore:number; result:'Win'|'Loss'|'Draw' }
 export const MIN_DIVISION_SOLOS = 10;
 
-export function divisionQualifiers(games:Game[],rivalries:Rivalry[],now=Date.now()){
+// Other singles histories can reuse this pass without scoring the same games twice.
+type SinglesVisitor = (game: Game, ended: number, winner: Player, loser: Player, won: number, lost: number) => void;
+
+export function divisionQualifiers(games:Game[],rivalries:Rivalry[],now=Date.now(),visit?: SinglesVisitor){
   const singles=new Map<string,Player[]>();
   for(const r of rivalries){
     if(r.deleted_at||!hasDistinctSides(r))continue;
@@ -19,7 +22,15 @@ export function divisionQualifiers(games:Game[],rivalries:Rivalry[],now=Date.now
   const qualified=new Set<string>();
   for(const g of games){
     const pair=singles.get(g.rivalry_id);
-    if(!pair||g.deleted_at||!g.ended_at||!(Date.parse(g.ended_at)<=now)||!eligible(g)||!winner(g))continue;
+    if(!pair||g.deleted_at||!g.ended_at||!eligible(g))continue;
+    const ended=Date.parse(g.ended_at);
+    if(!(ended<=now))continue;
+    const {a,b}=score(g.goals);
+    if(a===b)continue;
+    if(visit){
+      if(a>b)visit(g,ended,pair[0],pair[1],a,b);
+      else visit(g,ended,pair[1],pair[0],b,a);
+    }
     for(const p of pair){
       const count=(counts.get(p.id)??0)+1;
       counts.set(p.id,count);

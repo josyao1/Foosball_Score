@@ -10,6 +10,16 @@ export type ChangelogEntry = {
 };
 export const changelog: ChangelogEntry[] = [
   {
+    id: 'the-crown', date: '2026-12-18',
+    title: 'The Crown',
+    bullets: [
+      'Beat the reigning holder in singles to take the crown. Follow the League, D1, D2 and Non-Andrew titles separately.',
+      'Open any reign to see the game that won it and every successful defense.',
+    ],
+    links: [{ label: 'Follow the crown', to: '/the-crown' }],
+    commits: [],
+  },
+  {
     id: 'seasons', date: '2026-12-17',
     title: 'Season 1 starts January 15',
     bullets: [

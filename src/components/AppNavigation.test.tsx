@@ -60,7 +60,8 @@ it('opens the complete phone menu and closes it after navigating to Divisions', 
   fireEvent.click(screen.getByRole('button', { name: 'Open navigation menu' }));
   const sheet = within(screen.getByRole('dialog', { name: 'Navigation' }));
   expect(sheet.queryByRole('link', { name: 'Backlog' })).toBeNull();
-  expect(sheet.getAllByRole('link')).toHaveLength(15);
+  expect(sheet.getAllByRole('link')).toHaveLength(16);
+  expect(sheet.getByRole('link',{name:'The Crown'}).getAttribute('href')).toBe('/the-crown');
   const daily=sheet.getByRole('link',{name:'Daily Shot'});
   expect(daily.getAttribute('href')).toBe('/daily-shot');
   expect(within(daily).getByText('New')).toBeTruthy();

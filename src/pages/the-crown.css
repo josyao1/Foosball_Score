@@ -1,0 +1,120 @@
+.crown-page { --paper:var(--panel); --serif:var(--heading-font); --gold:#92601c; --dark:#133e38; line-height:1.45; font-weight:500; overflow-wrap:anywhere; }
+.crown-page button { border:0; background:transparent; min-height:44px; padding:0 13px; font-weight:700; border-radius:10px; white-space:nowrap; }
+.crown-page .crown-heading,.crown-page .chain-title { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.crown-page .crown-heading {flex-wrap:wrap;margin-bottom:14px}
+.crown-page .options {display:flex;align-items:center;border-radius:13px;background:#eadbc4;padding:3px;font-size:14px}
+.crown-page .options button[aria-pressed=true] {background:var(--paper);box-shadow:0 2px 4px #71411f27}
+.crown-page .when {display:flex;flex-wrap:wrap;gap:4px 7px;align-items:center}
+.crown-page .first-hold {border:1px solid #d9b973;color:#794c0e;background:#ffebbc;border-radius:6px;padding:2px 6px;font-size:12px;font-weight:700;white-space:nowrap}
+.crown-page .transfer {flex-wrap:wrap;min-width:0}
+.crown-page .transfer>* {min-width:0}
+.crown-page .champ h2 {color:inherit;font-size:30px}
+.crown-page .champ small {font-size:13px}
+.crown-page .chain-title h2 {font-size:30px}
+.crown-page summary {cursor:pointer;touch-action:manipulation}
+.crown-page summary:focus-visible {outline:2px solid var(--blue);outline-offset:2px}
+.crown-page .case {border-radius:22px;overflow:hidden;background:var(--paper);border:1px solid #c59f75;box-shadow:0 5px #e5cead,0 6px #cfad83,0 14px 25px -10px #58311827}
+.crown-page .record h3, .crown-page .holders b, .crown-page .transfer, .crown-page .transfer>*, .crown-page .count {display:flex;align-items:center;gap:8px}
+.crown-page .velvet {isolation:isolate;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--paper);background:radial-gradient(ellipse at 46% 45%,#fff1c51f,transparent 64%),repeating-linear-gradient(115deg,transparent 0 11px,#fff1c509 11px 12px),var(--dark)}
+.crown-page .velvet:before {content:"";position:absolute;z-index:-1;inset:12px;border-radius:9px;border:1px solid #ffe4a54a;background:linear-gradient(to right,transparent calc(50% - .5px),#ffe4a51f 50%,transparent calc(50% + .5px))}
+.crown-page .crown-art {width:min(100%,384px);filter:drop-shadow(0 6px 5px #0004)}
+.crown-page .rule {color:#755642;margin:0 0 17px;font-size:15px}
+.crown-page .case {display:grid;grid-template-columns:46% 54%;margin:20px 0 35px}
+.crown-page .velvet {padding:23px}
+.crown-page .champ {display:flex;align-items:center;gap:13px;width:90%;margin:14px auto 0}
+.crown-page .champ span {margin-left:auto;font-size:15px;text-align:right}
+.crown-page .champ .player-jersey {width:47px}
+.crown-page .record {padding:23px 30px}
+.crown-page .record h3 {font:700 16px "DM Sans",sans-serif;letter-spacing:0}
+.crown-page .record>strong {display:block;font:bold 47px var(--serif);letter-spacing:-.05em;color:var(--gold);margin:5px 0 10px}
+.crown-page .record i {font-size:24px;letter-spacing:-.03em}
+.crown-page .holders>div {display:grid;grid-template-columns:minmax(0,1.6fr) 1fr 1fr 1fr;gap:5px;align-items:center;text-align:right;font-variant-numeric:tabular-nums;font-size:15px;padding:4px 0}
+.crown-page .holders>div:first-child {font-size:13px;border-bottom:1px solid var(--line);margin-bottom:3px}
+.crown-page .holders>div>*:first-child {text-align:left}
+.crown-page .holders .player-jersey {width:24px}
+.crown-page .holders b:last-child {justify-content:end;color:var(--gold)}
+.crown-page .chain-title button {font-size:14px}
+.crown-page .chain-title+.rule {margin:4px 0 10px}
+.crown-page .chain {margin:0;padding:0;list-style:none;position:relative}
+.crown-page .chain:before {content:"";position:absolute;top:33px;bottom:33px;left:17px;border-left:2px dashed #b59464}
+.crown-page .chain li {display:flex;gap:14px}
+.crown-page .peg {display:grid;place-items:center;background:linear-gradient(135deg,#ffedb5,#edb555);color:#422813;border-radius:50%;z-index:1;flex-shrink:0;width:36px;height:36px;margin-top:14px;font:700 15px "DM Sans",sans-serif;border:1px solid #c29753}
+.crown-page details {flex:1;min-width:0;border-bottom:1px solid var(--line)}
+.crown-page summary {display:grid;align-items:center;grid-template-columns:15% 1fr 14% 20% 24px;gap:5px;min-height:64px;list-style:none}
+.crown-page summary::-webkit-details-marker {display:none}
+.crown-page .transfer>span {min-width:108px}
+.crown-page .count, .crown-page .when {font-size:15px}
+.crown-page .count {justify-content:center}
+.crown-page .crown-score {font:bold 23px var(--serif)}
+.crown-page .best {font-weight:bold;color:var(--gold)}
+.crown-page .defenses {padding:13px 20px;background:var(--paper);border-radius:12px;margin-bottom:10px}
+.crown-page .defenses small {font-weight:bold;color:var(--gold)}
+.crown-page .defenses p {font-size:14px;padding:8px 0}
+.crown-page .result-line {display:grid;grid-template-columns:26% minmax(0,1fr) 18% 16px;min-height:44px;align-items:center;padding:9px 0;justify-content:stretch;border-bottom:1px solid #b8977244;margin-bottom:6px}
+.crown-page details[open] summary>svg {transform:rotate(180deg)}
+@media(hover:hover){
+  .crown-page button:hover,.crown-page summary:hover,.crown-page .result-line:hover {background-color:#a9743022}
+}
+@media(prefers-reduced-motion:no-preference){
+  .crown-page .appear {animation:crown-turn .23s ease-out}
+  @keyframes crown-turn {from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:none}}
+}
+@media(max-width:850px){
+  .crown-page .case {grid-template-columns:1fr 1fr}
+  .crown-page .record {padding:18px}
+  .crown-page .champ {width:100%;gap:6px}
+  .crown-page .champ span {font-size:13px}
+  .crown-page .transfer>span {min-width:0}
+  .crown-page .velvet {padding:22px 17px}
+}
+@media(max-width:720px){
+  .crown-page .options {width:100%}
+  .crown-page .holders>div {grid-template-columns:minmax(0,1fr) 46px 65px 54px}
+  .crown-page .options button {flex:1;padding:0 6px}
+  .crown-page .first-hold { font-size:10px; padding:1px 4px}
+  .crown-page .velvet {padding:14px 26px 23px}
+  .crown-page .velvet .crown-art {max-width:280px}
+  .crown-page .champ {margin:2px 0 0}
+  .crown-page .champ h2 {font-size:26px}
+  .crown-page .champ .player-jersey {width:36px}
+  .crown-page .record {padding:14px 17px}
+  .crown-page .record>strong {font-size:36px}
+  .crown-page .record i {font-size:20px}
+  .crown-page .holders>div {font-size:14px}
+  .crown-page .holders b {gap:4px}
+  .crown-page .holders>div:first-child {font-size:12px}
+  .crown-page .holders .player-jersey {width:20px}
+  .crown-page .chain-title h2 {font-size:24px}
+  .crown-page .chain-title button {padding:0;font-size:13px}
+  .crown-page .rule {font-size:14px;margin-bottom:10px}
+  .crown-page .chain li {gap:8px}
+  .crown-page .peg {width:28px;height:28px;font-size:12px;margin-top:24px}
+  .crown-page .chain:before {left:13px}
+  .crown-page summary {grid-template-columns:minmax(0,1fr) auto 18px;min-height:76px;gap:5px 9px;padding:10px 0}
+  .crown-page .when, .crown-page .count {font-size:12px}
+  .crown-page .count {grid-column:2/4;grid-row:1;justify-content:end}
+  .crown-page .transfer {grid-column:1;grid-row:2;gap:5px;font-size:14px}
+  .crown-page .transfer>* {gap:4px}
+  .crown-page .transfer>span {min-width:auto}
+  .crown-page .crown-score {font-size:18px}
+  .crown-page .transfer .player-jersey {width:21px}
+  .crown-page .defenses {padding:10px}
+  .crown-page .result-line {font-size:13px;grid-template-columns:69px minmax(0,1fr) 43px 16px;gap:4px;min-height:44px}
+  .crown-page .case {grid-template-columns:1fr;margin:14px 0 19px}
+  .crown-page .crown-score {grid-column:2;grid-row:2}
+  .crown-page summary > svg {grid-column:3;grid-row:2}
+}
+@media(max-width:389px){
+  .crown-page .transfer .player-jersey {display:none}
+  .crown-page .holders>div {grid-template-columns:minmax(0,1fr) 40px 54px 46px;gap:3px}
+  .crown-page .holders>div:first-child {font-size:11px}
+  .crown-page .record h3 {font-size:14px}
+  .crown-page .record {padding:12px}
+  .crown-page .chain-title h2 {font-size:20px}
+  .crown-page .options button {padding:0 4px;font-size:13px}
+  .crown-page .champ span {font-size:11px}
+  .crown-page .champ small {font-size:11px;white-space:nowrap}
+  .crown-page .champ h2 {font-size:23px}
+  .crown-page .velvet {padding-inline:18px}
+  .crown-page .when,.crown-page .count {font-size:11px}
+}
