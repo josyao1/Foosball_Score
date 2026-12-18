@@ -10,10 +10,10 @@ import { CommentEmoji } from './CommentEmoji';
 
 type Props = {
   author?:Player; players:Player[]; send:(input:Draft)=>Promise<void>;
-  editing?:Post & Details; matches?:Match[]; initialTopic?:Topic; threadId?:string; mention?:string; close?:()=>void;
+  editing?:Post & Details; moderatorId?:string|null; matches?:Match[]; initialTopic?:Topic; threadId?:string; mention?:string; close?:()=>void;
 };
 
-export function ForumComposer({author,players,send,threadId,mention,close,editing,matches=[],initialTopic='Discussion'}:Props) {
+export function ForumComposer({author,players,send,threadId,mention,close,editing,moderatorId,matches=[],initialTopic='Discussion'}:Props) {
   const [topic,setTopic] = useState<Topic>(editing?.topic??initialTopic);
   const [title,setTitle] = useState(editing?.title??'');
   const [attach,setAttach] = useState(!!editing?.gameId);
@@ -68,8 +68,8 @@ export function ForumComposer({author,players,send,threadId,mention,close,editin
 
   async function submit(event:FormEvent) {
     event.preventDefault();
-    if (editing && author?.id!==editing.authorId) return;
     if (!author) return openProfilePicker();
+    if (editing && author.id!==editing.authorId && (threadId || author.id!==moderatorId)) return;
     if (pending.current || !valid) return;
     pending.current = true;
     setSaving(true);

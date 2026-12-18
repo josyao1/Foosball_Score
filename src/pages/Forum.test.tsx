@@ -223,3 +223,77 @@ it('keeps New for the current visit only, ignores own posts, and remembers each 
   act(()=>selectProfile('josh'));
   expect(screen.queryByText('New')).toBeNull();
 });
+
+it('copies a stable URL, opens an older post in full with replies, and returns to the feed',async()=>{
+  const repo=forumRepository(false);
+  const post={id:'first',authorId:'p1',body:'Long analysis. '.repeat(30)+'Conclusion.',threadId:null};
+  await repo.post(post);
+  for (const id of ['a','b']) await repo.post({...post,id,body:'Reply '+id,threadId:'first'});
+  const writeText=vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal('navigator',{clipboard:{writeText}});
+  try {
+    mount();
+    await screen.findByRole('article');
+    click('Copy link');
+    await screen.findByText('Copied');
+    expect(writeText).toHaveBeenCalledWith(location.origin+'/forum?post=first');
+    cleanup();
+    for (let i=0;i<17;i++) await repo.post({...post,id:'other-'+i,body:'Other discussion'});
+    render(<MemoryRouter initialEntries={['/forum?post=first']}><Forum/></MemoryRouter>);
+    await screen.findByText(/Conclusion\./);
+    expect(screen.getByText('Reply a')).toBeTruthy();
+    expect(screen.getByText('Reply b')).toBeTruthy();
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('link',{name:'All posts'}));
+    await screen.findByText('Older discussions');
+    expect(screen.getAllByRole('article')).toHaveLength(15);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('distinguishes a missing post from an empty forum and supports manual copying',async()=>{
+  render(<MemoryRouter initialEntries={['/forum?post=missing']}><Forum/></MemoryRouter>);
+  await screen.findByText('This post is unavailable.');
+  cleanup();
+  await forumRepository(false).post({id:'abc',authorId:'p0',body:'Posted',threadId:null});
+  mount();
+  await screen.findByText('Posted');
+  click('Copy link');
+  const input=await screen.findByLabelText('Post link') as HTMLInputElement;
+  expect(input.value).toBe(location.origin+'/forum?post=abc');
+});
+
+it('lets Josh edit other posts without taking ownership or changing reply permissions',async()=>{
+  const repo=forumRepository(false);
+  const post={id:'one',authorId:'p1',body:'Original',threadId:null};
+  await repo.post(post);
+  await repo.post({...post,id:'reply',body:'Reply text',threadId:'one'});
+  selectProfile('lee');
+  mount();
+  await screen.findByText('Original');
+  expect(screen.queryByRole('button',{name:/Edit/})).toBeNull();
+  act(()=>selectProfile('josh'));
+  expect(screen.queryByRole('button',{name:'Edit reply'})).toBeNull();
+  click('Edit post');
+  fireEvent.change(screen.getByLabelText('Edit post'),{target:{value:'Revised'}});
+  click('Save');
+  await screen.findByText('Revised');
+  expect((await repo.load(1))[0]).toMatchObject({authorId:'p1',revision:2,body:'Revised',replies:[{body:'Reply text'}]});
+  click('Edit post');
+  act(()=>selectProfile('lee'));
+  expect(screen.queryByLabelText('Edit post')).toBeNull();
+  act(()=>selectProfile('brooks'));
+  expect(screen.getByRole('button',{name:'Edit post'})).toBeTruthy();
+});
+
+it('fetches only the linked thread in the cloud and sends the selected editor on revisions',async()=>{
+  const id='12345678-1234-1234-1234-123456789abc';
+  const repo=forumRepository(true);
+  rpc.mockResolvedValueOnce({data:[{id,moderatorId:'p0'}]}).mockResolvedValueOnce({error:null});
+  expect(await repo.load(1,undefined,id)).toEqual([{id,moderatorId:'p0'}]);
+  expect(rpc).toHaveBeenLastCalledWith('foos_forum_thread',{p_id:id,p_token:expect.any(String)});
+  await repo.post({id,authorId:'p0',revision:2,threadId:null,body:'Revised'});
+  expect(rpc).toHaveBeenLastCalledWith('foos_post_forum',expect.objectContaining({p_author:'p0',p_revision:2,p_id:id}));
+  expect(await repo.load(1,undefined,'not-a-uuid')).toEqual([]);
+});

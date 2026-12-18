@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Link } from 'react-router-dom';
-import { MessageCircle, Reply, Plus, Pencil } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Check, Link2, MessageCircle, Reply, Plus, Pencil } from 'lucide-react';
 import { usePageState } from '../components/PageHistory';
 import { gameHistory } from '../components/RecentGames';
 import { ForumFilm } from '../components/ForumFilm';
@@ -43,17 +43,41 @@ function Text({body,players}:{body:string;players:Player[]}) {
   )}</>;
 }
 
-function Discussion({thread,isNew,players,author,send,matches,local}:{
-  thread:Thread;isNew:boolean;players:Player[];author?:Player;send:(draft:Draft)=>Promise<void>;matches:Match[];local:boolean;
+function CopyPostLink({id}:{id:string}) {
+  const [result,setResult] = useState<'copied'|'manual'>();
+  const url = new URL('/forum?post='+encodeURIComponent(id),window.location.origin).href;
+  useEffect(()=>{
+    if (result!=='copied') return;
+    const timeout = window.setTimeout(()=>setResult(undefined),2200);
+    return ()=>window.clearTimeout(timeout);
+  },[result]);
+  async function copy() {
+    try { await navigator.clipboard.writeText(url); setResult('copied'); }
+    catch { setResult('manual'); }
+  }
+  return <>
+    <button type="button" className="forum-link" onClick={copy} aria-live="polite" title="Copy link to this post">
+      {result==='copied' ? <><Check size={16}/> Copied</> : <><Link2 size={16}/> Copy link</>}
+    </button>
+    {result==='manual' && <input className="forum-link-input" aria-label="Post link" readOnly value={url} autoFocus
+      onFocus={event=>event.currentTarget.select()} onBlur={()=>setResult(undefined)}/>}
+  </>;
+}
+
+function Discussion({thread,isNew,players,author,send,matches,local,direct}:{
+  thread:Thread;isNew:boolean;players:Player[];author?:Player;send:(draft:Draft)=>Promise<void>;matches:Match[];local:boolean;direct:boolean;
 }) {
   const [editing,setEditing] = useState<(Post & Details)|null>(null);
-  const canEdit = (post:Post)=>author?.id===post.authorId && (local || post.owned);
-  useEffect(()=>{setEditing(current=>current?.authorId===author?.id ? current : null);},[author?.id]);
+  const canEdit = (post:Post)=>!!author && (
+    (author.id===post.authorId && (local || post.owned)) ||
+    (post.id===thread.id && author.id===thread.moderatorId)
+  );
+  useEffect(()=>{setEditing(null);},[author?.id,thread.moderatorId]);
   const match = thread.gameId ? matches.find(m=>m.game.id===thread.gameId) : undefined;
   const editingRoot = editing?.id===thread.id;
   const [target,setTarget] = useState<Post|null>(null);
-  const [expanded,setExpanded] = usePageState('replies-'+thread.id,false);
-  const [reading,setReading] = usePageState('read-'+thread.id,false);
+  const [expanded,setExpanded] = usePageState('replies-'+thread.id,direct);
+  const [reading,setReading] = usePageState('read-'+thread.id,direct);
   const count = thread.replies.length;
   const mention = target && target.id!==thread.id ? players.find(p=>p.id===target.authorId)?.name : undefined;
   const owner = players.find(p=>p.id===thread.authorId);
@@ -65,7 +89,7 @@ function Discussion({thread,isNew,players,author,send,matches,local}:{
       {isNew && <span className="forum-new">New</span>}
       <span className="forum-flair" data-topic={thread.topic}>{thread.topic??'Discussion'}</span>
     </div>
-    {editingRoot ? <ForumComposer author={author} players={players} editing={editing} matches={matches}
+    {editingRoot ? <ForumComposer author={author} players={players} editing={editing} matches={matches} moderatorId={thread.moderatorId}
       close={()=>setEditing(null)} send={send}/> : <>
     {thread.title && <h2><Text body={thread.title} players={players}/></h2>}
     {thread.body && <p className="forum-copy">
@@ -84,6 +108,7 @@ function Discussion({thread,isNew,players,author,send,matches,local}:{
       {canEdit(thread) && <button type="button" disabled={!!editing} aria-label="Edit post" onClick={()=>setEditing(thread)}>
         <Pencil size={14}/> Edit
       </button>}
+      <CopyPostLink id={thread.id}/>
     </div>
     </>}
     {(count>0 || target) && <div className="forum-chain">
@@ -110,17 +135,27 @@ function Discussion({thread,isNew,players,author,send,matches,local}:{
 }
 
 export function Forum() {
+  const [search] = useSearchParams();
+  const postId = search.get('post') ?? undefined;
+  return <ForumFeed key={postId===undefined?'feed':'post-'+postId} postId={postId}/>;
+}
+
+function ForumFeed({postId}:{postId?:string}) {
+  const direct = postId!==undefined;
   const {players,cloud,games,rivalries} = useStore();
   const [writing,setWriting] = useState(false);
   const [filter,setFilter] = usePageState<Topic|undefined>('topic',undefined);
   const matches = useMemo(()=>gameHistory(games??[],rivalries??[],new Map()),[games,rivalries]);
   const roster = useMemo(()=>(players??[]).filter(canSelectProfile).sort((a,b)=>a.name.localeCompare(b.name)),[players]);
   const author = selectedPlayer(roster,useProfile());
-  const repository = useMemo(()=>forumRepository(cloud),[cloud]);
+  // Device-only previews use the local roster. Shared leagues issue grants server-side.
+  const localModerator = cloud ? undefined : (selectedPlayer(roster,'josh') ?? selectedPlayer(roster,'joshua'))?.id;
+  const repository = useMemo(()=>forumRepository(cloud,localModerator),[cloud,localModerator]);
   const [threads,setThreads] = useState<Thread[]>();
   const [limit,setLimit] = usePageState('forumLimit',pageSize);
   const visible = useMemo(()=>threads?.slice(0,limit),[threads,limit]);
-  const isNew = useForumVisit(cloud,author?.id,visible);
+  // A shared link doesn't mark the rest of the feed as read.
+  const isNew = useForumVisit(cloud,author?.id,direct ? undefined : visible);
   const [failed,setFailed] = useState(false);
   const [loading,setLoading] = useState(false);
   const latest = useRef(0);
@@ -129,7 +164,7 @@ export function Forum() {
     const request = ++latest.current;
     setLoading(true);
     try {
-      const result = await repository.load(limit+1,filter);
+      const result = await repository.load(limit+1,filter,postId);
       if (request!==latest.current) return;
       setThreads(result);
       setFailed(false);
@@ -138,7 +173,7 @@ export function Forum() {
     } finally {
       if (request===latest.current) setLoading(false);
     }
-  },[repository,limit,filter]);
+  },[repository,limit,filter,postId]);
 
   useEffect(()=>{
     void load();
@@ -167,21 +202,22 @@ export function Forum() {
     <div className="forum-heading">
       <h1>Forum</h1>
       {repository.local && <small>Saved on this device</small>}
+      {direct ? <Link className="forum-back" to="/forum"><ArrowLeft size={16}/> All posts</Link> :
       <button className="button primary" aria-expanded={writing} onClick={()=>setWriting(true)} disabled={writing}>
         <Plus size={18}/> New post
-      </button>
+      </button>}
     </div>
     {writing && <ForumComposer players={roster} author={author} matches={matches} initialTopic={filter}
         send={send} close={()=>setWriting(false)}/>}
-    {!writing && <div className="forum-filters" role="group" aria-label="Filter posts">
+    {!direct && !writing && <div className="forum-filters" role="group" aria-label="Filter posts">
       {[undefined,...topics].map(topic=><button key={topic??'all'} aria-pressed={filter===topic}
         onClick={()=>{setFilter(topic);setLimit(pageSize);}}>{topic??'All'}</button>)}
     </div>}
     {failed && <p role="alert">Couldn’t refresh discussions. <button className="text-button" onClick={load}>Retry</button></p>}
     {!threads && !failed && <p role="status">Loading discussions…</p>}
-    {!writing && threads?.length===0 && <div className="forum-empty"><MessageCircle/> {filter?'No posts here yet.':'Start the first discussion.'}</div>}
+    {!writing && threads?.length===0 && <div className="forum-empty"><MessageCircle/> {direct?'This post is unavailable.':filter?'No posts here yet.':'Start the first discussion.'}</div>}
     <section className="forum-feed" aria-label="Discussions">
-      {visible?.map(t=><Discussion key={t.id} isNew={isNew(t)} thread={t} matches={matches} local={repository.local} author={author} players={roster} send={send}/>)}
+      {visible?.map(t=><Discussion key={t.id} direct={direct} isNew={!direct && isNew(t)} thread={t} matches={matches} local={repository.local} author={author} players={roster} send={send}/>)}
     </section>
     {threads && threads.length>limit && <button className="forum-more" disabled={loading}
       onClick={()=>setLimit(limit+pageSize)}>Older discussions</button>}

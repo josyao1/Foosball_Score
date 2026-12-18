@@ -17,7 +17,7 @@ export function clipUrl(input:string) {
     if (url.protocol==='https:' && !url.username && !url.password && url.href.length<=2048) return url;
   } catch { /* An incomplete URL isn't a link. */ }
 }
-export type Thread = Post & Details & { replies:Post[] };
+export type Thread = Post & Details & { replies:Post[]; moderatorId?:string|null };
 export type Draft = Details & Pick<Post,'id'|'authorId'|'body'> & { threadId:string|null; revision?:number };
 export { forumKey };
 
@@ -49,17 +49,23 @@ export function forumParts(body:string, players:Player[]) {
   return parts;
 }
 
-export function forumRepository(cloud:boolean) {
+export function forumRepository(cloud:boolean, localModeratorId?:string) {
   const key = forumKey;
   const local = !cloud;
   const read = ():Thread[] => JSON.parse(localStorage.getItem(key) ?? '[]');
   return {
     key, local,
-    async load(limit:number,topic?:Topic):Promise<Thread[]> {
-      if (local) return read().filter(t=>!topic || (t.topic??'Discussion')===topic).slice(0,limit);
+    async load(limit:number,topic?:Topic,postId?:string):Promise<Thread[]> {
+      if (local) {
+        return read().filter(t=>postId!==undefined ? t.id===postId : !topic || (t.topic??'Discussion')===topic)
+          .slice(0,limit).map(t=>({...t,moderatorId:localModeratorId}));
+      }
+      if (postId!==undefined && !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(postId)) return [];
       let token:string|null = null;
       try { token = commentToken(); } catch { /* Reading is still available with storage disabled. */ }
-      const {data,error} = await leagueClient().rpc('foos_forum_feed',{p_limit:limit,p_topic:topic??null,p_token:token});
+      const {data,error} = postId===undefined
+        ? await leagueClient().rpc('foos_forum_feed',{p_limit:limit,p_topic:topic??null,p_token:token})
+        : await leagueClient().rpc('foos_forum_thread',{p_id:postId,p_token:token});
       if (error) throw error;
       return data;
     },
@@ -85,7 +91,8 @@ export function forumRepository(cloud:boolean) {
       if (input.revision!==undefined) {
         const parent = threads.find(t=>t.id===(threadId??id));
         const post = threadId ? parent?.replies.find(r=>r.id===id) : parent;
-        if (!post || post.authorId!==authorId) throw new Error('Only the author can edit this message.');
+        if (!post || (post.authorId!==authorId && (threadId!==null || localModeratorId!==authorId)))
+          throw new Error('Only the author can edit this message.');
         if ((post.revision??1)!==input.revision) throw new Error('This message changed. Reopen the editor to see the latest version.');
         const edited = {...post,...details,body,editedAt:new Date().toISOString(),revision:input.revision+1};
         localStorage.setItem(key,JSON.stringify(threads.map(t=>t!==parent ? t : threadId
