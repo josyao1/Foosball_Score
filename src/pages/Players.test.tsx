@@ -78,7 +78,7 @@ it.each(['/players','/Players/'])('selects only the Players tab at %s',async pat
   vi.spyOn(window,'scrollTo').mockImplementation(()=>{});
   render(<MemoryRouter initialEntries={[path]}><App/></MemoryRouter>);
   const nav=screen.getByRole('navigation',{name:'Main navigation'});
-  expect(within(nav).getAllByRole('link')).toHaveLength(13);
+  expect(within(nav).getAllByRole('link')).toHaveLength(14);
   expect(within(nav).getByRole('link',{name:'Players'}).getAttribute('aria-current')).toBe('page');
   expect(nav.querySelectorAll('[aria-current]')).toHaveLength(1);
   fireEvent.click(within(nav).getByRole('link',{name:'Archive'}));

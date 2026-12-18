@@ -62,16 +62,33 @@ html[data-design="forest"] .shell-content > .app-footer { max-width:1024px; }
   .shell-bottom-nav { position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:2px;padding:5px max(8px,env(safe-area-inset-right,0px)) calc(5px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));background:var(--panel);border-top:1px solid var(--line);z-index:35; }
   .shell-bottom-nav :is(a,button) { display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;height:auto;min-height:52px;min-width:0;padding:6px 0;border:0;border-radius:6px;background:transparent;color:var(--muted);font:inherit;font-size:10px;cursor:pointer; }
   .shell-bottom-nav :is(a[aria-current="page"],button.is-active) { color:var(--text);background:color-mix(in srgb,var(--text) 7%,transparent);font-weight:650; }
-  dialog.shell-menu-sheet { box-sizing:border-box;position:fixed;inset:auto 0 0;width:100%;max-width:620px;max-height:calc(100dvh - 24px);margin:0 auto;border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0;padding:12px 20px calc(18px + env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;background:var(--panel);color:var(--text); }
-  .shell-menu-sheet .dialog-head { position:absolute;top:12px;right:12px;width:44px;height:48px;margin:0; }
+  dialog.shell-menu-sheet { box-sizing:border-box;position:fixed;inset:auto 0 0;width:100%;max-width:620px;max-height:calc(100dvh - 24px);margin:0 auto;border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0;padding:8px 16px calc(12px + env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;background:var(--panel);color:var(--text); }
+  .shell-menu-sheet .dialog-head { position:absolute;top:8px;right:8px;width:44px;height:44px;margin:0; }
   .shell-menu-sheet .dialog-head h2 { position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap; }
   .shell-menu-sheet .dialog-head .icon-button { width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:50%; }
   .shell-menu-sheet .dialog-head .icon-button:focus-visible { outline:2px solid var(--text);outline-offset:-3px;box-shadow:none; }
-  .shell-menu-sheet .shell-nav { display:flex;flex-direction:column;gap:10px;overflow:visible; }
-  .shell-menu-sheet .shell-nav > a:first-child { margin-right:48px; }
-  .shell-menu-sheet .shell-nav-group { margin-top:0;align-content:start;border-top:1px solid var(--line);padding-top:10px; }
-  .shell-menu-sheet .shell-nav a { min-height:48px;padding-inline:9px;gap:8px; }
-  .shell-menu-sheet .shell-group-label { padding-inline:9px; }
+  .shell-menu-sheet .shell-nav, .shell-menu-sheet .shell-nav-group {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:0 6px;
+    overflow:visible;
+  }
+  .shell-menu-sheet .shell-nav > a:nth-child(2) { margin-right:40px; }
+  .shell-menu-sheet .shell-nav-group { grid-column:1/-1;margin-top:4px; }
+  .shell-menu-sheet .shell-group-label {
+    grid-column:1/-1;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:4px 9px 1px;
+    font-size:11px;
+    font-weight:650;
+    letter-spacing:.05em;
+    text-transform:uppercase;
+  }
+  .shell-menu-sheet .shell-group-label::after { content:"";flex:1;height:1px;background:color-mix(in srgb,var(--line) 62%,transparent); }
+  .shell-menu-sheet .shell-nav a { min-height:44px;padding:6px 9px;gap:8px;font-size:14px;overflow-wrap:anywhere; }
+  .shell-menu-sheet .shell-nav a svg { flex-shrink:0; }
   .shell-menu-sheet::backdrop { background:#261a1466;overflow:hidden;overscroll-behavior:contain; }
 }
 @media(max-width:380px) {
@@ -80,7 +97,12 @@ html[data-design="forest"] .shell-content > .app-footer { max-width:1024px; }
   .shell-phone-brand .shell-brand img { width:25px;height:25px; }
   html[data-design] .navigation-shell .shell-topbar .profile-picker { max-width:116px; }
   dialog.shell-menu-sheet { padding-inline:12px; }
-  .shell-menu-sheet .shell-nav { gap:8px; }
+  .shell-menu-sheet .shell-nav a { padding-inline:6px;gap:6px;font-size:13px; }
+  .shell-menu-sheet .shell-group-label { padding-inline:6px; }
+}
+@media(min-width:550px) and (max-width:1023px) {
+  .shell-menu-sheet .shell-nav-group { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .shell-menu-sheet .shell-nav a { font-size:13px;padding-inline:6px;gap:6px; }
 }
 @media(prefers-reduced-motion:no-preference) {
   .shell-nav a,.shell-bottom-nav a { transition:background-color 160ms ease,color 160ms ease; }

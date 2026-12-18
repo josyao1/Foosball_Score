@@ -227,3 +227,10 @@ it('drags through game time and scores even before replay starts',()=>{
  expect(container.querySelector('.momentum-goal-celebration')).toBeNull();
  vi.restoreAllMocks();
 });
+
+it('selects a forum goal by ID, falling back to the last goal after a correction',()=>{
+  const {container,rerender}=render(<MomentumChart game={game} rivalry={rivalry} focusGoal="one"/>);
+  expect(container.querySelector('.momentum-selection')?.textContent).toContain('0:01.250');
+  rerender(<MomentumChart game={game} rivalry={rivalry} focusGoal="deleted"/>);
+  expect(container.querySelector('.momentum-selection')?.textContent).toContain('0:40.000');
+});

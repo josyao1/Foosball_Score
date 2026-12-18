@@ -980,7 +980,7 @@ it('provides grouped navigation with Home and standalone Divisions', async () =>
   const home=navigation.getByRole('link',{name:'Home'});
   expect(home.getAttribute('aria-current')).toBe('page');
   expect(home.closest('.shell-sidebar')).toBeTruthy();
-  expect(within(screen.getByRole('navigation',{name:'Main navigation'})).getAllByRole('link').map(link => link.getAttribute('aria-label') ?? link.textContent)).toEqual(['Home','My profile','Rivalries','Compare','Tournaments','Game history','Elo','Leaderboard','Divisions','Players','League stats','Archive','Changelog']);
+  expect(within(screen.getByRole('navigation',{name:'Main navigation'})).getAllByRole('link').map(link => link.getAttribute('aria-label') ?? link.textContent)).toEqual(['Home','My profile','Rivalries','Compare','Tournaments','Game history','Elo','Leaderboard','Divisions','Players','Forum','League stats','Archive','Changelog']);
   fireEvent.click(within(screen.getByRole('navigation',{name:'Main navigation'})).getByRole('link',{name:'Rivalries'}));
   await screen.findByRole('heading',{name:'Rivalries'});
   expect(screen.queryByRole('region',{name:'Explore the league'})).toBeNull();
@@ -1457,4 +1457,38 @@ it('reviews a manual backfill without writing first and saves only the confirmed
   expect(saved.goals[0]).toMatchObject({flags:['bank'],actor_side:'b'});
   expect(saved.goals[1].rung).toBe('middle');
   await screen.findByRole('heading',{name:'Game result'},{timeout:5000});
+});
+
+it('reopens a forfeited final from Backlog after confirmation and keeps its played game',async()=>{
+  const players=['Ada','Bea'].map(name=>({id:name.toLowerCase(),name,created_at:baseGame.started_at}));
+  const cup={id:'cup',name:'Winter Cup',created:baseGame.started_at,revision:2,best:3,double:false,
+    entries:players.map(p=>({...p,penalty:0,rating:1500})),rounds:{},forfeits:{'W1-0':'ada'}};
+  const game={...scoredGame(10,6),ended_at:'2026-01-01T00:03:00Z',
+    tournament:{id:cup.id,match:'W1-0',number:1,a:'ada',b:'bea',start:{a:0,b:0}}};
+  seed({players,rivalries:[{...rivalry,members:{a:[players[0]],b:[players[1]]}}],games:[game],
+    tournaments:[cup,{...cup,id:'cancelled',cancelled:true}]});
+  openApp('/backlog');
+  const nav=within(await screen.findByRole('navigation',{name:'Backlog sections'}));
+  fireEvent.click(nav.getByRole('button',{name:'Tournaments'}));
+  expect(await screen.findByText('Ada forfeited')).toBeTruthy();
+  const button=screen.getByRole('button',{name:'Unforfeit'});
+  fireEvent.click(button);
+  await confirm('Cancel');
+  expect(stored().tournaments?.[0]).toEqual(cup);
+  fireEvent.click(button);
+  await confirm('Unforfeit');
+  expect(await screen.findByText('No forfeited series.')).toBeTruthy();
+  expect(stored().tournaments?.find(t=>t.id==='cup')).toEqual({...cup,revision:3,forfeits:{}});
+  expect(stored().games).toEqual([game]);
+});
+
+it('locks earlier forfeits in Backlog when a later forfeit relies on them',async()=>{
+  const players=['Ada','Bea'].map(name=>({id:name.toLowerCase(),name,created_at:baseGame.started_at}));
+  const cup={id:'cup',name:'Winter Cup',created:baseGame.started_at,revision:2,best:1,double:true,
+    entries:players.map(p=>({...p,penalty:0,rating:1500})),rounds:{},forfeits:{'W1-0':'bea','G1-0':'ada','G2-0':'bea'}};
+  seed({players,rivalries:[],games:[],tournaments:[cup]});
+  openApp('/backlog?tab=tournaments');
+  const actions=await screen.findAllByRole('button',{name:'Unforfeit'});
+  expect(actions.map(b=>b.hasAttribute('disabled'))).toEqual([false,true,true]);
+  expect(screen.getAllByText(/later game or forfeit/)).toHaveLength(2);
 });

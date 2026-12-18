@@ -15,18 +15,18 @@ import '../momentum.css';
 
 const LEFT = 54, RIGHT = 690, TOP = 14, CENTER = 94, BOTTOM = 174;
 const exactClock = (ms: number) => `${clock(ms)}.${String(Math.floor(ms) % 1000).padStart(3, '0')}`;
-type Props = { game: Game; rivalry: Rivalry; highlight?: Moment; watchMoment?: boolean };
+type Props = { game: Game; rivalry: Rivalry; highlight?: Moment; watchMoment?: boolean; focusGoal?: string|null };
 
 export function MomentumChart(props: Props) {
   // A changed score/timestamp invalidates the old replay, including edits from another phone.
-  const version = JSON.stringify([props.game.id, props.game.goals, props.highlight, props.watchMoment]);
+  const version = JSON.stringify([props.game.id, props.game.goals, props.highlight, props.watchMoment, props.focusGoal]);
   return <MomentumView key={version} {...props}/>;
 }
 
 /** Every step is a recorded goal; the horizontal axis is actual elapsed game time. */
-function MomentumView({ game, rivalry, highlight, watchMoment }: Props) {
+function MomentumView({ game, rivalry, highlight, watchMoment, focusGoal }: Props) {
   const id = useId().replace(/:/g, '');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(()=>game.goals.find(g=>g.id===focusGoal)?.id??null);
   const points = useRef<(SVGGElement | null)[]>([]);
   const pendingFocus = useRef<number | null>(null);
   const goals = useMemo(() => orderedGoals(game.goals), [game.goals]);

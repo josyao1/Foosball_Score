@@ -41,6 +41,7 @@ const Changelog = lazyPage(() => import('./pages/Changelog').then(m => ({default
 const LeagueHistory = lazyPage(() => import('./pages/LeagueHistory').then(m => ({default:m.LeagueHistory})));
 const Compare = lazyPage(() => import('./pages/Compare').then(m => ({default:m.Compare})));
 const Elo = lazyPage(() => import('./pages/Elo').then(m => ({default:m.Elo})));
+const Forum = lazyPage(() => import('./pages/Forum').then(m => ({default:m.Forum})));
 const LeagueStats = lazyPage(() => import('./pages/LeagueStats').then(m => ({default:m.LeagueStats})));
 const PlayerProfile = lazyPage(() => import('./pages/PlayerProfile').then(m => ({default:m.PlayerProfile})));
 const Divisions = lazyPage(() => import('./pages/Divisions').then(m => ({default: () => <m.Divisions standalone />})));
@@ -126,6 +127,7 @@ function AppContent() {
               <Route path="/players/:playerId/games" element={<PlayerGameHistory />} />
               <Route path="/compare" element={<Compare />} />
               <Route path="/elo" element={<Elo />} />
+              <Route path="/forum" element={<Forum />} />
               <Route path="/league-stats" element={<LeagueStats />} />
               <Route path="/leaderboard" element={<Leaderboard />} />
               <Route path="/divisions" element={<Divisions />} />

@@ -55,7 +55,7 @@ it.each([320,375,390,600,700,701,1024,1280,1440])('keeps filters, cards and navi
     expect(screen.getByLabelText('Leaderboard period').getAttribute('aria-description')).toBe('Since Sunday, Pacific time · All formats');
     expect(css('.profile-picker').maxWidth).toBe(width<=380?'116px':'145px');
   }
-  expect(container.querySelectorAll('.shell-sidebar nav a')).toHaveLength(13);
+  expect(container.querySelectorAll('.shell-sidebar nav a')).toHaveLength(14);
   expect(css('.shell-sidebar').display).toBe(width<1024?'none':'flex');
   expect(css('.shell-bottom-nav').display).toBe(width<1024?'grid':'none');
   expect(css('.shell-content > .app-footer').marginLeft).toBe('auto');
@@ -101,7 +101,7 @@ it('budgets every sidebar item within a 640px laptop viewport without shrinking 
  const px=(value:string)=>Number.parseFloat(value)||0;
  const style=(selector:string)=>getComputedStyle(container.querySelector(selector)!);
  const links=container.querySelectorAll('.shell-sidebar nav a');
- expect(links).toHaveLength(13);
+ expect(links).toHaveLength(14);
  expect(style('.shell-sidebar .shell-nav a').minHeight).toBe('25px');
  const groups=container.querySelectorAll('.shell-sidebar .shell-nav-group');
  const groupStyle=style('.shell-sidebar .shell-nav-group'),labelStyle=style('.shell-group-label');

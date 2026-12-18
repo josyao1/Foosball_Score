@@ -303,7 +303,7 @@ function Fixtures({ t, items, playerEntry, play, busy, compact, matches }: {
   </div>;
 }
 
-type DrawSummary = { t: Tournament; fixtures: ReturnType<typeof matchups> } & ReturnType<typeof bracket>;
+type DrawSummary = { t: Tournament; entry: ReturnType<typeof entryForPlayer>; eliminated: boolean; fixtures: ReturnType<typeof matchups> } & ReturnType<typeof bracket>;
 
 function matchups(matches: Match[]) {
   const ready = matches.filter(m => m.ready && !liveGame(m));
@@ -312,12 +312,10 @@ function matchups(matches: Match[]) {
 }
 
 function Cards({ items, now, playerId }: { items: DrawSummary[]; now: number; playerId?: string }) {
-  return items.map(({ t, matches, champion, fixtures }) => {
+  return items.map(({ t, matches, champion, fixtures, entry, eliminated }) => {
     const played = matches.filter(m => !m.bye);
     const done = played.filter(m => m.winner).length;
     const scheduled = isTournamentScheduled(t, now);
-    const entry = entryForPlayer(t, playerId);
-    const eliminated = entry && matches.some(m => m.eliminated === entry.id);
     const mine = entry && fixtures.items.find(m =>
       (m.a === entry.id || m.b === entry.id) && liveGame(m)?.tournament?.out !== playerId);
     const winner = t.entries.find(e => e.id === champion);
@@ -426,7 +424,9 @@ export function Tournaments() {
     .sort((a, b) => b.created.localeCompare(a.created))
     .map(t => {
       const draw = bracket(t, games);
-      return { t, ...draw, fixtures: matchups(draw.matches) };
+      const entry = entryForPlayer(t, me);
+      const eliminated = !!entry && draw.matches.some(m => m.eliminated === entry.id);
+      return { t, ...draw, entry, eliminated, fixtures: matchups(draw.matches) };
     });
   const current = list.find((x) => x.t.id === id),
     t = current?.t;
@@ -481,7 +481,7 @@ export function Tournaments() {
   const readyCount = queue.reduce((sum, group) => sum + group.fixtures.ready, 0);
   const liveCount = queue.reduce((sum, group) => sum + group.fixtures.live, 0);
   const ready = current?.matches.filter((m) => m.ready) ?? [];
-  const playerEntry = t && entryForPlayer(t, me)?.id;
+  const playerEntry = current?.entry?.id;
   const mine = (m: Match) => !!playerEntry && (m.a === playerEntry || m.b === playerEntry);
   const next = current && nextSeries(current.t, current.matches, me);
   const rounds = current?.matches.filter(m => !m.index) ?? [];
@@ -529,6 +529,7 @@ export function Tournaments() {
             const items = list.filter(
               (x) => (x.champion ? 'Past' : isTournamentScheduled(x.t, now) ? 'Scheduled' : 'Active') === section,
             );
+            if (section === 'Active') items.sort((a, b) => Number(a.eliminated) - Number(b.eliminated));
             if (section === 'Scheduled') items.sort((a, b) => Date.parse(a.t.starts_at!) - Date.parse(b.t.starts_at!));
             return (
               <section key={section}>

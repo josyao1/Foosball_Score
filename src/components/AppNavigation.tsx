@@ -1,7 +1,7 @@
 import { archiveHome, pageSurface } from './ArchiveHeading';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Archive, ScrollText, ArrowLeftRight, House, UserRound, TrendingUp, ChartPie, Layers, Swords, History, ChartNoAxesColumnIncreasing, Users, Trophy, Menu, type LucideIcon } from 'lucide-react';
+import { MessagesSquare, Archive, ScrollText, ArrowLeftRight, House, UserRound, TrendingUp, ChartPie, Layers, Swords, History, ChartNoAxesColumnIncreasing, Users, Trophy, Menu, type LucideIcon } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { ProfilePicker } from './ProfilePicker';
 import { HeaderLiveGame } from './HeaderLiveGame';
@@ -27,6 +27,7 @@ const groups: { label: string; items: Destination[] }[] = [
     { label: 'Players', path: '/players', icon: Users },
   ] },
   { label: 'League', items: [
+    { label: 'Forum', path: '/forum', icon: MessagesSquare },
     { label: 'League stats', path: '/league-stats', icon: ChartPie },
     { label: 'Archive', path: archiveHome, icon: Archive },
     { label: 'Changelog', path: '/changelog', icon: ScrollText },

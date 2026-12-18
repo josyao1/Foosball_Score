@@ -1,0 +1,202 @@
+// @vitest-environment jsdom
+import { afterEach, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { Forum } from './Forum';
+import { ForumComposer } from '../components/ForumComposer';
+import { forumKey, forumParts, forumRepository } from '../lib/forum';
+import { selectProfile } from '../lib/profile';
+import { COMMENT_EMOJIS } from '../lib/commentEmojis';
+
+const players = ['josh','brooks','Emos','lee','lee ann'].map((name,i)=>({name,id:'p'+i,created_at:'2026-01-01'}));
+const games = [{id:'game',rivalry_id:'r',started_at:'2026-12-09T19:00:00Z',ended_at:'2026-12-09T19:01:00Z',goals:[
+  {id:'opening',actor_side:'b',elapsed_ms:1000,rung:'middle',flags:[]},
+  {id:'last',actor_side:'a',elapsed_ms:30000,rung:'defender',flags:['own_goal']}
+]}];
+const rivalries = [{id:'r',player_a:'josh',player_b:'brooks'}];
+vi.mock('../lib/store',()=>({useStore:()=>({players,cloud:false,games,rivalries})}));
+const rpc = vi.hoisted(()=>vi.fn());
+vi.mock('../lib/supabase',()=>({leagueClient:()=>({rpc})}));
+const mount = ()=>render(<MemoryRouter><Forum/></MemoryRouter>);
+const click = (name:string)=>fireEvent.click(screen.getByRole('button',{name}));
+afterEach(()=>{
+  cleanup();selectProfile(null);localStorage.clear();vi.restoreAllMocks();
+});
+
+it('inserts tags and emotes into drafts and preserves the discussion on reload',async()=>{
+  selectProfile('josh');
+  mount();
+  await screen.findByText('Start the first discussion.');
+  click('New post');
+  const field = screen.getByLabelText('Start a discussion') as HTMLTextAreaElement;
+  fireEvent.change(field,{target:{value:'Ready @br'}});
+  click('brooks');
+  click('Insert emote');
+  expect(within(screen.getByRole('group',{name:'Emotes'})).getAllByRole('button')).toHaveLength(COMMENT_EMOJIS.length);
+  click('happy drew');
+  expect(field.value).toBe('Ready @brooks :happy-drew: ');
+  expect(screen.queryByRole('article')).toBeNull();
+  click('Post');
+  expect((await screen.findByRole('link',{name:'@brooks'})).getAttribute('href')).toBe('/players/p1');
+  expect(screen.getByRole('img',{name:':happy-drew:'})).toBeTruthy();
+  click('Reply to josh');
+  fireEvent.change(screen.getByLabelText('Write a reply'),{target:{value:'Meet at noon'}});
+  click('Reply');
+  await screen.findByText('Meet at noon');
+  cleanup();
+  selectProfile('brooks');
+  mount();
+  const thread = await screen.findByRole('article');
+  expect(within(thread).getByText('Meet at noon')).toBeTruthy();
+  fireEvent.click(within(thread).getAllByRole('button',{name:'Reply to josh'})[1]);
+  const reply = screen.getByLabelText('Write a reply') as HTMLTextAreaElement;
+  expect(reply.value).toBe('@josh ');
+  expect(reply.selectionStart).toBe(reply.value.length);
+});
+
+it('keeps mentions literal for unknown names, email addresses and reserved profiles',()=>{
+  const body = 'a@lee @leet @Emos :unknown: @LEE ANN! @lee.';
+  expect(forumParts(body,players)).toEqual(['a@lee @leet @Emos :unknown: ',{player:players[4]},'! ',{player:players[3]},'.']);
+  selectProfile('Emos');
+  mount();
+  click('New post');
+  click('Mention a player');
+  expect(screen.queryByRole('button',{name:'Emos'})).toBeNull();
+  expect(screen.getByRole('button',{name:'Choose profile'})).toBeTruthy();
+});
+
+it('bumps a discussion, keeps one chain in order, and rejects orphan replies',async()=>{
+  const repo = forumRepository(false);
+  const root = {threadId:null,body:'First',id:'one',authorId:'p0'};
+  await repo.post(root);
+  await repo.post({...root,id:'two'});
+  for (const id of ['a','b','b']) await repo.post({...root,id,threadId:'one'});
+  const [first] = await repo.load(1);
+  expect(first.id).toBe('one');
+  expect(first.replies.map(r=>r.id)).toEqual(['a','b']);
+  await expect(repo.post({...root,threadId:'b',id:'bad'})).rejects.toThrow();
+  await expect(repo.post({...root,body:' '.repeat(4)})).rejects.toThrow();
+  await expect(repo.post({...root,body:'x'.repeat(5001)})).rejects.toThrow();
+});
+
+it('retains the body and reuses the same ID after an interrupted send',async()=>{
+  const send=vi.fn().mockRejectedValueOnce(new Error('Offline')).mockResolvedValue(undefined);
+  render(<ForumComposer author={players[0]} players={players} send={send}/>);
+  const field=screen.getByLabelText('Start a discussion') as HTMLTextAreaElement;
+  fireEvent.change(field,{target:{value:'Lunch?'}});
+  click('Post');
+  await screen.findByText('Offline');
+  expect(field.value).toBe('Lunch?');
+  click('Post');
+  await waitFor(()=>expect(field.value).toBe(''));
+  expect(send.mock.calls[0][0].id).toBe(send.mock.calls[1][0].id);
+});
+
+it('uses the shared forum RPCs with no game or preview data in cloud mode',async()=>{
+  const repo=forumRepository(true);
+  rpc.mockResolvedValueOnce({data:[]}).mockResolvedValueOnce({error:null});
+  expect(await repo.load(16)).toEqual([]);
+  await repo.post({id:'a',authorId:'p0',threadId:'t',body:' Hi! '});
+  expect(rpc).toHaveBeenCalledWith('foos_forum_feed',{p_limit:16,p_topic:null,p_token:expect.any(String)});
+  expect(rpc).toHaveBeenCalledWith('foos_post_forum',{p_token:expect.any(String),p_id:'a',p_author:'p0',p_thread:'t',p_body:'Hi!',p_details:{},p_revision:null});
+  rpc.mockResolvedValueOnce({error:null});
+  await repo.post({id:'b',authorId:'p0',threadId:null,title:'Goal review',body:'Notes',topic:'Film study',gameId:'g',goalId:'one'});
+  expect(rpc).toHaveBeenLastCalledWith('foos_post_forum',expect.objectContaining({
+    p_details:expect.objectContaining({topic:'Film study',title:'Goal review',gameId:'g',goalId:'one'})
+  }));
+  rpc.mockResolvedValueOnce({error:null});
+  await repo.post({id:'a',authorId:'p0',threadId:'t',body:'Corrected',revision:1});
+  expect(rpc).toHaveBeenLastCalledWith('foos_post_forum',expect.objectContaining({
+    p_revision:1,p_author:'p0',p_id:'a',p_body:'Corrected',p_thread:'t'
+  }));
+  expect(localStorage.getItem(forumKey)).toBeNull();
+});
+
+it('publishes a long study with a marked goal, safe clip and filterable category',async()=>{
+  selectProfile('josh');
+  mount();
+  await screen.findByText('Start the first discussion.');
+  click('New post');
+  click('Film study');
+  const change=(label:string,value:string)=>fireEvent.change(screen.getByLabelText(label),{target:{value}});
+  change('Post title','Defending the near side');
+  change('Start a discussion','Watch the five-bar. '.repeat(35)+'End of notes.');
+  click('Attach game');
+  change('Find a game','brooks vs josh');
+  fireEvent.click(screen.getByRole('button',{name:/josh 0–2 brooks/}));
+  click('Next moment');
+  expect(screen.getByText('Goal 1 · 0:01 · 0–1')).toBeTruthy();
+  click('Video link');
+  change('Video link','https://example.org/film?t=42');
+  click('Post');
+  await screen.findByRole('heading',{name:'Defending the near side'});
+  expect(screen.getByRole('link',{name:/Goal 1/}).getAttribute('href')).toBe('/game/game?goal=opening');
+  expect(screen.getByRole('link',{name:/Watch clip/}).getAttribute('href')).toBe('https://example.org/film?t=42');
+  expect(screen.queryByText(/End of notes/)).toBeNull();
+  click('Read more');
+  expect(screen.getByText(/End of notes/)).toBeTruthy();
+  click('Strategy');
+  await screen.findByText('No posts here yet.');
+  click('Film study');
+  expect(await screen.findByRole('article')).toBeTruthy();
+});
+
+it('keeps short replies and rejects unsafe video links',async()=>{
+  const repo=forumRepository(false);
+  const idea={authorId:'p0',id:'1',threadId:null,body:'A quick tip'};
+  await expect(repo.post({...idea,clip:'javascript:alert(1)'})).rejects.toThrow(/HTTPS/);
+  await repo.post(idea);
+  await expect(repo.post({...idea,id:'2',threadId:'1',body:'x'.repeat(501)})).rejects.toThrow();
+});
+
+it('edits a film post in place and keeps its replies, attachments and date',async()=>{
+  const repo=forumRepository(false);
+  await repo.post({id:'first',authorId:'p0',threadId:null,body:'Opening',title:'Breakdown',
+    topic:'Film study',gameId:'game',goalId:'opening',clip:'https://example.org/clip'});
+  await repo.post({id:'comment',authorId:'p1',threadId:'first',body:'Nice play'});
+  const [before]=await repo.load(1);
+  selectProfile('josh');
+  mount();
+  await screen.findByText('Opening');
+  expect(screen.queryByRole('button',{name:'Edit reply'})).toBeNull();
+  click('Edit post');
+  expect((screen.getByLabelText('Post title') as HTMLInputElement).value).toBe('Breakdown');
+  fireEvent.change(screen.getByLabelText('Edit post'),{target:{value:'Opening move @brooks'}});
+  click('Save');
+  await screen.findByText('· edited');
+  expect(screen.getByRole('link',{name:'@brooks'})).toBeTruthy();
+  const [after]=await repo.load(1);
+  expect(after).toMatchObject({...before,body:'Opening move @brooks',revision:2});
+  expect(after.editedAt).toBeTruthy();
+  expect(screen.getByText('Nice play')).toBeTruthy();
+  click('Edit post');
+  act(()=>selectProfile('brooks'));
+  expect(screen.queryByLabelText('Edit post')).toBeNull();
+  click('Edit reply');
+  fireEvent.change(screen.getByLabelText('Edit reply'),{target:{value:'Not yet'}});
+  click('Cancel');
+  expect(screen.getByText('Nice play')).toBeTruthy();
+  click('Edit reply');
+  fireEvent.change(screen.getByLabelText('Edit reply'),{target:{value:'Great play'}});
+  click('Save');
+  await screen.findByText('Great play');
+  cleanup();
+  mount();
+  await screen.findByText('Great play');
+  expect(screen.getAllByText('· edited')).toHaveLength(2);
+  act(()=>selectProfile(null));
+  expect(screen.queryByRole('button',{name:/Edit/})).toBeNull();
+});
+
+it('blocks stale edits, missing messages and a different author without changing feed order',async()=>{
+  const repo=forumRepository(false);
+  const post={id:'post',authorId:'p0',threadId:null,body:'Original'};
+  await repo.post(post);
+  await repo.post({...post,id:'newer'});
+  const edit={...post,revision:1,body:'Changed'};
+  await expect(repo.post({...edit,authorId:'p1'})).rejects.toThrow(/author/);
+  await expect(repo.post({...edit,id:'missing'})).rejects.toThrow();
+  await repo.post(edit);
+  await expect(repo.post({...edit,body:'Stale'})).rejects.toThrow(/changed/);
+  expect((await repo.load(5)).map(p=>p.body)).toEqual(['Original','Changed']);
+});

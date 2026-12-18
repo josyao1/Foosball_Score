@@ -74,6 +74,7 @@ function GameScreen({rematch,setRematch}:{rematch:Rematch|null;setRematch:(next:
   const kickoff = useNavigationType() === "PUSH" && location.state?.kickoff === true;
   const [searchParams] = useSearchParams();
   const recordKey = searchParams.get("record");
+  const focusGoal = searchParams.get("goal");
   const watchReplay = searchParams.get("play") === "1";
   const { id } = useParams(),
     store = useStore(),
@@ -159,8 +160,8 @@ function GameScreen({rematch,setRematch}:{rematch:Rematch|null;setRematch:(next:
     return () => window.clearTimeout(timer);
   }, [rematch]);
   useEffect(() => {
-    if (recordKey || watchReplay) document.getElementById("momentum")?.scrollIntoView?.({ block: "start" });
-  }, [id, recordKey, watchReplay]);
+    if (recordKey || watchReplay || focusGoal) document.getElementById("momentum")?.scrollIntoView?.({ block: "start" });
+  }, [id, recordKey, watchReplay, focusGoal, game?.ended_at]);
   useEffect(() => {
     if (!game || game.ended_at || game.paused_at || !isWinningScore(gameScore(game)) ||
       draft || confirm || removing || winningGame || blockChanges ||
@@ -371,7 +372,7 @@ function GameScreen({rematch,setRematch}:{rematch:Rematch|null;setRematch:(next:
             </button>
           </div>}
           <div className="game-report-overview">
-            <Momentum key={`${game.id}-${recordKey}`} game={game} rivalry={r} highlight={highlight} watchMoment={watchReplay} />
+            <Momentum key={`${game.id}-${recordKey}`} game={game} rivalry={r} highlight={highlight} watchMoment={watchReplay} focusGoal={focusGoal} />
             <RungStats game={game} rivalry={r} />
           </div>
           <FinishedGoalTimeline key={game.id}>

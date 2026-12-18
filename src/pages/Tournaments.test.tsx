@@ -144,11 +144,14 @@ it('only marks the selected player’s official elimination on active cards', ()
   ];
   state.profile = 'chris';
   show();
+  const order = () => screen.getAllByRole('heading',{level:3}).map(h=>h.textContent);
+  expect(order()).toEqual(['Lower','Winter','Out']);
   expect(screen.getAllByText('Eliminated')).toHaveLength(2);
   expect(within(screen.getByRole('link',{name:/Lower/})).queryByText('Eliminated')).toBeNull();
   cleanup();
   state.profile = 'josh';
   show();
+  expect(order()).toEqual(['Winter','Lower','Out']);
   expect(screen.queryByText('Eliminated')).toBeNull();
 });
 
