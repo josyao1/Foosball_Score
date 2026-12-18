@@ -2,6 +2,9 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
+import { CrownArt } from '../components/CrownArt';
+import { PlayerAppearanceContext } from '../lib/PlayerAppearanceContext';
+import { defaultAppearance } from '../lib/playerAppearance';
 import TheCrown from './TheCrown';
 
 vi.mock('../lib/store', () => ({useStore: () => ({
@@ -14,6 +17,7 @@ vi.mock('../lib/store', () => ({useStore: () => ({
 it('opens newest first, preserves first holds when reversed and expands the right games', async () => {
   const {container} = render(<MemoryRouter initialEntries={['/the-crown?crown=non-andrew']}><TheCrown/></MemoryRouter>);
   expect(screen.getByRole('button',{name:'Non-Andrew'}).getAttribute('aria-pressed')).toBe('true');
+  expect(container.querySelector('.crown-inlay')?.getAttribute('fill')).toBe(defaultAppearance('josh').color);
   const rows = () => screen.getAllByRole('listitem');
   expect(rows()[0].querySelector('.peg')?.textContent).toBe('3');
   expect(within(rows()[0]).queryByText('First hold')).toBeNull();
@@ -26,4 +30,19 @@ it('opens newest first, preserves first holds when reversed and expands the righ
   expect(links.map(a=>a.getAttribute('href'))).toEqual(['/game/0','/game/1']);
   fireEvent.click(screen.getByRole('button',{name:'D2'}));
   expect(screen.getByText('No qualifying games yet.')).toBeTruthy();
+});
+
+it('follows the current holder’s jersey including saved kit changes on every board',()=>{
+  const art=(holder:string,color:string)=><PlayerAppearanceContext.Provider value={[
+    {id:'1',name:'josh',created_at:'',appearance:{...defaultAppearance('josh'),color}}
+  ]}>
+    {(['league','d1','d2','non-andrew'] as const).map(crown=><CrownArt key={crown} crown={crown} holder={holder}/>)}
+  </PlayerAppearanceContext.Provider>;
+  const {container,rerender}=render(art('josh','#112233'));
+  const colors=()=>Array.from(container.querySelectorAll('.crown-inlay'),el=>el.getAttribute('fill'));
+  expect(colors()).toEqual(Array(4).fill('#112233'));
+  rerender(art('josh','#f01111'));
+  expect(colors()).toEqual(Array(4).fill('#f01111'));
+  rerender(art('chris','#f01111'));
+  expect(colors()).toEqual(Array(4).fill(defaultAppearance('chris').color));
 });
