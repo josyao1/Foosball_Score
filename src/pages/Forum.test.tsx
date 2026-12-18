@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { Forum } from './Forum';
@@ -17,6 +17,7 @@ const rivalries = [{id:'r',player_a:'josh',player_b:'brooks'}];
 vi.mock('../lib/store',()=>({useStore:()=>({players,cloud:false,games,rivalries})}));
 const rpc = vi.hoisted(()=>vi.fn());
 vi.mock('../lib/supabase',()=>({leagueClient:()=>({rpc})}));
+beforeEach(()=>installDialog());
 const mount = ()=>render(<MemoryRouter><Forum/></MemoryRouter>);
 const openThread = async()=>fireEvent.click(await screen.findByRole('button',{name:/^Open discussion/}));
 const click = (name:string)=>fireEvent.click(screen.getByRole('button',{name}));
@@ -29,7 +30,8 @@ it('inserts tags and emotes into drafts and preserves the discussion on reload',
   mount();
   await screen.findByText('Start the first discussion.');
   click('New post');
-  const field = screen.getByLabelText('Start a discussion') as HTMLTextAreaElement;
+  const dialog = screen.getByRole('dialog',{name:'New post'});
+  const field = within(dialog).getByLabelText('Start a discussion') as HTMLTextAreaElement;
   fireEvent.change(field,{target:{value:'Ready @br'}});
   click('brooks');
   click('Insert emote');

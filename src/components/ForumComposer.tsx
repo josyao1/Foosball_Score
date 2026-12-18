@@ -4,6 +4,7 @@ import { forumMarks, toggleMark, type ForumMark } from '../lib/forumFormatting';
 import { COMMENT_EMOJIS, emojiBody } from '../lib/commentEmojis';
 import { openProfilePicker } from '../lib/profile';
 import { postLimit, topics, type Topic, type Post, type Draft, type Match, type Details } from '../lib/forum';
+import { Dialog } from './Dialog';
 import { GamePicker } from './ForumFilm';
 import type { Player } from '../lib/types';
 import { PlayerJersey } from './PlayerJersey';
@@ -121,8 +122,8 @@ export function ForumComposer({author,players,send,threadId,mention,close,editin
     }
   }
 
-  return <form className={'forum-composer'+(threadId?' is-reply':'')+(editing?' is-editing':'')} onSubmit={submit}
-    onKeyDown={e=>{if(e.key==='Escape'){setAt(null);setSmile(false);}}}>
+  const form = <form className={'forum-composer'+(threadId?' is-reply':'')+(editing?' is-editing':'')} onSubmit={submit}
+    onKeyDown={e=>{if(e.key==='Escape' && (at || smile)){e.preventDefault();setAt(null);setSmile(false);}}}>
     {!threadId && <>
       <div className="forum-topics" role="group" aria-label="Post category">
         {topics.map(t=><button key={t} type="button" aria-pressed={topic===t} disabled={saving}
@@ -190,4 +191,8 @@ export function ForumComposer({author,players,send,threadId,mention,close,editin
     {count>=max-50 && <small aria-live="polite">{count}/{max}</small>}
     {error && <p role="alert">{error}</p>}
   </form>;
+  if (threadId || editing || !close) return form;
+  return <Dialog className="forum-write" title="New post" onClose={close} dismissible={!saving}>
+    {form}
+  </Dialog>;
 }

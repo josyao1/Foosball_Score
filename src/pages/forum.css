@@ -364,3 +364,32 @@
   .forum-edit-tools [role=group] button { width:38px; }
   .forum-edit-tools [role=group] button:nth-child(4) { margin-left:0; }
 }
+
+/* Give the draft the viewport, keeping long lines readable on wide screens. */
+html:has(dialog.forum-write[open]) { overflow:hidden; }
+html[data-design] .forum-page dialog.forum-write[open] {
+  inset:0;
+  width:100%; max-width:none;
+  height:100dvh; max-height:none;
+  margin:0; border:0; border-radius:0; box-shadow:none;
+  padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right))
+          max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+  background:var(--bg);
+  overflow:auto; overscroll-behavior:contain;
+}
+dialog.forum-write[open] { display:flex; flex-direction:column; align-items:center; }
+.forum-write > :is(.dialog-head,.forum-composer) { width:min(100%,900px); flex-shrink:0; }
+.forum-write .dialog-head { margin:0 0 10px; }
+.forum-write .forum-composer:not(.is-reply) {
+  margin:0; flex:1 0 auto; display:flex; flex-direction:column;
+}
+.forum-write .forum-composer:before { opacity:.055; }
+.forum-write .forum-title-input { padding-inline:10px; }
+.forum-write textarea { flex:1 0 8rem; resize:none; line-height:1.6; }
+.forum-write .forum-tools { padding-block:6px 2px; }
+@media(min-width:700px) {
+  html[data-design] .forum-page dialog.forum-write[open] { padding-block:clamp(18px,4vh,44px); }
+  .forum-write .forum-composer { padding:20px 28px 12px; }
+  .forum-write .forum-title-input { font-size:30px; }
+  .forum-write textarea { font-size:18px; }
+}
