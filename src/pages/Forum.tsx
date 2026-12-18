@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Check, Link2, MessageCircle, Reply, Plus, Pencil, Pin } from 'lucide-react';
+import { ArrowLeft, Check, Link2, MessageCircle, Reply, Plus, Pencil, Pin, Trash2 } from 'lucide-react';
+import { ConfirmDialog } from '../components/Dialog';
 import { usePageState } from '../components/PageHistory';
 import { gameHistory } from '../components/RecentGames';
 import { ForumFilm } from '../components/ForumFilm';
 import { CommentEmoji } from '../components/CommentEmoji';
 import { ForumComposer } from '../components/ForumComposer';
 import { PlayerJersey } from '../components/PlayerJersey';
-import { topics, type Details, type Topic, type Match, forumParts, forumRepository, type Draft, type Post, type Thread } from '../lib/forum';
+import { topics, type Details, type Topic, type Match, forumParts, forumRepository, withoutMessage, type Draft, type Post, type Thread } from '../lib/forum';
 import { playerAppearance } from '../lib/playerAppearance';
 import { canSelectProfile, selectedPlayer, useProfile } from '../lib/profile';
 import { useForumVisit } from '../lib/forumUnread';
@@ -57,7 +58,7 @@ function CopyPostLink({id}:{id:string}) {
   }
   return <>
     <button type="button" className="forum-link" onClick={copy} aria-live="polite" title="Copy link to this post">
-      {result==='copied' ? <><Check size={16}/> Copied</> : <><Link2 size={16}/> Copy link</>}
+      {result==='copied' ? <><Check size={16}/> Copied</> : <><Link2 size={16}/> <span>Copy link</span></>}
     </button>
     {result==='manual' && <input className="forum-link-input" aria-label="Post link" readOnly value={url} autoFocus
       onFocus={event=>event.currentTarget.select()} onBlur={()=>setResult(undefined)}/>}
@@ -85,11 +86,19 @@ function ForumPin({pinned,change}:{pinned:boolean;change?:()=>Promise<void>}) {
   </>;
 }
 
-function Discussion({thread,isNew,players,author,send,matches,local,direct,changePin}:{
+function Discussion({thread,isNew,players,author,send,matches,local,direct,changePin,remove}:{
   thread:Thread;isNew:boolean;players:Player[];author?:Player;send:(draft:Draft)=>Promise<void>;matches:Match[];local:boolean;direct:boolean;
   changePin?:()=>Promise<void>;
+  remove:(post:Post,root:boolean)=>void;
 }) {
   const [editing,setEditing] = useState<(Post & Details)|null>(null);
+  const deleteButton = (post:Post)=>{
+    if (!author || !(canEdit(post) || author.id===thread.moderatorId)) return null;
+    const root=post.id===thread.id;
+    const label=root?'Delete post':'Delete reply';
+    return <button type="button" className="forum-delete" disabled={!!editing}
+      title={label} aria-label={label} onClick={()=>remove(post,root)}><Trash2 size={15}/></button>;
+  };
   const canEdit = (post:Post)=>!!author && (
     (author.id===post.authorId && (local || post.owned)) ||
     (post.id===thread.id && author.id===thread.moderatorId)
@@ -105,7 +114,17 @@ function Discussion({thread,isNew,players,author,send,matches,local,direct,chang
   const owner = players.find(p=>p.id===thread.authorId);
   const long = thread.body.length>350 || thread.body.split('\n').length>6;
   const excerpt = [...thread.body].slice(0,300).join('').split('\n').slice(0,5).join('\n').trimEnd();
+  useEffect(()=>{
+    if (thread.removed) setTarget(null);
+    if (editing && (editingRoot ? thread.removed : !thread.replies.some(r=>r.id===editing.id))) setEditing(null);
+  },[thread,editing,editingRoot]);
   return <article className="forum-thread" style={owner && tint(owner)}>
+    {thread.removed ? <div className="forum-actions forum-removed">
+      <span>Post deleted</span>
+      {count>1 && <button onClick={()=>setExpanded(!expanded)} aria-expanded={expanded}>
+        <MessageCircle size={16}/>{count} comments
+      </button>}
+    </div> : <>
     <div className="forum-entry forum-author">
       <Byline post={thread} players={players}/>
       {isNew && <span className="forum-new">New</span>}
@@ -123,20 +142,22 @@ function Discussion({thread,isNew,players,author,send,matches,local,direct,chang
     <ForumFilm details={thread} match={match}/>
     <div className="forum-actions">
       {count>1 && <button disabled={!!editing} onClick={()=>setExpanded(!expanded)} aria-expanded={expanded}>
-        <MessageCircle size={16}/>{count} {count===1?'comment':'comments'}
+        <MessageCircle size={16}/>{count} <span className="forum-count-label">comments</span>
       </button>}
       <button type="button" onClick={()=>setTarget(thread)} aria-label={'Reply to '+(owner?.name??'post')}>
         <Reply size={16}/> Reply
       </button>
       {canEdit(thread) && <button type="button" disabled={!!editing} aria-label="Edit post" onClick={()=>setEditing(thread)}>
-        <Pencil size={14}/> Edit
+        <Pencil size={14}/> <span className="forum-edit-label">Edit</span>
       </button>}
+      {deleteButton(thread)}
       <CopyPostLink id={thread.id}/>
     </div>
     </>}
+    </>}
     {(count>0 || target) && <div className="forum-chain">
       {(expanded ? thread.replies : thread.replies.slice(-1)).map(post=><div key={post.id} className="forum-entry">
-        <Byline post={post} players={players}/>
+        <div className="forum-reply-byline"><Byline post={post} players={players}/></div>
         {editing?.id===post.id ?
           <ForumComposer author={author} players={players} editing={editing} threadId={thread.id}
             close={()=>setEditing(null)} send={send}/> : <>
@@ -144,10 +165,11 @@ function Discussion({thread,isNew,players,author,send,matches,local,direct,chang
           title="Edit reply" disabled={!!editing} onClick={()=>{setExpanded(true);setEditing(post);}}>
           <Pencil size={14}/>
         </button>}
-        <button type="button" className="forum-reply" onClick={()=>setTarget(post)}
+        {deleteButton(post)}
+        {!thread.removed && <button type="button" className="forum-reply" onClick={()=>setTarget(post)}
           aria-label={'Reply to '+(players.find(p=>p.id===post.authorId)?.name??'comment')}>
-          <Reply size={15}/> Reply
-        </button>
+          <Reply size={15}/> <span>Reply</span>
+        </button>}
         <p><Text body={post.body} players={players}/></p>
         </>}
       </div>)}
@@ -183,6 +205,8 @@ function ForumFeed({postId}:{postId?:string}) {
   const [loading,setLoading] = useState(false);
   const latest = useRef(0);
   const [pinVersion,setPinVersion] = useState(0);
+  const [removal,setRemoval]=useState<{post:Post;root:boolean;actor:string}>();
+  useEffect(()=>setRemoval(undefined),[author?.id]);
 
   const load = useCallback(async () => {
     const request = ++latest.current;
@@ -222,7 +246,19 @@ function ForumFeed({postId}:{postId?:string}) {
     } else await load();
   }
 
-  return <div className="forum-page">
+  return <>
+    {removal && removal.actor===author?.id && <ConfirmDialog
+      title={removal.root?'Delete post?':'Delete reply?'} danger confirm="Delete"
+      description={removal.root?'The post will be removed for everyone. Existing replies will stay visible.':'This reply will be removed for everyone.'}
+      onClose={()=>setRemoval(undefined)}
+      onConfirm={async()=>{
+        const {post,actor}=removal;
+        await repository.remove(post.id,actor,post.revision??1);
+        setThreads(before=>before && withoutMessage(before,post.id));
+        await load();
+      }}
+    />}
+    <div className="forum-page">
     <div className="forum-heading">
       <h1>Forum</h1>
       {repository.local && <small>Saved on this device</small>}
@@ -243,6 +279,7 @@ function ForumFeed({postId}:{postId?:string}) {
     <section className="forum-feed" aria-label="Discussions">
       {visible?.map(t=><Discussion key={t.id} direct={direct} isNew={!direct && isNew(t)} thread={t} matches={matches}
         local={repository.local} author={author} players={roster} send={send}
+        remove={(post,root)=>author && setRemoval({post,root,actor:author.id})}
         changePin={author && author.id===t.moderatorId && t.pinnedAt!==undefined ? async()=>{
           await repository.setPinned(t.id,author.id,!t.pinnedAt);
           setPinVersion(version=>version+1);
@@ -250,5 +287,5 @@ function ForumFeed({postId}:{postId?:string}) {
     </section>
     {threads && threads.length>limit && <button className="forum-more" disabled={loading}
       onClick={()=>setLimit(limit+pageSize)}>Older discussions</button>}
-  </div>;
+  </div></>;
 }

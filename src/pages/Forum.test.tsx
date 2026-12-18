@@ -358,3 +358,68 @@ it('previews pins on localhost without altering the shared feed before migration
   expect((await repo.load(2))[0].id).toBe('a');
   expect(rpc.mock.calls.every(([name])=>name==='foos_forum_feed')).toBe(true);
 });
+
+function installDialog() {
+  const {showModal,close}=HTMLDialogElement.prototype;
+  HTMLDialogElement.prototype.showModal=function(){this.open=true;};
+  HTMLDialogElement.prototype.close=function(){this.open=false;};
+  return ()=>{ Object.assign(HTMLDialogElement.prototype,{showModal,close}); };
+}
+
+it('confirms removal, preserves replies and allows Josh to remove the last reply',async()=>{
+  const restore=installDialog();
+  try {
+    const repo=forumRepository(false,'p0');
+    await repo.post({id:'a',threadId:null,authorId:'p1',body:'Original',title:'A title',clip:'https://example.com'});
+    await repo.post({id:'b',threadId:'a',authorId:'p3',body:'Still here'});
+    await repo.setPinned('a','p0',true);
+    selectProfile('brooks');
+    mount();
+    await screen.findByText('Original');
+    expect(screen.queryByRole('button',{name:'Delete reply'})).toBeNull();
+    click('Delete post');
+    click('Cancel');
+    expect(screen.getByText('Original')).toBeTruthy();
+    click('Delete post');
+    act(()=>selectProfile('lee'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('button',{name:'Delete post'})).toBeNull();
+    act(()=>selectProfile('brooks'));
+    click('Delete post');
+    click('Delete');
+    await screen.findByText('Post deleted');
+    expect(screen.getByText('Still here')).toBeTruthy();
+    expect(screen.queryByText('Original')).toBeNull();
+    expect(screen.queryByText('Pinned')).toBeNull();
+    expect(screen.queryByText('A title')).toBeNull();
+    expect(screen.queryByRole('button',{name:/Reply to/})).toBeNull();
+    act(()=>selectProfile('josh'));
+    click('Delete reply');
+    click('Delete');
+    await screen.findByText('Start the first discussion.');
+    expect(await repo.load(1,undefined,'a')).toEqual([]);
+  } finally { restore(); }
+});
+
+it('refuses stale deletes and protects posts and replies from other profiles',async()=>{
+  const repo=forumRepository(false,'p0');
+  const root={id:'a',threadId:null,authorId:'p1',body:'Original'};
+  await repo.post(root);
+  await repo.post({...root,body:'Changed',revision:1});
+  await repo.post({id:'b',threadId:'a',authorId:'p3',body:'Reply'});
+  await expect(repo.remove('a','p3',2)).rejects.toThrow(/author/);
+  await expect(repo.remove('b','p1',1)).rejects.toThrow(/author/);
+  await expect(repo.remove('a','p0',1)).rejects.toThrow(/changed/);
+  await repo.remove('b','p3',1);
+  expect((await repo.load(1))[0]).toMatchObject({body:'Changed',replies:[]});
+  await repo.remove('a','p0',2);
+  await repo.remove('a','p0',2);
+  expect(await repo.load(1)).toEqual([]);
+});
+
+it('submits the selected actor, browser token and confirmed revision on shared deletes',async()=>{
+  const repo=forumRepository(true);
+  rpc.mockResolvedValueOnce({error:{code:'P0001',message:'This message changed.'}});
+  await expect(repo.remove('a','p0',3)).rejects.toThrow(/changed/);
+  expect(rpc).toHaveBeenLastCalledWith('foos_delete_forum',{p_actor:'p0',p_token:expect.any(String),p_revision:3,p_id:'a'});
+});

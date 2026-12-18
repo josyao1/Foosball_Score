@@ -7,7 +7,8 @@ The public page lives at `/changelog`, last under League archive. Its content is
 
 Include new features and substantial redesigns that a returning player would
 want to try. Use a short sentence-case title and one to three concrete bullets.
-Group related work. Omit routine styling fixes, tests, internal maintenance,
+Give each major feature one entry. Fold smaller additions such as forum pinning
+into the feature overview when useful, or omit them. Omit routine styling fixes, tests, internal maintenance,
 small algorithm adjustments, and repeated revisions of the same feature.
 A major calculation change affecting displayed records or rankings can get a
 short bullet within its release. Do not invent version numbers.

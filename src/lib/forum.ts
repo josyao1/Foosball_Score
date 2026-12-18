@@ -17,7 +17,7 @@ export function clipUrl(input:string) {
     if (url.protocol==='https:' && !url.username && !url.password && url.href.length<=2048) return url;
   } catch { /* An incomplete URL isn't a link. */ }
 }
-export type Thread = Post & Details & { replies:Post[]; moderatorId?:string|null; pinnedAt?:string|null };
+export type Thread = Post & Details & { replies:Post[]; moderatorId?:string|null; pinnedAt?:string|null; removed?:boolean };
 export type Draft = Details & Pick<Post,'id'|'authorId'|'body'> & { threadId:string|null; revision?:number };
 export { forumKey };
 
@@ -47,6 +47,14 @@ export function forumParts(body:string, players:Player[]) {
   }
   parts.push(body.slice(start));
   return parts;
+}
+
+export function withoutMessage(threads:Thread[],id:string) {
+  return threads.map(t=>{
+    if (t.id===id) return {id,authorId:'',createdAt:t.createdAt,topic:t.topic,body:'',removed:true,
+      replies:t.replies,moderatorId:t.moderatorId};
+    return {...t,replies:t.replies.filter(r=>r.id!==id)};
+  }).filter(t=>!t.removed || t.replies.length>0);
 }
 
 export function forumRepository(cloud:boolean, localModeratorId?:string) {
@@ -102,11 +110,27 @@ export function forumRepository(cloud:boolean, localModeratorId?:string) {
       if (!actor || actor!==localModeratorId) throw new Error('Only the forum moderator can pin a post.');
       const threads=read();
       const thread=threads.find(t=>t.id===id);
-      if (!thread) throw new Error('This discussion is unavailable.');
+      if (!thread || thread.removed) throw new Error('This discussion is unavailable.');
       if (!!thread.pinnedAt===pinned) return;
       const now=threads.reduce((time,t)=>t.pinnedAt ? Math.max(time,Date.parse(t.pinnedAt)+1) : time,Date.now());
       thread.pinnedAt=pinned ? new Date(now).toISOString() : null;
       localStorage.setItem(key,JSON.stringify(threads));
+    },
+    async remove(id:string,actor:string,revision:number) {
+      if (!local) {
+        const {error}=await leagueClient().rpc('foos_delete_forum',{
+          p_token:commentToken(),p_id:id,p_actor:actor,p_revision:revision
+        });
+        if (error) throw new Error(error.code==='P0001'?error.message:'Couldn’t delete this message. Try again.');
+        return;
+      }
+      const threads=read();
+      const post=threads.flatMap(t=>[t,...t.replies]).find(p=>p.id===id);
+      if (!post || ('removed' in post && post.removed)) return;
+      if (!actor || (actor!==post.authorId && actor!==localModeratorId))
+        throw new Error('Only the author or the forum moderator can delete this message.');
+      if ((post.revision??1)!==revision) throw new Error('This message changed. Refresh before deleting it.');
+      localStorage.setItem(key,JSON.stringify(withoutMessage(threads,id)));
     },
     async post(input:Draft) {
       const {id,threadId,authorId} = input;
@@ -130,7 +154,7 @@ export function forumRepository(cloud:boolean, localModeratorId?:string) {
       if (input.revision!==undefined) {
         const parent = threads.find(t=>t.id===(threadId??id));
         const post = threadId ? parent?.replies.find(r=>r.id===id) : parent;
-        if (!post || (post.authorId!==authorId && (threadId!==null || localModeratorId!==authorId)))
+        if (!post || (!threadId && parent?.removed) || (post.authorId!==authorId && (threadId!==null || localModeratorId!==authorId)))
           throw new Error('Only the author can edit this message.');
         if ((post.revision??1)!==input.revision) throw new Error('This message changed. Reopen the editor to see the latest version.');
         const edited = {...post,...details,body,editedAt:new Date().toISOString(),revision:input.revision+1};
@@ -142,7 +166,7 @@ export function forumRepository(cloud:boolean, localModeratorId?:string) {
       if (threads.some(t=>t.id===id || t.replies.some(r=>r.id===id))) return;
       const post = {id,authorId,body,createdAt:new Date().toISOString()};
       const parent = threads.find(t=>t.id===threadId);
-      if (threadId && !parent) throw new Error('This discussion is unavailable.');
+      if (threadId && (!parent || parent.removed)) throw new Error('This discussion is unavailable.');
       const updated = parent ? {...parent,replies:[...parent.replies,post]} : {...post,...details,replies:[]};
       localStorage.setItem(key,JSON.stringify([updated,...threads.filter(t=>t.id!==threadId)]));
     }

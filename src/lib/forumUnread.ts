@@ -4,7 +4,7 @@ import type { Post } from './forum';
 
 export const forumKey = 'tabletalk.forum.v1';
 const readEvent = 'tabletalk-forum-read';
-type Root = Pick<Post, 'id' | 'createdAt' | 'authorId'>;
+type Root = Pick<Post, 'id' | 'createdAt' | 'authorId'> & {removed?:boolean};
 
 // Use the original post time, never last_activity (replies) or edited_at.
 // Pad Postgres' variable fractional seconds before breaking ties by ID.
@@ -15,7 +15,7 @@ function cursor(post: Pick<Root,'createdAt'|'id'>) {
 
 function latest(roots: Root[], viewer?: string) {
   return roots.reduce((last, root) => {
-    if (root.authorId === viewer) return last;
+    if (root.removed || root.authorId === viewer) return last;
     const value = cursor(root);
     return value > last ? value : last;
   }, '');
@@ -46,7 +46,7 @@ export function useForumVisit(cloud:boolean, viewer:string|undefined, roots:Root
     catch { session.set(key,newest); }
     window.dispatchEvent(new Event(readEvent));
   },[key,roots,viewer]);
-  return (post:Root)=>post.authorId!==viewer && cursor(post)>before;
+  return (post:Root)=>!post.removed && post.authorId!==viewer && cursor(post)>before;
 }
 
 export function useForumUnread(cloud:boolean, viewer:string|undefined, inForum:boolean) {

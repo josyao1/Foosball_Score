@@ -21,14 +21,15 @@ export const changelog: ChangelogEntry[] = [
     commits: [],
   },
   {
-    id: 'forum-pins', date: '2026-12-17',
-    title: 'Keep important posts in view',
+    id: 'forum', date: '2026-12-17',
+    title: 'Talk tactics in the Forum',
     bullets: [
-      'The forum moderator can pin discussions above the rest of the feed. The most recently pinned post appears first.',
-      'Unpinning a post returns it to its usual place without marking it as new.',
+      'Start a discussion, share a highlight, or break down a play in Film study. Attach a finished game, pick a goal, or link a video.',
+      'Mention teammates with @, reply with emotes, and copy a link straight to a discussion. A gold dot flags new posts.',
+      'Edit or delete your posts and replies from the browser you used to write them. Deleting a post leaves the replies in place.',
     ],
     links: [{ label: 'Open the forum', to: '/forum' }],
-    commits: [],
+    commits: ['f5db56c', 'f41edac', '82f12f6', 'a271ac9', 'cb20c91'],
   },
   {
     id: 'doubles-tournaments', date: '2026-12-09',
