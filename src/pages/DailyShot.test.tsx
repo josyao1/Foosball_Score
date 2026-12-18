@@ -102,6 +102,24 @@ it('records a real completed kick log once under its selected player and resets 
   expect(screen.getByText('No finishes yet today.')).toBeTruthy();
 });
 
+it('starts the replacement with five possessions and resumes only its own kicks', async () => {
+  const today = '2026-12-18';
+  const oldKey = dailyShotBoardKey('round', true) + '.p1';
+  storeRound(oldKey, today, [[152, 154, 70, 1, 154]]);
+  localStorage.setItem('tabletalk.daily-shot.v2.preview.' + today, JSON.stringify([
+    { playerId: 'p1', goal: true, used: 1, kicks: 1, passes: 0, own: 0 },
+  ]));
+  await open(today);
+  expect(screen.getByText('5 possessions left')).toBeTruthy();
+  expect(screen.getByText('0 kicks')).toBeTruthy();
+  expect(screen.getByText('No finishes yet today.')).toBeTruthy();
+  click('Kick');
+  act(() => selectProfile('Bea'));
+  act(() => selectProfile('Ada'));
+  expect(screen.getByText('1 kick')).toBeTruthy();
+  expect(JSON.parse(localStorage.getItem(oldKey)!).moves[0][0]).toBe(152);
+});
+
 it('taps teammates to pass but keeps drags and cancelled gestures free', async () => {
   await open('2026-12-18');
   const table = daily('2026-12-18');

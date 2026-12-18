@@ -94,6 +94,21 @@ it('posts summary fields only, returns the first shared result without storing t
   expect(rpc).toHaveBeenLastCalledWith('foos_daily_shot_board', { p_day: day });
 });
 
+it('reads and writes a separate board for the replacement only on December 18', async () => {
+  vi.stubEnv('DEV', false);
+  const today = '2026-12-18';
+  vi.setSystemTime(new Date(today + 'T18:00:00Z'));
+  rpc.mockResolvedValue({ data: [], error: null });
+  await loadDailyShotBoard(today, true);
+  await saveDailyShotResult(today, true, player, win);
+  await loadDailyShotBoard('2026-12-19', true);
+  expect(rpc.mock.calls.map(([, args]) => args)).toEqual([
+    { p_day: today, p_replacement: true },
+    expect.objectContaining({ p_day: today, p_replacement: true, p_player: player.id }),
+    { p_day: '2026-12-19' },
+  ]);
+});
+
 it('does not mark a rejected shared result as a local finish', async () => {
   vi.stubEnv('DEV', false);
   rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202' } });

@@ -304,7 +304,7 @@ function Challenge({
   const [busy, setBusy] = useState(false);
   const base = useMemo(() => daily(day), [day]);
   const result = board?.rows.find((row) => row.playerId === viewer?.id);
-  const roundKey = dailyShotBoardKey('round', cloud) + '.' + viewer?.id;
+  const roundKey = dailyShotBoardKey('round', cloud, day) + '.' + viewer?.id;
   const pending = useRef<{ player: Player; result: Run } | null>(null);
   const request = useRef(0);
   const refresh = useCallback(async () => {

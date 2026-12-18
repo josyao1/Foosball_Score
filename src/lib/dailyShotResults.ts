@@ -3,17 +3,18 @@ import { canSelectProfile } from './profile';
 import { leagueClient } from './supabase';
 import type { Player } from './types';
 
-import { possessionLimit, type Finish } from './dailyShotRules';
+import { possessionLimit, replacementSeed, type Finish } from './dailyShotRules';
 type Score = Finish & { playerId: string };
 export type DailyShotResult = Score & { rank: number | null };
 export type DailyShotBoard = { local: boolean; rows: DailyShotResult[] };
 
 // Development can use the real player roster without writing preview results to the league.
-export function dailyShotBoardKey(day: string, cloud: boolean) {
+export function dailyShotBoardKey(day: string, cloud: boolean, roundDay = day) {
   const scope = cloud ? (import.meta.env.DEV ? 'preview' : 'league') : 'local';
   // Replay existing kick logs with the new rules, without locking players out at three misses.
   const version = day === 'round' ? 'v1' : 'v2';
-  return 'tabletalk.daily-shot.' + version + '.' + scope + '.' + day;
+  const suffix = replacementSeed(roundDay) ? '.replacement' : '';
+  return 'tabletalk.daily-shot.' + version + '.' + scope + '.' + day + suffix;
 }
 
 function read(key: string): Score[] {
@@ -46,6 +47,7 @@ async function board(day: string, cloud: boolean, score?: Score): Promise<DailyS
   // The write returns the canonical board, including the original score on a retry.
   const { data, error } = await leagueClient().rpc('foos_daily_shot_board', {
     p_day: day,
+    ...(replacementSeed(day) && { p_replacement: true }),
     ...(score && {
       p_player: score.playerId,
       p_goal: score.goal,

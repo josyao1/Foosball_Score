@@ -1,4 +1,5 @@
 import { cycle, kickOffset, releaseOffset, type Formation, type Table } from './dailyShotPhysics';
+import { replacementSeed } from './dailyShotRules';
 export { availabilityDate as dayKey } from './playerAvailability';
 
 // Each seed was screened with the formation at its position. Keep these paired
@@ -107,7 +108,7 @@ export function daily(key: string): Table {
   if (!Number.isInteger(index)) throw new Error('Invalid daily challenge date');
   const season = Math.floor(index / dailySeeds.length);
   const day = index - season * dailySeeds.length;
-  const table = tableFromSeed(dailySeeds[day], rotation[day % rotation.length]);
+  const table = tableFromSeed(replacementSeed(key) ?? dailySeeds[day], rotation[day % rotation.length]);
   // Shift the whole defensive pattern together. This changes the opening
   // after a full rotation while preserving every tested scoring window.
   const offset = (((season / 2) % cycle) + cycle) % cycle;

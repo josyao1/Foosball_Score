@@ -17,6 +17,16 @@ begin
   if submitted."playerId" <> a or submitted.kicks <> 4 or submitted.passes <> 1 then raise exception 'Wrong result'; end if;
   select * into strict submitted from public.foos_daily_shot_board(today,a,true,1,1,0,0);
   if submitted.kicks <> 4 or submitted.passes <> 1 then raise exception 'Duplicate replaced first finish'; end if;
+  if today = date '2026-12-18' then
+    if exists(select from public.foos_daily_shot_board(today, p_replacement => true)) then
+      raise exception 'Old result leaked onto replacement';
+    end if;
+    perform public.foos_daily_shot_board(today,a,true,1,1,0,0,true);
+    select * into strict submitted from public.foos_daily_shot_board(today,a,true,2,2,0,0,true);
+    if submitted.kicks <> 1 then raise exception 'Duplicate replaced new finish'; end if;
+    select * into strict submitted from public.foos_daily_shot_board(today);
+    if submitted.kicks <> 4 then raise exception 'Lost first table finish'; end if;
+  end if;
   begin
     perform public.foos_daily_shot_board(today,b,false,3,3,0,0);
     raise exception 'Unfinished game accepted';
