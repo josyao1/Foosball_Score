@@ -2,8 +2,9 @@ import { BackLink } from '../components/PageHistory';
 import { TournamentSetup, ScheduledStart } from "../components/TournamentSetup";
 import { Jerseys } from "../components/DoublesSetup";
 import { members } from "../lib/doubles";
+import { usePlayerAppearance } from "../lib/PlayerAppearanceContext";
 import { DoublesLineup } from "../components/DoublesLineup";
-import { useState, useLayoutEffect, useRef } from "react";
+import { useId, useState, useLayoutEffect, useRef } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import {
   Trophy,
@@ -315,6 +316,38 @@ const cupMonth=dateFormatter({month:'short'});
 const cupDay=dateFormatter({day:'numeric'});
 const cupYear=dateFormatter({year:'numeric'});
 
+function ChampionCup({ winner }: { winner: Entry }) {
+  const [first, second = first] = members(winner);
+  const left = usePlayerAppearance(first.name).color;
+  const right = usePlayerAppearance(second.name).color;
+  const id = useId();
+  const metal = (color: string, shade: string) => `color-mix(in srgb, ${color}, ${shade})`;
+  return (
+    <svg className="champion-cup" aria-hidden="true" viewBox="0 0 100 118">
+      <defs>
+        <linearGradient id={id}>
+          <stop offset="0" stopColor={metal(left, 'black 36%')} />
+          <stop offset=".22" stopColor={metal(left, 'white 42%')} />
+          <stop offset=".5" stopColor={left} />
+          <stop offset=".5" stopColor={right} />
+          <stop offset=".78" stopColor={metal(right, 'white 42%')} />
+          <stop offset="1" stopColor={metal(right, 'black 36%')} />
+        </linearGradient>
+      </defs>
+      <ellipse cx="50" cy="109" rx="39" ry="4" fill="#8a592a22" />
+      <g stroke="#935c12" strokeWidth="1.7" fill="#ffe593">
+        <path fill="none" strokeWidth="6" d="M25 24H8Q6 53 36 57M75 24H92Q94 53 64 57" />
+        <path fill={`url(#${id})`} stroke="#442514" d="M20 14H80Q77 57 55 65V76L70 86H30L45 76V65Q23 57 20 14Z" />
+        <rect x="17" y="10" width="66" height="7" rx="3" />
+        <path fill="#543929" d="M30 85H70L76 106H24Z" />
+        <rect x="32" y="89" width="36" height="13" rx="2" />
+        <path d="M50 25l4 9 10 1-8 7 2 10-8-5-8 5 2-10-8-7 10-1Z" />
+        <path d="M43 95h14" stroke="#704912" strokeWidth="2" />
+      </g>
+    </svg>
+  );
+}
+
 function FinalResult({final,t}:{final:Match;t:Tournament}) {
   const runner=t.entries.find(e=>e.id===final.loser);
   if(!runner)return null;
@@ -343,7 +376,7 @@ function Cards({ items, now, playerId }: { items: DrawSummary[]; now: number; pl
       const final=matches.at(-1);
       return <Link className={'cup-card cup-ticket '+(winner?'cup-finished':'cup-upcoming')} key={t.id} to={'/tournaments/'+t.id}>
         <span className="cup-stub" aria-hidden="true">
-          {winner?<img src="/tournament-cup.svg" alt=""/>:start&&<>
+          {winner?<ChampionCup winner={winner}/>:start&&<>
             <b>{cupMonth(start)}</b><strong>{cupDay(start)}</strong><span>{cupYear(start)}</span>
           </>}
         </span>
@@ -712,7 +745,7 @@ function FinalStandings({
   return (
     <>
       <div className="cup-champ">
-        <img src="/tournament-cup.svg" alt="" />
+        <ChampionCup winner={top.player} />
         <div>
           <small>Tournament {t.doubles?"champions":"champion"}</small>
           <h2>

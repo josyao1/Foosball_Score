@@ -586,6 +586,25 @@ it('lists the champion first in a reversed final, and never invents a forfeit sc
   show();
   const cup=screen.getByRole('link',{name:/Cup/});
   expect(cup.textContent).toContain('Josh');
+  const colors = (element: Element) => Array.from(element.querySelectorAll('.champion-cup stop[offset=".5"]'), stop => stop.getAttribute('stop-color'));
+  const jersey = cup.querySelector('.player-jersey path')!.getAttribute('fill');
+  expect(colors(cup)).toEqual([jersey, jersey]);
   expect(cup.textContent).toContain('Final 10–8 vs Chris');
   expect(screen.getByRole('link',{name:/Forfeit/}).textContent).toContain('Final by forfeit · vs Josh');
+});
+
+it('splits the championship cup between both winning jerseys on the list and final standings', () => {
+  const cup = draw('Pairs');
+  const [a, b] = cup.entries;
+  const winners = team(a, {...b, id:'c', name:'Andrew'});
+  const others = team(b, {...a, id:'d', name:'Max'});
+  state.tournaments = [{...cup, doubles:true, entries:[winners, others], forfeits:{'W1-0':others.id}}];
+  show();
+  const checkCup = () => {
+    const colors = Array.from(document.querySelectorAll('.champion-cup stop[offset=".5"]'), stop => stop.getAttribute('stop-color'));
+    expect(colors).toEqual(['#4E2A84', '#B31B1B']);
+  };
+  checkCup();
+  fireEvent.click(screen.getByRole('link', {name:/Pairs/}));
+  checkCup();
 });

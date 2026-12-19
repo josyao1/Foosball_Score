@@ -80,7 +80,7 @@
   background: color-mix(in srgb, #dcaa38 12%, var(--panel));
   margin-bottom: 12px;
 }
-.cup-champ svg {
+.cup-champ .player-jersey {
   color: #b48215;
   width: 38px;
   height: 38px;
@@ -493,7 +493,7 @@
 .cup-champ h2 {
   margin: 6px 0;
 }
-.cup-champ > img {
+.cup-champ > .champion-cup {
   width: 78px;
 }
 .cup-state {
@@ -554,7 +554,7 @@
   .cup-footer .button {
     padding: 10px;
   }
-  .cup-champ > img {
+  .cup-champ > .champion-cup {
     width: 56px;
   }
   .cup-standings :is(th, td) {
@@ -947,7 +947,7 @@
   .cup-card { padding: 15px 12px 12px; }
   .cup-card small { font-size: 12px; }
   .cup .cup-champ { gap: 10px; padding: 12px; }
-  .cup-champ > img { width: 52px; }
+  .cup-champ > .champion-cup { width: 52px; }
   .cup-champ > .button { width: 100%; }
   .cup-champ small { font-size: 12px; }
   .cup-jump .text-button { padding-inline: 0; }
@@ -1184,7 +1184,7 @@ html[data-design] dialog.cup-editor {
 .cup-stub b {font-size:12px;letter-spacing:.1em;text-transform:uppercase}
 .cup-stub strong {font:650 33px/1.1 var(--heading-font)}
 .cup-stub span {font-size:12px;font-variant-numeric:tabular-nums}
-.cup-stub img {width:48px;filter:drop-shadow(0 3px 3px #6c410f23)}
+.cup-stub .champion-cup {width:48px;filter:drop-shadow(0 3px 3px #6c410f23)}
 .cup-ticket > svg {flex:none}
 .cup-ticket .cup-ticket-body {padding:16px 0;flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
 .cup-ticket-name,.cup-result {display:grid;gap:5px;min-width:0}
@@ -1206,6 +1206,6 @@ html[data-design] dialog.cup-editor {
 @media(max-width:750px){
  .cup .cup-ticket {padding-right:8px;gap:10px}
  .cup-ticket .cup-stub {width:60px}
- .cup-stub img {width:37px}
+ .cup-stub .champion-cup {width:37px}
  .cup-stub strong {font-size:28px}
 }
