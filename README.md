@@ -1,70 +1,26 @@
-# Table Talk · Foosball Score
+# Table Talk
 
-A shared foosball journal built with React, TypeScript, Vite, and Supabase. Track rivalries, live games, and every goal from your phone.
+Table Talk is a web application for a private foosball league. It records matches goal by goal and brings live scores, tournament brackets, player statistics, and season history together in one place.
 
-## Run locally
+This repository is provided for informational purposes. The application is intended for league members only and is not offered for personal use.
 
-Requires Node 22.12+ (Node 24 recommended).
+## Match coverage
 
-```sh
-npm install
-npm run dev
-```
+Table Talk supports singles, doubles, and two-on-one matches. Each goal records the time, the scoring position, and details such as a bank shot, dunk, or own goal. Spectators can follow the score and timeline as the game unfolds.
 
-Open the printed local URL. With no Supabase key, the app uses clearly labeled sample rivalries in browser local storage. Demo changes persist across reloads. **Start fresh** clears only that browser’s demo data. Demo records are never uploaded automatically.
+Each match report includes an interactive scoring timeline and a breakdown of time spent ahead, tied, or behind. Player profiles and head-to-head records link back to the games behind those statistics.
 
-## Supabase setup
+## League competition
 
-1. Open your existing Supabase project’s SQL editor.
-2. Run [`supabase/schema.sql`](supabase/schema.sql). It only manages its own `foos_*` tables, indexes, policies, and functions.
-3. Paste the public publishable/anon key into the ignored `.env` file:
+- **Standings** track Elo ratings for singles, team play, and all games. Division tables distinguish seasonal progress from career results.
+- **Tournaments** bring upcoming matchups from active brackets into a single view and track each series through the final.
+- **The Crown** traces how a title passes from one player to another and counts successful defenses during each reign.
+- **Season Wrapped** highlights first appearances, decisive goals, and shared milestones in individual and league recaps at the end of each season.
 
-```dotenv
-VITE_SUPABASE_URL=https://iqiffravpddrvpwqbrkm.supabase.co
-VITE_SUPABASE_ANON_KEY=
-```
+## Between matches
 
-The URL is already filled in. `.env.example` is tracked; `.env` is ignored. Restart Vite after changing environment variables. Do not use a secret or service-role key: Vite’s `VITE_*` variables are included in the browser bundle.
+The league forum hosts discussions, strategy notes, and match highlights. Daily Shot gives every player the same foosball puzzle each day, with a shared leaderboard for completed attempts.
 
-**Access model:** intentionally shared with no login. Anyone with the URL and public API key can read/create/delete rivalries and save/correct/discard/delete games through the app’s RPCs. This is the requested friends-only-by-convention model. Other tables’ access rules are not changed.
+## Technical overview
 
-See [`supabase/README.md`](supabase/README.md) for data constraints and RPC details.
-
-## Vercel
-
-The separate **foosball-score** Vercel project is connected to `josyao1/Foosball_Score`. It uses Vite, `npm run build`, output `dist`, and Node 24. Both Supabase environment variables are configured for production, preview, and development. `vercel.json` makes direct rivalry/game links work. Environment changes require a new deployment.
-
-## Match rules
-
-- First to **10**, win by **2**. The app announces a winning score; **Finish game** confirms the result. Early finishes are allowed; ties count as draws and break winning streaks.
-- Tap the rung of the player who hit the ball. Timestamp locks at that tap, while the dialog lets you choose a regular goal, dunk, bank, or own goal.
-- **Own goal** credits the opponent; the recorded rung belongs to the player who made the mistake. Own goals are excluded from offensive rung totals and counted separately. Dunk and bank can combine; own goal is exclusive.
-- Undo the latest live goal. Completed games allow goal corrections/removal; scores and rivalry stats update automatically. An empty game cannot be finished.
-- Game dates and start times use **America/Los_Angeles**, including automatic PST/PDT changes. Goal timestamps are elapsed MM:SS.
-- Game and rivalry deletion require confirmation and reject stale snapshots. Deleting a rivalry removes only its own games and goals.
-- The clock includes time away from the page. Refresh resumes the same game; one live game per rivalry.
-- **Biggest blowout:** largest final margin. **Biggest choke:** largest lead the eventual loser held. Only completed games count toward rivalry records.
-- Cloud writes are atomic and revision checked; simultaneous scorers get a visible conflict rather than an overwritten game. State refreshes every 8 seconds and on focus. Cloud mode needs a connection; failed saves stay open for retry. There is no offline cloud queue.
-
-## Checks
-
-```sh
-npm test
-npm run build
-```
-
-The scoring tests cover own-goal attribution, win-by-two, draws, streaks, blowouts, lost leads, and shot flags. Local persistence tests cover reload, duplicate rivalries, active-game uniqueness, and stale writes. SQL was exercised against local PostgreSQL including permissions and transaction rollback.
-
-## Design
-
-Use the header to switch between ten designs: Club, Paper, Pitch, Mono, Arcade, Clay, Blueprint, Coral, Stadium, and Forest. `?design=clay` selects a shareable view; the choice also persists in this browser. Each view uses the same games and scoring logic. Home collections, rivalry summaries, goal distributions, scoreboards, and rung controls use different layouts. Clay includes recent games within each rivalry ticket.
-
-Black and white kit markers match the physical table. Score numbers have no filled tiles. A muted IXL League mark sits in the header. Goal timeline soccer balls distinguish regular, dunk, bank, dunk + bank, and own goals with labels as well as color. The momentum chart shows actual goal difference, named lead directions, and selectable timestamped goals.
-
-Superdesign exploration artifacts are recorded in `.superdesign/`; the implementation includes subsequent feedback beyond those early drafts. Browser verification is performed by the user; automated checks use Vitest and the production compiler, without Playwright.
-
-## Reference documentation
-
-- [Supabase Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security)
-- [Vite environment variables](https://vite.dev/guide/env-and-mode)
-- [Vercel deployments](https://vercel.com/docs/deployments)
+The application uses React and TypeScript with Vite. Supabase provides shared storage through PostgreSQL. Match updates include revision checks so simultaneous edits cannot silently overwrite one another. The interface supports touch and keyboard interaction across mobile and desktop layouts.
