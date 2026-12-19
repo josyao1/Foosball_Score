@@ -27,7 +27,7 @@ const qualifiers=['d1','d2'].flatMap(rivalry_id=>Array.from({length:10},(_,i):Ga
 })));
 beforeEach(()=>{
   vi.useFakeTimers();
-  vi.setSystemTime(new Date('2027-01-11T07:59:59Z'));
+  vi.setSystemTime(new Date('2027-01-01T07:59:59Z'));
   state.games=qualifiers;
 });
 afterEach(()=>{cleanup();vi.useRealTimers();});

@@ -262,8 +262,8 @@ it('starts Alex at 1050, retains the prior doubles loss and settles the projecte
 });
 
 it('resets only at Pacific midnight, preserving earlier history, weekly gains and peaks',()=>{
-  const boundary=Date.parse('2027-01-11T08:00:00Z');
-  const games=[old,match('eve','ab',10,8,'2027-01-11T07:58:00Z')];
+  const boundary=Date.parse('2027-01-01T08:00:00Z');
+  const games=[old,match('eve','ab',10,8,'2027-01-01T07:58:00Z')];
   const before=hybridEloRatings(games,[ab],[], 'solo',boundary-1,snapshot);
   const after=hybridEloRatings(games,[ab],[], 'solo',boundary,snapshot);
   const a=before.rows[0];
@@ -272,7 +272,7 @@ it('resets only at Pacific midnight, preserving earlier history, weekly gains an
   expect(after.rows[0]).toEqual({...a,rating:opening,season0:{closing:a.rating,opening}});
   expect(after.impacts).toEqual(before.impacts);
   expect(after.fit.ratings.a).toBe(opening);
-  const next=match('new','ab',10,8,'2027-01-11T07:59:00Z');
+  const next=match('new','ab',10,8,'2027-01-01T07:59:00Z');
   const played=hybridEloRatings([next,...games],[ab],[], 'solo',boundary+1,snapshot);
   expect(played.impacts.get('new')!.changes[0].before).toBe(opening);
   expect(played.rows[0].season0).toEqual(after.rows[0].season0);
@@ -301,7 +301,7 @@ it('starts newcomers at 1200 in all formats and replays their games from that op
 
 
 it('opens each rated board at fixed Elo, preserving the prior board and using the new numbers for game one',()=>{
-  const boundary=Date.parse('2027-01-11T08:00:00Z');
+  const boundary=Date.parse('2027-01-01T08:00:00Z');
   const pairs=[rivalry('one',['andrew'],['josh']),rivalry('two',['brooks'],['max']),
     rivalry('teams',['andrew','max'],['josh','brooks'])];
   const games=[match('a1','one',8,10),match('a2','two',8,10),match('a3','teams',9,11)];
@@ -319,7 +319,7 @@ it('opens each rated board at fixed Elo, preserving the prior board and using th
       expect(current.peak).toBe(Math.max(row(oldBoard,id).peak,opening));
     }
     expect(row(reset,'josh').rank).toBe(row(reset,'brooks').rank);
-    const first=match('first',mode==='team'?'teams':'one',10,8,'2027-01-11T07:59:00Z');
+    const first=match('first',mode==='team'?'teams':'one',10,8,'2027-01-01T07:59:00Z');
     const played=replay(boundary,[...games,first]);
     for(const change of played.impacts.get(first.id)!.changes){
       expect(change.before).toBe(reset.fit.ratings[change.player.id]);

@@ -136,7 +136,7 @@ it('keeps hidden players in historical totals but out of first-upset slots',()=>
   expect(records.upsetWatch.map(row=>row.game.id)).toEqual(['visible']);
 });
 
-const midnight=Date.parse('2027-01-11T08:00:00Z');
+const midnight=Date.parse('2027-01-01T08:00:00Z');
 const rivals=[rivalry,...['brooks','andrew'].map(name=>({...rivalry,id:name,player_a:name}))];
 function timedWin(rid:string,offset:number){
   return {...game(String(offset),'bb',rid),ended_at:new Date(midnight+offset).toISOString()};

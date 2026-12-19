@@ -48,14 +48,14 @@ it('chooses a close repeated series over a frequent sweep and totals active cloc
   expect(s.time.reduce((a,b)=>a+b)).toBe(72000);
 });
 
-it('updates cards through January 10 and excludes games finished at the reset or later',()=>{
+it('updates cards through December 31 and excludes games finished at the reset or later',()=>{
   const rivalries=[{id:'duel',player_a:'max',player_b:'drew',created_at:''}];
   const game=(i:number,end:number):Game=>({
     id:String(i),rivalry_id:'duel',revision:1,started_at:new Date(end-60000).toISOString(),
     ended_at:new Date(end).toISOString(),
     goals:Array.from({length:10},(_,j)=>({id:String(j),actor_side:i%2?'a':'b',rung:'middle',flags:[],elapsed_ms:1000*j,occurred_at:''})),
   });
-  const reset=Date.parse('2027-01-11T08:00:00Z');
+  const reset=Date.parse('2027-01-01T08:00:00Z');
   const games=Array.from({length:10},(_,i)=>game(i,Date.parse('2026-12-16T08:00:00Z')+i*90000));
   const league={rivalries,games};
   const first=seasonReview(league,Date.parse('2026-12-18T08:00:00Z'));

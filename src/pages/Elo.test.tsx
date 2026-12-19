@@ -208,7 +208,7 @@ it('updates both weekly Elo captions on Sunday and keeps them on Monday',()=>{
 });
 
 it('shows all three projected ratings and retires the strip at midnight without another game',()=>{
-  vi.setSystemTime(new Date('2027-01-11T07:59:59Z'));
+  vi.setSystemTime(new Date('2027-01-01T07:59:59Z'));
   localStorage.setItem('tabletalk.profile.v1','josh');
   try {
     fixture.games.push(...previousTeamGames(8));
@@ -261,7 +261,7 @@ it('opens the ranked league preview on the current board and switches boards wit
 it('keeps final rankings, player history and schedule strength in Season 0 across board changes',()=>{
   vi.setSystemTime(new Date('2027-01-12T08:00:00Z'));
   const before=[...fixture.games,...Array.from({length:8},(_,i)=>({...fixture.games[0],id:'prior-'+i}))];
-  fixture.games=[...before,{...fixture.games[0],id:'later',started_at:'2027-01-11T07:59:00Z',ended_at:'2027-01-11T08:00:00Z'}];
+  fixture.games=[...before,{...fixture.games[0],id:'later',started_at:'2027-01-01T07:59:00Z',ended_at:'2027-01-01T08:00:00Z'}];
   render(<MemoryRouter><Elo/></MemoryRouter>);
   const click=(name:string)=>fireEvent.click(screen.getByRole('button',{name}));
   const josh=()=>within(screen.getByRole('table')).getByRole('button',{name:/Josh/});
@@ -272,7 +272,7 @@ it('keeps final rankings, player history and schedule strength in Season 0 acros
   for(const [mode,name] of [['all','All games'],['team','Team'],['solo','Solo · 1v1']] as const) {
     click(name);
     expect(screen.getByText('Final rankings')).toBeTruthy();
-    const closing=eloRatings(before,fixture.rivalries,[],mode,Date.parse('2027-01-11T07:59:59Z'));
+    const closing=eloRatings(before,fixture.rivalries,[],mode,Date.parse('2027-01-01T07:59:59Z'));
     expect(josh().closest('tr')!.querySelector('.elo-rating')?.textContent).toBe(eloNumber(closing.fit.ratings.josh));
     expect(josh().textContent).not.toContain('SOS');
   }
@@ -287,19 +287,19 @@ it('keeps final rankings, player history and schedule strength in Season 0 acros
 });
 
 it('previews the complete promotion reset for D2 even with repeated D1 wins',()=>{
-  vi.setSystemTime(new Date('2027-01-10T21:00:00Z'));
+  vi.setSystemTime(new Date('2026-12-31T21:00:00Z'));
   localStorage.setItem('tabletalk.profile.v1','max');
   fixture.rivalries.push({id:'upset',player_a:'Max',player_b:'Andrew',created_at:''});
   fixture.games=Array.from({length:10},(_,i)=>({...fixture.games[0],id:'upset-'+i,rivalry_id:'upset'}));
   try {
     render(<MemoryRouter><Elo/></MemoryRouter>);
-    fireEvent.click(screen.getByRole('button',{name:/Jan 11.*Learn more/}));
+    fireEvent.click(screen.getByRole('button',{name:/Jan 1.*Learn more/}));
     const dialog=screen.getByRole('dialog');
-    expect(dialog.textContent).toContain('Jan 11, 2027 · Midnight Pacific');
+    expect(dialog.textContent).toContain('Jan 1, 2027 · Midnight Pacific');
     expect(dialog.textContent).toContain('Records and win rates reset within and across divisions.');
     expect(dialog.textContent).toContain('Only new wins over D1 count.');
     expect(dialog.textContent).toContain('Season 0 on Elo or Divisions');
-    expect(dialog.textContent).toContain('Season 0 Wrapped opens Jan 11');
+    expect(dialog.textContent).toContain('Season 0 Wrapped opens Jan 1 on Home for 12 days');
     expect(dialog.textContent).toMatch(/Your D2 promotion credits\s*3\/4\s*0\/4/);
     expect(dialog.textContent).not.toMatch(/oldest|expires/);
   } finally {

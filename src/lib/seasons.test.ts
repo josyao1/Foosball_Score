@@ -4,10 +4,10 @@ import { availabilityDate } from './playerAvailability';
 
 const standing = (name: string, rating: number) => ({ player: { name, id: name, created_at: '' }, rating });
 it('counts Pacific calendar days through the last minute of season zero', () => {
-  expect(seasonDaysLeft('2026-12-17')).toBe(25);
-  expect(seasonDaysLeft('2027-01-06')).toBe(5);
-  expect(seasonDaysLeft(availabilityDate(new Date('2027-01-11T07:59:59Z')))).toBe(1);
-  expect(seasonDaysLeft(availabilityDate(new Date('2027-01-11T08:00:00Z')))).toBe(0);
+  expect(seasonDaysLeft('2026-12-17')).toBe(15);
+  expect(seasonDaysLeft('2026-12-27')).toBe(5);
+  expect(seasonDaysLeft(availabilityDate(new Date('2027-01-01T07:59:59Z')))).toBe(1);
+  expect(seasonDaysLeft(availabilityDate(new Date('2027-01-01T08:00:00Z')))).toBe(0);
   expect(seasonDaysLeft('2027-02-01')).toBe(0);
 });
 

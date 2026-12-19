@@ -68,12 +68,12 @@ it('keeps the Season 0 bookmark on My profile after the Home promotion ends',()=
  vi.useFakeTimers();
  try {
   selectProfile('josh');
-  vi.setSystemTime(new Date('2027-01-06T08:00:00Z'));
+  vi.setSystemTime(new Date('2027-01-01T07:59:59Z'));
   const early=open();
   const bookmark=()=>screen.queryByRole('link',{name:'Season 0 Wrapped'});
   expect(bookmark()).toBeNull();
   early.unmount();
-  vi.setSystemTime(new Date('2027-02-15T08:00:00Z'));
+  vi.setSystemTime(new Date('2027-01-13T08:00:00Z'));
   const mine=open();
   expect(bookmark()?.getAttribute('href')).toBe('/wrapped.html?id=josh');
   act(()=>selectProfile('andrew'));

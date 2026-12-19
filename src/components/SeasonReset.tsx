@@ -5,7 +5,7 @@ import { playerDivision } from '../lib/divisions';
 import { eloDelta, eloNumber, qualifiedStandings, type EloMode } from '../lib/elo';
 import { playerAppearance } from '../lib/playerAppearance';
 import { selectedPlayer, openProfilePicker } from '../lib/profile';
-import { SEASON_ONE_START, seasonOneElo, seasonDaysLeft, seasonOpenings, type SeasonRating } from '../lib/seasons';
+import { SEASON_ONE_START, WRAPPED_HOME_DAYS, seasonOneElo, seasonDaysLeft, seasonOpenings, type SeasonRating } from '../lib/seasons';
 import { useStore } from '../lib/store';
 import { dateFormatter, gameDate } from '../lib/time';
 import { useElo } from '../lib/useElo';
@@ -203,7 +203,7 @@ function SeasonDetails({
       {d2 && <Promotion id={player.id} />}
       <footer>
         <p>You keep your division and career record. Switch to <strong>Season 0</strong> on Elo or Divisions for final standings.</p>
-        <p><strong>Season 0 Wrapped</strong> opens {resetDate} on Home for one week and stays in My profile.</p>
+        <p><strong>Season 0 Wrapped</strong> opens {resetDate} on Home for {WRAPPED_HOME_DAYS} days and stays in My profile.</p>
       </footer>
     </Dialog>
   );

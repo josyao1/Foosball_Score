@@ -4,12 +4,12 @@ import { ArrowRight, Ticket } from 'lucide-react';
 import { divisionQualifiers } from '../lib/divisionRecords';
 import { playerAppearance } from '../lib/playerAppearance';
 import { availabilityDate, useAvailabilityDate } from '../lib/playerAvailability';
-import { SEASON_ONE_DAY, SEASON_ONE_START } from '../lib/seasons';
+import { SEASON_ONE_DAY, SEASON_ONE_START, WRAPPED_HOME_DAYS } from '../lib/seasons';
 import { useStore } from '../lib/store';
 import type { Player } from '../lib/types';
 import './home-wrapped.css';
 
-const homeEnd = availabilityDate(new Date(SEASON_ONE_START + 7 * 86_400_000));
+const homeEnd = availabilityDate(new Date(SEASON_ONE_START + WRAPPED_HOME_DAYS * 86_400_000));
 
 export function HomeWrapped({player,profile=false}:{player:Player;profile?:boolean}) {
   const {games,rivalries}=useStore();
