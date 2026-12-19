@@ -467,3 +467,27 @@ html[data-design] .league-home[data-home=form] .league-home-heading>div{flex-wra
   .home-form-book .rod b{font-size:13px}
   .home-form-book .guide .rod small{font-size:10px}
 }
+
+/* Replace the empty graphs and game lists with one opening-day scorecard. */
+.home-form-book .season-opener {
+  display:grid;grid-template-columns:minmax(0,1fr) 34%;align-items:center;gap:20px 8%;
+  padding:clamp(20px,3cqi,36px);margin:18px 0 30px;
+  background:linear-gradient(105deg,var(--panel) 53%,color-mix(in srgb,var(--kit) 8%,var(--panel)));
+}
+.opening-info {display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:18px;border-bottom:1px dashed var(--line)}
+.opening-info a {display:flex;gap:12px;align-items:center;min-width:0;font:600 clamp(23px,3cqi,33px)/1.1 var(--heading-font);letter-spacing:-.03em;overflow-wrap:anywhere}
+.opening-info .player-jersey {width:clamp(40px,5.4cqi,60px);flex:none;filter:drop-shadow(0 3px 2px #59371e26)}
+.opening-info small {display:flex;align-items:center;gap:4px;margin-top:4px;color:var(--muted);font:500 13px var(--body-font);letter-spacing:0}
+.opening-info .opening-rating {display:block;text-align:right;color:var(--ink);flex:none}
+.opening-message h2 {margin:0;font:600 clamp(24px,3cqi,34px)/1.1 var(--heading-font);letter-spacing:-.04em}
+.opening-message p {margin:8px 0 12px;color:var(--muted);font-size:15px;line-height:1.48;max-width:45ch}
+.opening-message a {display:inline-flex;gap:4px;align-items:center;color:var(--ink);font-size:14px;font-weight:650;padding:8px 0}
+.opening-message a:hover {text-decoration:underline}
+.opening-table {grid-area:1/2/3/3;width:100%;color:#987445;transform:rotate(-5deg)}
+@container home (max-width:640px){
+  .home-form-book .season-opener {grid-template-columns:1fr;gap:14px;padding:18px;background:linear-gradient(180deg,var(--panel) 45%,color-mix(in srgb,var(--kit) 6%,var(--panel)))}
+  .opening-table {grid-area:2/1;justify-self:center;width:min(65%,210px);transform:none}
+  .opening-info {padding-bottom:14px}
+  .opening-message {text-align:center}
+  .opening-message p {margin:6px auto;font-size:14px}
+}

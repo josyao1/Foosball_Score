@@ -38,7 +38,7 @@ import { TournamentGameScore } from "../components/TournamentGameScore";
 import { TournamentStart } from "../components/TournamentStart";
 import { isTournamentScheduled, localDateTime } from '../lib/tournamentSchedule';
 import { useTournamentClock } from '../lib/useTournamentClock';
-import { gameDate } from '../lib/time';
+import { gameDate, dateFormatter } from '../lib/time';
 import { entryForPlayer, liveGame, nextSeries, seriesLabel, startLabel, waitingOpponents } from '../lib/tournamentView';
 import "./tournaments.css";
 
@@ -311,6 +311,24 @@ function matchups(matches: Match[]) {
   return { items: [...ready, ...live], ready: ready.length, live: live.length };
 }
 
+const cupMonth=dateFormatter({month:'short'});
+const cupDay=dateFormatter({day:'numeric'});
+const cupYear=dateFormatter({year:'numeric'});
+
+function FinalResult({final,t}:{final:Match;t:Tournament}) {
+  const runner=t.entries.find(e=>e.id===final.loser);
+  if(!runner)return null;
+  if(final.forfeit)return <small>Final by forfeit · vs {runner.name}</small>;
+  if(final.best>1){
+    const [won,lost]=final.a===final.winner?final.wins:[...final.wins].reverse();
+    return <small>Final series <b>{won}–{lost}</b> vs {runner.name}</small>;
+  }
+  const game=final.games.at(-1);
+  if(!game)return null;
+  const {a,b}=gameScore(game);
+  return <small>Final <b>{Math.max(a,b)}–{Math.min(a,b)}</b> vs {runner.name}</small>;
+}
+
 function Cards({ items, now, playerId }: { items: DrawSummary[]; now: number; playerId?: string }) {
   return items.map(({ t, matches, champion, fixtures, entry, eliminated }) => {
     const played = matches.filter(m => !m.bye);
@@ -319,29 +337,45 @@ function Cards({ items, now, playerId }: { items: DrawSummary[]; now: number; pl
     const mine = entry && fixtures.items.find(m =>
       (m.a === entry.id || m.b === entry.id) && liveGame(m)?.tournament?.out !== playerId);
     const winner = t.entries.find(e => e.id === champion);
+    const format=<>{t.entries.length} {t.doubles ? "teams" : "players"} · {t.double ? "Double" : "Single"} elimination</>;
+    const start=t.starts_at;
+    if(winner || (scheduled && start)){
+      const final=matches.at(-1);
+      return <Link className={'cup-card cup-ticket '+(winner?'cup-finished':'cup-upcoming')} key={t.id} to={'/tournaments/'+t.id}>
+        <span className="cup-stub" aria-hidden="true">
+          {winner?<img src="/tournament-cup.svg" alt=""/>:start&&<>
+            <b>{cupMonth(start)}</b><strong>{cupDay(start)}</strong><span>{cupYear(start)}</span>
+          </>}
+        </span>
+        <div className="cup-ticket-body">
+          <div className="cup-ticket-name">
+            <h3>{t.name}</h3>
+            <small>{format}{winner&&<> · {gameDate(start??t.created)}</>}</small>
+          </div>
+          {winner ? <div className="cup-result">
+            <span><small>{t.doubles?'Champions':'Champion'}</small> <Person entry={winner}/></span>
+            {final&&<FinalResult final={final} t={t}/>}
+          </div>:start&&<TournamentStart value={start} ticket/>}
+        </div>
+        <ChevronRight size={18} aria-hidden="true"/>
+      </Link>;
+    }
     return <Link className={`cup-card${t.double ? " is-double" : ""}`} key={t.id} to={"/tournaments/" + t.id}>
       <div>
         <div className="cup-card-title"><h3>{t.name}</h3><ChevronRight aria-hidden="true"/></div>
-        {scheduled && <TournamentStart value={t.starts_at!}/>}
-        <small>
-          {t.entries.length} {t.doubles ? "teams" : "players"} · {t.double ? "Double" : "Single"} elimination
-          {!scheduled && <> · {gameDate(t.starts_at ?? t.created)}</>}
-        </small>
-        {winner ? <span className="cup-person"><Trophy size={18}/> {t.doubles ? "Champions" : "Champion"} <Person entry={winner}/></span>
-          : !scheduled && <>
-            {mine && <div className="cup-preview">
-              <small>{liveGame(mine) && "Live · "}{roundLabel(mine.round)}{mine.best > 1 && ' · ' + seriesLabel(mine)}</small>
-              <Pair t={t} m={mine}/>
-            </div>}
-            <span className="cup-progress">
-              {eliminated && <span className="cup-eliminated">Eliminated</span>}
-              <span className="cup-series-track" role="progressbar" aria-label="Completed series"
-                aria-valuenow={done} aria-valuemax={played.length}>
-                {played.map((m, i) => <span key={m.id} className={i < done ? 'complete' : undefined}/>)}
-              </span>
-              <small>{done}/{played.length} series</small>
-            </span>
-          </>}
+        <small>{format} · {gameDate(start ?? t.created)}</small>
+        {mine && <div className="cup-preview">
+          <small>{liveGame(mine) && "Live · "}{roundLabel(mine.round)}{mine.best > 1 && ' · ' + seriesLabel(mine)}</small>
+          <Pair t={t} m={mine}/>
+        </div>}
+        <span className="cup-progress">
+          {eliminated && <span className="cup-eliminated">Eliminated</span>}
+          <span className="cup-series-track" role="progressbar" aria-label="Completed series"
+            aria-valuenow={done} aria-valuemax={played.length}>
+            {played.map((m, i) => <span key={m.id} className={i < done ? 'complete' : undefined}/>)}
+          </span>
+          <small>{done}/{played.length} series</small>
+        </span>
       </div>
     </Link>;
   });

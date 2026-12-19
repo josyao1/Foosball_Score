@@ -213,7 +213,9 @@ it('separates scheduled draws and moves them to Active when due without a reload
   const section = (name: string) => within(screen.getByRole('heading', {name}).closest('section')!);
   expect(section('Scheduled tournaments 1').getByRole('link', {name:/Later/})).toBeTruthy();
   const scheduled = section('Scheduled tournaments 1').getByRole('link',{name:/Later/});
-  expect(scheduled.textContent).toContain('Dec 10, 2026 · 10:01 AM PST');
+  expect(scheduled.textContent).toContain('Thursday · 10:01 AM PST');
+  expect(within(scheduled).getByLabelText('Dec 10, 2026 · 10:01 AM PST')).toBeTruthy();
+  expect(within(scheduled).getByRole('timer').textContent).toContain('00:01:00');
   expect(scheduled.textContent).not.toContain('Dec 1, 2026');
   expect(screen.getByRole('button',{name:'Up next 1 game ready View all'})).toBeTruthy();
   expect(section('Active tournaments 1').queryByRole('link', {name:/Later/})).toBeNull();
@@ -505,7 +507,7 @@ it('shows a countdown only in the last 24 hours, alongside the scheduled time', 
   expect(screen.queryByRole('timer')).toBeNull();
   act(()=>vi.advanceTimersByTime(1000));
   expect(screen.getByRole('timer').textContent).toContain('24:00:00');
-  expect(screen.getByRole('link',{name:/Tomorrow/}).textContent).toContain('Dec 11, 2026 · 10:00 AM PST');
+  expect(within(screen.getByRole('link',{name:/Tomorrow/})).getByLabelText('Dec 11, 2026 · 10:00 AM PST')).toBeTruthy();
   act(()=>vi.advanceTimersByTime(1000));
   expect(screen.getByRole('timer').textContent).toContain('23:59:59');
   expect(state.saveTournament).not.toHaveBeenCalled();
@@ -575,4 +577,15 @@ it('lets one teammate sit out from Up next, preserving the seeded pair and marki
   cleanup();
   show('/tournaments/Pairs');
   expect(within(screen.getByLabelText('Tournament bracket')).getByText('Game 1 · Aiden out')).toBeTruthy();
+});
+
+it('lists the champion first in a reversed final, and never invents a forfeit score',()=>{
+  state.tournaments=[draw('Cup'),{...draw('Forfeit'),forfeits:{'W1-0':'a'}}];
+  state.games=[{id:'g',rivalry_id:'r',revision:1,started_at:'2026-12-10T18:00:00Z',ended_at:'2026-12-10T18:04:00Z',goals:[],
+    tournament:{id:'Cup',match:'W1-0',a:'b',b:'a',number:1,start:{a:8,b:10}}}];
+  show();
+  const cup=screen.getByRole('link',{name:/Cup/});
+  expect(cup.textContent).toContain('Josh');
+  expect(cup.textContent).toContain('Final 10–8 vs Chris');
+  expect(screen.getByRole('link',{name:/Forfeit/}).textContent).toContain('Final by forfeit · vs Josh');
 });

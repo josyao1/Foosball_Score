@@ -123,3 +123,34 @@ it('shows Wrapped for exactly the first 12 days of Season 1 in Pacific time',()=
     expect(link()).toBeNull();
   } finally {state.games=games;}
 });
+
+it('clears the opening week at midnight Pacific and fills each feed with Season 1 finishes only',()=>{
+ const old={...games[0],id:'dec',started_at:'2027-01-01T07:49:00Z',ended_at:'2027-01-01T07:59:59Z'};
+ const crossing={...games[0],id:'jan',started_at:'2027-01-01T07:55:00Z',ended_at:'2027-01-01T08:01:00Z'};
+ state.games=[old,crossing];
+ try{
+   vi.setSystemTime(new Date(old.ended_at));
+   selectProfile('ada');
+   render(<MemoryRouter><Dashboard/></MemoryRouter>);
+   expect(screen.getByRole('region',{name:'Your recent games'})).toBeTruthy();
+   act(()=>vi.advanceTimersByTime(1000));
+   expect(screen.getByText('Ready for kickoff')).toBeTruthy();
+   expect(screen.getByRole('link',{name:/1300 Starting Elo/})).toBeTruthy();
+   expect(screen.queryByRole('region',{name:'Your recent games'})).toBeNull();
+   expect(screen.queryByRole('region',{name:'Around the table'})).toBeNull();
+   act(()=>selectProfile(null));
+   expect(screen.queryByRole('region',{name:'Game of the week'})).toBeNull();
+   act(()=>vi.advanceTimersByTime(60000));
+   expect(screen.getByRole('link',{name:'View game'}).getAttribute('href')).toBe('/game/jan');
+   act(()=>selectProfile('cy'));
+   expect(screen.getByText('Ready for kickoff')).toBeTruthy();
+   const activity=screen.getByRole('region',{name:'Around the table'});
+   expect(within(activity).getAllByRole('listitem')).toHaveLength(1);
+   act(()=>selectProfile('ada'));
+   expect(screen.queryByText('Ready for kickoff')).toBeNull();
+   expect(screen.getByLabelText('Weekly record').textContent).toContain('1W–0L');
+   const recent=screen.getByRole('region',{name:'Your recent games'});
+   expect(within(recent).getByRole('link').getAttribute('href')).toBe('/game/jan');
+   expect(screen.getByTitle('20 recorded career goals')).toBeTruthy();
+ }finally{state.games=games;}
+});

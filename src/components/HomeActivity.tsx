@@ -1,3 +1,4 @@
+import { SEASON_ONE_START } from '../lib/seasons';
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -14,7 +15,9 @@ export function HomeActivity({games,rivalries,now,impacts,ranks}:{ranks?:Readonl
   const {entries,annotations}=useMemo(()=>{
     const parents=rivalries.filter(r=>!r.deleted_at), ids=new Set(parents.map(r=>r.id));
     const finished=games.filter(g=>!g.deleted_at && g.ended_at && Date.parse(g.ended_at)<=now && ids.has(g.rivalry_id));
-    const entries=gameHistory(finished,parents,ranks).slice(0,5);
+    // Keep the career context for badge attribution, but show this season only.
+    const recent=now<SEASON_ONE_START ? finished : finished.filter(g=>Date.parse(g.ended_at!)>=SEASON_ONE_START);
+    const entries=gameHistory(recent,parents,ranks).slice(0,5);
     const unlocks=recentAchievements(playerPassports(finished,parents),now,Infinity);
     const annotations=new Map<string,ReactNode>();
     for(const {game} of entries) {

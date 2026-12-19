@@ -1,7 +1,9 @@
+import { dateFormatter, gameTime } from '../lib/time';
 import { CalendarClock, Timer } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { tournamentStartLabel } from '../lib/tournamentSchedule';
 
+const weekday = dateFormatter({weekday:'long'});
 const DAY = 24 * 60 * 60 * 1000;
 
 function remainingLabel(ms: number) {
@@ -11,7 +13,7 @@ function remainingLabel(ms: number) {
 }
 
 // Only the timestamp re-renders each second. The bracket keeps its start-only clock.
-export function TournamentStart({ value, detail = false }: { value: string; detail?: boolean }) {
+export function TournamentStart({ value, detail = false, ticket = false }: { value: string; detail?: boolean; ticket?: boolean }) {
   const start = Date.parse(value);
   const [now, setNow] = useState(Date.now);
   const remaining = start - now;
@@ -41,8 +43,10 @@ export function TournamentStart({ value, detail = false }: { value: string; deta
   const countdown = remaining > 0 && remaining <= DAY;
   return <span className={detail ? 'cup-scheduled cup-empty' : 'cup-scheduled'}>
     <span className="cup-start-date">
-      <CalendarClock size={16} aria-hidden="true"/>
-      <time dateTime={value}>{!countdown && 'Starts '}{tournamentStartLabel(value)}</time>
+      {!ticket && <CalendarClock size={16} aria-hidden="true"/>}
+      <time dateTime={value} aria-label={ticket?tournamentStartLabel(value):undefined}>{!ticket
+        ? <>{!countdown && 'Starts '}{tournamentStartLabel(value)}</>
+        : <>{weekday(value)} · {gameTime(value)}</>}</time>
     </span>
     {countdown && <span className="cup-countdown" role="timer" aria-label="Time until tournament starts">
       <Timer size={14} aria-hidden="true"/>Starts in <b>{remainingLabel(remaining)}</b>

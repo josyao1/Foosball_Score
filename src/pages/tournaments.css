@@ -1167,3 +1167,45 @@ html[data-design] dialog.cup-editor {
 @media(max-width:380px){
   .cup-lineup-pair button { grid-template-columns:minmax(0,1fr); justify-items:center; text-align:center; padding:8px 4px; }
 }
+
+/* Scheduled and completed brackets share the same ticket edge. */
+.cup .cup-ticket {
+  --accent:#21594f;--wash:#deebe1;
+  padding:0 16px 0 0;gap:18px;container:cup-ticket / inline-size;
+  background:linear-gradient(105deg,color-mix(in srgb,var(--wash) 40%,var(--panel)),var(--panel) 55%);
+}
+.cup .cup-finished {--accent:#83540e;--wash:#f9e5b6}
+.cup-ticket .cup-stub {
+  align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  flex:none;width:88px;padding:12px 0;border-right:1px dashed color-mix(in srgb,var(--accent) 46%,transparent);
+  color:var(--accent);background:repeating-linear-gradient(120deg,#44251406 0 1px,transparent 1px 6px),var(--wash);
+  box-shadow:inset 4px 0 var(--accent);
+}
+.cup-stub b {font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+.cup-stub strong {font:650 33px/1.1 var(--heading-font)}
+.cup-stub span {font-size:12px;font-variant-numeric:tabular-nums}
+.cup-stub img {width:48px;filter:drop-shadow(0 3px 3px #6c410f23)}
+.cup-ticket > svg {flex:none}
+.cup-ticket .cup-ticket-body {padding:16px 0;flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+.cup-ticket-name,.cup-result {display:grid;gap:5px;min-width:0}
+.cup-ticket .cup-scheduled,.cup-result {justify-items:end;align-items:flex-end;flex-direction:column;color:var(--accent);font-weight:650;text-align:right}
+.cup-result>span {display:flex;align-items:center;gap:10px}
+.cup-result>span small,.cup-result b {font-weight:700;color:var(--accent)}
+.cup-result .cup-person {gap:6px;color:var(--text)}
+.cup-result .player-jersey {width:28px}
+.cup-ticket:hover {border-color:var(--accent)}
+@container cup-ticket (max-width:680px){
+  .cup-ticket .cup-ticket-body {flex-direction:column;align-items:stretch;gap:8px;padding:13px 0}
+  .cup-ticket .cup-scheduled,.cup-result {align-items:flex-start;justify-items:start;text-align:left;flex-direction:row}
+  .cup-ticket h3 {font-size:17px}
+  .cup-ticket-name small,.cup-result small {font-size:12px}
+  .cup-result {gap:4px;border-top:1px dashed var(--line);padding-top:7px}
+  .cup-result>span {gap:7px;font-size:14px}
+  .cup-result .cup-person .player-jersey {width:23px}
+}
+@media(max-width:750px){
+ .cup .cup-ticket {padding-right:8px;gap:10px}
+ .cup-ticket .cup-stub {width:60px}
+ .cup-stub img {width:37px}
+ .cup-stub strong {font-size:28px}
+}

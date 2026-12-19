@@ -1,3 +1,4 @@
+import { SEASON_ONE_START } from '../lib/seasons';
 import { idleMinutes, readBatch, scoringKey } from '../lib/scoringSession';
 import { HomeTournaments } from '../components/HomeTournaments';
 import { useMemo, useState } from 'react';
@@ -28,7 +29,7 @@ const homeDate=dateFormatter({weekday:'long',month:'long',day:'numeric'});
 export function Dashboard() {
   const { games, allGames, rivalries, players } = useStore();
   const { rows, impacts } = useElo('all');
-  const feature = useWeeklyFeature();
+  const feature = useWeeklyFeature(SEASON_ONE_START);
   const profile = useProfile();
   const player=allPlayers(rivalries,players).find(p=>matchesProfile(p,profile));
   const now=feature.now;
@@ -39,7 +40,8 @@ export function Dashboard() {
     const rivalry = rivalries.find(r => r.id === game.rivalry_id && !r.deleted_at);
     return rivalry ? [{game, rivalry}] : [];
   });
-  const activity=<HomeActivity ranks={ranks} impacts={impacts} games={games} rivalries={rivalries} now={now}/>;
+  const quiet=now>=SEASON_ONE_START && !games.some(g=>!g.deleted_at && g.ended_at && Date.parse(g.ended_at)>=SEASON_ONE_START && Date.parse(g.ended_at)<=now);
+  const activity=quiet?null:<HomeActivity ranks={ranks} impacts={impacts} games={games} rivalries={rivalries} now={now}/>;
   const liveGames = live.length > 0 && <section className="home-live" aria-label="Live games">{live.map(({game,rivalry}) => {
       const s = gameScore(game), [black,white] = kitOrder(game);
       const idle = idleMinutes(game,now);
@@ -64,13 +66,13 @@ export function Dashboard() {
     <HomeTournaments/>
     <HomePersonal liveGames={liveGames} eloRows={rows} weekStart={leaderPeriodStart('week',now)} now={now}
       weeklyGame={feature.settings.enabled ? feature.best : null} rank={feature.bestRank} activity={player?activity:null}/>
-    {!player && <div className="home-league-section">
+    {!player && !quiet && <div className="home-league-section">
       <div className={`home-briefing-grid${feature.settings.enabled ? ' has-weekly' : ''}`}>
         <HomeWeeklyGame feature={feature}/>
         {activity}
       </div>
     </div>}
-    {!games.length && <p className="home-first-game">Choose <strong>New game</strong> to start scoring.</p>}
+    {!quiet && !games.length && <p className="home-first-game">Choose <strong>New game</strong> to start scoring.</p>}
     {creating && <NewGameDialog onClose={() => setCreating(false)}/>}
   </div>;
 }

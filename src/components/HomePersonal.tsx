@@ -1,3 +1,4 @@
+import { SEASON_ONE_START } from '../lib/seasons';
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Star, UserRound } from 'lucide-react';
@@ -112,14 +113,38 @@ export function HomePersonal({ weekStart, now, eloRows, weeklyGame, rank, activi
   const selected = useProfile();
   const player = allPlayers(rivalries, players).find(p => matchesProfile(p, selected));
   const kit = usePlayerAppearance(player?.name ?? '');
-  const results=useMemo(()=>player ? personalResults(games,rivalries,player.id,now):[],[games,rivalries,player?.id,now]);
-  const rating=eloRows.find(row=>row.player.id===player?.id);
+  const career=useMemo(()=>player ? personalResults(games,rivalries,player.id,now):[],[games,rivalries,player?.id,now]);
+  const seasonOne=now>=SEASON_ONE_START;
+  const results=useMemo(()=>seasonOne ? career.filter(r=>Date.parse(r.game.ended_at!)>=SEASON_ONE_START) : career,[career,seasonOne]);
+  const row=eloRows.find(row=>row.player.id===player?.id);
+  // Only the opening week overlaps Season 0. Never count the reset itself as movement.
+  const rating=seasonOne && weekStart<SEASON_ONE_START && row?.season0
+    ? {...row,weekDelta:row.rating-row.season0.opening} : row;
   const book=useMemo(()=>formBook(results,player?.id??'',rating?.history??[],rating?.season0),[results,player?.id,rating]);
   if (!player) return <><section className="home-personal home-profile-prompt" aria-label="Your home">
     <UserRound size={26} aria-hidden="true"/>
     <div><h2>Your stats</h2><p>Select your player for your weekly record, milestones and rankings.</p></div>
     <button className="button secondary" onClick={openProfilePicker}>Choose your player <ArrowUpRight size={16}/></button>
   </section>{liveGames}</>;
+  if(seasonOne && !results.length)return <section className="home-form-book" aria-label="Your home" style={{'--kit':kit.color} as CSSProperties}>
+    <div className="sheet season-opener">
+      <div className="opening-info">
+        <Link className="opening-player" to="/profile">
+          <PlayerJersey name={player.name} decorative/>
+          <span>{player.name} <small>Season 1</small></span>
+        </Link>
+        {rating?.season0 && <Link className="opening-rating" to="/elo?mode=all">{rating.season0.opening} <small>Starting Elo <ArrowUpRight size={13}/></small></Link>}
+      </div>
+      <section className="opening-message" aria-label="Your recent trends">
+        <h2>Ready for kickoff</h2>
+        <p>Play your first game of Season 1 to see your trends and recent results.</p>
+        <Link to={'/players/'+encodeURIComponent(player.id)+'/games'}>Game history <ArrowUpRight size={15}/></Link>
+      </section>
+      <OpeningTable/>
+    </div>
+    {liveGames}
+    {activity}
+  </section>;
   const weekly = results.filter(r => Date.parse(r.game.ended_at!) >= weekStart);
   // Career and weekly totals must use the same attribution rules as player passports,
   // including fractional credit for historic team goals without a saved lineup.
@@ -127,7 +152,7 @@ export function HomePersonal({ weekStart, now, eloRows, weeklyGame, rank, activi
     total + game.goals.reduce((count, goal) =>
       count + (goal.actor_side === side && !goal.flags.includes('own_goal') ? goalCredit(goal, rivalry, player.id) : 0), 0), 0));
   const goals = creditedGoals(weekly);
-  const careerGoals = creditedGoals(results);
+  const careerGoals = creditedGoals(career);
   const next=(Math.floor(careerGoals/100)+1)*100;
   const latest=results[0];
   return <section className="home-form-book" aria-label="Your home" style={{'--kit':kit.color} as CSSProperties}>
@@ -151,4 +176,24 @@ export function HomePersonal({ weekStart, now, eloRows, weeklyGame, rank, activi
       {activity}
     </div>
   </section>;
+}
+
+function OpeningTable(){
+  return <svg className="opening-table" viewBox="0 0 320 158" aria-hidden="true">
+    <g fill="none" stroke="currentColor" strokeWidth="1.5" opacity=".46">
+      <rect x="10" y="10" width="300" height="138" rx="8"/>
+      <path d="M160 10v138M10 42h49v74H10m300 0h-49V42h49M10 56H3v46h7m300 0h7V56h-7"/>
+      <circle cx="160" cy="79" r="27"/>
+    </g>
+    {[3,2,3,5,5,3,2,3].map((count,i)=><g key={i} transform={'translate('+(31+i*37)+' 0)'}>
+      <path d="M0 2v154" stroke="currentColor" strokeWidth="3" opacity=".5"/>
+      {Array.from({length:count},(_,j)=><g key={j} transform={'translate(0 '+(79+(j-(count-1)/2)*(count===2?57:count===3?41:25))+')'}
+        fill={[0,1,3,5].includes(i)?'var(--ink)':'#ae7328'}>
+        <rect x="-7" y="-5" width="14" height="10" rx="2"/>
+        <circle r="4" stroke="var(--panel)" strokeWidth="1.2"/>
+      </g>)}
+    </g>)}
+    <circle cx="160" cy="81" r="7" fill="#4a260d" opacity=".22"/>
+    <circle cx="160" cy="79" r="6.5" fill="#fffdf6" stroke="#93692d"/>
+  </svg>
 }

@@ -79,10 +79,10 @@ export function validateWeeklySettings(settings: WeeklySettings) {
   if ((settings.rivalry_id || settings.game_id) && !settings.override_week) throw new Error('Weekly picks need a league week.');
 }
 
-export function weeklyFeature(games: Game[], rivalries: Rivalry[], settings = DEFAULT_WEEKLY_SETTINGS, now = Date.now()) {
+export function weeklyFeature(games: Game[], rivalries: Rivalry[], settings = DEFAULT_WEEKLY_SETTINGS, now = Date.now(), pickFrom = -Infinity) {
   const week = leagueWeek(now, settings.weekday);
   const classics = rankedClassics(games.filter(g => g.ended_at && Date.parse(g.ended_at) <= now), rivalries);
-  const weekGames = classics.filter(entry => Date.parse(entry.game.ended_at!) >= week.start && Date.parse(entry.game.ended_at!) < week.end);
+  const weekGames = classics.filter(entry => Date.parse(entry.game.ended_at!) >= Math.max(week.start,pickFrom) && Date.parse(entry.game.ended_at!) < week.end);
   const overrides = settings.override_week === week.overrideKey;
   const best = (overrides && settings.game_id ? weekGames.find(e => e.game.id === settings.game_id) : undefined) ?? weekGames.at(0) ?? null;
   const bestRank = best ? classics.indexOf(best) + 1 : undefined;
