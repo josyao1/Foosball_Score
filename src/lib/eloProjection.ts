@@ -9,14 +9,12 @@ export function projectMatchElo(fit:ReturnType<typeof eloRatings>['fit']|HybridE
  const ids=[...aIds,...bIds],indices=ids.map(id=>fit.roster.findIndex(p=>p.id===id));
  if(!aIds.length||!bIds.length||aIds.length>2||bIds.length>2||new Set(ids).size!==ids.length||indices.some(i=>i<0)||[aMargin,bMargin].some(m=>!Number.isFinite(m)||m<2))return null;
  if('model' in fit && fit.model==='hybrid') {
-  const first=standardEloUpdate(fit.ratings,aIds,bIds,1,aMargin);
-  if(!first)return null;
-  const scenario=(outcome:number,margin:number)=>{
-    const next=standardEloUpdate(fit.ratings,aIds,bIds,outcome,margin);
-    return next!.changes.map(c=>({before:c.before,after:c.after,delta:c.delta}));
-  };
+  const first=standardEloUpdate(fit.ratings,aIds,bIds,1,aMargin,fit.doublesHistory);
+  const second=standardEloUpdate(fit.ratings,aIds,bIds,0,bMargin,fit.doublesHistory);
+  if(!first||!second)return null;
+  const scenario=(result:typeof first)=>result.changes.map(({before,after,delta})=>({before,after,delta}));
   return {expected:first.expected,marginWeight:first.marginMultiplier,
-    leftWins:scenario(1,aMargin),rightWins:scenario(0,bMargin)};
+    leftWins:scenario(first),rightWins:scenario(second)};
  }
  const members=indices.map((index,i)=>({index,coefficient:i<aIds.length?1/aIds.length:-1/bIds.length}));
  const offset=ELO_RULES.handicap*(aIds.length-bIds.length)/RATING_SCALE;

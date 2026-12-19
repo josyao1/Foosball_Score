@@ -9,7 +9,8 @@ export const ELO_MODES: {id:EloMode;label:string}[]=[{id:'all',label:'All games'
 export const ELO_RULES={initial:1500,handicap:100,priorSigma:200,teamWeight:.5,unevenWeight:.25} as const;
 export type FormatRecord={played:number;wins:number;losses:number;draws:number};
 export type EloChange={player:Player;side:Side;before:number;after:number;delta:number;expected:number};
-export type EloGame={game:Game;rivalry:Rivalry;changes:EloChange[];marginMultiplier:number;method?:'legacy'|'standard'};
+export type EloGame={game:Game;rivalry:Rivalry;changes:EloChange[];marginMultiplier:number;method?:'legacy'|'standard';
+  doubles?:{baseExpected:number;meetings:number}};
 export type EloPoint={gameId:string;at:string;before:number;rating:number;delta:number;participated:boolean};
 export type EloRow={season0?:SeasonRating;player:Player;rating:number;rank:number|null;played:number;wins:number;losses:number;draws:number;peak:number;weekDelta:number;weekGames:number;history:EloPoint[];records:{singles:FormatRecord;doubles:FormatRecord;uneven:FormatRecord}};
 export const eloNumber=(n:number)=>n.toFixed(1);

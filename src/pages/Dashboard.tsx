@@ -26,7 +26,7 @@ const homeDate=dateFormatter({weekday:'long',month:'long',day:'numeric'});
 
 export function Dashboard() {
   const { games, allGames, rivalries, players } = useStore();
-  const { rows, impacts } = useElo();
+  const { rows, impacts } = useElo('all');
   const feature = useWeeklyFeature();
   const profile = useProfile();
   const hasPlayer=allPlayers(rivalries,players).some(p=>matchesProfile(p,profile));

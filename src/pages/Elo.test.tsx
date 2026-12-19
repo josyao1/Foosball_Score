@@ -61,7 +61,7 @@ it('refreshes weekly changes at the next Pacific Monday without resetting Elo',(
 });
 it('shows an empty league safely and ignores unknown mode parameters',()=>{
  fixture.games=[];render(<MemoryRouter initialEntries={['/elo?mode=bogus']}><Elo/></MemoryRouter>);
- expect(screen.getByRole('button',{name:'Solo · 1v1'}).getAttribute('aria-pressed')).toBe('true');
+ expect(screen.getByRole('button',{name:'All games'}).getAttribute('aria-pressed')).toBe('true');
  expect(within(screen.getByRole('table')).queryAllByRole('button')).toHaveLength(0);
  expect(screen.getByText(/No players have qualified/)).toBeTruthy();
 });
@@ -89,13 +89,15 @@ it('shows indirect weekly movement in the ranking cell, even with no new persona
 });
 it('links weekly impact games and switches them with the rating format',()=>{
  render(<StrictMode><MemoryRouter><Elo/></MemoryRouter></StrictMode>);
- fireEvent.click(screen.getByRole('button',{name:'All games'}));
+ expect(screen.getByRole('button',{name:'All games'}).getAttribute('aria-pressed')).toBe('true');
  const section=within(screen.getByRole('region',{name:'Biggest swings this week'}));
  expect(section.getAllByRole('link')).toHaveLength(2);
  expect(section.getAllByRole('link').map(link=>link.getAttribute('href')).sort()).toEqual(['/game/solo','/game/team']);
  fireEvent.click(screen.getByRole('button',{name:'Solo · 1v1'}));
  expect(section.getAllByRole('link')).toHaveLength(1);
  expect(section.getByRole('link').getAttribute('href')).toBe('/game/solo');
+ fireEvent.click(screen.getByRole('button',{name:'All games'}));
+ expect(section.getAllByRole('link')).toHaveLength(2);
  act(()=>{vi.setSystemTime(new Date('2026-12-07T08:00:00Z'));vi.advanceTimersByTime(60000);});
  expect(section.queryAllByRole('link')).toHaveLength(0);
  expect(section.getByText('No rating-changing games this week.')).toBeTruthy();
@@ -107,7 +109,7 @@ it('defaults to the viewed player’s games before limiting history and resets o
   fixture.rivalries.push({id:'cb',player_a:'Chris',player_b:'Brooks',created_at:''});
   const personal=fixture.games[0];
   fixture.games=[...previousTeamGames(9),personal,...Array.from({length:9},(_,i)=>({...personal,id:`indirect-${i}`,rivalry_id:'cb',started_at:`2026-12-02T10:${String(i).padStart(2,'0')}:00Z`,ended_at:`2026-12-02T10:${String(i).padStart(2,'0')}:59Z`}))];
-  render(<MemoryRouter><Elo/></MemoryRouter>);
+  render(<MemoryRouter initialEntries={['/elo?mode=solo']}><Elo/></MemoryRouter>);
   const open=()=>fireEvent.click(within(screen.getByRole('table')).getByRole('button',{name:/josh/i}));
   open();
   let dialog=within(screen.getByRole('dialog',{name:'Josh · Elo'}));
@@ -176,7 +178,7 @@ it('qualifies a player at ten completed games across formats',()=>{
 
 it('tracks the nearest Elo change by mouse, captured touch and keyboard from a rating cell',()=>{
  fixture.games.push(...previousTeamGames(8));
- render(<MemoryRouter><Elo/></MemoryRouter>);
+ render(<MemoryRouter initialEntries={['/elo?mode=solo']}><Elo/></MemoryRouter>);
  fireEvent.click(screen.getByRole('table').querySelector('.elo-rating')!);
  const chart=screen.getByRole('slider',{name:'Explore Elo history'});
  vi.spyOn(chart,'getBoundingClientRect').mockReturnValue(new DOMRect(40,0,320,104));
@@ -215,8 +217,8 @@ it('shows all three projected ratings and retires the strip at midnight without 
     const dialog=screen.getByRole('dialog');
     expect(within(dialog).getAllByRole('row')).toHaveLength(4);
     expect(dialog.textContent).not.toContain('Andrew');
-    const solo=within(dialog).getAllByRole('row')[1];
-    const opening=within(solo).getAllByRole('cell')[2].textContent;
+    const overall=within(dialog).getByRole('row',{name:/All games/});
+    const opening=within(overall).getAllByRole('cell')[2].textContent;
     act(()=>{vi.advanceTimersByTime(1000);});
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.queryByText('Learn more')).toBeNull();

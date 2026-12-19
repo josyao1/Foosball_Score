@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { HomePersonal, personalResults } from './HomePersonal';
+import { eloRatings, eloNumber } from '../lib/elo';
 import { useElo } from '../lib/useElo';
 import { OPEN_PROFILE_EVENT, selectProfile } from '../lib/profile';
 import type { Game, Player, Rivalry } from '../lib/types';
@@ -158,6 +159,17 @@ it('shows signed changes for the selected game on both charts and clears them on
  expect(rating.getAttribute('aria-valuetext')).toMatch(/−\d+\.\d Elo this game/);
  fireEvent.keyDown(rating,{key:'Escape'});
  expect(rating.getAttribute('aria-valuetext')).not.toContain('this game');
+});
+
+it('uses all games for both Elo readings, even when recent results are filtered to 1v1',()=>{
+ selectProfile('j');
+ state.games=[game('team','t',3,10),game('solo','s',8,10,'2026-11-16T19:00:00Z')];
+ render(<MemoryRouter><PersonalSummary/></MemoryRouter>);
+ const rating=eloRatings(state.games,state.rivalries,state.players,'all',now).rows.find(r=>r.player.id==='j')!;
+ const value=eloNumber(rating.rating);
+ fireEvent.click(screen.getByRole('button',{name:'1v1'}));
+ expect(screen.getByRole('link',{name:/Elo this week/}).textContent).toContain(value);
+ expect(screen.getByRole('slider',{name:/Overall Elo/}).getAttribute('aria-valuetext')).toContain(value+' Elo');
 });
 
 it('shows weekly Elo movement for the selected player and links to the rankings',()=>{

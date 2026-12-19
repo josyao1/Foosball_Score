@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { hybridEloRatings, standardEloUpdate, startingElo } from './hybridElo';
 import { projectLiveElo, projectSoloElo } from './eloProjection';
 import { weeklyImpactGames } from './elo';
+import { eloExplanation } from './eloExplanation';
 import type { EloCalibration, FrozenModeSnapshot } from './hybridEloTypes';
 import type { Game, Player, Rivalry } from './types';
 
@@ -51,6 +52,37 @@ const read=(games:Game[],mode:'all'|'solo'|'team'='all',rs:Rivalry[]=[ab,bc])=>
 const row=(data:ReturnType<typeof read>,id:string)=>data.rows.find(r=>r.player.id===id)!;
 
 describe('Hybrid Elo frozen calibration and game-time settlement',()=>{
+ it('weights the lower rating at 70% only in doubles and shares the swing equally',()=>{
+  const r={a:1800,b:1100,c:1450,d:1450};
+  const result=standardEloUpdate(r,['a','b'],['c','d'],1,8)!;
+  const expected=1/(1+10**((1450-1310)/400));
+  expect(result.expected).toBeCloseTo(expected,10);
+  expect(result.changes.map(c=>c.delta)).toEqual([1,1,-1,-1].map(sign=>sign*14*(1-expected)));
+  expect(standardEloUpdate(r,['a','b'],['c'],0,2)!.expected).toBeCloseTo(1/(1+10**(-100/400)),10);
+ });
+ it.each(['all','team'] as const)('uses only the last three exact pairings for %s, even after side or position swaps',mode=>{
+  const first=rivalry('first',['a','b'],['c','d']);
+  const reverse=rivalry('reverse',['d','c'],['b','a']);
+  const other=rivalry('other',['a','c'],['b','d']);
+  const rs=[first,reverse,other];
+  const games=[
+   match('1','first',10,4),match('2','reverse',10,5),match('3','first',4,10),
+   match('4','first',8,8),match('5','other',10,0),
+   {...match('6','first',10,0),deleted_at:date},
+  ];
+  const before=read([...games].reverse(),mode,rs);
+  const preview=projectLiveElo(before.fit,reverse,{a:0,b:0})!;
+  const base=standardEloUpdate(before.fit.ratings,['d','c'],['b','a'],1,5)!.expected;
+  expect(preview.expected).toBeCloseTo((4*base+2.5)/7,10);
+  expect(projectLiveElo(before.fit,first,{a:0,b:0})!.expected).toBeCloseTo(1-preview.expected,10);
+  expect(before.impacts.get('5')!.doubles?.meetings).toBe(0);
+  expect(before.impacts.get('2')!.doubles?.meetings).toBe(1);
+  const finish=read([...games,match('7','reverse',5,10)],mode,rs).impacts.get('7')!;
+  expect(finish.doubles?.meetings).toBe(3);
+  expect(eloExplanation(finish,'a')!.doubles!.baseExpected).toBeCloseTo(1-base,10);
+  expect(finish.changes.map(c=>c.after)).toEqual(preview.rightWins.map(c=>c.after));
+  expect(read(games,'solo',rs).impacts.size).toBe(0);
+ });
  it('preserves the old ratings, legacy history, peaks and game impacts exactly',()=>{
   const data=read([old]);
   expect(row(data,'a')).toMatchObject({rating:1600,peak:1600,played:1,wins:1});

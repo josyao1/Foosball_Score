@@ -13,9 +13,15 @@ snapshot followed by chronological, participant-only Elo updates.
 - Post-cutover: standard Elo formula `K × weight × (actual - expected)`
   with **K = 32**, the original score-margin multiplier (1×–2×), and
   original format weights (1v1 = 1, 2v2 = 0.5, uneven = 0.25).
-  Team strength is the players' mean, and an extra player is worth 100 Elo
-  in the expectation. Split each side's zero-sum swing evenly across members.
-- Only players in the game change Elo. New players start at 1500.
+  Uneven games use the pair's mean plus 100 Elo. Split each side's zero-sum
+  swing evenly across members.
+- In 2v2 each side uses 70% of its lower rating and 30% of its higher rating.
+  Blend the resulting Elo probability with the last three or fewer completed
+  post-cutover meetings between these exact pairs. Use
+  `(4 × probability + wins + 0.5 × draws) / (4 + meetings)`.
+  Lookup uses player IDs regardless of side and lineup order. Record the
+  outcome only after settlement. Live previews read the same history.
+- Only players in the game change Elo. New players default to 1200.
 - All, Solo, Team modes have distinct frozen starting ratings and independent
   post-cutover replay. Any player needs at least one 1v1 to enter a ranking.
 - Correcting/deleting **post-cutover** games deterministically replays later

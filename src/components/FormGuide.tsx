@@ -25,7 +25,7 @@ export function FormGuide({book,id}:{book:ReturnType<typeof formBook>;id:string}
   const metrics=[
     {key:'pace',label:'Scoring pace',digits:2,unit:' goals per minute',current:c.pace,
       prior:book.paceDelta===null?null:p.pace,delta:book.paceDelta,values:rolling.map(v=>v.pace)},
-    {key:'elo',label:'Elo',digits:1,unit:' Elo',current:book.elo,prior:book.before,
+    {key:'elo',label:'Overall Elo',digits:1,unit:' Elo',current:book.elo,prior:book.before,
       delta:book.eloDelta,values:rolling.map(v=>v.elo)}
   ];
   return <section className="guide" aria-label="Your recent trends">

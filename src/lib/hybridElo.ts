@@ -1,4 +1,5 @@
 import { seasonTransition } from './seasons';
+import { DoublesHistory } from './doublesElo';
 import { ELO_CALIBRATION } from './eloCalibration';
 import { weeklyMovers, ELO_RULES, eloMarginWeight, eloNumber, type EloMode, type EloRow, type EloGame, type EloChange, type FormatRecord } from './elo';
 import { probability, RATING_SCALE, type RatingEvidence } from './eloFit';
@@ -29,6 +30,7 @@ function addResult(record:FormatRecord,outcome:number) {
 }
 export type HybridEloFit={
   model:'hybrid';
+  doublesHistory:Pick<DoublesHistory,'predict'>;
   roster:Player[];
   ratings:Record<string,number>;
   values:number[];
@@ -38,13 +40,16 @@ export type HybridEloFit={
 /** One shared, immutable settlement rule for actual games AND hypothetical previews. */
 export function standardEloUpdate(
   ratings:Record<string,number>,aIds:string[],bIds:string[],outcome:number,margin:number,
+  history?:Pick<DoublesHistory,'predict'>,
 ) {
   const ids=[...aIds,...bIds];
   if(!aIds.length||!bIds.length||aIds.length>2||bIds.length>2 ||
     new Set(ids).size!==ids.length || ids.some(id=>!Number.isFinite(ratings[id])) ||
     !Number.isFinite(margin)||margin<0||![0,.5,1].includes(outcome))return null;
   const average=(members:string[])=>members.reduce((sum,id)=>sum+ratings[id],0)/members.length;
-  const expected=probability((average(aIds)-average(bIds)+
+  const doubles=aIds.length===2&&bIds.length===2
+    ? (history??new DoublesHistory()).predict(ratings,aIds,bIds) : undefined;
+  const expected=doubles?.expected??probability((average(aIds)-average(bIds)+
     ELO_RULES.handicap*(aIds.length-bIds.length))/RATING_SCALE);
   const formatWeight=aIds.length===1&&bIds.length===1?1:
     aIds.length===bIds.length?ELO_RULES.teamWeight:ELO_RULES.unevenWeight;
@@ -56,7 +61,7 @@ export function standardEloUpdate(
     ...bIds.map(id=>({id,side:'b' as const,before:ratings[id],
       after:ratings[id]-swing/bIds.length,delta:-swing/bIds.length,expected:1-expected})),
   ];
-  return {expected,marginMultiplier,formatWeight,changes};
+  return {expected,marginMultiplier,formatWeight,changes,doubles};
 }
 /**
  * The 254 pre-cutover games and their Bradley–Terry results are stored as a
@@ -126,6 +131,7 @@ export function hybridEloRatings(
     .sort((a,b)=>Date.parse(a.ended_at!)-Date.parse(b.ended_at!)||
       Date.parse(a.started_at)-Date.parse(b.started_at)||a.id.localeCompare(b.id));
   const advanceSeason=seasonTransition([...rowById.values()]);
+  const doublesHistory=new DoublesHistory();
   for(const game of post) {
     advanceSeason(Date.parse(game.ended_at!));
     const rivalry=parents.get(game.rivalry_id)!;
@@ -136,9 +142,10 @@ export function hybridEloRatings(
     for(const player of b)addResult(rowById.get(player.id)!.records[format],1-outcome);
     if(mode==='solo'&&format!=='singles'||mode==='team'&&format==='singles')continue;
     const current=Object.fromEntries([...rowById].map(([id,row])=>[id,row.rating]));
-    const update=standardEloUpdate(current,a.map(p=>p.id),b.map(p=>p.id),
-      outcome,Math.abs(s.a-s.b));
+    const aIds=a.map(p=>p.id),bIds=b.map(p=>p.id);
+    const update=standardEloUpdate(current,aIds,bIds,outcome,Math.abs(s.a-s.b),doublesHistory);
     if(!update)continue;
+    if(update.doubles)doublesHistory.record(aIds,bIds,outcome);
     gameCount++;
     const changes:EloChange[]=[];
     for(const change of update.changes) {
@@ -154,7 +161,7 @@ export function hybridEloRatings(
       changes.push({player:row.player,side:change.side,before:change.before,after:change.after,
         delta:change.delta,expected:change.expected});
     }
-    impacts.set(game.id,{game,rivalry,changes,marginMultiplier:update.marginMultiplier,method:'standard'});
+    impacts.set(game.id,{game,rivalry,changes,marginMultiplier:update.marginMultiplier,method:'standard',doubles:update.doubles});
   }
   advanceSeason(now);
   const rows=[...rowById.values()].filter(row=>row.records.singles.played>0)
@@ -164,7 +171,7 @@ export function hybridEloRatings(
   rows.forEach((row,i)=>{row.rank=row.played?
     i>0&&eloNumber(rows[i-1].rating)===eloNumber(row.rating)?rows[i-1].rank:i+1:null;});
   const allRows=[...rowById.values()];
-  const fit:HybridEloFit={model:'hybrid',roster,cutoff:calibration.cutoff,
+  const fit:HybridEloFit={model:'hybrid',roster,cutoff:calibration.cutoff,doublesHistory,
     ratings:Object.fromEntries(allRows.map(row=>[row.player.id,row.rating])),
     values:roster.map(player=>(rowById.get(player.id)!.rating-ELO_RULES.initial)/RATING_SCALE),
     evidence:[]};
