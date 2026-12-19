@@ -23,7 +23,7 @@ export const changelog: ChangelogEntry[] = [
     id: 'seasons', date: '2026-12-17',
     title: 'Season 1 starts January 11',
     bullets: [
-      'At midnight Pacific on January 11, 2027, higher ratings take a bigger cut. Open Elo to preview your starting rating and the league standings for Solo, Team and All games.',
+      'At midnight Pacific on January 11, 2027, Andrew starts at 1,650 Elo, everyone else in D1 at 1,500 and D2 at 1,300. Open Elo to preview the Solo, Team and All games standings.',
       'Division records, win rates and all D2 promotion credits start fresh. Switch to Season 0 on Elo or Divisions to see the final standings.',
       'Every game and career stat stays on the books. Find Season 0 Wrapped on Home for one week and in My profile anytime after launch.',
     ],

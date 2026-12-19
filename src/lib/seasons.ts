@@ -9,48 +9,23 @@ export const SEASON_ONE_START = Date.parse(SEASON_ONE_DAY + 'T00:00:00-08:00');
 export const seasonDaysLeft = (pacificDay: string) =>
   Math.max(0, (Date.parse(SEASON_ONE_DAY) - Date.parse(pacificDay)) / 86_400_000);
 
-export const seasonBands = {
-  floor: 1000,
-  middle: 1500,
-  upper: 1700,
-  d1: [12, 40, 75],
-  d2: [5, 10, 25],
-} as const;
+export const seasonOneElo = { d1: 1500, d2: 1300, andrew: 1650 } as const;
 
 export type SeasonRating = { closing: number; opening: number };
 type Standing = { player: Player; rating: number; played?: number };
 
-// Preview and settlement use the same board, including players below the
-// minimum game count. Only points in each band incur that band's rate.
+// Only reset existing ratings. A first game on a new board still uses its normal starting Elo.
 export function seasonOpenings(standings: Standing[]) {
-  const { floor, middle, upper, d1 } = seasonBands;
   const openings = new Map<string, SeasonRating>();
-  const sorted = standings
-    .filter((row) => row.played !== 0)
-    .sort((a, b) => a.rating - b.rating || playerDivision(b.player).localeCompare(playerDivision(a.player)));
-  let lowerD2: SeasonRating | undefined;
-  for (const { player, rating: closing } of sorted) {
-    const division = playerDivision(player);
-    const [first, second, third] = seasonBands[division];
-    const cut =
-      (Math.max(0, Math.min(middle, closing) - floor) * first +
-        Math.max(0, Math.min(upper, closing) - middle) * second +
-        Math.max(0, closing - upper) * third) /
-      100;
-    let opening = closing - cut;
-    // A D1 player keeps at least the steepest band's retained fraction
-    // of the gap to the closest lower D2. Ties stay tied across divisions.
-    if (division === 'd1' && lowerD2) {
-      opening = Math.max(opening, lowerD2.opening + (closing - lowerD2.closing) * (1 - d1[2] / 100));
-    }
-    const result = { closing, opening };
-    if (division === 'd2') lowerD2 = result;
-    openings.set(player.id, result);
+  for (const { player, rating: closing, played } of standings) {
+    if (played === 0) continue;
+    const group = player.name.trim().toLowerCase() === 'andrew' ? 'andrew' : playerDivision(player);
+    openings.set(player.id, { closing, opening: seasonOneElo[group] });
   }
   return openings;
 }
 
-// Created once per chronological replay. Keep games, peaks and weekly
+// Created once per chronological replay. Keep games and weekly
 // deltas intact, and keep a receipt independent of subsequent game changes.
 export function seasonTransition(rows: EloRow[]) {
   let applied = false;
@@ -62,6 +37,7 @@ export function seasonTransition(rows: EloRow[]) {
       if (!row.played) continue;
       row.season0 = openings.get(row.player.id)!;
       row.rating = row.season0.opening;
+      row.peak = Math.max(row.peak, row.rating);
     }
   };
 }

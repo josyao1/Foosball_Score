@@ -216,14 +216,18 @@ it('shows all three projected ratings and retires the strip at midnight without 
     fireEvent.click(screen.getByRole('button',{name:/1 day to .*reset.*Learn more/}));
     const dialog=screen.getByRole('dialog');
     expect(within(dialog).getAllByRole('row')).toHaveLength(4);
-    expect(dialog.textContent).not.toContain('Andrew');
+    for(const [label,value] of [['Andrew','1,650'],['Other D1','1,500'],['Division 2','1,300']]){
+      expect(within(dialog).getByText(label).nextElementSibling?.textContent).toBe(value);
+    }
+    expect(dialog.textContent).not.toContain('Each rate');
     const overall=within(dialog).getByRole('row',{name:/All games/});
     const opening=within(overall).getAllByRole('cell')[2].textContent;
     act(()=>{vi.advanceTimersByTime(1000);});
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.queryByText('Learn more')).toBeNull();
     const standings=screen.getByRole('table');
-    expect(within(standings).getByText(opening!)).toBeTruthy();
+    expect(opening).toBe('1500.0');
+    expect(within(standings).getAllByText(opening!)).toHaveLength(2);
     fireEvent.click(within(standings).getByRole('button',{name:/Josh/i}));
     expect(screen.getByText('Season 0 final')).toBeTruthy();
     expect(screen.getByText('Season 1 reset')).toBeTruthy();
@@ -301,5 +305,26 @@ it('previews the complete promotion reset for D2 even with repeated D1 wins',()=
   } finally {
     localStorage.removeItem('tabletalk.profile.v1');
     fixture.rivalries.pop();
+  }
+});
+
+
+it('sorts the preview by opening Elo, shares ranks and shows gains as well as cuts',()=>{
+  const original=[...fixture.rivalries];
+  fixture.rivalries.push({id:'flip',player_a:'Max',player_b:'Andrew',created_at:''});
+  fixture.games=Array.from({length:20},(_,i)=>({...fixture.games[0],id:String(i),rivalry_id:i<10?'solo':'flip'}));
+  try {
+    render(<MemoryRouter><Elo/></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button',{name:/Learn more/}));
+    fireEvent.click(screen.getByRole('button',{name:'Preview league Elo'}));
+    const table=within(screen.getByRole('table',{name:'Projected league standings'}));
+    const rows=table.getAllByRole('row').slice(1);
+    expect(rows.map(r=>r.querySelector('small')?.textContent)).toEqual(['1','2','2','4']);
+    ['Andrew','Chris','Josh','Max'].forEach((name,i)=>expect(within(rows[i]).getByText(name)).toBeTruthy());
+    expect(rows.map(r=>within(r).getAllByRole('cell')[2].textContent)).toEqual(['1650.0','1500.0','1500.0','1300.0']);
+    expect(within(rows[0]).getAllByRole('cell')[1].textContent).toMatch(/^\+/);
+    expect(within(rows[3]).getAllByRole('cell')[1].textContent).toMatch(/^−/);
+  } finally {
+    fixture.rivalries.splice(0,fixture.rivalries.length,...original);
   }
 });

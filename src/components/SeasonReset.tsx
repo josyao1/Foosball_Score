@@ -5,7 +5,7 @@ import { playerDivision } from '../lib/divisions';
 import { eloDelta, eloNumber, qualifiedStandings, type EloMode } from '../lib/elo';
 import { playerAppearance } from '../lib/playerAppearance';
 import { selectedPlayer, openProfilePicker } from '../lib/profile';
-import { SEASON_ONE_START, seasonBands, seasonDaysLeft, seasonOpenings, type SeasonRating } from '../lib/seasons';
+import { SEASON_ONE_START, seasonOneElo, seasonDaysLeft, seasonOpenings, type SeasonRating } from '../lib/seasons';
 import { useStore } from '../lib/store';
 import { dateFormatter, gameDate } from '../lib/time';
 import { useElo } from '../lib/useElo';
@@ -31,7 +31,7 @@ function RatingCells({ closing, opening }: SeasonRating) {
   return (
     <>
       <td>{eloNumber(closing)}</td>
-      <td className={delta < 0 ? 'cut' : ''}>{delta < 0 ? eloDelta(delta) : '—'}</td>
+      <td className={delta < 0 ? 'cut' : delta > 0 ? 'gain' : ''}>{delta ? eloDelta(delta) : '—'}</td>
       <td>
         <strong>{eloNumber(opening)}</strong>
       </td>
@@ -65,12 +65,15 @@ function LeaguePreview({
 }) {
   const [mode, setMode] = useState(initialMode);
   const { rows, ratings } = useProjection(mode);
-  const eligible = qualifiedStandings(rows).filter((row) => row.rank !== null);
+  const eligible = qualifiedStandings(rows)
+    .filter((row) => row.rank !== null)
+    .map(({player}) => ({player, ...ratings.get(player.id)!}))
+    .sort((a,b) => b.opening - a.opening || a.player.name.localeCompare(b.player.name) || a.player.id.localeCompare(b.player.id));
   const selected = selectedPlayer(
     eligible.map((r) => r.player),
     profile,
   );
-  function playerRow({ player }: (typeof rows)[number], rank: number) {
+  function playerRow({ player, closing, opening }: (typeof eligible)[number], rank: number) {
     return (
       <tr key={player.id} className={player.id === selected?.id ? 'is-selected' : undefined}>
         <th scope="row">
@@ -80,11 +83,11 @@ function LeaguePreview({
             {player.name}
           </span>
         </th>
-        <RatingCells {...ratings.get(player.id)!} />
+        <RatingCells closing={closing} opening={opening} />
       </tr>
     );
   }
-  // The curve preserves ordering. A shared displayed rating is a shared rank.
+  // Match the shared ranks on the opening leaderboard.
   let rank = 0;
   return (
     <Dialog title="Season 1 Elo" className="season-dialog season-league" closeOnBackdrop onClose={close}>
@@ -106,12 +109,7 @@ function LeaguePreview({
             <TableHeading label="Player" />
             <tbody>
               {eligible.map((row, index) => {
-                if (
-                  !index ||
-                  eloNumber(ratings.get(eligible[index - 1].player.id)!.opening) !==
-                    eloNumber(ratings.get(row.player.id)!.opening)
-                )
-                  rank = index + 1;
+                if (!index || eligible[index - 1].opening !== row.opening) rank = index + 1;
                 return playerRow(row, rank);
               })}
             </tbody>
@@ -154,7 +152,6 @@ function SeasonDetails({
   const projections = { solo, team, all };
   const player = selectedPlayer(solo.roster, profile);
   const d2 = player && playerDivision(player) === 'd2';
-  const { floor, middle, upper, d1, d2: lower } = seasonBands;
   return (
     <Dialog title="Season 1 reset" className="season-dialog" closeOnBackdrop onClose={close}>
       <p>{gameDate(SEASON_ONE_START)} · Midnight Pacific</p>
@@ -194,23 +191,13 @@ function SeasonDetails({
       <button className="season-preview" onClick={preview}>
         Preview league Elo <ArrowRight size={16} />
       </button>
-      <h3>How Elo changes</h3>
-      <p>Each rate applies only to points in that range.</p>
+      <h3>Starting Elo on each board</h3>
       <dl className="season-rates">
-        <dt>
-          {floor.toLocaleString('en-US')}–{middle.toLocaleString('en-US')}
-        </dt>
-        <dd>D1 {d1[0]}%</dd>
-        <dd>D2 {lower[0]}%</dd>
-        <dt>
-          {middle.toLocaleString('en-US')}–{upper.toLocaleString('en-US')}
-        </dt>
-        <dd>D1 {d1[1]}%</dd>
-        <dd>D2 {lower[1]}%</dd>
-        <dt>Above {upper.toLocaleString('en-US')}</dt>
-        <dd>D1 {d1[2]}%</dd>
-        <dd>D2 {lower[2]}%</dd>
+        <div><dt>Andrew</dt><dd>{seasonOneElo.andrew.toLocaleString('en-US')}</dd></div>
+        <div><dt>Other D1</dt><dd>{seasonOneElo.d1.toLocaleString('en-US')}</dd></div>
+        <div><dt>Division 2</dt><dd>{seasonOneElo.d2.toLocaleString('en-US')}</dd></div>
       </dl>
+      <p>Solo, Team and All games reset to these ratings, even if your Elo is lower today.</p>
       <h3>Divisions start at 0–0</h3>
       <p>Records and win rates reset within and across divisions. Every D2 player starts at <strong>0/{DIVISION_PROMOTION_TARGET}</strong> promotion credits. Only new wins over D1 count.</p>
       {d2 && <Promotion id={player.id} />}
