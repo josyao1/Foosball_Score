@@ -25,6 +25,7 @@ it('separates the source rung from goal type and attributes own goals to the pla
  }
  expect(screen.getByRole('region',{name:'Own goals made'}).querySelector('dl>div:last-child')?.textContent).toBe('Andrew1');
  expect(screen.getByText('Dunk + bank goals count in both types.')).toBeTruthy();
+ expect(screen.getByText('Own goals excluded.')).toBeTruthy();
 });
 it('uses the 3–2–5–3 rod layout and does not mark empty rungs as most used', () => {
  const {container}=render(<RungStats game={{...game,goals:[]}} rivalry={rivalry}/>);
@@ -32,4 +33,5 @@ it('uses the 3–2–5–3 rod layout and does not mark empty rungs as most used
  expect(container.querySelectorAll('.top-rung-a,.top-rung-b')).toHaveLength(0);
  expect(container.querySelectorAll('.rung-table-count.is-zero')).toHaveLength(8);
  expect(screen.queryByText('Dunk + bank goals count in both types.')).toBeNull();
+ expect(screen.queryByText('Own goals excluded.')).toBeNull();
 });

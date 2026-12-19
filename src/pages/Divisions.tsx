@@ -53,7 +53,6 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
       </div>
       {decided>0 && <div className="division-balance" aria-hidden="true"><span style={{width:`${totals.d1/decided*100}%`}}/></div>}
       <p className="division-verdict">{!decided?'The first cross-division win is still to come.':totals.d1===totals.d2?'The divisions are level.':`Division ${ahead==='d1'?1:2} has won ${share}% of decided games.`}</p>
-      <p className="division-sample">10 career solo games to qualify · <span>{totals.games} cross-division {totals.games===1?'game':'games'}</span>{totals.draws>0?` · ${totals.draws} ${totals.draws===1?'draw':'draws'}`:''}</p>
     </section>
     {view==='matrix'?<DivisionMatrix records={records} upsets={upsets} open={(id,other)=>{setSelectedId(id);setOpponent(other);}}/>:<>
     <div className="division-rosters">

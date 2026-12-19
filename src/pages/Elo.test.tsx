@@ -197,14 +197,14 @@ it('tracks the nearest Elo change by mouse, captured touch and keyboard from a r
  expect(position()).toBe('1');
 });
 
-it('updates both weekly Elo captions on Sunday and keeps them on Monday',()=>{
+it('shows one weekly Elo caption and updates it on Sunday',()=>{
  vi.setSystemTime(new Date('2026-12-20T07:59:30Z'));
  render(<MemoryRouter><Elo/></MemoryRouter>);
- expect(screen.getAllByText('Since Monday · Pacific time')).toHaveLength(2);
+ expect(screen.getByText('Since Monday · Pacific time')).toBeTruthy();
  act(()=>vi.advanceTimersByTime(60000));
- expect(screen.getAllByText('Since Sunday · Pacific time')).toHaveLength(2);
+ expect(screen.getByText('Since Sunday · Pacific time')).toBeTruthy();
  act(()=>{vi.setSystemTime(new Date('2026-12-21T08:00:00Z'));vi.advanceTimersByTime(60000);});
- expect(screen.getAllByText('Since Sunday · Pacific time')).toHaveLength(2);
+ expect(screen.getByText('Since Sunday · Pacific time')).toBeTruthy();
 });
 
 it('shows all three projected ratings and retires the strip at midnight without another game',()=>{

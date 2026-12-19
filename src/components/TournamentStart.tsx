@@ -51,6 +51,5 @@ export function TournamentStart({ value, detail = false, ticket = false }: { val
     {countdown && <span className="cup-countdown" role="timer" aria-label="Time until tournament starts">
       <Timer size={14} aria-hidden="true"/>Starts in <b>{remainingLabel(remaining)}</b>
     </span>}
-    {detail && !countdown && <small>The draw is ready. Games open at the scheduled start.</small>}
   </span>;
 }

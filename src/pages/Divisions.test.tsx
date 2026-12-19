@@ -39,7 +39,7 @@ it('shows both rosters, the selected player and honest empty records',()=>{
   expect(d2.getByText('max')).toBeTruthy();expect(d2.getByText('Yet to play')).toBeTruthy();
   expect(d2.getByText('0/4 beaten')).toBeTruthy();
   expect(screen.queryByText(/Beat 4 unique Division 1 players/)).toBeNull();
-  expect(screen.getByText('0 cross-division games')).toBeTruthy();
+  expect(screen.queryByText(/career solo games to qualify|0 cross-division games/)).toBeNull();
   expect(screen.queryByText(/NaN|Infinity/)).toBeNull();
   fireEvent.click(d1.getByRole('button',{name:'View josh’s cross-division matches'}));
   const popup=within(screen.getByRole('dialog',{name:'josh · Cross-division matches'}));
@@ -103,7 +103,7 @@ it('switches records, rates, matrix and match links together at Pacific midnight
   expect(screen.getAllByText(/career wins? vs D1/)).toHaveLength(1);
   expect(max().textContent).toContain('— against own division');
   expect(max().textContent).toContain('0/4 beaten');
-  expect(screen.getByText('0 cross-division games')).toBeTruthy();
+  expect(screen.getByText('The first cross-division win is still to come.')).toBeTruthy();
   click('Season 0');
   expect(screen.queryByText(/career wins? vs D1/)).toBeNull();
   expect(max().textContent).toContain('3/4 beaten');

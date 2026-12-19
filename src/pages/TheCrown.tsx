@@ -116,9 +116,9 @@ export default function TheCrown() {
         {crownIds.map(id => <button key={id} onClick={() => select(id)} aria-pressed={crown === id}>{labels[id]}</button>)}
       </div>
     </div>
-    <p className="rule">The first singles winner took the unofficial crown. Beat the holder to take it next.{' '}
-      {crown === 'league' ? 'Every 1v1 counts.' : crown === 'non-andrew' ? 'Games involving Andrew are excluded.' :
-        'Only 1v1s between players who qualify for '+labels[crown]+' today count, including their early games.'}</p>
+    <p className="rule">Beat the holder in a 1v1 to take the crown.
+      {crown === 'non-andrew' && ' Games with Andrew don’t count.'}
+      {(crown === 'd1' || crown === 'd2') && ` Includes earlier 1v1s between current ${labels[crown]} players.`}</p>
     <CrownHistory key={crown} crown={crown} chain={histories[crown]} newest={newest} flip={() => setNewest(v => !v)}/>
   </section>;
 }

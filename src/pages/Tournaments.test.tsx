@@ -528,12 +528,12 @@ it('resyncs when the tab returns and unlocks the draw exactly at kickoff', () =>
   expect(screen.getAllByRole('button',{name:'Start game'}).length).toBeGreaterThan(0);
 });
 
-it('keeps the scheduled-start note without a countdown for a later bracket', () => {
+it('shows only the start date and time before the countdown begins', () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-12-10T18:00:00Z'));
   state.tournaments = [draw('Later', '2026-12-12T18:01:00Z')];
   show('/tournaments/Later');
-  expect(screen.getByText(/Games open at the scheduled start/)).toBeTruthy();
+  expect(screen.getByText(/^Starts /).getAttribute("datetime")).toBe("2026-12-12T18:01:00Z");
   expect(screen.queryByRole('timer')).toBeNull();
   expect(screen.queryByRole('button',{name:'Start game'})).toBeNull();
 });

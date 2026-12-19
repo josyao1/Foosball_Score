@@ -74,6 +74,11 @@ it('groups metrics in rung order, switches categories, and opens a full ranking'
   fireEvent.click(screen.getByRole('link',{name:'View solo wins rankings'}));
   expect(screen.getByRole('region',{name:'Solo wins rankings'})).toBeTruthy();
   expect(document.activeElement).toBe(screen.getByRole('heading',{name:'Solo wins'}));
+  const rules=screen.getByText('How it’s counted');
+  expect(rules.closest('details')?.open).toBe(false);
+  fireEvent.click(rules);
+  expect(rules.closest('details')?.open).toBe(true);
+  expect(rules.closest('details')?.textContent).toContain('solo side of 1v2');
   fireEvent.click(screen.getByRole('link',{name:'All games leaders'}));
   expect(document.activeElement).toBe(screen.getByRole('link',{name:'View solo wins rankings'}));
   expect(screen.getByRole('link',{name:'View team wins rankings'})).toBeTruthy();

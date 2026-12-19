@@ -44,7 +44,6 @@
 
 .elo-standings .elo-format-col { width:95px;text-align:right;font-size:12px; }
 .elo-mobile-records { display:none; }
-.elo-table-note { color:var(--muted);font-size:11px;line-height:1.6;margin:12px 0 0; }
 .elo-format-facts { display:flex;flex-wrap:wrap;gap:16px;font-size:11px;color:var(--muted);padding-top:16px; }
 .elo-format-facts b { display:block;color:var(--text);font-size:12px;margin-top:4px; }
 @container elo (max-width:800px) {
@@ -65,10 +64,7 @@
 }
 
 .elo-weekly-games { margin:0 0 24px; }
-.elo-weekly-games > header { display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap; }
-.elo-weekly-games h2 { font:600 24px/1.2 var(--heading-font);margin:0; }
-.elo-weekly-games header > span,.elo-impact-note { color:var(--muted);font-size:11px; }
-.elo-impact-note { margin:7px 0 14px; }
+.elo-weekly-games h2 { font:600 24px/1.2 var(--heading-font);margin:0 0 12px; }
 .elo-impact-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;list-style:none;padding:0;margin:0; }
 .elo-impact-grid > li { min-width:0;display:flex; }
 .elo-impact-card { flex:1;min-width:0;display:flex;flex-direction:column;padding:16px;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--impact-color);border-radius:7px; }

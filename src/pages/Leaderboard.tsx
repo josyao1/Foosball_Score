@@ -109,7 +109,6 @@ export function Leaderboard() {
   };
   const Icon=icons[group];
   const rows=metric ? boards[metric.id] : [];
-  const hasTies=rows.some((row,i)=>i>0 && row.rank===rows[i-1].rank);
   const mine=rows.find(row=>matchesProfile(row.player,profile));
   if (showDivisions) return <Navigate to="/divisions" replace/>;
   return <section className="leader-page">
@@ -131,7 +130,7 @@ export function Leaderboard() {
     {metric ? <section className="leader-detail" aria-label={`${metric.label} rankings`}>
       <BackLink className="leader-back" to={href(group)}>{`All ${group.toLowerCase()} leaders`}</BackLink>
       <header className="leader-detail-heading"><Icon size={22} aria-hidden="true"/><h2 ref={heading} tabIndex={-1}>{metric.label}</h2></header>
-      <p className="leader-rule">{metric.note}</p>
+      <details className="leader-rule" key={metric.id}><summary>How it’s counted</summary>{metric.note}</details>
       {profile && <p className="leader-standing">{mine?`Your position: #${mine.rank} · ${leaderValue(metric.id,mine.value)}`:selectedPlayer && qualified && !qualified.has(selectedPlayer.id)?'Play 10 singles games to qualify.':selectedPlayer && division!=='all' && playerDivision(selectedPlayer)!==division?'Your profile is in the other division.':'You have no entries for this stat in this period.'}</p>}
       {!rows.some(row=>row.value>0) && <p className="leader-empty">No {metric.label.toLowerCase()} recorded in this period yet.</p>}
       {rows.length > 0 && <ol className="leader-ranking">
@@ -142,7 +141,6 @@ export function Leaderboard() {
           <strong>{leaderValue(metric.id,row.value)}</strong>
         </li>)}
       </ol>}
-      {hasTies && <p className="leader-footnote">Equal totals share a rank.</p>}
     </section> : <div ref={grid} className="leader-grid">
       {LEADER_METRICS.filter(m=>m.group===group).map(m=>{
         const standings=boards[m.id],ranking=standings.filter(row=>row.value>0),top=ranking[0],personal=standings.find(row=>matchesProfile(row.player,profile));

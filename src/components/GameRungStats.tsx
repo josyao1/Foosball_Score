@@ -59,7 +59,7 @@ export function RungStats({game, rivalry}: {game:Game;rivalry:Rivalry}) {
   ];
   const combined = game.goals.some(goal => goal.flags.includes('dunk') && goal.flags.includes('bank'));
   return <section className="panel game-rung-stats" aria-labelledby={`${id}-rungs`}>
-    <header className="section-heading compact"><div><h2 id={`${id}-rungs`}>Goals by rung</h2><p>Where you scored. Own goals excluded.</p></div></header>
+    <header className="section-heading compact"><div><h2 id={`${id}-rungs`}>Goals by rung</h2>{(stats.ownGoals.a > 0 || stats.ownGoals.b > 0) && <p>Own goals excluded.</p>}</div></header>
     <RungTable rungs={stats.rungs} rivalry={rivalry}/>
     <section className="game-goal-types" aria-labelledby={`${id}-types`}>
       <h3 id={`${id}-types`}>Goal types</h3>

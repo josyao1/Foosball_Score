@@ -36,14 +36,14 @@ html[data-design] .leader-card :is(h2,h3) { font-family:'DM Sans',sans-serif; }
 .leader-card-empty { min-height:142px;display:grid;align-content:center;justify-items:center;color:var(--muted);padding:16px;text-align:center; }
 .leader-card-link:hover .leader-card { border-color:var(--text); }
 .leader-card-link:focus-visible,.leader-page a:focus-visible,.leader-filter:focus-visible { outline:2px solid var(--text);outline-offset:4px; }
-.leader-footnote,.leader-rule { font-size:13px;color:var(--muted);line-height:1.65;max-width:720px; }
-.leader-footnote { margin-top:20px; }
+.leader-rule { margin-top:4px; font-size:13px;color:var(--muted);line-height:1.65;max-width:720px; }
+.leader-rule summary { cursor:pointer;width:fit-content;padding:9px 0; }
 .leader-detail { max-width:900px; }
 .leader-back { display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;min-height:44px;text-decoration:none; }
 .leader-detail-heading { display:flex;align-items:center;gap:10px;margin-top:16px; }
 .leader-detail-heading h2 { margin:0;font-size:32px; }
 .leader-detail-heading h2:focus { outline:none; }
-.leader-standing { font-size:13px;margin:20px 0; }
+.leader-standing { font-size:13px;margin:8px 0; }
 .leader-ranking { padding:0;margin:24px 0 0;list-style:none;border-top:1px solid var(--line); }
 .leader-ranking li { display:grid;grid-template-columns:48px 44px minmax(0,1fr) auto;gap:16px;align-items:center;padding:18px 14px;border-bottom:1px solid var(--line); }
 .leader-ranking .player-jersey { width:40px;height:auto; }

@@ -45,8 +45,7 @@
 .division-scoreline .division-score-divider { font-size:28px; }
 .division-balance { height:8px;border-radius:5px;background:#427d79;overflow:hidden;margin:22px 0 16px; }
 .division-balance > span { display:block;height:100%;background:#987020; }
-.division-verdict { margin:16px 0 5px;text-align:center;font-weight:650;font-size:15px; }
-.division-sample { margin:0;text-align:center;color:var(--muted);font-size:12px; }
+.division-verdict { margin:16px 0 0;text-align:center;font-weight:650;font-size:15px; }
 .division-rosters { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:28px; }
 .division-roster { min-width:0;border-top:3px solid #987020;container:division-roster / inline-size; }
 .division-roster-d2 { border-top-color:#427d79; }

@@ -29,9 +29,8 @@ export function DivisionMatrix({records,open,upsets}:{upsets:ReactNode;records:R
     {upsets}
     <div className="race-grid">
       <h2>Division 2 vs Division 1</h2>
-      <p>Wins and losses for each Division 2 player.</p>
       <div className="race-scroll"><table>
-        <thead><tr><th scope="col">D2</th>{records.d1.map(({player})=><th key={player.id} scope="col"><Shirt player={player}/>{player.name}</th>)}</tr></thead>
+        <thead><tr><th scope="col" aria-label="Division 2 wins and losses">D2 W–L</th>{records.d1.map(({player})=><th key={player.id} scope="col"><Shirt player={player}/>{player.name}</th>)}</tr></thead>
         <tbody>{challengers.map(row=><tr key={row.player.id}>
           <th scope="row"><button onClick={()=>open(row.player.id)}><Shirt player={row.player}/>{row.player.name}</button></th>
           {records.d1.map(({player})=>{

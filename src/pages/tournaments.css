@@ -692,7 +692,6 @@
 .cup-start-date,.cup-countdown {display:inline-flex;gap:6px;align-items:center}
 .cup-start-date svg {flex:none;color:var(--muted)}
 .cup-empty .cup-start-date {font-weight:650;color:var(--text)}
-.cup-scheduled small {flex-basis:100%}
 .cup-countdown {
   color:var(--text);background:color-mix(in srgb,#dca330 16%,var(--panel));
   border-radius:6px;padding:4px 8px;font-size:12px;white-space:nowrap;
