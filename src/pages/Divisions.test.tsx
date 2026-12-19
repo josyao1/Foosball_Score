@@ -97,11 +97,15 @@ it('switches records, rates, matrix and match links together at Pacific midnight
   const max=()=>screen.getByRole('button',{name:'View max’s cross-division matches'});
   expect(screen.queryByRole('navigation',{name:'Season'})).toBeNull();
   expect(max().textContent).toContain('100% against own division');
+  expect(screen.queryByText(/career wins? vs D1/)).toBeNull();
   act(()=>vi.advanceTimersByTime(1000));
+  expect(max().textContent).toContain('1 career win vs D1');
+  expect(screen.getAllByText(/career wins? vs D1/)).toHaveLength(1);
   expect(max().textContent).toContain('— against own division');
   expect(max().textContent).toContain('0/4 beaten');
   expect(screen.getByText('0 cross-division games')).toBeTruthy();
   click('Season 0');
+  expect(screen.queryByText(/career wins? vs D1/)).toBeNull();
   expect(max().textContent).toContain('3/4 beaten');
   expect(max().textContent).toContain('100% against own division');
   click('Matrix');

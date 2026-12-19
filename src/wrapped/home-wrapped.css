@@ -16,11 +16,19 @@
 .wrapped-strip b{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--gold);min-height:30px;padding-left:15px;border-left:1px dashed #ffdfa667}
 .wrapped-strip:hover b{color:white}
 .wrapped-strip:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+.league-home .wrapped-teaser{--kit:#a33226;padding-block:6px}
+.wrapped-teaser time{font-weight:800;color:#502114;background:var(--gold);padding:4px 8px;border-radius:5px;text-transform:uppercase}
+.wrapped-teaser i{color:var(--gold);font-style:normal}
+.wrapped-teaser b,.wrapped-teaser time{white-space:nowrap}
+@container home (max-width:720px){.wrapped-teaser span{display:none}}
 @container home (max-width:560px){
   .league-home .wrapped-strip{min-height:44px;gap:7px;padding:0 10px 0 14px;font-size:13px;margin-bottom:12px}
   .wrapped-strip strong{font-size:16px}
   .wrapped-strip span{display:none}
   .wrapped-strip b{padding-left:9px;gap:3px}
+  .league-home .wrapped-teaser{padding-block:7px}
+  .wrapped-teaser strong{font-size:15px;text-wrap:balance}
+  .wrapped-teaser time{padding:4px 6px}
 }
 @container home (max-width:310px){
   .wrapped-strip > svg{display:none}
@@ -34,3 +42,12 @@
 .wrapped-bookmark > svg:first-child { transform:rotate(-15deg) }
 .wrapped-bookmark > svg:last-child { margin-left:auto }
 .wrapped-bookmark:hover { text-decoration:underline }
+.wrapped-duo{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:12px;margin-bottom:15px}
+.league-home .wrapped-duo .wrapped-strip{margin:0}
+.league-home .league-strip{--kit:#a14b23;--gold:#ffe5a3;background:
+  repeating-linear-gradient(-55deg,#ffcf80aa 0 3px,transparent 3px 7px) left / 6px 100% no-repeat,
+  radial-gradient(circle at 68% 50%,transparent 31px,#ffe5a93b 32px 33px,transparent 34px),
+  repeating-conic-gradient(from 30deg at 68% 50%,#fff2bb09 0deg 10deg,transparent 10deg 20deg),
+  linear-gradient(103deg,#8c391e,#8c491e 54%,#522219)}
+@container home (max-width:960px){.wrapped-duo .wrapped-strip span{display:none}}
+@container home (max-width:680px){.wrapped-duo{grid-auto-flow:row;gap:7px;margin-bottom:12px}}

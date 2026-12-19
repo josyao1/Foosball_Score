@@ -3,7 +3,8 @@ import { useView } from '../components/views/Views';
 import { trackBars } from '../components/views/trackBars';
 import {useMemo,useState,type CSSProperties} from 'react';
 import {useSearchParams} from 'react-router-dom';
-import {Activity,ArrowUpRight,Timer,Users,Swords,Gauge,Goal} from 'lucide-react';
+import {Activity,ArrowUpRight,Timer,Users,Swords,Gauge,Goal,Flag} from 'lucide-react';
+import {SEASON_ONE_DAY} from '../lib/seasons';
 import {useStore} from '../lib/store';
 import {useAvailabilityDate} from '../lib/playerAvailability';
 import {leagueStats,leaguePercent,LEAGUE_RUNGS} from '../lib/leagueStats';
@@ -46,6 +47,7 @@ function ActivityChart({values,labels:axis,fullLabels,name}:{values:number[];lab
 export function LeagueStats() {
   const {games,rivalries,players=[]}=useStore(),[params,setParams]=useSearchParams(),today=useAvailabilityDate();
   const {view,tabs}=useView({overview:'Overview',activity:'Activity',scorigami:'Scorigami',goals:'Goals'});
+  const wrappedAvailable=today>=SEASON_ONE_DAY || (import.meta.env.DEV && params.has('wrappedPreview'));
   const show=(section:string)=>view===section;
   const requested=params.get('period'),period:LeaderPeriod=requested==='week'||requested==='month'?requested:'all';
   const s=useMemo(()=>leagueStats(games,rivalries,period,Date.now()),[games,rivalries,period,today]);
@@ -56,7 +58,13 @@ export function LeagueStats() {
   const wheel=goalTypes.map(type=>{const start=offset;offset+=s.goals?s.types[type.key]/s.goals*100:0;return `${type.color} ${start}% ${offset}%`;}).join(',');
   const formatRows=[{name:'1v1',count:s.formats.singles},{name:'2v2',count:s.formats.doubles},{name:'1v2',count:s.formats.uneven}];
   return <section className="league-stats-page">
-    <header className="league-stats-heading"><div><h1>League stats</h1></div><label className="league-stats-period"><select aria-label="League stats period" value={period} onChange={e=>{const next=new URLSearchParams(params);next.set('period',e.target.value);setParams(next,{replace:true});}}>{Object.entries(periods).map(([value,label])=><option value={value} key={value}>{label}</option>)}</select></label></header>
+    <header className="league-stats-heading">
+      <h1>League stats</h1>
+      {wrappedAvailable && <a className="league-recap" href="/wrapped.html?league&from=stats">
+        <Flag size={16} aria-hidden="true"/> League Wrapped · Season 0 <ArrowUpRight size={15} aria-hidden="true"/>
+      </a>}
+      <label className="league-stats-period"><select aria-label="League stats period" value={period} onChange={e=>{const next=new URLSearchParams(params);next.set('period',e.target.value);setParams(next,{replace:true});}}>{Object.entries(periods).map(([value,label])=><option value={value} key={value}>{label}</option>)}</select></label>
+    </header>
     {tabs('League stats views')}
     {show('overview')&&<dl className="league-total-strip"  aria-label="League totals">
       {[{label:'Games',value:s.played,icon:Activity},{label:'Goals',value:s.goals,icon:null},{label:'At the table',value:s.totalMs,icon:Timer,format:playingTimeLabel},{label:'Players',value:s.players,icon:Users},{label:'Rivalries',value:s.rivalries,icon:Swords}].map(item=><div key={item.label}><dt>{item.icon?<item.icon size={15} aria-hidden="true"/>:<GoalBall size={16}/>} {item.label}</dt><dd><CountUp value={item.value} replayKey={period} format={item.format}/></dd></div>)}

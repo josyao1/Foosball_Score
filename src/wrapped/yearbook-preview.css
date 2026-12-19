@@ -1,0 +1,83 @@
+/* Local yearbook study. Keep the actual chapters, links and player controls. */
+.season:has(.ticket){
+  --cloth:#194e42;
+  --foil:#f1cb7c;
+  --spine:26px;
+  --cover-edge:5px;
+  --book-ink:color-mix(in srgb,var(--accent) 76%,#231c1c);
+}
+.season:has(.ticket) .chapters{
+  gap:3px;
+  margin:12px 12px -2px calc(var(--spine) + 9px);
+}
+.season .chapters button{
+  position:relative;
+  border:1px solid #bf9f78;
+  border-bottom:0;
+  border-radius:9px 9px 0 0;
+  background:linear-gradient(#f7ead1,#e9d7b8 85%,#d4b895);
+  box-shadow:inset 0 1px 0 #fff9;
+  color:#674b36;
+  font-size:clamp(12px,1.35vw,14px);
+}
+.season .chapters button::after{display:none}
+.season .chapters button[aria-current]{
+  color:#fff5dd;
+  background:linear-gradient(#fff1,#0001),var(--book-ink);
+  border-color:var(--book-ink);
+  box-shadow:inset 0 3px var(--foil);
+  margin-top:-4px;
+  padding-top:4px;
+}
+.season .chapters button:focus-visible{z-index:2}
+@media(hover:hover){
+  .season .chapters button:not([aria-current]):hover{background:#fff8e8}
+}
+.season .ticket{
+  position:relative;
+  border-radius:8px 12px 12px 8px;
+  border-color:#ba986b;
+  padding-left:var(--spine);
+  box-shadow:inset 1px 0 2px #5835181c,
+    1px 2px #f5dfb8,1px 3px #c4a37d,2px 5px #ffedcb,2px 6px #b39a76,
+    1px 7px 0 var(--cover-edge) var(--cloth),0 19px 22px -9px #46281152;
+}
+.season .ticket::before,.season .ticket::after{
+  content:"";
+  position:absolute;
+  top:0;bottom:0;left:0;
+  width:var(--spine);
+  z-index:1;
+  pointer-events:none;
+}
+.season .ticket::before{
+  background:
+    linear-gradient(90deg,#091b1894,#ffffff22 21%,transparent 54%,#081b16a8 89%,#ebffd51f),
+    repeating-linear-gradient(43deg,transparent 0 2px,#fff1 2px 3px),
+    repeating-linear-gradient(-43deg,transparent 0 2px,#0001 2px 3px),var(--cloth);
+  box-shadow:2px 0 3px #54351947,7px 0 13px #604b2926;
+}
+.season .ticket::after{
+  border-block:5px double var(--foil);
+  top:25px;bottom:25px;opacity:.75;
+}
+.season .ticket .byline{border-bottom:3px double #c0a57e99}
+.season .ticket .byline>span:last-child{color:var(--book-ink)}
+.season .ticket .illustration{
+  border-radius:6px;
+  box-shadow:0 0 0 4px #fffcf3,0 0 0 5px #b18c563d,1px 4px 7px #51362338;
+}
+.season .ticket .figures{border-top:3px double #c0a57e99;background:#e8c69321}
+.season .ticket .figures::before,.season .ticket .figures::after{display:none}
+.season:has(.ticket) .turn{margin-top:26px}
+.season .turn button:last-child{background:var(--cloth);color:#fff7e9}
+@media(max-width:1000px){
+  .season:has(.ticket){--spine:16px}
+  .season:has(.ticket) .chapters{margin-inline:calc(var(--spine) + 3px) 6px;gap:2px}
+}
+@media(max-width:680px){
+  .season:has(.ticket){--spine:8px;--cover-edge:3px}
+  .season:has(.ticket) .chapters{margin-top:14px}
+  .season .chapters button{border-radius:6px 6px 0 0}
+  .season:has(.ticket) .turn{margin-top:21px}
+}

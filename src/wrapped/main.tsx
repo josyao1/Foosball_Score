@@ -9,6 +9,8 @@ import { SEASON_ONE_START } from '../lib/seasons';
 import { useTabPosition } from '../lib/useTabPosition';
 import { CrownPage, labels } from './Crown';
 import { Chapter } from './Chapters';
+import { Curtains, Opening } from './Opening';
+import { reviewingFromBacklog, wrappedBacklog } from './backlogPreview';
 import type { Review, CrownId } from './season';
 import './wrapped.css';
 
@@ -18,11 +20,11 @@ function read(data:Review,preview:boolean){
   const params=new URLSearchParams(location.search);
   const choice=params.get('crown');
   const crown:CrownId=choice==='d1'||choice==='d2'?choice:'league';
-  const player=preview ? params.get('player')||'josh' : data.players.find(p=>p.id===params.get('id'))?.name??'';
+  const player=preview&&!params.has('id') ? params.get('player')||'josh' : data.players.find(p=>p.id===params.get('id'))?.name??'';
   return {player,chapter:Math.min(length-1,Math.max(0,(Number(params.get('chapter'))|0)-1)),
     crown,page:location.pathname==='/the-crown.html'||choice?'crown':'wrapped'};
 }
-function Book({data,preview}:{data:Review;preview:boolean}){
+function Book({data,preview,backlog}:{data:Review;preview:boolean;backlog:boolean}){
   const [route,setRoute]=useState(()=>read(data,preview));
   const {chapter,crown,page}=route, isCrown=page==='crown';
   const stories=data.stories;
@@ -33,12 +35,19 @@ function Book({data,preview}:{data:Review;preview:boolean}){
   const accent=playerAppearance(data.players.find(p=>p.name===s.player)??{name:s.player}).color;
   function change(values:Partial<typeof route>,jump=false){
     const state={...route,...values};
-    const url=new URL(preview && state.page==='crown'?'/the-crown.html':'/wrapped.html',location.href);
-    if(preview)url.searchParams.set('player',state.player);
+    const url=new URL(preview && !backlog && state.page==='crown'?'/the-crown.html':'/wrapped.html',location.href);
+    if(preview&&!backlog){
+      url.searchParams.set('player',state.player);
+      if(new URLSearchParams(location.search).has('yearbook'))url.searchParams.set('yearbook','');
+    }
     else {
       const person=data.players.find(p=>p.name===state.player);
       if(!person)return;
       url.searchParams.set('id',person.id);
+      if(backlog){
+        url.searchParams.set('from','backlog');
+        if(import.meta.env.DEV&&new URLSearchParams(location.search).has('snapshot'))url.searchParams.set('snapshot','');
+      }
     }
     url.searchParams.set('chapter',String(state.chapter+1));
     if(state.page==='crown')url.searchParams.set('crown',state.crown);
@@ -62,7 +71,7 @@ function Book({data,preview}:{data:Review;preview:boolean}){
   });
   return <main ref={pageRef} className="season" style={{'--accent':accent} as CSSProperties}>
     <header className="mast">
-      {preview?<strong>tabletalk.</strong>:<a href="/profile" className="return-profile"><ArrowLeft size={15}/> My profile</a>}
+      {backlog?<a className="return-profile" href={wrappedBacklog}><ArrowLeft size={15}/> Backlog</a>:preview?<a className="return-profile" href="/?wrappedPreview=1&banner=selected"><ArrowLeft size={15}/> Home</a>:<a href="/profile" className="return-profile"><ArrowLeft size={15}/> My profile</a>}
       <nav aria-label="Season 0"><button aria-current={!isCrown?'page':undefined} onClick={()=>change({page:'wrapped'})}>Wrapped</button>
         <button aria-current={isCrown?'page':undefined} onClick={()=>change({page:'crown'})}><Crown size={17}/> The Crown</button>
       </nav>
@@ -105,22 +114,48 @@ function Book({data,preview}:{data:Review;preview:boolean}){
   </main>;
 }
 const root=createRoot(document.getElementById('root')!);
-root.render(<p className="edition">Opening the season book…</p>);
 async function openBook(){
   const params=new URLSearchParams(location.search);
-  const preview=import.meta.env.DEV && !params.has('id');
+  const backlog=reviewingFromBacklog(params);
+  const local=import.meta.env.DEV && (backlog?params.has('snapshot'):!params.has('id')&&params.get('from')!=='backlog');
+  const preview=local||backlog;
+  if(import.meta.env.DEV && preview && params.has('yearbook'))await import('./yearbook-preview.css');
+  const league=params.has('league');
   if(!preview && Date.now()<SEASON_ONE_START){
-    root.render(<p className="edition">Season 0 Wrapped opens {stamp(SEASON_ONE_START)}. <a href="/profile">My profile</a></p>);
+    root.render(<p className="edition">{league?'League Wrapped':'Season 0 Wrapped'} opens {stamp(SEASON_ONE_START)}. {league?<a href="/league-stats">League stats</a>:<a href="/profile">My profile</a>}</p>);
     return;
   }
-  const data:Review=preview
+  const intro=league||(!params.has('crown')&&location.pathname!=='/the-crown.html');
+  root.render(intro?<Curtains/>:<p className="edition">Opening the season book…</p>);
+  if(league){
+    const {LeagueBook}=await import('./LeagueBook');
+    const data=local
+      ? await fetch('/league-data.json').then(r=>r.json())
+      : await (await import('./release')).releasedLeagueReview();
+    document.title='League Wrapped · Season 0 · Table Talk';
+    const book=<LeagueBook data={data} preview={preview} backlog={backlog} fromStats={params.get('from')==='stats'}/>;
+    root.render(<PlayerAppearanceContext.Provider value={data.players}>
+      {data.count?<Opening>{book}</Opening>:book}
+    </PlayerAppearanceContext.Provider>);
+    return;
+  }
+  const data:Review=local
     ? await fetch('/wrapped-data.json').then(r=>r.json())
     : await (await import('./release')).releasedReview();
   const selected=data.players?.find(p=>p.id===params.get('id'));
-  if(!data.stories?.length || (!preview && !data.stories.some(s=>s.player===selected?.name))){
-    root.render(<p className="edition">No Season 0 recap for this player. <a href="/profile">My profile</a></p>);
+  if(!data.stories?.length || ((!local||backlog) && !data.stories.some(s=>s.player===selected?.name))){
+    root.render(<p className="edition">No Season 0 recap for this player. {backlog?<a href={wrappedBacklog}>Backlog</a>:<a href="/profile">My profile</a>}</p>);
     return;
   }
-  root.render(<PlayerAppearanceContext.Provider value={data.players}><Book data={data} preview={preview}/></PlayerAppearanceContext.Provider>);
+  const book=<Book data={data} preview={preview} backlog={backlog}/>;
+  const route=read(data,preview);
+  const story=data.stories.find(s=>s.player===route.player)??data.stories[0];
+  document.title=story.player+' · Season 0 Wrapped · Table Talk';
+  root.render(<PlayerAppearanceContext.Provider value={data.players}>
+    {intro?<Opening player={story.player}>{book}</Opening>:book}
+  </PlayerAppearanceContext.Provider>);
 }
-openBook().catch(()=>root.render(<p className="edition">Season data unavailable. <button onClick={()=>location.reload()}>Retry</button> <a href="/profile">My profile</a></p>));
+openBook().catch(()=>{
+  const backlog=reviewingFromBacklog(new URLSearchParams(location.search));
+  root.render(<p className="edition">Season data unavailable. <button onClick={()=>location.reload()}>Retry</button> {backlog?<a href={wrappedBacklog}>Backlog</a>:<a href="/profile">My profile</a>}</p>);
+});

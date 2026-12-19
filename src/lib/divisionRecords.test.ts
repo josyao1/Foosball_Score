@@ -147,6 +147,10 @@ it('starts both divisions at zero without removing qualified players or old resu
   const before=divisionStandings(games,rivals,[],midnight-1);
   expect(before.d2[0]).toMatchObject({wins:12,promotionProgress:4});
   const after=divisionStandings(games,rivals,[],midnight);
+  expect(after.careerD1Wins.get(after.d2[0].player.id)).toBe(12);
+  const next=divisionStandings([...games,timedWin('andrew',0)],rivals,[],midnight);
+  expect(next.careerD1Wins.get(after.d2[0].player.id)).toBe(13);
+  expect(next.d2[0]).toMatchObject({wins:1,promotionProgress:3});
   expect(after.d2[0]).toMatchObject({wins:0,losses:0,promotionProgress:0,matches:[]});
   expect(after.d1[0]).toMatchObject({wins:0,losses:0,matches:[]});
   expect(after.totals).toEqual({d1:0,d2:0,draws:0,games:0});

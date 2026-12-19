@@ -65,3 +65,22 @@ it('filters score distributions by period without extra rivalry or missing-score
  expect(screen.queryByRole('combobox',{name:'Rivalry'})).toBeNull();
  expect(screen.queryByRole('heading',{name:'Oddities'})).toBeNull();
 });
+
+it('keeps League Wrapped across filters and tabs after the Home banner expires',()=>{
+ vi.useFakeTimers();
+ state.games=[];
+ const link=()=>screen.queryByRole('link',{name:/League Wrapped · Season 0/});
+ for(const [when,visible] of [
+   ['2027-01-01T07:59:59Z',false],
+   ['2027-01-01T08:00:00Z',true],
+   ['2027-01-13T08:00:00Z',true],
+   ['2027-03-10T20:00:00Z',true],
+ ] as const){
+   vi.setSystemTime(new Date(when));
+   const page=render(<MemoryRouter initialEntries={['/league-stats?period=week']}><LeagueStats/></MemoryRouter>);
+   expect(!!link()).toBe(visible);
+   tab('Activity');
+   if(visible)expect(link()?.getAttribute('href')).toBe('/wrapped.html?league&from=stats');
+   page.unmount();
+ }
+});

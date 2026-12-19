@@ -43,7 +43,14 @@ export function divisionQualifiers(games:Game[],rivalries:Rivalry[],now=Date.now
 // Qualification is earned across seasons. Only the board resets, never the career record.
 type DivisionScope = 'season' | 'career';
 export function divisionStandings(games:Game[],rivalries:Rivalry[],registry:Player[]=[],now=Date.now(),scope:DivisionScope='season'){
-  return divisionRecords(games,rivalries,registry,now,divisionQualifiers(games,rivalries,now),scope);
+  // Reuse the career qualification pass. Each actual win counts once, including repeats.
+  const careerD1Wins=new Map<string,number>();
+  const countWin:SinglesVisitor=(_game,_ended,won,lost)=>{
+    if(playerDivision(won)==='d2'&&playerDivision(lost)==='d1')
+      careerD1Wins.set(won.id,(careerD1Wins.get(won.id)??0)+1);
+  };
+  const qualified=divisionQualifiers(games,rivalries,now,scope==='season'&&now>=SEASON_ONE_START?countWin:undefined);
+  return {...divisionRecords(games,rivalries,registry,now,qualified,scope),careerD1Wins};
 }
 export const DIVISION_PROMOTION_TARGET = 4;
 export interface DivisionRecord { player:Player; wins:number; losses:number; draws:number; ownWins:number; ownLosses:number; promotionProgress:number; matches:DivisionMatch[] }

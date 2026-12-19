@@ -1,0 +1,81 @@
+.wrapped-opening,.stage-curtains {
+  position:fixed;inset:0;z-index:10;overflow:hidden;
+}
+.wrapped-opening {
+  --size:min(34vw,21dvh,172px);
+  display:grid;place-items:center;text-align:center;
+  color:#fff6e1;background:radial-gradient(ellipse at 50% 40%,#292332,#100c12 70%);
+  overflow:auto;
+}
+.stage-billing button{
+  position:relative;z-index:1;margin-top:clamp(6px,3dvh,26px);padding:0 30px;
+  border-radius:999px;color:#361a14;background:#ffdb88;box-shadow:0 3px #a46131;
+}
+.stage-billing button:hover{background:#ffebba}
+.stage-billing button:focus-visible{outline-color:white;outline-offset:5px}
+
+.stage-curtains {display:flex;pointer-events:none}
+.stage-curtains i {
+  width:calc(50% + 1px);flex-shrink:0;transform-origin:left center;
+  background:
+    radial-gradient(ellipse at 85% 39%,transparent 5%,#17010966 78%,#100108c9),
+    repeating-linear-gradient(90deg,#290414 0%,#650c23 3%,#90172d 6%,#bc3345 8%,#7e1029 11%,#380819 14%,#230411 15%),
+    #771225;
+  box-shadow:3px 0 20px #0009;
+}
+.stage-curtains i:after {
+  content:"";display:block;margin-left:auto;width:6px;height:100%;
+  background:linear-gradient(90deg,#e9a856,#78421b 27%,#f8d07a 55%,#af5929 73%,#532716);
+}
+.stage-curtains i+i{scale:-1 1;transform-origin:center;margin-left:-2px}
+.wrapped-opening .stage-curtains i{
+  transform-origin:center;animation:stage-open 3.25s cubic-bezier(.42,0,.22,1) both;
+}
+@keyframes stage-open {
+  0%,5%{transform:none}
+  33%,100%{transform:translateX(-53%) scaleX(.24) skewX(-1deg)}
+}
+.stage-beam {
+  position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse calc(var(--size)*1.65) calc(var(--size)*1.25) at 50% 37%,#ffdda29c,transparent 83%);
+  animation:stage-light 3.25s ease-out both;
+}
+.stage-beam:before {
+  content:"";position:absolute;inset:0;
+  background:conic-gradient(from 150deg at 50% -12%,transparent,#ffe6b126 9deg,#fff3c534 30deg,#ffe6b126 51deg,transparent 60deg);
+  mask-image:linear-gradient(#000 0%,#0009 38%,transparent 68%);
+}
+.stage-billing {display:grid;justify-items:center;gap:9px;width:100%;animation:stage-light 3.25s ease-out both}
+.stage-rod{width:100%;display:grid;place-items:center;position:relative;margin-bottom:10px}
+.stage-rod:before {
+  content:"";position:absolute;width:100%;height:calc(var(--size)*.075);top:37%;
+  background:linear-gradient(#5c4539,#fef4ca 27%,#ac8659 51%,#422f24 90%,#75553a);
+  mask-image:linear-gradient(90deg,transparent 7%,black 42%,black 58%,transparent 93%);
+}
+.stage-rod .player-jersey,.stage-rod .goal-ball{
+  width:var(--size);height:auto;filter:drop-shadow(0 -1px 1px #fff6d0) drop-shadow(0 10px 12px #0009);
+}
+.stage-rod .goal-ball{--ball-fill:#ffd673;--ball-ink:#56330e;width:calc(var(--size)*.81)}
+.stage-billing strong{font:700 min(9vw,8dvh,76px)/1.08 var(--serif);letter-spacing:-.05em;max-width:86%;overflow-wrap:anywhere}
+.stage-season{font:700 clamp(17px,3vmin,26px)/1.15 var(--serif);color:#fbd888;letter-spacing:-.025em}
+.stage-tip{
+  position:absolute;z-index:11;bottom:max(6dvh,env(safe-area-inset-bottom));display:flex;align-items:center;
+  gap:8px;font-size:14px;font-weight:500;color:#fff1cf;animation:stage-tip 3.25s ease-out both;
+}
+@keyframes stage-light{
+  0%,17%{opacity:0;transform:translateY(8px) scale(.96)}
+  35%,100%{opacity:1;transform:none}
+}
+@keyframes stage-tip{
+  0%,20%{opacity:0;transform:translateY(10px)}
+  33%,100%{opacity:1;transform:none}
+}
+@media(max-height:510px){
+  .stage-billing{gap:3px}
+  .stage-rod{margin:0}
+  .stage-tip{bottom:3dvh;font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  .wrapped-opening *{animation:none!important}
+  .wrapped-opening .stage-curtains{display:none}
+}

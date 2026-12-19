@@ -25,7 +25,7 @@ export const changelog: ChangelogEntry[] = [
     bullets: [
       'At midnight Pacific on January 1, 2027, Andrew starts at 1,650 Elo, everyone else in D1 at 1,500 and D2 at 1,300. Open Elo to preview the Solo, Team and All games standings.',
       'Division records, win rates and all D2 promotion credits start fresh. Switch to Season 0 on Elo or Divisions to see the final standings.',
-      'Every game and career stat stays on the books. Find Season 0 Wrapped on Home for 12 days and in My profile anytime after launch.',
+      'Every game and career stat stays on the books. Both recaps appear on Home for 12 days. After launch, find your Season 0 Wrapped in My profile and League Wrapped in League stats.',
     ],
     links: [{ label: 'Preview the reset', to: '/elo' }],
     commits: [],

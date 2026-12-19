@@ -60,7 +60,7 @@ export function Dashboard() {
     <header className="league-home-heading"><div><h1>Home</h1><span className="full-date">{homeDate(now)}</span><span className="compact-date">{compactDate(now)}</span></div>
       <button className="button primary" onClick={() => setCreating(true)}><Swords size={17}/>New game</button>
     </header>
-    {player && <HomeWrapped player={player}/>}
+    <HomeWrapped player={player}/>
     <HomeTournaments/>
     <HomePersonal liveGames={liveGames} eloRows={rows} weekStart={leaderPeriodStart('week',now)} now={now}
       weeklyGame={feature.settings.enabled ? feature.best : null} rank={feature.bestRank} activity={player?activity:null}/>

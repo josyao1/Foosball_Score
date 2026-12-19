@@ -65,8 +65,9 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
         <ul>{records[division].map(({player,wins,losses,draws,ownWins,ownLosses,promotionProgress})=>{
           const played=wins+losses+draws,rate=wins+losses?Math.round(wins/(wins+losses)*100):null;
           const kit=playerAppearance(player),mine=matchesProfile(player,profile);
+          const career=division==='d2'&&launched&&!archived ? records.careerD1Wins.get(player.id)??0 : null;
           return <li key={player.id} className={mine?'is-mine':undefined} style={{'--division-player-color':kit.color} as CSSProperties}>
-            <button type="button" className="division-player-button" aria-label={`View ${player.name}’s cross-division matches`} aria-haspopup="dialog" onClick={()=>{setSelectedId(player.id);setOpponent(undefined);}}>
+            <button type="button" className="division-player-button" aria-label={`View ${player.name}’s cross-division matches`} aria-describedby={career!==null?'career-d1-'+player.id:undefined} aria-haspopup="dialog" onClick={()=>{setSelectedId(player.id);setOpponent(undefined);}}>
             <PlayerJersey name={player.name} appearance={kit} decorative/>
             <span className="division-player"><strong>{player.name}{mine && <small>You</small>}</strong>
               <span>{played?`${played} ${played===1?'game':'games'}`:(!launched||archived)&&player.name.trim().toLowerCase()==='andrew'?'(hes not allowed to)':'Yet to play'}{draws?` · ${draws} ${draws===1?'draw':'draws'}`:''}</span>
@@ -74,7 +75,9 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
               {division==='d2' && <span className="division-promotion-progress" title="Promotion credit for distinct D1 wins. Andrew counts for up to 3.">{promotionProgress}/{DIVISION_PROMOTION_TARGET} beaten</span>}
               {rate!==null && <span className="division-player-bar" aria-hidden="true"><span style={{width:`${rate}%`}}/></span>}
             </span>
-            <span className="division-player-record"><strong>{played?<><CountUp value={wins}/>W–<CountUp value={losses}/>L</>:'—'}</strong></span>
+            <span className="division-player-record"><strong>{played?<><CountUp value={wins}/>W–<CountUp value={losses}/>L</>:'—'}</strong>
+              {career!==null&&<span id={'career-d1-'+player.id}>{career} career {career===1?'win':'wins'} vs D1</span>}
+            </span>
             </button>
           </li>;
         })}</ul>

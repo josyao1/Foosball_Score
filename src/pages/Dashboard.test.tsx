@@ -97,16 +97,29 @@ it('shows Wrapped for exactly the first 12 days of Season 1 in Pacific time',()=
   state.games=Array.from({length:10},(_,i)=>({...games[0],id:'game-'+i}));
   try {
     vi.setSystemTime(new Date('2027-01-01T07:59:59Z'));
-    selectProfile('ada');
     render(<MemoryRouter><Dashboard/></MemoryRouter>);
+    const teaser=()=>screen.queryByRole('link',{name:/Jan 1.*Season 0 Wrapped.*Season 1 kickoff.*Learn more/i});
+    expect(teaser()?.getAttribute('href')).toBe('/elo');
+    act(()=>selectProfile('ada'));
+    expect(teaser()).toBeTruthy();
     const link=()=>screen.queryByRole('link',{name:/Your Season 0 Wrapped/});
+    const league=()=>screen.queryByRole('link',{name:/League Wrapped/});
     expect(link()).toBeNull();
+    expect(league()).toBeNull();
     act(()=>{vi.advanceTimersByTime(1000);});
+    expect(teaser()).toBeNull();
+    expect(league()?.getAttribute('href')).toBe('/wrapped.html?league');
     expect(link()?.getAttribute('href')).toBe('/wrapped.html?id=ada');
     vi.setSystemTime(new Date('2027-01-13T07:59:00Z'));
     act(()=>{vi.advanceTimersByTime(59000);});
     expect(link()).toBeTruthy();
+    act(()=>selectProfile(null));
+    expect(link()).toBeNull();
+    expect(league()).toBeTruthy();
+    act(()=>selectProfile('ada'));
     act(()=>{vi.advanceTimersByTime(1000);});
+    expect(teaser()).toBeNull();
+    expect(league()).toBeNull();
     expect(link()).toBeNull();
   } finally {state.games=games;}
 });

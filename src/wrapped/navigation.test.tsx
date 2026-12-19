@@ -15,6 +15,7 @@ it.skipIf(!path)('keeps the viewport in place through chapters, swipes, player a
     const scroll=vi.spyOn(window,'scrollTo').mockImplementation(()=>{});
     vi.spyOn(window,'scrollY','get').mockReturnValue(90);
     await act(async()=>{await import('./main');});
+    fireEvent.click(screen.getByRole('button',{name:'Next'}));
     const main=screen.getByRole('main');
     vi.spyOn(main,'getBoundingClientRect').mockReturnValue({top:-90} as DOMRect);
     const click=(name:string)=>fireEvent.click(screen.getByRole('button',{name}));
