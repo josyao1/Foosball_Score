@@ -70,8 +70,23 @@ export function forumRepository(cloud:boolean, localModeratorId?:string) {
   let indexAvailable=true;
   let cached:{key:string;version:string;threads:Thread[]}|undefined;
   let previewModerator: string | undefined;
+  let board:{search:boolean;version:string;threads:Thread[]}|undefined;
   return {
     key, local,
+    async board(search:boolean):Promise<Thread[]> {
+      if(local)return this.load(Number.MAX_SAFE_INTEGER);
+      let token:string|null=null;
+      try {token=commentToken();} catch { /* Storage is optional for readers. */ }
+      const prior=board?.search===search?board:undefined;
+      const {data,error}=await leagueClient().rpc('foos_forum_board',{
+        p_token:token,p_search:search,p_version:prior?.version??null
+      });
+      if(error)throw error;
+      if(prior && data?.unchanged && prior.version===data.version)return prior.threads;
+      if(!data?.version||!Array.isArray(data.threads))throw Error('Incomplete discussion feed');
+      board={search,version:data.version,threads:data.threads};
+      return board.threads;
+    },
     async load(limit:number,topic?:Topic,postId?:string,expanded?:string[]):Promise<Thread[]> {
       if (local) {
         return read().filter(t=>postId!==undefined ? t.id===postId : !topic || (t.topic??'Discussion')===topic)
@@ -126,6 +141,25 @@ export function forumRepository(cloud:boolean, localModeratorId?:string) {
       const ids=new Set(reactions[emoji]);
       if(active) ids.add(actor); else ids.delete(actor);
       if(ids.size) reactions[emoji]=[...ids]; else delete reactions[emoji];
+      localStorage.setItem(key,JSON.stringify(threads));
+    },
+    async reorderPins(actor:string,before:string[],after:string[]) {
+      if(!local){
+        const {error}=await leagueClient().rpc('foos_reorder_forum_pins',{
+          p_token:commentToken(),p_actor:actor,p_before:before,p_after:after
+        });
+        if(error)throw Error(error.code==='P0001'?error.message:'Couldn’t save the pin order. Try again.');
+        return;
+      }
+      if(!actor || actor!==localModeratorId)throw Error('Only the forum moderator can reorder pins.');
+      const threads=read();
+      const pins=threads.filter(t=>t.pinnedAt&&!t.removed).sort(newestPin);
+      const positions=new Map(after.map((id,i)=>[id,i]));
+      if(after.length!==pins.length || pins.some(t=>!positions.has(t.id)) ||
+        (pins.some((t,i)=>after[i]!==t.id) && (before.length!==pins.length || pins.some((t,i)=>before[i]!==t.id))))
+        throw Error('Pins changed. Close and reopen to try again.');
+      const slots=pins.map(t=>t.pinnedAt!);
+      for(const t of pins)t.pinnedAt=slots[positions.get(t.id)!];
       localStorage.setItem(key,JSON.stringify(threads));
     },
     async setPinned(id:string,actor:string,pinned:boolean) {
@@ -201,8 +235,11 @@ export function forumRepository(cloud:boolean, localModeratorId?:string) {
         return;
       }
       if (threads.some(t=>t.id===id || t.replies.some(r=>r.id===id))) return;
-      const post = {id,authorId,body,createdAt:new Date().toISOString()};
       const parent = threads.find(t=>t.id===threadId);
+      // Local clocks have millisecond precision. Keep a reply strictly after its parent.
+      const last = parent?.replies.at(-1)??parent;
+      const now = last ? Math.max(Date.now(), Date.parse(last.createdAt)+1) : Date.now();
+      const post = {id,authorId,body,createdAt:new Date(now).toISOString()};
       if (threadId && (!parent || parent.removed)) throw new Error('This discussion is unavailable.');
       const updated = parent ? {...parent,replies:[...parent.replies,post]} : {...post,...details,replies:[]};
       localStorage.setItem(key,JSON.stringify([updated,...threads.filter(t=>t.id!==threadId)]));

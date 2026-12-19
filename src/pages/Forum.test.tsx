@@ -19,6 +19,7 @@ const rpc = vi.hoisted(()=>vi.fn());
 vi.mock('../lib/supabase',()=>({leagueClient:()=>({rpc})}));
 beforeEach(()=>installDialog());
 const mount = ()=>render(<MemoryRouter><Forum/></MemoryRouter>);
+const discussion=()=>within(screen.getByRole('dialog',{name:'Discussion'}));
 const openThread = async()=>fireEvent.click(await screen.findByRole('button',{name:/^Open discussion/}));
 const click = (name:string)=>fireEvent.click(screen.getByRole('button',{name}));
 afterEach(()=>{
@@ -46,7 +47,7 @@ it('inserts tags and emotes into drafts and preserves the discussion on reload',
   click('Reply to josh');
   fireEvent.change(screen.getByLabelText('Write a reply'),{target:{value:'Meet at noon'}});
   click('Reply');
-  await screen.findByText('Meet at noon');
+  await discussion().findByText('Meet at noon');
   cleanup();
   selectProfile('brooks');
   mount();
@@ -134,15 +135,18 @@ it('publishes a long study with a marked goal, safe clip and filterable category
   click('Video link');
   change('Video link','https://example.org/film?t=42');
   click('Post');
-  await screen.findByRole('heading',{name:'Defending the near side'});
+  await screen.findByText('Defending the near side');
   expect(screen.queryByText(/End of notes/)).toBeNull();
   await openThread();
   expect(screen.getByRole('link',{name:/Goal 1/}).getAttribute('href')).toBe('/game/game?goal=opening');
   expect(screen.getByRole('link',{name:/Watch clip/}).getAttribute('href')).toBe('https://example.org/film?t=42');
   expect(screen.getByText(/End of notes/)).toBeTruthy();
-  click('Strategy');
-  await screen.findByText('No posts here yet.');
-  click('Film study');
+  click('Close dialog');
+  click('Search forum');
+  const search=screen.getByRole('searchbox');
+  fireEvent.change(search,{target:{value:'Strategy'}});
+  await screen.findByText('No matching threads.');
+  fireEvent.change(search,{target:{value:'Film study'}});
   expect(await screen.findByRole('article')).toBeTruthy();
 });
 
@@ -163,7 +167,7 @@ it('edits a film post in place and keeps its replies, attachments and date',asyn
   selectProfile('josh');
   mount();
   await openThread();
-  await screen.findByText('Opening');
+  await discussion().findByText('Opening');
   expect(screen.queryByRole('button',{name:'Edit reply'})).toBeNull();
   click('Edit post');
   expect((screen.getByLabelText('Post title') as HTMLInputElement).value).toBe('Breakdown');
@@ -174,7 +178,7 @@ it('edits a film post in place and keeps its replies, attachments and date',asyn
   const [after]=await repo.load(1);
   expect(after).toMatchObject({...before,body:'Opening move @brooks',revision:2});
   expect(after.editedAt).toBeTruthy();
-  expect(screen.getByText('Nice play')).toBeTruthy();
+  expect(discussion().getByText('Nice play')).toBeTruthy();
   click('Edit post');
   act(()=>selectProfile('brooks'));
   expect(screen.queryByLabelText('Edit post')).toBeNull();
@@ -182,16 +186,16 @@ it('edits a film post in place and keeps its replies, attachments and date',asyn
   click('Edit reply');
   fireEvent.change(screen.getByLabelText('Edit reply'),{target:{value:'Not yet'}});
   click('Cancel');
-  expect(screen.getByText('Nice play')).toBeTruthy();
+  expect(discussion().getByText('Nice play')).toBeTruthy();
   fireEvent.click(screen.getByLabelText('Reply options'));
   click('Edit reply');
   fireEvent.change(screen.getByLabelText('Edit reply'),{target:{value:'Great play'}});
   click('Save');
-  await screen.findByText('Great play');
+  await discussion().findByText('Great play');
   cleanup();
   mount();
   await openThread();
-  await screen.findByText('Great play');
+  await discussion().findByText('Great play');
   expect(screen.getAllByText('· edited')).toHaveLength(2);
   act(()=>selectProfile(null));
   expect(screen.queryByRole('button',{name:/Edit/})).toBeNull();
@@ -210,27 +214,32 @@ it('blocks stale edits, missing messages and a different author without changing
   expect((await repo.load(5)).map(p=>p.body)).toEqual(['Original','Changed']);
 });
 
-it('keeps New for the current visit only, ignores own posts, and remembers each profile separately',async()=>{
-  const repo = forumRepository(false);
+it('keeps unread posts until opened, separates replies and remembers each profile',async()=>{
+  const repo=forumRepository(false);
   await repo.post({id:'one',authorId:'p1',threadId:null,body:'Try a bank shot'});
   await repo.post({id:'two',authorId:'p0',threadId:null,body:'My post'});
   selectProfile('josh');
-  const first = mount();
-  const tag = await screen.findByText('New');
-  expect(tag.closest('article')?.textContent).toContain('Try a bank shot');
-  expect(screen.getAllByText('New')).toHaveLength(1);
-  click('Discussion');
-  expect(await screen.findByText('New')).toBeTruthy();
-  first.unmount();
+  mount();
+  expect((await screen.findByText('New posts')).closest('section')?.textContent).toContain('Try a bank shot');
+  expect(screen.getByText('1 updated thread')).toBeTruthy();
+  cleanup();
+  mount();
+  await screen.findByText('New posts');
+  fireEvent.click(screen.getByRole('button',{name:/Open discussion · Try/}));
+  await waitFor(()=>expect(screen.queryByText('New posts')).toBeNull());
+  click('Close dialog');
+  cleanup();
   await repo.post({id:'one',authorId:'p1',threadId:null,body:'Updated tip',revision:1});
   await repo.post({id:'reply',authorId:'p1',threadId:'two',body:'Nice'});
   mount();
-  await screen.findByText('Updated tip');
-  expect(screen.queryByText('New')).toBeNull();
+  expect((await screen.findByText('1 new reply')).closest('article')?.textContent).toContain('My post');
+  expect(screen.queryByText('New posts')).toBeNull();
+  click('Mark all read');
+  await screen.findByText('All caught up');
   act(()=>selectProfile('brooks'));
-  expect(screen.getByText('New').closest('article')?.textContent).toContain('My post');
+  expect((await screen.findByText('New posts')).closest('section')?.textContent).toContain('My post');
   act(()=>selectProfile('josh'));
-  expect(screen.queryByText('New')).toBeNull();
+  await screen.findByText('All caught up');
 });
 
 it('copies a stable URL, opens an older post in full with replies, and returns to the feed',async()=>{
@@ -255,6 +264,7 @@ it('copies a stable URL, opens an older post in full with replies, and returns t
     expect(screen.getByText('Reply b')).toBeTruthy();
     expect(screen.getAllByRole('article')).toHaveLength(1);
     fireEvent.click(screen.getByRole('link',{name:'All posts'}));
+    fireEvent.click(await screen.findByRole('button',{name:'Mark all read'}));
     await screen.findByText('Older discussions');
     expect(screen.getAllByRole('article')).toHaveLength(15);
   } finally {
@@ -283,14 +293,14 @@ it('lets Josh edit other posts without taking ownership or changing reply permis
   selectProfile('lee');
   mount();
   await openThread();
-  await screen.findByText('Original');
+  await discussion().findByText('Original');
   expect(screen.queryByRole('button',{name:/Edit/})).toBeNull();
   act(()=>selectProfile('josh'));
   expect(screen.queryByRole('button',{name:'Edit reply'})).toBeNull();
   click('Edit post');
   fireEvent.change(screen.getByLabelText('Edit post'),{target:{value:'Revised'}});
   click('Save');
-  await screen.findByText('Revised');
+  await discussion().findByText('Revised');
   expect((await repo.load(1))[0]).toMatchObject({authorId:'p1',revision:2,body:'Revised',replies:[{body:'Reply text'}]});
   click('Edit post');
   act(()=>selectProfile('lee'));
@@ -320,11 +330,13 @@ it('pins and unpins as Josh, with the same order for other readers and direct li
   const rules=await screen.findByText('House rules');
   const card=rules.closest('article')!;
   fireEvent.click(within(card).getByRole('button',{name:/^Open discussion/}));
-  fireEvent.click(within(card).getByRole('button',{name:'Pin post'}));
+  click('Pin post');
   await screen.findByRole('button',{name:'Unpin post'});
-  expect(screen.getAllByRole('article')[0]).toBe(card);
+  expect(discussion().getByText('House rules')).toBeTruthy();
   act(()=>selectProfile('brooks'));
-  expect(screen.getByText('Pinned')).toBeTruthy();
+  expect(discussion().getByText('Pinned')).toBeTruthy();
+  click('Close dialog');
+  expect(within(screen.getByRole('complementary')).getByText('House rules')).toBeTruthy();
   expect(screen.queryByRole('button',{name:/pin post/i})).toBeNull();
   cleanup();
   render(<MemoryRouter initialEntries={['/forum?post=earlier']}><Forum/></MemoryRouter>);
@@ -375,7 +387,7 @@ it('previews pins on localhost without altering the shared feed before migration
 function installDialog() {
   const {showModal,close}=HTMLDialogElement.prototype;
   HTMLDialogElement.prototype.showModal=function(){this.open=true;};
-  HTMLDialogElement.prototype.close=function(){this.open=false;};
+  HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new Event('close'));};
   return ()=>{ Object.assign(HTMLDialogElement.prototype,{showModal,close}); };
 }
 
@@ -389,20 +401,20 @@ it('confirms removal, preserves replies and allows Josh to remove the last reply
     selectProfile('brooks');
     mount();
     await openThread();
-    await screen.findByText('Original');
+    await discussion().findByText('Original');
     expect(screen.queryByRole('button',{name:'Delete reply'})).toBeNull();
     click('Delete post');
     click('Cancel');
-    expect(screen.getByText('Original')).toBeTruthy();
+    expect(discussion().getByText('Original')).toBeTruthy();
     click('Delete post');
     act(()=>selectProfile('lee'));
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('dialog',{name:'Delete post?'})).toBeNull();
     expect(screen.queryByRole('button',{name:'Delete post'})).toBeNull();
     act(()=>selectProfile('brooks'));
     click('Delete post');
     click('Delete');
-    await screen.findByText('Post deleted');
-    expect(screen.getByText('Still here')).toBeTruthy();
+    await discussion().findByText('Post deleted');
+    expect(discussion().getByText('Still here')).toBeTruthy();
     expect(screen.queryByText('Original')).toBeNull();
     expect(screen.queryByText('Pinned')).toBeNull();
     expect(screen.queryByText('A title')).toBeNull();
@@ -446,20 +458,21 @@ it('opens compact summaries in place, including the whole chain, attachments and
   await repo.post({id:'b',authorId:'p1',threadId:'first',body:'Thanks'});
   selectProfile('josh');
   mount();
-  await screen.findByRole('heading',{name:'Study'});
+  await screen.findByRole('button',{name:/^Open discussion · Study/});
   expect(screen.queryByText('Great pass')).toBeNull();
   expect(screen.queryByRole('link',{name:/Replay game/})).toBeNull();
   click('Open discussion · Study · 2 replies');
   expect(screen.getByText('Great pass')).toBeTruthy();
-  expect(screen.getByText('Thanks')).toBeTruthy();
+  expect(discussion().getByText('Thanks')).toBeTruthy();
   expect(screen.getByRole('link',{name:'@josh'})).toBeTruthy();
   expect(screen.getByRole('link',{name:/Replay game/})).toBeTruthy();
   fireEvent.click(screen.getAllByLabelText('Reply options')[0]);
   click('Edit reply');
   expect((screen.getByLabelText('Edit reply') as HTMLTextAreaElement).value).toBe('Great pass');
   click('Cancel');
-  click('Collapse discussion · Study · 2 replies');
-  expect(screen.queryByText('Thanks')).toBeNull();
+  click('Close dialog');
+  expect(screen.queryByText('Great pass')).toBeNull();
+  expect(screen.getByText('Thanks')).toBeTruthy();
 });
 
 it('formats a selection, keeps tags and emotes, and edits the saved formatting',async()=>{
@@ -478,7 +491,7 @@ it('formats a selection, keeps tags and emotes, and edits the saved formatting',
   click('Underline');
   click('Post');
   const preview = await screen.findByRole('article');
-  await waitFor(()=>expect(preview.querySelector('.forum-preview strong em u')?.textContent).toContain('@brooks'));
+  await waitFor(()=>expect(preview.querySelector('.fr-title strong em u')?.textContent).toContain('@brooks'));
   await openThread();
   expect((await screen.findByRole('link',{name:'@brooks'})).closest('strong em u')).toBeTruthy();
   expect(screen.getByRole('img',{name:':happy-drew:'}).closest('u')).toBeTruthy();
@@ -490,7 +503,7 @@ it('formats a selection, keeps tags and emotes, and edits the saved formatting',
   expect(edit.value).toBe('***'+body+'***');
   click('Save');
   await screen.findByText('· edited');
-  expect(preview.querySelector('u')).toBeNull();
+  expect(discussion().getByRole('article').querySelector('u')).toBeNull();
 });
 
 it('places the caret inside a new style and formats replies without interpreting HTML',async()=>{
@@ -507,8 +520,8 @@ it('places the caret inside a new style and formats replies without interpreting
   expect(field.value).toBe('');
   fireEvent.change(field,{target:{value:'++<script>safe</script>++ *nice* **unclosed'}});
   click('Reply');
-  expect((await screen.findByText('<script>safe</script>')).tagName).toBe('U');
-  expect(screen.getByText('nice').tagName).toBe('EM');
+  expect((await discussion().findByText('<script>safe</script>')).tagName).toBe('U');
+  expect(discussion().getByText('nice').tagName).toBe('EM');
   expect(screen.getByRole('article').textContent).toContain('**unclosed');
 });
 
@@ -516,7 +529,7 @@ it('closes formatting in a clipped preview when the closing marker falls outside
   await forumRepository(false).post({id:'one',authorId:'p0',body:'**'+ 'a'.repeat(400)+'**',threadId:null});
   mount();
   const card=await screen.findByRole('article');
-  expect(card.querySelector('.forum-preview strong')?.textContent).toBe('a'.repeat(298));
+  expect(card.querySelector('.fr-title strong')?.textContent).toBe('a'.repeat(298));
 });
 
 it('toggles styles independently and keeps selected spaces outside the marks',()=>{
@@ -576,4 +589,23 @@ it('sends explicit reaction state, rejects unattached emoji and keeps moderation
   }));
   await expect(repo.react('post','actor','invalid',false)).rejects.toThrow();
   expect(rpc).toHaveBeenCalledTimes(1);
+});
+
+it('reorders the whole pin set as moderator without changing post history',async()=>{
+  const repo=forumRepository(false,'p0');
+  for(const id of ['a','b','c']){
+    await repo.post({id,authorId:'p1',body:id,threadId:null});
+    await repo.setPinned(id,'p0',true);
+  }
+  const before=['c','b','a'],after=['b','a','c'];
+  const original=await repo.load(3);
+  await expect(repo.reorderPins('p1',before,after)).rejects.toThrow(/moderator/);
+  await expect(repo.reorderPins('p0',before,['a','a','b'])).rejects.toThrow(/Pins changed/);
+  await repo.reorderPins('p0',before,after);
+  await repo.reorderPins('p0',before,after);
+  await expect(repo.reorderPins('p0',before,['a','c','b'])).rejects.toThrow(/Pins changed/);
+  expect(await repo.load(3)).toEqual(after.map((id,i)=>({...original.find(t=>t.id===id),pinnedAt:original[i].pinnedAt})));
+  rpc.mockResolvedValueOnce({error:null});
+  await forumRepository(true).reorderPins('p0',before,after);
+  expect(rpc).toHaveBeenLastCalledWith('foos_reorder_forum_pins',{p_token:expect.any(String),p_actor:'p0',p_before:before,p_after:after});
 });

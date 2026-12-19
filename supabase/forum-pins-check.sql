@@ -36,6 +36,23 @@ begin
   assert public.foos_forum_feed(1,'Discussion')->0->>'id'=a::text;
   assert public.foos_forum_thread(a)->0->>'pinnedAt' is not null;
   assert public.foos_forum_latest(moderator)=prior_latest;
+  begin
+    perform public.foos_reorder_forum_pins(token,author,array[b,a],array[a,b]);
+    assert false, 'Only the moderator can reorder.';
+  exception when raise_exception then assert sqlerrm like 'Only the forum moderator%'; end;
+  begin
+    perform public.foos_reorder_forum_pins(token,moderator,array[b,a],array[a,a]);
+    assert false, 'Cannot duplicate a pin.';
+  exception when raise_exception then assert sqlerrm like 'Pins changed%'; end;
+  perform public.foos_reorder_forum_pins(token,moderator,array[b,a],array[a,b]);
+  perform public.foos_reorder_forum_pins(token,moderator,array[b,a],array[a,b]);
+  assert public.foos_forum_feed(2)->0->>'id'=a::text;
+  assert public.foos_forum_index(2,null,null,'{}',null,null)->'threads'->1->>'id'=b::text;
+  assert public.foos_forum_latest(moderator)=prior_latest;
+  begin
+    perform public.foos_reorder_forum_pins(token,moderator,array[b,a],array[b,a]);
+    assert false, 'Cannot overwrite another reorder.';
+  exception when raise_exception then assert sqlerrm like 'Pins changed%'; end;
   perform public.foos_set_forum_pin(token,b,moderator,false);
   assert public.foos_forum_feed(1)->0->>'id'=a::text;
   perform public.foos_set_forum_pin(token,a,moderator,false);

@@ -1,339 +1,253 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type CSSProperties } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { SmilePlus, ArrowLeft, Check, ChevronDown, Ellipsis, Film, Link2, MessageCircle, Reply, Plus, Pencil, Pin, Trash2 } from 'lucide-react';
-import { ConfirmDialog } from '../components/Dialog';
-import { usePageState } from '../components/PageHistory';
-import { gameHistory } from '../components/RecentGames';
-import { forumInlines, type Inline } from '../lib/forumFormatting';
-import { ForumFilm } from '../components/ForumFilm';
-import { CommentEmoji } from '../components/CommentEmoji';
-import { PostReactions, type ReactToPost } from '../components/PostReactions';
-import { ForumComposer } from '../components/ForumComposer';
-import { PlayerJersey } from '../components/PlayerJersey';
-import { topics, type Details, type Topic, type Match, forumParts, forumRepository, withoutMessage, type Draft, type Post, type Thread } from '../lib/forum';
-import { playerAppearance } from '../lib/playerAppearance';
-import { canSelectProfile, selectedPlayer, useProfile } from '../lib/profile';
-import { useForumVisit } from '../lib/forumUnread';
-import { useStore } from '../lib/store';
-import { dateFormatter, gameDate, shortTime } from '../lib/time';
-import type { Player } from '../lib/types';
-import './forum.css';
+import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import {Link,useSearchParams} from 'react-router-dom';
+import {ArrowLeft,ArrowUpRight,Check,ChevronDown,ChevronRight,CornerDownRight,Film,MessageCircle,MessagesSquare,Pin,Plus,Search,Smile,SmilePlus,X} from 'lucide-react';
+import {Discussion,Text} from '../components/ForumDiscussion';
+import {PinOrder} from '../components/PinOrder';
+import {ForumComposer} from '../components/ForumComposer';
+import {PostReactions} from '../components/PostReactions';
+import {gameHistory} from '../components/RecentGames';
+import {PlayerJersey} from '../components/PlayerJersey';
+import {Dialog,ConfirmDialog} from '../components/Dialog';
+import {usePageState} from '../components/PageHistory';
+import {canSelectProfile,selectedPlayer,useProfile} from '../lib/profile';
+import {useStore} from '../lib/store';
+import {forumRepository,type Thread,type Draft,type Post} from '../lib/forum';
+import {dateFormatter,shortTime,gameDate} from '../lib/time';
+import {gameScore} from '../lib/stats';
+import {activity,by,orders,type Item,type Order} from '../lib/forumActivity';
+import {unreadIds} from '../lib/forumUnread';
+import './forum-board.css';
 
-const pageSize = 15;
-const shortDate = dateFormatter({month:'short',day:'numeric'});
-const profilePath = (p:Player)=>'/players/'+encodeURIComponent(p.id);
-const tint = (p:Player)=>({'--kit':playerAppearance(p).color} as CSSProperties);
+const shortDate=dateFormatter({month:'short',day:'numeric'});
+const stamp=(v:string)=>gameDate(v)===gameDate(Date.now())?shortTime(v):shortDate(v);
+const title=(t:Thread)=>t.removed?'Post deleted':t.title||t.body.split('\n')[0]||'Untitled post';
+const pageSize=15;
 
-function Byline({post,players}:{post:Post;players:Player[]}) {
-  const player = players.find(p=>p.id===post.authorId);
-  const today = gameDate(post.createdAt)===gameDate(Date.now());
-  return <>
-    {player && <Link className="forum-by" to={profilePath(player)}>
-      <PlayerJersey name={player.name} decorative/>{player.name}
-    </Link>}
-    <time dateTime={post.createdAt} title={gameDate(post.createdAt)+' · '+shortTime(post.createdAt)}>
-      {!today && <>{shortDate(post.createdAt)}<span className="forum-exact-time"> · </span></>}
-      <span className={today?undefined:'forum-exact-time'}>{shortTime(post.createdAt)}</span>
-      {post.editedAt && <span className="forum-edited" title={gameDate(post.editedAt)+' · '+shortTime(post.editedAt)}> · edited</span>}
-    </time>
-  </>;
+export function Forum(){
+  const [params]=useSearchParams();
+  const postId=params.get('post')??undefined;
+  return <Feed key={postId??'feed'} postId={postId}/>;
 }
 
-function Text({body,players,preview,limit}:{body:string;players:Player[];preview?:boolean;limit?:number}) {
-  function render(items:Inline[]):ReactNode {
-    return items.map((item,i)=>{
-      if (typeof item!=='string') {
-        const Tag = item.mark==='**' ? 'strong' : item.mark==='*' ? 'em' : 'u';
-        return <Tag key={i}>{render(item.children)}</Tag>;
-      }
-      return forumParts(item,players).map((part,j)=>{
-        if (typeof part==='string') return part;
-        if ('emote' in part) return <CommentEmoji key={j} id={part.emote} size={32}/>;
-        const props = {className:'forum-tag',style:tint(part.player)};
-        return preview ? <span key={j} {...props}>@{part.player.name}</span> :
-          <Link key={j} {...props} to={profilePath(part.player)}>@{part.player.name}</Link>;
-      });
-    });
-  }
-  return <>{render(forumInlines(body,limit))}</>;
-}
-
-function CopyPostLink({id}:{id:string}) {
-  const [result,setResult] = useState<'copied'|'manual'>();
-  const url = new URL('/forum?post='+encodeURIComponent(id),window.location.origin).href;
-  useEffect(()=>{
-    if (result!=='copied') return;
-    const timeout = window.setTimeout(()=>setResult(undefined),2200);
-    return ()=>window.clearTimeout(timeout);
-  },[result]);
-  async function copy() {
-    try { await navigator.clipboard.writeText(url); setResult('copied'); }
-    catch { setResult('manual'); }
-  }
-  return <>
-    <button type="button" className="forum-link" onClick={copy} aria-live="polite" title="Copy link to this post">
-      {result==='copied' ? <><Check size={16}/> Copied</> : <><Link2 size={16}/> <span>Copy link</span></>}
-    </button>
-    {result==='manual' && <input className="forum-link-input" aria-label="Post link" readOnly value={url} autoFocus
-      onFocus={event=>event.currentTarget.select()} onBlur={()=>setResult(undefined)}/>}
-  </>;
-}
-
-function ForumPin({pinned,change}:{pinned:boolean;change?:()=>Promise<void>}) {
-  const [pending,setPending]=useState(false);
-  const [error,setError]=useState('');
-  const label=pinned?'Unpin post':'Pin post';
-  const content=<><Pin size={15} fill={pinned?'currentColor':'none'}/><span>{pinned?'Pinned':'Pin'}</span></>;
-  if (!change) return pinned ? <span className="forum-pin is-pinned" title="Pinned">{content}</span> : null;
-  async function toggle() {
-    if (pending || !change) return;
-    setPending(true);
-    setError('');
-    try { await change(); }
-    catch (e) { setError(e instanceof Error ? e.message : 'Couldn’t update the pin. Try again.'); }
-    finally { setPending(false); }
-  }
-  return <>
-    <button type="button" className={'forum-pin'+(pinned?' is-pinned':'')}
-      aria-label={label} title={label} onClick={toggle} disabled={pending}>{content}</button>
-    {error && <span className="forum-pin-error" role="alert">{error}</span>}
-  </>;
-}
-
-function Discussion({thread,open,setOpen,react,isNew,players,author,send,matches,local,direct,changePin,remove}:{
-  react:ReactToPost;open:boolean;setOpen:(value:boolean)=>void;
-  thread:Thread;isNew:boolean;players:Player[];author?:Player;send:(draft:Draft)=>Promise<void>;matches:Match[];local:boolean;direct:boolean;
-  changePin?:()=>Promise<void>;
-  remove:(post:Post,root:boolean)=>void;
-}) {
-  const [reactionsOpen,setReactionsOpen]=useState(false);
-  const [editing,setEditing] = useState<(Post & Details)|null>(null);
-  const deleteButton = (post:Post)=>{
-    if (!author || !(canEdit(post) || author.id===thread.moderatorId)) return null;
-    const root=post.id===thread.id;
-    const label=root?'Delete post':'Delete reply';
-    return <button type="button" className="forum-delete" disabled={!!editing}
-      title={label} aria-label={label} onClick={()=>remove(post,root)}><Trash2 size={15}/></button>;
-  };
-  const canEdit = (post:Post)=>!!author && (
-    (author.id===post.authorId && (local || post.owned)) ||
-    (post.id===thread.id && author.id===thread.moderatorId)
-  );
-  useEffect(()=>{setEditing(null);},[author?.id,thread.moderatorId]);
-  const match = thread.gameId ? matches.find(m=>m.game.id===thread.gameId) : undefined;
-  const editingRoot = editing?.id===thread.id;
-  const [target,setTarget] = useState<Post|null>(null);
-  const waiting=open && thread.replyCount!==undefined;
-  const summary = !direct && (waiting || !open) && !editing && !target;
-  const count = thread.replyCount??thread.replies.length;
-  const mention = target && target.id!==thread.id ? players.find(p=>p.id===target.authorId)?.name : undefined;
-  const owner = players.find(p=>p.id===thread.authorId);
-  const long = thread.body.length>350 || thread.body.split('\n').length>6;
-  const excerpt = [...thread.body].slice(0,300).join('').split('\n').slice(0,5).join('\n').trimEnd();
-  useEffect(()=>{
-    if (thread.removed) setTarget(null);
-    if (editing && (editingRoot ? thread.removed : !thread.replies.some(r=>r.id===editing.id))) setEditing(null);
-  },[thread,editing,editingRoot]);
-  const card = useRef<HTMLElement>(null);
-  function collapse() {
-    setOpen(false);
-    if (card.current && card.current.getBoundingClientRect().top<0) {
-      card.current.scrollIntoView({block:'start'});
-    }
-  }
-  const toggle = !direct && <button className="forum-toggle" type="button"
-    aria-busy={waiting} aria-expanded={!summary} disabled={!!editing || !!target}
-    aria-label={(waiting?'Cancel opening':summary?'Open':'Collapse')+' discussion · '+(thread.title || owner?.name || 'Post deleted')+
-      ' · '+count+(count===1?' reply':' replies')}
-    onClick={open?collapse:()=>setOpen(true)}>
-    <MessageCircle size={15}/>{waiting?'…':count}<ChevronDown size={16}/>
-  </button>;
-  return <article ref={card} className={'forum-thread'+(summary?' is-summary':'')} style={owner && tint(owner)}>
-    {thread.removed ? <div className="forum-actions forum-removed">
-      <span>Post deleted</span>
-      {toggle}
-    </div> : <>
-    <div className="forum-entry forum-author">
-      <Byline post={thread} players={players}/>
-      {isNew && <span className="forum-new">New</span>}
-      <span className="forum-flair" data-topic={thread.topic}>{thread.topic??'Discussion'}</span>
-      <ForumPin key={author?.id} pinned={!!thread.pinnedAt} change={summary?undefined:changePin}/>
-      <button type="button" className="forum-react" aria-label="React to post" aria-haspopup="dialog"
-        onClick={()=>setReactionsOpen(true)}><SmilePlus size={18}/></button>
-      {toggle}
-    </div>
-    {summary ? <div className="forum-preview">
-      {thread.title && <h2><Text body={thread.title} players={players} preview/></h2>}
-      {thread.body && <p><Text body={thread.body} limit={excerpt.length} players={players} preview/></p>}
-      {(thread.gameId || thread.clip || thread.hasClip) && <span><Film size={13}/>{thread.gameId?'Game attached':'Video clip'}</span>}
-    </div> : editingRoot ? <ForumComposer author={author} players={players} editing={editing} matches={matches} moderatorId={thread.moderatorId}
-      close={()=>setEditing(null)} send={send}/> : <>
-    {thread.title && <h2><Text body={thread.title} players={players}/></h2>}
-    {thread.body && <p className="forum-copy">
-      <Text body={thread.body} players={players}/>
-    </p>}
-    <ForumFilm details={thread} match={match}/>
-    <div className="forum-actions">
-      <button type="button" onClick={()=>setTarget(thread)} aria-label={'Reply to '+(owner?.name??'post')}>
-        <Reply size={16}/> Reply
-      </button>
-      {canEdit(thread) && <button type="button" disabled={!!editing} aria-label="Edit post" onClick={()=>setEditing(thread)}>
-        <Pencil size={14}/> <span className="forum-edit-label">Edit</span>
-      </button>}
-      {deleteButton(thread)}
-      <CopyPostLink id={thread.id}/>
-    </div>
-    </>}
-    </>}
-    {!thread.removed && !editingRoot && <PostReactions thread={thread} author={author} players={players}
-      open={reactionsOpen} close={()=>setReactionsOpen(false)} react={react}/>}
-    {!summary && (count>0 || target) && <div className="forum-chain">
-      {thread.replies.map(post=>{
-        const controls = <>
-          {canEdit(post) && <button type="button" className="forum-edit-reply" aria-label="Edit reply"
-            title="Edit reply" disabled={!!editing} onClick={()=>setEditing(post)}>
-            <Pencil size={14}/>Edit
-          </button>}
-          {deleteButton(post)}
-        </>;
-        return <div key={post.id} className="forum-entry">
-        <div className="forum-reply-byline"><Byline post={post} players={players}/></div>
-        {editing?.id===post.id ?
-          <ForumComposer author={author} players={players} editing={editing} threadId={thread.id}
-            close={()=>setEditing(null)} send={send}/> : <>
-        {(canEdit(post) || (author && author.id===thread.moderatorId)) &&
-          <details className="forum-reply-options">
-            <summary aria-label="Reply options"><Ellipsis size={17}/></summary>
-            <div>{controls}</div>
-          </details>}
-        {!thread.removed && <button type="button" className="forum-reply" onClick={()=>setTarget(post)}
-          aria-label={'Reply to '+(players.find(p=>p.id===post.authorId)?.name??'comment')}>
-          <Reply size={15}/> <span>Reply</span>
-        </button>}
-        <p><Text body={post.body} players={players}/></p>
-        </>}
-      </div>;})}
-      {target && <ForumComposer key={target.id} threadId={thread.id} author={author} players={players} mention={mention}
-        send={send} close={()=>setTarget(null)}/>}
-    </div>}
-    {!direct && !summary && !target && !editing && (long || count>2) &&
-      <button type="button" className="forum-fold" onClick={collapse}>Collapse <ChevronDown size={15}/></button>}
-  </article>;
-}
-
-export function Forum() {
-  const [search] = useSearchParams();
-  const postId = search.get('post') ?? undefined;
-  return <ForumFeed key={postId===undefined?'feed':'post-'+postId} postId={postId}/>;
-}
-
-function ForumFeed({postId}:{postId?:string}) {
-  const direct = postId!==undefined;
-  const {players,cloud,games,rivalries} = useStore();
-  const [writing,setWriting] = useState(false);
-  const [filter,setFilter] = usePageState<Topic|undefined>('topic',undefined);
-  const [expanded,setExpanded] = usePageState<string[]>('expanded',[]);
-  const openIds = cloud ? expanded : undefined;
-  const showGames = writing || direct || expanded.length>0;
-  const matches = useMemo(()=>showGames?gameHistory(games??[],rivalries??[],new Map()):[],[showGames,games,rivalries]);
-  const roster = useMemo(()=>(players??[]).filter(canSelectProfile).sort((a,b)=>a.name.localeCompare(b.name)),[players]);
-  const author = selectedPlayer(roster,useProfile());
-  // Device-only previews use the local roster. Shared leagues issue grants server-side.
-  const localModerator = cloud ? undefined : (selectedPlayer(roster,'josh') ?? selectedPlayer(roster,'joshua'))?.id;
-  const repository = useMemo(()=>forumRepository(cloud,localModerator),[cloud,localModerator]);
-  const [threads,setThreads] = useState<Thread[]>();
-  const [limit,setLimit] = usePageState('forumLimit',pageSize);
-  const visible = useMemo(()=>threads?.slice(0,limit),[threads,limit]);
-  // A shared link doesn't mark the rest of the feed as read.
-  const isNew = useForumVisit(cloud,author?.id,direct ? undefined : visible);
-  const [failed,setFailed] = useState(false);
-  const [loading,setLoading] = useState(false);
-  const latest = useRef(0);
-  const [pinVersion,setPinVersion] = useState(0);
-  const [removal,setRemoval]=useState<{post:Post;root:boolean;actor:string}>();
-  useEffect(()=>setRemoval(undefined),[author?.id]);
-
-  const load = useCallback(async () => {
-    const request = ++latest.current;
-    setLoading(true);
-    try {
-      const result = await repository.load(limit+1,filter,postId,openIds);
-      if (request!==latest.current) return;
-      setThreads(result);
-      setFailed(false);
-    } catch {
-      if (request===latest.current) setFailed(true);
-    } finally {
-      if (request===latest.current) setLoading(false);
-    }
-  },[repository,limit,filter,postId,openIds]);
-
+function Feed({postId}:{postId?:string}){
+  const {players,games,rivalries,cloud}=useStore();
+  const roster=useMemo(()=>(players??[]).filter(canSelectProfile).sort((a,b)=>a.name.localeCompare(b.name)),[players]);
+  const viewer=selectedPlayer(roster,useProfile());
+  const actor=viewer?.id;
+  const localModerator=cloud?undefined:(selectedPlayer(roster,'josh')??selectedPlayer(roster,'joshua'))?.id;
+  const repo=useMemo(()=>forumRepository(cloud,localModerator),[cloud,localModerator]);
+  const matches=useMemo(()=>gameHistory(games??[],rivalries??[],new Map()),[games,rivalries]);
+  const direct=postId!==undefined;
+  const [focus,setFocus]=useState(postId);
+  const [threads,setThreads]=useState<Thread[]>();
+  const [detail,setDetail]=useState<Thread>();
+  const [newReplies,setNewReplies]=useState<string[]>([]);
+  const firstNew=useRef<HTMLSpanElement>(null);
+  const [search,setSearch]=usePageState('searchForum',false);
+  const [query,setQuery]=usePageState('forumQuery','');
+  const [limit,setLimit]=usePageState('forumLimit',pageSize);
+  const [writing,setWriting]=useState(false),[showPins,setPins]=useState(false);
+  const [order,sort]=usePageState<Order|undefined>('forumOrder',undefined);
+  const [remove,askRemove]=useState<Post>();
+  const [picker,setPicker]=useState('');
+  const [unseen,setUnseen]=useState(new Set<string>());
+  const [failed,setFailed]=useState(false);
+  const [syncError,setSyncError]=useState(false);
+  const request=useRef(0), readRequest=useRef(0);
+  const q=query.toLowerCase().trim();
+  const grouped=!order&&!q;
+  const refreshReads=useCallback(async(rows:Thread[],mark:Thread[]=[])=>{
+    const serial=++readRequest.current;
+    try{
+      const next=await unreadIds(cloud,actor,rows,mark);
+      if(serial===readRequest.current){setUnseen(next);setSyncError(false);return true}
+    }catch{if(serial===readRequest.current)setSyncError(true)}
+  },[cloud,actor]);
+  const lastOpened=useRef('');
+  const load=useCallback(async()=>{
+    const n=++request.current;
+    try{
+      const [rows,full]=await Promise.all([
+        direct?[]:repo.board(search),
+        focus!==undefined?repo.load(1,undefined,focus,[focus]):[]
+      ]);
+      if(n!==request.current)return;
+      const t=full[0];
+      const boundary=t && actor+'|'+t.id+'|'+(t.replies.at(-1)?.id??t.id);
+      const opening=t && !document.hidden && lastOpened.current!==boundary;
+      if(focus!==undefined&&!t&&!direct)setFocus(undefined);
+      setDetail(t);setFailed(false);
+      const synced=await refreshReads(direct?full:rows,opening?[t]:[]);
+      if(n!==request.current)return;
+      if(opening&&synced&&boundary)lastOpened.current=boundary;
+      setThreads(rows);
+    }catch{if(n===request.current)setFailed(true)}
+  },[repo,search,direct,focus,actor,refreshReads]);
   useEffect(()=>{
     void load();
-    const refresh = ()=>{if (!document.hidden) void load();};
-    const storage = (e:StorageEvent)=>{if(e.key===repository.key) refresh();};
-    const timer = repository.local ? undefined : window.setInterval(refresh,30000);
+    const refresh=()=>{if(!document.hidden)void load()};
+    const storage=(e:StorageEvent)=>{if(e.key?.startsWith(repo.key))refresh()};
+    const timer=cloud?window.setInterval(refresh,30000):undefined;
     window.addEventListener('storage',storage);
+    window.addEventListener('online',refresh);
     document.addEventListener('visibilitychange',refresh);
     return ()=>{
-      latest.current++;
-      clearInterval(timer);
+      request.current++;readRequest.current++;clearInterval(timer);
       window.removeEventListener('storage',storage);
+      window.removeEventListener('online',refresh);
       document.removeEventListener('visibilitychange',refresh);
     };
-  },[load,repository,pinVersion]);
+  },[load,repo,cloud]);
+  useEffect(()=>{askRemove(undefined);setPicker('');setNewReplies([]);setUnseen(new Set())},[actor]);
 
-  async function send(draft:Draft) {
-    await repository.post(draft);
-    if (!draft.threadId && filter && draft.topic!==filter) {
-      setFilter(undefined);
-      setLimit(pageSize);
-    } else await load();
+  const items=useMemo(()=>(threads??[]).map(t=>activity(t,actor,unseen)),[threads,actor,unseen]);
+  const pins=items.filter(i=>i.t.pinnedAt&&!i.t.removed);
+  const current=detail?.id===focus?detail:undefined;
+  const name=(id:string)=>roster.find(p=>p.id===id)?.name??'Player';
+  const sorted=items.filter(({t})=>!q||[t.topic,t.title,t.body,name(t.authorId),...t.replies.flatMap(p=>[p.body,name(p.authorId)])].join(' ').toLowerCase().includes(q)).sort(by(order??'Activity'));
+  const unread=items.filter(i=>i.fresh||i.updates);
+  const results=sorted.length+(sorted.length===1?' result':' results');
+  async function send(d:Draft){
+    await repo.post(d);
+    if(!d.threadId&&!d.revision){sort('Newest');setQuery('');setSearch(false);setLimit(pageSize)}
+    await load();
   }
-
-  return <>
-    {removal && removal.actor===author?.id && <ConfirmDialog
-      title={removal.root?'Delete post?':'Delete reply?'} danger confirm="Delete"
-      description={removal.root?'The post will be removed for everyone. Existing replies will stay visible.':'This reply will be removed for everyone.'}
-      onClose={()=>setRemoval(undefined)}
-      onConfirm={async()=>{
-        const {post,actor}=removal;
-        await repository.remove(post.id,actor,post.revision??1);
-        setThreads(before=>before && withoutMessage(before,post.id));
-        await load();
-      }}
-    />}
-    <div className="forum-page forum-compact">
-    <div className="forum-heading">
-      <h1>Forum</h1>
-      {repository.local && <small>Saved on this device</small>}
-      {direct ? <Link className="forum-back" to="/forum"><ArrowLeft size={16}/> All posts</Link> :
-      <button className="button primary" aria-expanded={writing} onClick={()=>setWriting(true)} disabled={writing}>
-        <Plus size={18}/> New post
-      </button>}
+  function open(i:Item){
+    setNewReplies(i.newReplies);
+    setFocus(i.t.id);
+    if(!cloud)setDetail(i.t);
+  }
+  function close(){
+    setFocus(undefined);setDetail(undefined);lastOpened.current='';
+  }
+  const marked=current?.replies.filter(r=>newReplies.includes(r.id))??[];
+  const manage=viewer&&viewer.id===pins[0]?.t.moderatorId&&<PinOrder key={viewer.id} pins={pins.map(i=>i.t)}
+    save={async(a,b)=>{try{await repo.reorderPins(viewer.id,a,b)}finally{await load()}}}/>;
+  const kit=(id:string)=><PlayerJersey name={name(id)} decorative/>;
+  const tag=(i:Item)=><span className="fr-topic" data-cat={i.t.topic}>{i.t.topic}</span>;
+  const badge=(i:Item)=>i.fresh||i.updates?<span className="fr-new">{i.fresh?'New post':i.updates===1?'1 new reply':i.updates+' new replies'}</span>:null;
+  const headline=(i:Item)=><span className="fr-title"><Text preview players={roster} body={title(i.t)} limit={300}/></span>;
+  const copy=(s:string)=><Text preview players={roster} body={s.replace(/\s+/g,' ').trim()} limit={180}/>;
+  const meta=(i:Item)=><span className="fr-meta">{kit(i.t.authorId)}<b>{name(i.t.authorId)}</b>
+    <time title={new Date(i.t.createdAt).toLocaleString()}>{stamp(i.t.createdAt)}</time>
+    {tag(i)}{i.t.pinnedAt&&<Pin aria-label="Pinned" size={13} fill="currentColor"/>}
+    {grouped&&i.fresh?null:badge(i)}
+  </span>;
+  function game(i:Item){
+    const match=matches.find(m=>m.game.id===i.t.gameId);
+    if(!match)return i.t.clip||i.t.hasClip?<span className="fr-game"><Film size={14}/>Video clip</span>:null;
+    const {a,b}=gameScore(match.game);
+    return <span className="fr-game"><Film size={14}/>{match.rivalry.player_a} <b>{a}–{b}</b> {match.rivalry.player_b}<ArrowUpRight size={13}/></span>;
+  }
+  function reply(i:Item){
+    const preview=i.last;
+    return !!i.Replies&&<span className="fr-reply">{<CornerDownRight size={14}/>}<b>{name(preview.authorId)}</b>
+      <span>{copy(preview.body)}</span><time>{stamp(preview.createdAt)}</time></span>;
+  }
+  function compact(i:Item,rank?:number,metric?:'Replies'|'Reactions'){
+    return <button className="fr-short" key={i.t.id} onClick={()=>open(i)}>
+      {rank?<strong>{rank}</strong>:kit(i.t.authorId)}<span>{headline(i)}{!rank&&badge(i)}</span>
+      {metric?<span className="fr-count">{metric==='Replies'?<MessageCircle size={15}/>:<Smile size={15}/>}{i[metric]}</span>:<ChevronRight size={14}/>}</button>;
+  }
+  const pinList=!!pins.length&&<section className="fr-pins">
+    <div className="fr-sub"><button onClick={()=>setPins(!showPins)} aria-expanded={showPins}><Pin size={16} fill="currentColor"/>Pinned <small>{pins.length}</small><ChevronDown size={15}/></button>{showPins&&manage}</div>
+    {showPins&&pins.map(i=>compact(i))}
+  </section>;
+  const info=!!pins.length&&<section className="fr-pins fr-board">
+    <div className="fr-sub"><h3><Pin size={15} fill="currentColor"/>Pinned</h3>{manage}</div>
+    {pins.map(i=>compact(i))}
+  </section>;
+  const picks=(type:'Reactions'|'Replies')=>items.filter(i=>i[type]>0).sort(by(type)).slice(0,3);
+  const leaders=(type:'Reactions'|'Replies')=><section className="fr-leaders">
+    <h3>{type==='Reactions'?<Smile size={18}/>:<MessagesSquare size={18}/>}Most {type.toLowerCase()}</h3>
+    {picks(type).map((i,n)=>compact(i,n+1,type))}</section>;
+  const orderMenu=<select value={grouped?'unread':order??'Activity'} aria-label="Order posts" onChange={e=>{setLimit(pageSize);sort(e.target.value==='unread'?undefined:e.target.value as Order)}}>
+      {!q&&<option value="unread">Unread first</option>}
+      {orders.map(o=><option key={o} value={o}>{o==='Activity'?'Last activity':o==='Newest'?'Newest posts':'Most '+o.toLowerCase()}</option>)}
+    </select>;
+  function card(i:Item){
+    const {t}=i;
+    return <article key={t.id} className={'fr-card'+(i.fresh||i.updates?' fr-fresh':'')}>
+      <button className="fr-open" onClick={()=>open(i)} aria-label={'Open discussion · '+title(t).slice(0,140)+' · '+i.Replies+(i.Replies===1?' reply':' replies')}>
+        {meta(i)}{headline(i)}
+        {t.title&&t.body&&!(grouped&&!i.fresh&&i.updates)&&<span className="fr-copy">{copy(t.body)}</span>}
+      </button>
+      <div className="fr-bottom">
+        {game(i)}{reply(i)}
+        <span className="fr-count">
+          {!t.removed&&<button className="fr-react" aria-label="React to post" onClick={()=>setPicker(t.id)}><SmilePlus size={16}/></button>}
+          <span><MessageCircle size={15}/>{i.Replies}</span>
+        </span>
+        {!t.removed&&<PostReactions thread={t} author={viewer} players={roster} open={picker===t.id} close={()=>setPicker('')}
+          react={async(a,e,on)=>{await repo.react(t.id,a,e,on);await load()}}/>}
+      </div>
+    </article>;
+  }
+  const markAll=!!unread.length&&<button onClick={()=>void refreshReads(threads??[],unread.map(i=>i.t))}><Check size={16}/>Mark all read</button>;
+  function stack(label:string,list:Item[],first=false){
+    if(!list.length)return null;
+    return <section className="fr-stack">
+      <div className="fr-read">
+        <h2>{label} <small>{list.length}</small></h2>
+        {first&&markAll}
+      </div>
+      <div className="fr-feed">{(list===old?list.slice(0,limit):list).map(card)}</div>
+    </section>;
+  }
+  const fresh=sorted.filter(i=>i.fresh),updated=sorted.filter(i=>!i.fresh&&i.updates),old=sorted.filter(i=>!i.fresh&&!i.updates);
+  const discussion=current&&<Discussion key={current.id} thread={current} local={!cloud} author={viewer} players={roster} matches={matches} send={send}
+    replyMarker={p=>newReplies.includes(p.id)&&<span className="fr-new" tabIndex={-1} ref={p.id===marked[0]?.id?firstNew:null}>New</span>}
+    remove={p=>askRemove(p)} changePin={viewer&&current.moderatorId===viewer.id?async()=>{await repo.setPinned(current.id,viewer.id,!current.pinnedAt);await load()}:undefined}
+    react={async(a,e,on)=>{await repo.react(current.id,a,e,on);await load()}}/>;
+  const retry=<p role="alert">Couldn’t refresh discussions. <button className="text-button" onClick={load}>Retry</button></p>;
+  return <div className="forum-board">
+    <div className="fr">
+      <header className="fr-top"><h1>Forum</h1>
+        {direct?<Link className="forum-back" to="/forum"><ArrowLeft size={16}/> All posts</Link>:<>
+          <button className="fr-search" aria-label="Search forum" aria-expanded={search} onClick={()=>{setSearch(!search);setQuery('')}}><Search size={20}/></button>
+          <button className="button primary" onClick={()=>setWriting(true)}><Plus size={18}/>New post</button>
+        </>}
+      </header>
+      {search&&!direct&&<div className="fr-find"><input type="search" placeholder="Find a post, reply, player or topic" aria-label="Search all threads" value={query} autoFocus onChange={e=>{setQuery(e.target.value);setLimit(pageSize)}}/><button aria-label="Close search" onClick={()=>{setSearch(false);setQuery('')}}><X size={17}/></button></div>}
+      {failed&&retry}
+      {syncError&&<p role="alert">Couldn’t sync read status. <button onClick={load}>Retry</button></p>}
+      {!threads&&!failed&&<p role="status">Loading discussions…</p>}
+      {threads&&!threads.length&&!current&&!writing&&<div className="forum-empty"><MessageCircle/>{direct?'This post is unavailable.':'Start the first discussion.'}</div>}
+      {!direct&&!!threads?.length&&<div className="fr-grid" aria-hidden={focus!==undefined||undefined}>
+        <aside>{info}{leaders('Reactions')}{leaders('Replies')}</aside>
+        <section className="fr-main" aria-label="Discussions">
+          <div className="fr-toolbar">
+            {!q&&<div className="fr-mobile">{pinList}</div>}
+            <div className="fr-sort">
+              <strong>{q?results:grouped?unread.length?unread.length+' updated '+(unread.length===1?'thread':'threads'):'All caught up':'All posts'}</strong>
+              {orderMenu}
+            </div>
+          </div>
+          {grouped?<div className="fr-stacks">
+            {stack('New posts',fresh,true)}
+            {stack('New replies',updated,!fresh.length)}
+            {stack(unread.length?'Earlier':'All posts',old)}
+          </div>:<div className="fr-feed">{sorted.slice(0,limit).map(card)}</div>}
+          {!sorted.length&&<p className="fr-nothing">No matching threads.</p>}
+          {(grouped?old:sorted).length>limit&&<button className="forum-more" onClick={()=>setLimit(limit+pageSize)}>Older discussions</button>}
+        </section>
+      </div>}
     </div>
-    {writing && <ForumComposer players={roster} author={author} matches={matches} initialTopic={filter}
-        send={send} close={()=>setWriting(false)}/>}
-    {!direct && !writing && <div className="forum-filters" role="group" aria-label="Filter posts">
-      {[undefined,...topics].map(topic=><button key={topic??'all'} aria-pressed={filter===topic}
-        onClick={()=>{setFilter(topic);setLimit(pageSize);}}>{topic??'All'}</button>)}
-    </div>}
-    {failed && <p role="alert">Couldn’t refresh discussions. <button className="text-button" onClick={load}>Retry</button></p>}
-    {!threads && !failed && <p role="status">Loading discussions…</p>}
-    {!writing && threads?.length===0 && <div className="forum-empty"><MessageCircle/> {direct?'This post is unavailable.':filter?'No posts here yet.':'Start the first discussion.'}</div>}
-    <section className="forum-feed" aria-label="Discussions">
-      {visible?.map(t=><Discussion key={t.id} direct={direct} isNew={!direct && isNew(t)} thread={t} matches={matches}
-        react={async(actor,emoji,active)=>{await repository.react(t.id,actor,emoji,active);await load();}}
-        open={expanded.includes(t.id)}
-        setOpen={value=>setExpanded(ids=>value?[...ids,t.id]:ids.filter(id=>id!==t.id))}
-        local={repository.local} author={author} players={roster} send={send}
-        remove={(post,root)=>author && setRemoval({post,root,actor:author.id})}
-        changePin={author && author.id===t.moderatorId && t.pinnedAt!==undefined ? async()=>{
-          await repository.setPinned(t.id,author.id,!t.pinnedAt);
-          setPinVersion(version=>version+1);
-        } : undefined}/>)}
-    </section>
-    {threads && threads.length>limit && <button className="forum-more" disabled={loading}
-      onClick={()=>setLimit(limit+pageSize)}>Older discussions</button>}
-  </div></>;
+    <div className="forum-page forum-compact">
+      {writing&&<ForumComposer author={viewer} players={roster} matches={matches} close={()=>setWriting(false)} send={send}/>}
+      {direct?discussion:focus!==undefined&&<Dialog title="Discussion" className="fr-modal" closeOnBackdrop onClose={close}>
+        {failed&&retry}
+        {!current&&!failed&&<p role="status">Loading discussion…</p>}
+        {!!marked.length&&<button type="button" className="fr-jump" onClick={()=>{
+          firstNew.current?.focus({preventScroll:true});
+          firstNew.current?.scrollIntoView({block:'center'});
+        }}>Jump to {marked.length===1?'new reply':marked.length+' new replies'} <ChevronDown size={16}/></button>}
+        {discussion}
+      </Dialog>}
+      {remove&&viewer&&<ConfirmDialog title={remove.id===focus?'Delete post?':'Delete reply?'}
+        description={remove.id===focus?'The post will be removed for everyone. Existing replies will stay visible.':'This reply will be removed for everyone.'}
+        danger confirm="Delete" onClose={()=>askRemove(undefined)}
+        onConfirm={async()=>{await repo.remove(remove.id,viewer.id,remove.revision??1);await load()}}/>}
+    </div>
+  </div>;
 }
