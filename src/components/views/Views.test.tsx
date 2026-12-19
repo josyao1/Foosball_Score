@@ -40,8 +40,10 @@ it('shows nine full Matchday tickets and keeps the complete directory accessible
   expect(screen.getByRole('link',{name:/All rivalries · 10/}).getAttribute('href')).toBe('/rivalries/all');
 });
 it('maps repeat D2 wins to one promotion credit and the full matrix record',({onTestFinished})=>{
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-12-17T20:00:00Z'));
   const original=store.games;
-  onTestFinished(()=>{store.games=original;});
+  onTestFinished(()=>{store.games=original;vi.useRealTimers();});
   store.games=[...original,...Array.from({length:9},(_,i)=>({...original[0],id:'earlier-'+i,ended_at:'2026-11-01T18:00:00Z'}))];
   render(<MemoryRouter><Divisions standalone/></MemoryRouter>);
   expect(screen.getByText('1/4 beaten')).toBeTruthy();

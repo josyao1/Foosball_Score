@@ -1,6 +1,7 @@
 import { idleMinutes, readBatch, scoringKey } from '../lib/scoringSession';
 import { HomeTournaments } from '../components/HomeTournaments';
 import { useMemo, useState } from 'react';
+import { HomeWrapped } from '../wrapped/HomeWrapped';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Eye, Swords, Radio } from 'lucide-react';
 import { useElo } from '../lib/useElo';
@@ -29,7 +30,7 @@ export function Dashboard() {
   const { rows, impacts } = useElo('all');
   const feature = useWeeklyFeature();
   const profile = useProfile();
-  const hasPlayer=allPlayers(rivalries,players).some(p=>matchesProfile(p,profile));
+  const player=allPlayers(rivalries,players).find(p=>matchesProfile(p,profile));
   const now=feature.now;
   const ranks = useMemo(() => new Map(feature.topGames.map(({game},i) => [game.id,i+1])), [feature.topGames]);
 
@@ -59,10 +60,11 @@ export function Dashboard() {
     <header className="league-home-heading"><div><h1>Home</h1><span className="full-date">{homeDate(now)}</span><span className="compact-date">{compactDate(now)}</span></div>
       <button className="button primary" onClick={() => setCreating(true)}><Swords size={17}/>New game</button>
     </header>
+    {player && <HomeWrapped player={player}/>}
     <HomeTournaments/>
     <HomePersonal liveGames={liveGames} eloRows={rows} weekStart={leaderPeriodStart('week',now)} now={now}
-      weeklyGame={feature.settings.enabled ? feature.best : null} rank={feature.bestRank} activity={hasPlayer?activity:null}/>
-    {!hasPlayer && <div className="home-league-section">
+      weeklyGame={feature.settings.enabled ? feature.best : null} rank={feature.bestRank} activity={player?activity:null}/>
+    {!player && <div className="home-league-section">
       <div className={`home-briefing-grid${feature.settings.enabled ? ' has-weekly' : ''}`}>
         <HomeWeeklyGame feature={feature}/>
         {activity}

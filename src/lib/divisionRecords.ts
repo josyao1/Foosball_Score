@@ -40,40 +40,22 @@ export function divisionQualifiers(games:Game[],rivalries:Rivalry[],now=Date.now
   return qualified;
 }
 
-// Preserve match histories and division totals, even for players still qualifying.
-export function divisionStandings(games:Game[],rivalries:Rivalry[],registry:Player[]=[],now=Date.now()){
-  return divisionRecords(games,rivalries,registry,now,divisionQualifiers(games,rivalries,now));
+// Qualification is earned across seasons. Only the board resets, never the career record.
+type DivisionScope = 'season' | 'career';
+export function divisionStandings(games:Game[],rivalries:Rivalry[],registry:Player[]=[],now=Date.now(),scope:DivisionScope='season'){
+  return divisionRecords(games,rivalries,registry,now,divisionQualifiers(games,rivalries,now),scope);
 }
 export const DIVISION_PROMOTION_TARGET = 4;
-export interface DivisionRecord { player:Player; wins:number; losses:number; draws:number; ownWins:number; ownLosses:number; promotionProgress:number; promotionReset?:PromotionReset; matches:DivisionMatch[] }
-type PromotionReset = { match:DivisionMatch; before:number; after:number; repeat:boolean; andrew:boolean };
+export interface DivisionRecord { player:Player; wins:number; losses:number; draws:number; ownWins:number; ownLosses:number; promotionProgress:number; matches:DivisionMatch[] }
 const isAndrew = (opponent:Player) => opponent.name.trim().toLowerCase()==='andrew';
-
-// Expiration affects only promotion. An ordinary repeat can take over the
-// expired match. Andrew keeps two credits until a new-season win restores three.
-function promotion(wins:DivisionMatch[], now:number) {
-  const earliest = wins.filter(m=>Date.parse(m.game.ended_at!)<SEASON_ONE_START)
-    .sort((a,b)=>Date.parse(a.game.ended_at!)-Date.parse(b.game.ended_at!) || a.game.id.localeCompare(b.game.id))[0];
-  const credits = new Map<string,number>();
-  for(const {opponent} of wins) credits.set(opponent.id,isAndrew(opponent)?3:1);
-  const total = [...credits.values()].reduce((a,b)=>a+b,0);
-  const before = Math.min(DIVISION_PROMOTION_TARGET,total);
-  if(!earliest) return {promotionProgress:before};
-  const andrew=isAndrew(earliest.opponent);
-  const repeat=wins.some(m=>m!==earliest && m.opponent.id===earliest.opponent.id &&
-    (!andrew || Date.parse(m.game.ended_at!)>=SEASON_ONE_START));
-  const after=Math.min(DIVISION_PROMOTION_TARGET,total-(repeat?0:1));
-  return now>=SEASON_ONE_START ? {promotionProgress:after} : {
-    promotionProgress:before,promotionReset:{match:earliest,before,after,repeat,andrew},
-  };
-}
 
 export interface UpsetWatchGame { game:Game; challenger:Player; opponent:Player; challengerScore:number; opponentScore:number; margin:number }
 function closestFirst(a:UpsetWatchGame,b:UpsetWatchGame) {
   return a.margin-b.margin || b.challengerScore-a.challengerScore || Date.parse(b.game.ended_at!)-Date.parse(a.game.ended_at!) || a.game.id.localeCompare(b.game.id);
 }
 
-export function divisionRecords(games:Game[], rivalries:Rivalry[], registry:Player[]=[], now=Date.now(), qualified?:ReadonlySet<string>) {
+export function divisionRecords(games:Game[], rivalries:Rivalry[], registry:Player[]=[], now=Date.now(), qualified?:ReadonlySet<string>, scope:DivisionScope='season') {
+  const start=scope==='season' && now>=SEASON_ONE_START ? SEASON_ONE_START : -Infinity;
   const active=rivalries.filter(r=>!r.deleted_at && hasDistinctSides(r));
   const people=allPlayers(active,registry);
   const records=new Map<string,DivisionRecord>(people.map(player=>[player.id,{player,wins:0,losses:0,draws:0,ownWins:0,ownLosses:0,promotionProgress:0,matches:[]}]));
@@ -86,7 +68,9 @@ export function divisionRecords(games:Game[], rivalries:Rivalry[], registry:Play
   const nearMisses:UpsetWatchGame[]=[];
   for(const game of games) {
     const pair=opponents.get(game.rivalry_id);
-    if(!pair || game.deleted_at || !game.ended_at || !(Date.parse(game.ended_at)<=now))continue;
+    if(!pair || game.deleted_at || !game.ended_at)continue;
+    const ended=Date.parse(game.ended_at);
+    if(!(ended>=start && ended<=now))continue;
     const win=winner(game),scores=score(game.goals);
     if(playerDivision(records.get(pair.a)!.player)===playerDivision(records.get(pair.b)!.player)) {
       if(win)for(const side of ['a','b'] as const) {
@@ -110,10 +94,10 @@ export function divisionRecords(games:Game[], rivalries:Rivalry[], registry:Play
     record.matches.sort((a,b)=>Date.parse(b.game.started_at)-Date.parse(a.game.started_at) || a.game.id.localeCompare(b.game.id));
     if(playerDivision(record.player)!=='d2')continue;
     const wins=record.matches.filter(match=>match.result==='Win' && playerDivision(match.opponent)==='d1');
-    const beaten=new Set(wins.map(match=>match.opponent.id));
-    Object.assign(record,promotion(wins,now));
+    const beaten=new Map(wins.map(({opponent})=>[opponent.id,isAndrew(opponent)?3:1]));
+    record.promotionProgress=Math.min(DIVISION_PROMOTION_TARGET,[...beaten.values()].reduce((a,b)=>a+b,0));
     if(!visibleInDivisions(record.player)||(qualified&&!qualified.has(record.player.id)))continue;
-    // Use the full promotion history so a first win retires even earlier close losses.
+    // A first win retires earlier close losses in the same season.
     const closest=new Map<string,UpsetWatchGame>();
     for(const {game,opponent,playerScore,opponentScore,result} of record.matches) {
       if(result!=='Loss' || beaten.has(opponent.id) || (qualified&&!qualified.has(opponent.id)))continue;

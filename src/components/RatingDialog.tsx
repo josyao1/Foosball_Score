@@ -10,13 +10,13 @@ import type { useElo } from '../lib/useElo';
 import '../pages/elo.css';
 
 type Ratings=ReturnType<typeof useElo>;
-export function RatingDialog({row,impacts,format,onClose,profile=false}:{
-  row:Ratings['rows'][number]; impacts:Ratings['impacts']; format?:string; onClose:()=>void; profile?:boolean;
+export function RatingDialog({row,impacts,format,onClose,profile=false,archived=false}:{
+  row:Ratings['rows'][number]; impacts:Ratings['impacts']; format?:string; onClose:()=>void; profile?:boolean; archived?:boolean;
 }) {
   const [showAllChanges,setShowAllChanges]=useState(false);
   return <Dialog title={`${row.player.name} · Elo`} onClose={onClose} closeOnBackdrop className="elo-player-dialog">
-    <div className="elo-detail" style={{'--elo-color':playerAppearance(row.player).color} as CSSProperties}><RatingTrail key={row.player.id} row={row} impacts={impacts} format={format}/>
-    <div className="elo-detail-facts"><span>Peak <b>{eloNumber(row.peak)}</b></span><span>This week <b>{eloDelta(row.weekDelta)}</b></span><span>Games <b>{row.played}</b></span></div>
+    <div className="elo-detail" style={{'--elo-color':playerAppearance(row.player).color} as CSSProperties}><RatingTrail key={row.player.id} row={row} impacts={impacts} format={format} archived={archived}/>
+    <div className="elo-detail-facts"><span>Peak <b>{eloNumber(row.peak)}</b></span>{archived?<span>Final <b>{eloNumber(row.rating)}</b></span>:<span>This week <b>{eloDelta(row.weekDelta)}</b></span>}<span>Games <b>{row.played}</b></span></div>
     {row.season0&&<div className="elo-detail-facts"><span>Season 0 final <b>{eloNumber(row.season0.closing)}</b></span><span>Season 1 start <b>{eloNumber(row.season0.opening)}</b></span></div>}
     <div className="elo-format-facts"><span>1v1 <b>{formatRecord(row.records.singles)}</b></span><span>2v2 <b>{formatRecord(row.records.doubles)}</b></span><span>1v2 / 2v1 <b>{formatRecord(row.records.uneven)}</b></span></div>
     <div className="elo-changes-heading"><h3>Latest rating changes</h3>

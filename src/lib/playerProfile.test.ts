@@ -51,3 +51,11 @@ it('measures rarity by distinct active players and Hall appearances within the g
  expect(model.hall.map(entry=>entry.rank)).toEqual([1,2]);
  expect(fullPlayerProfile([win,repeated],rivalries,[],'andrew',now)!.hall).toHaveLength(2); // Participation, not just wins.
 });
+
+it('keeps career matchups from both seasons on profiles',()=>{
+ const games=Array.from({length:10},(_,i)=>game('old'+i,'solo','a'));
+ const later={...game('later','solo','b'),started_at:'2027-01-11T08:01:00Z',ended_at:'2027-01-11T08:02:00Z'};
+ const model=fullPlayerProfile([...games,later],rivalries,[],'josh',Date.parse('2027-01-12T08:00:00Z'))!;
+ expect(model.division).toMatchObject({ownWins:10,ownLosses:1});
+ expect(model.solo).toMatchObject({wins:10,losses:1});
+});

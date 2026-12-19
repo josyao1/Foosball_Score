@@ -22,10 +22,14 @@ type Snapshot = {
 // two solo consumers on Elo) without retaining superseded game snapshots.
 const ratings = new WeakMap<Game[], Snapshot>();
 
-export function useElo(mode:EloMode = 'all') {
+// The final table is computed on demand and must never replace the live cache.
+const seasonZeroRatings = new WeakMap<Game[], Snapshot>();
+
+export function useElo(mode:EloMode = 'all', archived=false) {
   const {games,rivalries,players,cloud} = useStore();
   const [tick,setTick] = useState(Date.now);
   useEffect(() => {
+    if (archived) return;
     let timer:number;
     const refresh=()=>{
       clearTimeout(timer);
@@ -36,18 +40,19 @@ export function useElo(mode:EloMode = 'all') {
     refresh();
     window.addEventListener('focus',refresh);
     return () => {clearTimeout(timer);window.removeEventListener('focus',refresh);};
-  },[]);
+  },[archived]);
 
   return useMemo(() => {
-    const now = Date.now();
+    const now = archived ? SEASON_ONE_START-1 : Date.now();
+    const cache = archived ? seasonZeroRatings : ratings;
     const seasonOne=now>=SEASON_ONE_START;
     const week = leaderPeriodStart('week',now);
     const completed = games.filter(g => g.ended_at && Date.parse(g.ended_at) <= now).length;
-    let snapshot = ratings.get(games);
+    let snapshot = cache.get(games);
     if (!snapshot || snapshot.rivalries !== rivalries || snapshot.players !== players ||
         snapshot.cloud !== cloud || snapshot.seasonOne !== seasonOne || snapshot.week !== week || snapshot.completed !== completed) {
       snapshot = {rivalries,players,cloud,week,seasonOne,completed,modes:new Map()};
-      ratings.set(games,snapshot);
+      cache.set(games,snapshot);
     }
     const cached = snapshot.modes.get(mode);
     if (cached) return cached;
@@ -55,10 +60,10 @@ export function useElo(mode:EloMode = 'all') {
       : eloRatings(games,rivalries,players ?? [],mode,now);
     snapshot.modes.set(mode,result);
     return result;
-  },[games,rivalries,players,cloud,mode,tick]);
+  },[games,rivalries,players,cloud,mode,tick,archived]);
 }
 
-export function useSinglesSchedule() {
-  const {impacts} = useElo('solo');
+export function useSinglesSchedule(archived=false) {
+  const {impacts} = useElo('solo',archived);
   return useMemo(()=>scheduleStrength(impacts.values()),[impacts]);
 }

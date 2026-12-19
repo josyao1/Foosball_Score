@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterAll, afterEach, beforeEach, beforeAll, expect, it, vi } from 'vitest';
 import { Divisions } from './Divisions';
@@ -25,8 +25,12 @@ const qualifiers=['d1','d2'].flatMap(rivalry_id=>Array.from({length:10},(_,i):Ga
   id:rivalry_id+i,rivalry_id,revision:1,started_at:'2025-12-01T00:00:00Z',ended_at:'2025-12-01T00:10:00Z',
   goals:[{id:'goal',actor_side:'a',rung:'middle',flags:[],elapsed_ms:1000,occurred_at:''}],
 })));
-beforeEach(()=>{state.games=qualifiers;});
-afterEach(cleanup);
+beforeEach(()=>{
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2027-01-11T07:59:59Z'));
+  state.games=qualifiers;
+});
+afterEach(()=>{cleanup();vi.useRealTimers();});
 it('shows both rosters, the selected player and honest empty records',()=>{
   render(<MemoryRouter><Divisions/></MemoryRouter>);
   const d1=within(screen.getByRole('region',{name:'Division 1 roster'}));
@@ -84,4 +88,28 @@ it('updates a D2 player progress after beating Andrew without promoting the play
     expect(d2.getByText('3/4 beaten')).toBeTruthy();
     expect(d2.getByText('max')).toBeTruthy();
   } finally {state.games=[];}
+});
+
+it('switches records, rates, matrix and match links together at Pacific midnight',()=>{
+  state.games=[...qualifiers,{...qualifiers[0],id:'upset',rivalry_id:'r',goals:[{...qualifiers[0].goals[0],actor_side:'b'}]}];
+  render(<MemoryRouter><Divisions standalone/></MemoryRouter>);
+  const click=(name:string)=>fireEvent.click(screen.getByRole('button',{name}));
+  const max=()=>screen.getByRole('button',{name:'View max’s cross-division matches'});
+  expect(screen.queryByRole('navigation',{name:'Season'})).toBeNull();
+  expect(max().textContent).toContain('100% against own division');
+  act(()=>vi.advanceTimersByTime(1000));
+  expect(max().textContent).toContain('— against own division');
+  expect(max().textContent).toContain('0/4 beaten');
+  expect(screen.getByText('0 cross-division games')).toBeTruthy();
+  click('Season 0');
+  expect(max().textContent).toContain('3/4 beaten');
+  expect(max().textContent).toContain('100% against own division');
+  click('Matrix');
+  click('max vs andrew · 1 win, 0 losses');
+  expect(within(screen.getByRole('dialog')).getByRole('link').getAttribute('href')).toBe('/game/upset');
+  click('Close dialog');
+  click('Season 1');
+  expect(screen.getByRole('button',{name:'Matrix'}).getAttribute('aria-pressed')).toBe('true');
+  expect(screen.queryByText('Latest upset')).toBeNull();
+  expect(screen.queryByRole('button',{name:/max vs andrew/})).toBeNull();
 });

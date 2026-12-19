@@ -4,7 +4,7 @@ import type { Player } from './types';
 
 // Only the first boundary has been scheduled. A game belongs to the season
 // in which it finishes, including games that straddle midnight Pacific.
-export const SEASON_ONE_DAY = '2027-01-15';
+export const SEASON_ONE_DAY = '2027-01-11';
 export const SEASON_ONE_START = Date.parse(SEASON_ONE_DAY + 'T00:00:00-08:00');
 export const seasonDaysLeft = (pacificDay: string) =>
   Math.max(0, (Date.parse(SEASON_ONE_DAY) - Date.parse(pacificDay)) / 86_400_000);

@@ -136,30 +136,38 @@ it('keeps hidden players in historical totals but out of first-upset slots',()=>
   expect(records.upsetWatch.map(row=>row.game.id)).toEqual(['visible']);
 });
 
-const midnight=Date.parse('2027-01-15T08:00:00Z');
+const midnight=Date.parse('2027-01-11T08:00:00Z');
 const rivals=[rivalry,...['brooks','andrew'].map(name=>({...rivalry,id:name,player_a:name}))];
 function timedWin(rid:string,offset:number){
   return {...game(String(offset),'bb',rid),ended_at:new Date(midnight+offset).toISOString()};
 }
-it('expires only the earliest completed D1 win, leaving every match and record intact',()=>{
-  const games=[timedWin('cross',-1),timedWin('brooks',-2)];
-  const before=divisionRecords(games,rivals,[],midnight-1);
-  const after=divisionRecords(games,rivals,[],midnight);
-  expect(before.d2[0]).toMatchObject({promotionProgress:2,promotionReset:{match:{opponent:{name:'brooks'}},before:2,after:1}});
-  expect(after.d2[0]).toMatchObject({promotionProgress:1,wins:2,matches:before.d2[0].matches});
-  expect(after.totals).toEqual(before.totals);
-  expect(after.d1).toEqual(before.d1);
-  expect(divisionRecords([...games,timedWin('brooks',0)],rivals,[],midnight).d2[0].promotionProgress).toBe(2);
+it('starts both divisions at zero without removing qualified players or old results',()=>{
+  const history=Array.from({length:10},(_,i)=>timedWin('cross',-10+i));
+  const games=[...history,timedWin('brooks',-11),timedWin('andrew',-12)];
+  const before=divisionStandings(games,rivals,[],midnight-1);
+  expect(before.d2[0]).toMatchObject({wins:12,promotionProgress:4});
+  const after=divisionStandings(games,rivals,[],midnight);
+  expect(after.d2[0]).toMatchObject({wins:0,losses:0,promotionProgress:0,matches:[]});
+  expect(after.d1[0]).toMatchObject({wins:0,losses:0,matches:[]});
+  expect(after.totals).toEqual({d1:0,d2:0,draws:0,games:0});
+  expect(divisionStandings(games,rivals,[],midnight,'career')).toEqual(before);
 });
-it('lets another pre-reset win against the same opponent count',()=>{
-  const games=[timedWin('cross',-3),timedWin('cross',-2),timedWin('brooks',-1)];
-  expect(divisionRecords(games,rivals,[],midnight-1).d2[0].promotionReset).toMatchObject({before:2,after:2,repeat:true});
-  expect(divisionRecords(games,rivals,[],midnight).d2[0].promotionProgress).toBe(2);
-  expect(divisionRecords([timedWin('cross',0)],rivals,[],midnight).d2[0].promotionProgress).toBe(1);
+it('counts a match finishing exactly at midnight only for the new season',()=>{
+  const games=[timedWin('cross',-3),timedWin('cross',-2),timedWin('brooks',-1),timedWin('cross',0)];
+  expect(divisionRecords(games,rivals,[],midnight-1).d2[0]).toMatchObject({promotionProgress:2,wins:3});
+  expect(divisionRecords(games,rivals,[],midnight).d2[0]).toMatchObject({promotionProgress:1,wins:1});
 });
-it('requires a fresh Andrew win to restore the third credit, even with old repeats',()=>{
+it('clears every Andrew credit and counts a new win at full weight',()=>{
   const games=[timedWin('andrew',-2),timedWin('andrew',-1)];
-  expect(divisionRecords(games,rivals,[],midnight-1).d2[0].promotionReset).toMatchObject({before:3,after:2,andrew:true});
-  expect(divisionRecords(games,rivals,[],midnight).d2[0].promotionProgress).toBe(2);
+  expect(divisionRecords(games,rivals,[],midnight).d2[0].promotionProgress).toBe(0);
   expect(divisionRecords([...games,timedWin('andrew',0)],rivals,[],midnight).d2[0].promotionProgress).toBe(3);
+});
+it('starts own-division rates, draws and upset watch over with the new season',()=>{
+  const pairs=[...rivals,{...rivalry,id:'own',player_a:'frank'}];
+  const at=(id:string,sides:string,rid:string,offset:number)=>({...game(id,sides,rid),ended_at:new Date(midnight+offset).toISOString()});
+  const games=[timedWin('cross',-5),at('old','b','own',-4),at('draw','ab','cross',-3),at('loss','a','brooks',-2),
+    at('new','a','own',0),at('close','aab','cross',1)];
+  const current=divisionRecords(games,pairs,[],midnight+1);
+  expect(current.d2.find(r=>r.player.name==='max')).toMatchObject({ownWins:0,ownLosses:1,wins:0,losses:1,draws:0});
+  expect(current.upsetWatch.map(r=>r.game.id)).toEqual(['close']);
 });

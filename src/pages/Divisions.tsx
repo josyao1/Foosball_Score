@@ -1,4 +1,5 @@
-import { useAvailabilityDate } from '../lib/playerAvailability';
+import { useSeasonSwitch } from '../components/SeasonSwitch';
+import { SEASON_ONE_START } from '../lib/seasons';
 import { useView } from '../components/views/Views';
 import { DivisionMatrix } from '../components/views/DivisionMatrix';
 import type { Player } from '../lib/types';
@@ -24,8 +25,9 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
   const [selectedId,setSelectedId]=useState<string|null>(null);
   const [opponent,setOpponent]=useState<Player>();
   const {view,tabs}=useView({standings:'Standings',matrix:'Matrix'});
-  const today=useAvailabilityDate();
-  const records=useMemo(()=>divisionStandings(games,rivalries,players),[games,rivalries,players,today]);
+  const {today,launched,archived,seasonSwitch}=useSeasonSwitch();
+  const records=useMemo(()=>divisionStandings(games,rivalries,players,archived ? SEASON_ONE_START-1 : Date.now()),
+    [games,rivalries,players,today,archived]);
   const {totals}=records,decided=totals.d1+totals.d2;
   const ahead=totals.d1>totals.d2?'d1':'d2';
   const share=decided?Math.round(totals[ahead]/decided*100):0;
@@ -42,7 +44,7 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
       </li>)}</ol> : <p className="division-note">No first-upset chances to show yet.</p>}
     </section>;
   return <section className="divisions-page">
-    <header className="divisions-heading">{standalone ? <h1>Divisions</h1> : <h2>Divisions</h2>}{tabs('Division views')}</header>
+    <header className="divisions-heading"><div className="divisions-title">{standalone ? <h1>Divisions</h1> : <h2>Divisions</h2>}{seasonSwitch}</div>{tabs('Division views')}</header>
     <section className="division-matchup" aria-label="Division head-to-head">
       <div className="division-scoreline">
         <div><span>Division 1</span><strong><CountUp value={totals.d1}/></strong><small>wins</small></div>
@@ -51,7 +53,7 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
       </div>
       {decided>0 && <div className="division-balance" aria-hidden="true"><span style={{width:`${totals.d1/decided*100}%`}}/></div>}
       <p className="division-verdict">{!decided?'The first cross-division win is still to come.':totals.d1===totals.d2?'The divisions are level.':`Division ${ahead==='d1'?1:2} has won ${share}% of decided games.`}</p>
-      <p className="division-sample">10 solo games to qualify · <span>{totals.games} cross-division {totals.games===1?'game':'games'}</span>{totals.draws>0?` · ${totals.draws} ${totals.draws===1?'draw':'draws'}`:''}</p>
+      <p className="division-sample">10 career solo games to qualify · <span>{totals.games} cross-division {totals.games===1?'game':'games'}</span>{totals.draws>0?` · ${totals.draws} ${totals.draws===1?'draw':'draws'}`:''}</p>
     </section>
     {view==='matrix'?<DivisionMatrix records={records} upsets={upsets} open={(id,other)=>{setSelectedId(id);setOpponent(other);}}/>:<>
     <div className="division-rosters">
@@ -67,7 +69,7 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
             <button type="button" className="division-player-button" aria-label={`View ${player.name}’s cross-division matches`} aria-haspopup="dialog" onClick={()=>{setSelectedId(player.id);setOpponent(undefined);}}>
             <PlayerJersey name={player.name} appearance={kit} decorative/>
             <span className="division-player"><strong>{player.name}{mine && <small>You</small>}</strong>
-              <span>{played?`${played} ${played===1?'game':'games'}`:player.name.trim().toLowerCase()==='andrew'?'(hes not allowed to)':'Yet to play'}{draws?` · ${draws} ${draws===1?'draw':'draws'}`:''}</span>
+              <span>{played?`${played} ${played===1?'game':'games'}`:(!launched||archived)&&player.name.trim().toLowerCase()==='andrew'?'(hes not allowed to)':'Yet to play'}{draws?` · ${draws} ${draws===1?'draw':'draws'}`:''}</span>
               <span className="division-own-rate" title={`${ownWins} wins and ${ownLosses} losses against their own division`}>{ownWins+ownLosses?<><CountUp value={Math.round(ownWins/(ownWins+ownLosses)*100)}/>%</>:'—'} against own division</span>
               {division==='d2' && <span className="division-promotion-progress" title="Promotion credit for distinct D1 wins. Andrew counts for up to 3.">{promotionProgress}/{DIVISION_PROMOTION_TARGET} beaten</span>}
               {rate!==null && <span className="division-player-bar" aria-hidden="true"><span style={{width:`${rate}%`}}/></span>}

@@ -31,9 +31,9 @@ function plot(row:EloRow, recent:boolean) {
   return {initial, history, ys, times, points};
 }
 
-type Props = {row:EloRow; compact?:boolean; impacts?:ReadonlyMap<string,EloGame>; format?:string};
+type Props = {row:EloRow; compact?:boolean; impacts?:ReadonlyMap<string,EloGame>; format?:string; archived?:boolean};
 
-export function RatingTrail({row,compact=false,impacts,format}:Props) {
+export function RatingTrail({row,compact=false,impacts,format,archived=false}:Props) {
   // On release keep the chosen match still while the mouse moves to its link.
   const pinned = useRef(false);
   const [recent,setRecent] = useState(false);
@@ -63,9 +63,9 @@ export function RatingTrail({row,compact=false,impacts,format}:Props) {
   const delta = point ? eloDelta(point.delta) : '';
   return <div className="elo-plot">
     <div className="elo-plot-top">
-      <span>{format} · {at===total && total ? 'Current rating' : at ? 'Past rating' : 'Opening rating'}</span>
+      <span>{format} · {at===total && total ? (archived?'Season 0 final':'Current rating') : at ? 'Past rating' : 'Opening rating'}</span>
       {row.history.length>recentCount && <div role="group" aria-label="Chart range">
-        {[false,true].map(short=><button key={String(short)} aria-pressed={short===recent} onClick={()=>{setRecent(short);setIndex(null);}}>{short?'Last 20':'Career'}</button>)}
+        {[false,true].map(short=><button key={String(short)} aria-pressed={short===recent} onClick={()=>{setRecent(short);setIndex(null);}}>{short?'Last 20':archived?'Season 0':'Career'}</button>)}
       </div>}
     </div>
     <div className="elo-detail-score">

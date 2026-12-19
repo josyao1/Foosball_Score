@@ -1,4 +1,4 @@
-.crown-page { --paper:var(--panel); --serif:var(--heading-font); --gold:#92601c; --dark:#133e38; line-height:1.45; font-weight:500; overflow-wrap:anywhere; }
+.crown-page { --paper:var(--panel); --serif:var(--heading-font); --gold:#92601c; --dark:#133e38; line-height:1.45; font-weight:500; overflow-wrap:anywhere; overflow-anchor:none; }
 .crown-page button { border:0; background:transparent; min-height:44px; padding:0 13px; font-weight:700; border-radius:10px; white-space:nowrap; }
 .crown-page .crown-heading,.crown-page .chain-title { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .crown-page .crown-heading {flex-wrap:wrap;margin-bottom:14px}

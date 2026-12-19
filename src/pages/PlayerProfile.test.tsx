@@ -61,3 +61,25 @@ it('shows the solo rating trail and links the last earned career marker to the r
  expect(screen.getByRole('img',{name:/Career Elo from/}).closest('button')?.getAttribute('aria-haspopup')).toBe('dialog');
  expect(screen.getByRole('link',{name:/First win/}).getAttribute('href')).toBe('/game/g');
 });
+
+it('keeps the Season 0 bookmark on My profile after the Home promotion ends',()=>{
+ const original=fixture.games;
+ fixture.games=Array.from({length:10},(_,i)=>({...original[0],id:String(i)}));
+ vi.useFakeTimers();
+ try {
+  selectProfile('josh');
+  vi.setSystemTime(new Date('2027-01-06T08:00:00Z'));
+  const early=open();
+  const bookmark=()=>screen.queryByRole('link',{name:'Season 0 Wrapped'});
+  expect(bookmark()).toBeNull();
+  early.unmount();
+  vi.setSystemTime(new Date('2027-02-15T08:00:00Z'));
+  const mine=open();
+  expect(bookmark()?.getAttribute('href')).toBe('/wrapped.html?id=josh');
+  act(()=>selectProfile('andrew'));
+  expect(bookmark()?.getAttribute('href')).toBe('/wrapped.html?id=andrew');
+  mine.unmount();
+  open('/players/josh');
+  expect(bookmark()).toBeNull();
+ } finally {fixture.games=original; vi.useRealTimers();}
+});

@@ -10,6 +10,7 @@ export default defineConfig({
   // Keep stable dependencies and the frozen ratings separately cacheable on releases.
   build: {
     rollupOptions: {
+      input: { main: 'index.html', wrapped: 'wrapped.html' },
       output: {
         manualChunks(id) {
           if (id.endsWith('/src/lib/eloCalibration.ts')) return 'elo-calibration';

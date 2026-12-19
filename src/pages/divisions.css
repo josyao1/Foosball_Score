@@ -1,6 +1,7 @@
 .divisions-page { min-width:0;max-width:960px;margin-inline:auto; }
 .divisions-heading { margin:12px 0 16px; }
-.divisions-heading h2 { margin:0; }
+.divisions-title { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.divisions-title :is(h1,h2) { margin:0; }
 
 .division-matchup { padding:16px 20px;background:var(--panel);border:1px solid var(--line);border-radius:6px; }
 .division-scoreline {

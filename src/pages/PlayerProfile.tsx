@@ -1,3 +1,4 @@
+import { HomeWrapped } from '../wrapped/HomeWrapped';
 import { Career } from '../components/views/Career';
 import { ProfileRating } from '../components/ProfileRating';
 import { ProfileHall, ProfileEfficiency } from '../components/ProfileInsights';
@@ -69,6 +70,7 @@ export function PlayerProfile() {
       <div><dt>Time played</dt><dd>{playingTimeLabel(p.playingMs)}</dd></div>
       <div><dt>Win streak</dt><dd>{p.currentStreak}</dd></div>
     </dl>
+    {!playerId && <HomeWrapped player={player} profile/>}
     </div>
     <nav className="profile-section-nav tab-underline-row" aria-label="Profile sections">{tabs.map(value => <Link to={sectionUrl(value)} key={value} aria-current={tab === value ? 'page' : undefined}>{value}</Link>)}<TabUnderline selection={tab}/></nav>
     {tab === 'Overview' && <div className="profile-overview-grid">

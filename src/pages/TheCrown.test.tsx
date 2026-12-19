@@ -32,6 +32,26 @@ it('opens newest first, preserves first holds when reversed and expands the righ
   expect(screen.getByText('No qualifying games yet.')).toBeTruthy();
 });
 
+it('holds the visible position when switching to a shorter board and releases it on scroll up',()=>{
+  const {container,unmount}=render(<MemoryRouter><TheCrown/></MemoryRouter>);
+  try {
+    const page=container.querySelector<HTMLElement>('.crown-page')!;
+    const scroll=vi.spyOn(window,'scrollTo').mockImplementation(()=>{});
+    const y=vi.spyOn(window,'scrollY','get').mockReturnValue(120);
+    vi.spyOn(page,'getBoundingClientRect').mockReturnValue({top:-60} as DOMRect);
+    fireEvent.click(within(page).getByRole('button',{name:'D2'}));
+    expect(within(page).getByText('No qualifying games yet.')).toBeTruthy();
+    expect(page.style.minHeight).toBe(window.innerHeight+60+'px');
+    expect(scroll).not.toHaveBeenCalled();
+    y.mockReturnValue(0);
+    fireEvent.scroll(window);
+    expect(page.style.minHeight).toBe('');
+  } finally {
+    unmount();
+    vi.restoreAllMocks();
+  }
+});
+
 it('follows the current holder’s jersey including saved kit changes on every board',()=>{
   const art=(holder:string,color:string)=><PlayerAppearanceContext.Provider value={[
     {id:'1',name:'josh',created_at:'',appearance:{...defaultAppearance('josh'),color}}

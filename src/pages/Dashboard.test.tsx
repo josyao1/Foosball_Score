@@ -76,3 +76,37 @@ it('flags an hour without scoring for review without ending or discarding the ga
    expect(idle.ended_at).toBeNull();
  } finally {state.games=games;}
 });
+
+it('previews the Wrapped link only for qualified players and follows the selected player',()=>{
+  const old=state.games;
+  state.games=Array.from({length:10},(_,i)=>({...games[0],id:'game-'+i}));
+  try {
+    render(<MemoryRouter initialEntries={['/?wrappedPreview=1']}><Dashboard/></MemoryRouter>);
+    const link=()=>screen.queryByRole('link',{name:/Your Season 0 Wrapped/});
+    expect(link()).toBeNull();
+    act(()=>selectProfile('ada'));
+    expect(link()?.getAttribute('href')).toContain('wrapped.html?player=Ada');
+    act(()=>selectProfile('bea'));
+    expect(link()?.getAttribute('href')).toContain('wrapped.html?player=Bea');
+    act(()=>selectProfile('cy'));
+    expect(link()).toBeNull();
+  } finally {state.games=old;}
+});
+
+it('shows Wrapped for exactly the first week of Season 1 in Pacific time',()=>{
+  state.games=Array.from({length:10},(_,i)=>({...games[0],id:'game-'+i}));
+  try {
+    vi.setSystemTime(new Date('2027-01-11T07:59:59Z'));
+    selectProfile('ada');
+    render(<MemoryRouter><Dashboard/></MemoryRouter>);
+    const link=()=>screen.queryByRole('link',{name:/Your Season 0 Wrapped/});
+    expect(link()).toBeNull();
+    act(()=>{vi.advanceTimersByTime(1000);});
+    expect(link()?.getAttribute('href')).toBe('/wrapped.html?id=ada');
+    vi.setSystemTime(new Date('2027-01-18T07:59:00Z'));
+    act(()=>{vi.advanceTimersByTime(59000);});
+    expect(link()).toBeTruthy();
+    act(()=>{vi.advanceTimersByTime(1000);});
+    expect(link()).toBeNull();
+  } finally {state.games=games;}
+});

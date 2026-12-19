@@ -1,0 +1,36 @@
+.league-home .wrapped-strip {
+  --gold:#ffe099;
+  display:flex;align-items:center;gap:12px;min-height:48px;
+  padding:0 15px 0 18px;margin:0 0 16px;border-radius:10px;
+  color:#fff8e8;text-decoration:none;font-size:14px;box-shadow:0 3px #54371e22;
+  background:
+    repeating-linear-gradient(-55deg,#ffcf80aa 0 3px,transparent 3px 7px) left / 6px 100% no-repeat,
+    radial-gradient(circle at 69% 50%,transparent 31px,#ffe5a939 32px 33px,transparent 34px),
+    linear-gradient(#ffe5a92d,#ffe5a92d) 69% center / 2px 100% no-repeat,
+    repeating-linear-gradient(90deg,transparent 0 52px,#fff1bb09 52px 104px),
+    linear-gradient(105deg,color-mix(in srgb,var(--kit) 62%,#171822),color-mix(in srgb,var(--kit) 72%,#122b26) 57%,#112d2a);
+}
+.wrapped-strip > svg{color:var(--gold);transform:rotate(-15deg)}
+.wrapped-strip strong{font:700 18px/1.2 var(--heading-font);letter-spacing:-.025em}
+.wrapped-strip span{border-left:1px solid #fff5;padding-left:12px;font-size:13px}
+.wrapped-strip b{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--gold);min-height:30px;padding-left:15px;border-left:1px dashed #ffdfa667}
+.wrapped-strip:hover b{color:white}
+.wrapped-strip:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+@container home (max-width:560px){
+  .league-home .wrapped-strip{min-height:44px;gap:7px;padding:0 10px 0 14px;font-size:13px;margin-bottom:12px}
+  .wrapped-strip strong{font-size:16px}
+  .wrapped-strip span{display:none}
+  .wrapped-strip b{padding-left:9px;gap:3px}
+}
+@container home (max-width:310px){
+  .wrapped-strip > svg{display:none}
+  .wrapped-strip strong{font-size:15px}
+}
+.profile-card .wrapped-bookmark {
+  display:flex; align-items:center; gap:9px; min-height:44px; padding:0 16px;
+  border-top:1px dashed var(--line); color:var(--accent); font-size:14px; font-weight:700;
+  background:color-mix(in srgb,var(--profile-color) 6%,transparent); text-decoration:none;
+}
+.wrapped-bookmark > svg:first-child { transform:rotate(-15deg) }
+.wrapped-bookmark > svg:last-child { margin-left:auto }
+.wrapped-bookmark:hover { text-decoration:underline }

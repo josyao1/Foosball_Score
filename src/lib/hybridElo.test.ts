@@ -262,8 +262,8 @@ it('starts Alex at 1050, retains the prior doubles loss and settles the projecte
 });
 
 it('resets only at Pacific midnight, preserving earlier history, weekly gains and peaks',()=>{
-  const boundary=Date.parse('2027-01-15T08:00:00Z');
-  const games=[old,match('eve','ab',10,8,'2027-01-15T07:58:00Z')];
+  const boundary=Date.parse('2027-01-11T08:00:00Z');
+  const games=[old,match('eve','ab',10,8,'2027-01-11T07:58:00Z')];
   const before=hybridEloRatings(games,[ab],[], 'solo',boundary-1,snapshot);
   const after=hybridEloRatings(games,[ab],[], 'solo',boundary,snapshot);
   const a=before.rows[0];
@@ -272,7 +272,7 @@ it('resets only at Pacific midnight, preserving earlier history, weekly gains an
   expect(after.rows[0]).toEqual({...a,rating:opening,season0:{closing:a.rating,opening}});
   expect(after.impacts).toEqual(before.impacts);
   expect(after.fit.ratings.a).toBe(opening);
-  const next=match('new','ab',10,8,'2027-01-15T07:59:00Z');
+  const next=match('new','ab',10,8,'2027-01-11T07:59:00Z');
   const played=hybridEloRatings([next,...games],[ab],[], 'solo',boundary+1,snapshot);
   expect(played.impacts.get('new')!.changes[0].before).toBe(opening);
   expect(played.rows[0].season0).toEqual(after.rows[0].season0);
@@ -286,7 +286,7 @@ it('starts newcomers at 1200 in all formats and replays their games from that op
  const r=rivalry('newcomer',[id],[frank]);
  expect(startingElo(frank)).toBe(1500);
  expect(startingElo('future-player')).toBe(1200);
- const afterReset=Date.parse('2027-01-16T21:00:00Z');
+ const afterReset=Date.parse('2027-01-12T21:00:00Z');
  for (const mode of ['all','solo','team'] as const) {
   const data=hybridEloRatings([], [r], [player('future-player')],mode,afterReset);
   expect(data.fit.ratings[id]).toBe(1200);

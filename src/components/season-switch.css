@@ -1,0 +1,14 @@
+.view-tabs.season-switch {
+  width:fit-content;
+  margin:0;
+  font-variant-numeric:lining-nums tabular-nums;
+}
+.view-tabs.season-switch button {
+  min-height:36px;
+  padding-inline:clamp(8px, 2.2vw, 14px);
+  white-space:nowrap;
+  font-size:12px;
+}
+@media (pointer:coarse) {
+  .view-tabs.season-switch button { min-height:40px; }
+}

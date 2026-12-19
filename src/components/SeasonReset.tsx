@@ -3,7 +3,6 @@ import { ArrowLeft, ArrowRight, ChevronRight, Hourglass } from 'lucide-react';
 import { divisionStandings, DIVISION_PROMOTION_TARGET } from '../lib/divisionRecords';
 import { playerDivision } from '../lib/divisions';
 import { eloDelta, eloNumber, qualifiedStandings, type EloMode } from '../lib/elo';
-import { useAvailabilityDate } from '../lib/playerAvailability';
 import { playerAppearance } from '../lib/playerAppearance';
 import { selectedPlayer, openProfilePicker } from '../lib/profile';
 import { SEASON_ONE_START, seasonBands, seasonDaysLeft, seasonOpenings, type SeasonRating } from '../lib/seasons';
@@ -132,32 +131,11 @@ function Promotion({ id }: { id: string }) {
     [games, rivalries, players, id],
   );
   if (!record) return <p>Play 10 singles games to qualify for a division.</p>;
-  const reset = record.promotionReset;
-  if (!reset) return <p>No D1 wins to expire.</p>;
-  const { match, before, after, repeat, andrew } = reset;
   return (
-    <>
-      <div className="season-credit">
-        <PlayerJersey name={match.opponent.name} appearance={playerAppearance(match.opponent)} decorative />
-        <span>
-          vs <strong>{match.opponent.name}</strong> · {match.playerScore}–{match.opponentScore}
-          <small>{gameDate(match.game.ended_at!)}</small>
-        </span>
-        <b>
-          {before}/{DIVISION_PROMOTION_TARGET} <ArrowRight size={14} aria-label="becomes" /> {after}/
-          {DIVISION_PROMOTION_TARGET}
-        </b>
-      </div>
-      <p>
-        {andrew
-          ? 'Andrew drops from three credits to two. Beat him again next season to restore the third.'
-          : repeat
-            ? 'Your oldest win expires, but another win against the same player keeps the credit.'
-            : before === after
-              ? 'Your oldest win expires. Your other wins still cover all four credits.'
-              : 'Your oldest win expires. Beat this player again to earn the credit back.'}
-      </p>
-    </>
+    <div className="season-credit">
+      <span>Your D2 promotion credits</span>
+      <b>{record.promotionProgress}/{DIVISION_PROMOTION_TARGET} <ArrowRight size={14} aria-label="becomes" /> 0/{DIVISION_PROMOTION_TARGET}</b>
+    </div>
   );
 }
 
@@ -233,19 +211,19 @@ function SeasonDetails({
         <dd>D1 {d1[2]}%</dd>
         <dd>D2 {lower[2]}%</dd>
       </dl>
-      <h3>D2 promotion</h3>
-      {d2 ? (
-        <Promotion id={player.id} />
-      ) : (
-        <p>Each D2 player’s oldest D1 win expires for promotion. A repeat win can cover it.</p>
-      )}
-      <footer>All results and career stats stay. Your profile keeps your final Season 0 Elo.</footer>
+      <h3>Divisions start at 0–0</h3>
+      <p>Records and win rates reset within and across divisions. Every D2 player starts at <strong>0/{DIVISION_PROMOTION_TARGET}</strong> promotion credits. Only new wins over D1 count.</p>
+      {d2 && <Promotion id={player.id} />}
+      <footer>
+        <p>You keep your division and career record. Switch to <strong>Season 0</strong> on Elo or Divisions for final standings.</p>
+        <p><strong>Season 0 Wrapped</strong> opens {resetDate} on Home for one week and stays in My profile.</p>
+      </footer>
     </Dialog>
   );
 }
 
-export function SeasonReset({ profile, mode }: { profile: string | null; mode: EloMode }) {
-  const days = seasonDaysLeft(useAvailabilityDate());
+export function SeasonReset({ profile, mode, today }: { profile: string | null; mode: EloMode; today: string }) {
+  const days = seasonDaysLeft(today);
   const [panel, setPanel] = useState<'details' | 'league' | null>(null);
   const close = () => setPanel(null);
   if (!days) return null;

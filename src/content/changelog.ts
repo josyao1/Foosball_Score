@@ -21,11 +21,11 @@ export const changelog: ChangelogEntry[] = [
   },
   {
     id: 'seasons', date: '2026-12-17',
-    title: 'Season 1 starts January 15',
+    title: 'Season 1 starts January 11',
     bullets: [
-      'At midnight Pacific on January 15, 2027, higher ratings take a bigger cut. Open Elo to preview your starting rating and the league standings for Solo, Team and All games.',
-      'For D2 promotion, your oldest win over a D1 player expires. Another win against the same player can keep that credit in place.',
-      'Every game and career stat stays on the books. Your profile will show your final Season 0 Solo Elo.',
+      'At midnight Pacific on January 11, 2027, higher ratings take a bigger cut. Open Elo to preview your starting rating and the league standings for Solo, Team and All games.',
+      'Division records, win rates and all D2 promotion credits start fresh. Switch to Season 0 on Elo or Divisions to see the final standings.',
+      'Every game and career stat stays on the books. Find Season 0 Wrapped on Home for one week and in My profile anytime after launch.',
     ],
     links: [{ label: 'Preview the reset', to: '/elo' }],
     commits: [],

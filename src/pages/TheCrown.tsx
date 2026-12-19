@@ -5,6 +5,7 @@ import { PlayerJersey } from '../components/PlayerJersey';
 import { Link, useSearchParams } from 'react-router-dom';
 import { crownHistories, crownIds, crownStats, type CrownId, type Reign, type Result } from '../lib/crowns';
 import { useStore } from '../lib/store';
+import { useTabPosition } from '../lib/useTabPosition';
 import { gameDate } from '../lib/time';
 import './the-crown.css';
 
@@ -99,13 +100,16 @@ export default function TheCrown() {
   const [params, setParams] = useSearchParams();
   const crown = crownIds.find(id => id === params.get('crown')) ?? 'league';
   const [newest, setNewest] = useState(true);
+  const {page,holdPosition} = useTabPosition();
   function select(id: CrownId) {
+    if (id === crown) return;
+    holdPosition();
     const next = new URLSearchParams(params);
     if (id === 'league') next.delete('crown');
     else next.set('crown', id);
     setParams(next, {replace: true, preventScrollReset: true});
   }
-  return <section className="crown-page">
+  return <section ref={page} className="crown-page">
     <div className="crown-heading">
       <h1>The Crown</h1>
       <div className="options" role="group" aria-label="Crown">
