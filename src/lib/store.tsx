@@ -1,3 +1,4 @@
+import type { TrainingAction } from './training';
 import { backfillGame, prepareBackfill, type Backfill } from './backfill';
 import {sampleLeague} from './tournamentPreview';
 import type {Attachment} from './attachGame';
@@ -122,6 +123,12 @@ function useDataStore() {
   }
   return {
     ...data,
+    loadTrainingNotes:useCallback((id:string,playerId?:string)=>getRepo().loadTrainingNotes(id,playerId),[getRepo]),
+    saveTraining:(action:TrainingAction)=>mutate(r=>r.saveTraining(action),(d,saved)=>{
+      const training=(d.training??[]).filter(s=>s.id!==action.id);
+      if (saved) training.push(saved);
+      return {...d,training};
+    }),
     allGames:data.games,
     games:useMemo(()=>data.games.filter(eligible),[data.games]),
     attachGame:(request:Attachment)=>backlogMutation(async r=>{

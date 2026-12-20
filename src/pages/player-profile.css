@@ -184,3 +184,4 @@
  .profile-card .profile-career-strip dt { font-size:10px; }
  .profile-card .profile-career-strip dd { font-size:clamp(12px,4cqi,16px); }
 }
+.profile-career-strip .profile-training { flex-basis:100%; text-align:center; font-size:11px; color:var(--muted); }

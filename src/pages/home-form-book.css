@@ -82,7 +82,7 @@ html[data-design] .league-home[data-home=form] .league-home-heading h1{margin:0;
 :where(.home-form-book) .trail svg{width:88%;height:42px;color:var(--grass)}
 .home-form-book .home-activity{align-self:start}
 .home-form-book .home-activity>header{margin-bottom:4px;min-height:34px}
-.home-form-book .home-activity.recent-results li>a{padding:10px 1px;gap:5px}
+.home-form-book .home-activity.recent-results li > :is(a,button){padding:10px 1px;gap:5px}
 .home-form-book .home-activity .recent-result-match{row-gap:2px}
 .home-form-book .home-activity .recent-result-match>strong>b{font-size:18px}
 .home-form-book .home-activity .recent-result-team .player-jersey{width:19px}
@@ -277,7 +277,7 @@ html[data-design] .home-form-book .recent-form button[aria-pressed=true]{font-we
   .league-home .home-form-book .home-activity{display:flex;flex-direction:column}
   .league-home .home-form-book .home-activity ol{display:grid;flex:1}
   .league-home .home-form-book .home-activity li{display:grid;grid-template-columns:minmax(0,1fr)}
-  .league-home .home-form-book .home-activity li>a{align-content:center}
+  .league-home .home-form-book .home-activity li > :is(a,button){align-content:center}
 }
 @container home (width < 736px){
   .home-form-book .lead-time,

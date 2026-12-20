@@ -65,7 +65,7 @@ export function GameCard({
 export function Home() {
   const design=useDesign();
   const profile=useProfile();
-  const { rivalries, games } = useStore(),
+  const { rivalries, games, training } = useStore(),
     [creating, setCreating] = useState(false);
   return (
     <>
@@ -92,7 +92,7 @@ export function Home() {
           Find or create
         </button>
       </div>
-      <LeagueTotals games={games} rivalries={rivalries}/>
+      <LeagueTotals training={training} games={games} rivalries={rivalries}/>
       <section>
         {rivalries.length ? (
           <RivalryCollection rivalries={orderRivalries(rivalries,games,profile)} games={games} profile={profile} layout={design.homeLayout}/>

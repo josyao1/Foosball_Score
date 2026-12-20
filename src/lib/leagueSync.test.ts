@@ -69,3 +69,17 @@ it('never advances a cursor on a partial game or tournament response',async()=>{
  await expect(sync.load()).rejects.toThrow(/incomplete catalog/);
  expect(await sync.load()).toBe(old);
 });
+it('keeps training through catalog changes and handles training-only updates',async()=>{
+ const session={id:'s',started_at:'2026-01-01',players:['a'],paused_at:null,paused_ms:0,ended_at:null,note_count:0};
+ const rpc=vi.fn().mockResolvedValueOnce({...first,cursor:'v2:a',training:[]})
+   .mockResolvedValueOnce({cursor:'v2:b',delta:{},games:[],training:[session]})
+   .mockResolvedValueOnce({...first,cursor:'v2:c'})
+   .mockResolvedValueOnce({cursor:'v2:d',delta:{},games:[],training:[]});
+ const sync=createLeagueSync(rpc,memory(),'test');
+ const original=await sync.load();
+ const updated=await sync.load();
+ expect(updated).toMatchObject({training:[session],games:first.games});
+ expect(updated.games).toBe(original.games);
+ expect((await sync.load()).training).toEqual([session]);
+ expect((await sync.load()).training).toEqual([]);
+});

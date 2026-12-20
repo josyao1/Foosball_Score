@@ -1,6 +1,7 @@
 import type {Data, Game} from './types';
 export interface LeagueManifest { catalog:string; games:Record<string,string> }
 export interface LeagueSyncResponse {
+  training?: Data['training'];
   resync?:boolean; delta?:Record<string,string|null>; catalogVersion?:string; tournaments?:Data['tournaments'];
   cursor:string; unchanged?:boolean; manifest?:LeagueManifest;
   catalog?:Omit<Data,'games'>; games?:Game[];
@@ -51,15 +52,19 @@ export function createLeagueSync(
         catalog={...previous.data,tournaments:response.tournaments};
     }
     if(!manifest||!response.games||(!previous&&!catalog))throw new Error('League sync returned an incomplete update. Please retry.');
+    // Keep the games reference (and cached Elo fits) for diary-only changes.
+    const sameGames=previous && response.delta && Object.keys(response.delta).length===0;
     const updates=new Map(response.games.map(g=>[g.id,g]));
-    const old=new Map(previous?.data.games.map(g=>[g.id,g]));
-    const games=Object.entries(manifest.games).map(([id,version])=>{
+    const old=new Map(sameGames ? [] : previous?.data.games.map(g=>[g.id,g]));
+    const games=sameGames ? previous.data.games : Object.entries(manifest.games).map(([id,version])=>{
       const game=updates.get(id)??(previous?.manifest.games[id]===version?old.get(id):undefined);
       if(!game)throw new Error('League sync returned an incomplete game. Please retry.');
       return game;
     }).sort((a,b)=>a.started_at.localeCompare(b.started_at)||a.id.localeCompare(b.id));
     if(previous&&manifest.catalog!==previous.manifest.catalog&&!catalog)throw new Error('League sync returned an incomplete catalog. Please retry.');
     const data:Data={...(catalog??previous!.data),games};
+    const training=response.training ?? previous?.data.training;
+    if (training) data.training=training;
     const next:Snapshot={schema:1,cursor:response.cursor,manifest,data};
     if(!validSnapshot(next))throw new Error('League sync returned invalid data. Please retry.');
     snapshot=next;

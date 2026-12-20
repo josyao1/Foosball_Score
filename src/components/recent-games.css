@@ -16,9 +16,9 @@ html[data-design] .game-history-heading .game-search-toggle { display:none; }
 .game-history-heading { flex-wrap:wrap; }
 .recent-results ol { list-style:none; padding:0; margin:0; border-block:1px solid var(--line); }
 .recent-results li + li { border-top:1px solid var(--line); }
-.recent-results li > a { display:grid; grid-template-columns:140px minmax(0,1fr) 130px 16px; gap:20px; align-items:center; padding:14px 10px; color:var(--text); text-decoration:none; transition:background 150ms ease; }
-.recent-results li > a:hover { background:var(--panel); }
-.recent-results li > a:focus-visible { outline:2px solid var(--text); outline-offset:-2px; }
+.recent-results li > :is(a,button) { display:grid; grid-template-columns:140px minmax(0,1fr) 130px 16px; gap:20px; align-items:center; padding:14px 10px; color:var(--text); text-decoration:none; transition:background 150ms ease; }
+.recent-results li > :is(a,button):hover { background:var(--panel); }
+.recent-results li > :is(a,button):focus-visible { outline:2px solid var(--text); outline-offset:-2px; }
 .recent-results time { display:grid; gap:4px; font-size:11px; color:var(--muted); }
 .recent-results time small { font-size:11px; }
 .recent-result-match { display:grid; grid-template-columns:minmax(0,1fr) 84px minmax(0,1fr); align-items:center; gap:12px; font-size:13px;container-type:inline-size; }
@@ -55,7 +55,7 @@ html[data-design] .game-history-heading .game-search-toggle { display:none; }
   html[data-design] .game-history-heading .game-player-search { display:none; }
   html[data-design] .game-history-heading .game-player-search.is-open { display:flex;grid-column:1 / -1;grid-row:3;width:100%;margin-top:8px; }
   html[data-design] .game-history-heading .game-player-search input { font-size:16px; }
-  .recent-results li > a { grid-template-columns:minmax(0,1fr) 68px;gap:6px 12px;padding:12px 4px; }
+  .recent-results li > :is(a,button) { grid-template-columns:minmax(0,1fr) 68px;gap:6px 12px;padding:12px 4px; }
   .recent-results time { display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 7px;grid-column:1;grid-row:1;font-size:10px; }
   .recent-results time small { font-size:10px; }
   .recent-result-meta { grid-column:2;grid-row:1 / 3;flex-direction:column;justify-content:center;gap:9px; }

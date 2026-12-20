@@ -45,12 +45,12 @@ function ActivityChart({values,labels:axis,fullLabels,name}:{values:number[];lab
 }
 
 export function LeagueStats() {
-  const {games,rivalries,players=[]}=useStore(),[params,setParams]=useSearchParams(),today=useAvailabilityDate();
+  const {games,rivalries,players=[],training}=useStore(),[params,setParams]=useSearchParams(),today=useAvailabilityDate();
   const {view,tabs}=useView({overview:'Overview',activity:'Activity',scorigami:'Scorigami',goals:'Goals'});
   const wrappedAvailable=today>=SEASON_ONE_DAY || (import.meta.env.DEV && params.has('wrappedPreview'));
   const show=(section:string)=>view===section;
   const requested=params.get('period'),period:LeaderPeriod=requested==='week'||requested==='month'?requested:'all';
-  const s=useMemo(()=>leagueStats(games,rivalries,period,Date.now()),[games,rivalries,period,today]);
+  const s=useMemo(()=>leagueStats(games,rivalries,period,Date.now(),training),[games,rivalries,period,today,training]);
   const scored=s.goals-s.types.own;
   const visibleDays=s.dayLabels.map((label,i)=>({label,count:s.days[i]})).filter(day=>!['Sun','Sat'].includes(day.label)||day.count>0);
   const visibleHours=s.hours.map((count,hour)=>({count,hour})).filter(({count,hour})=>(hour>=9&&hour<19)||count>0);

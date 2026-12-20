@@ -2,7 +2,7 @@
 .home-activity.recent-results { min-width:0;margin:0; }
 .home-activity.recent-results > header { flex-wrap:wrap;gap:4px 12px;margin-bottom:16px;min-height:44px; }
 .home-activity.recent-results h2 { font-size:23px;line-height:1.2; }
-.home-activity.recent-results li > a { grid-template-columns:minmax(0,1fr) 64px;gap:8px 12px;padding:14px 2px; }
+.home-activity.recent-results li > :is(a,button) { grid-template-columns:minmax(0,1fr) 64px;gap:8px 12px;padding:14px 2px; }
 .home-activity.recent-results time { display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 7px;grid-column:1;grid-row:1;font-size:10px; }
 .home-activity.recent-results time small { font-size:10px; }
 .home-activity .recent-result-meta { grid-column:2;grid-row:1 / 3;flex-direction:column;justify-content:center;gap:9px; }

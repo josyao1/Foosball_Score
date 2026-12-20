@@ -1,3 +1,4 @@
+import { TrainingDialog, TrainingOption } from './Training';
 import './roster.css';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -50,6 +51,7 @@ export function NewGameDialog({ onClose, rivalryOnly=false, initial, scrambleFro
     chooseSetup({format,rosters:{Black:preselect ? [me.id] : [],White:[]}});
   }
   const [error, setError] = useState('');
+  const [training,setTraining]=useState<string|null>(null);
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState('');
 
@@ -106,6 +108,7 @@ export function NewGameDialog({ onClose, rivalryOnly=false, initial, scrambleFro
     }
   }
 
+  if(training!==null) return <TrainingDialog id={training} players={players} back={()=>setTraining(null)} onClose={onClose}/>;
   if(archivedExisting) return <Dialog title="Rivalry is in the backlog" onClose={onClose}>
     <p>{archivedExisting.player_a} vs {archivedExisting.player_b}</p><p className="muted">Restore it to keep its original games and history.</p>
     <div className="dialog-actions"><button className="button secondary" onClick={()=>setArchivedExisting(null)}>Change players</button>
@@ -121,6 +124,7 @@ export function NewGameDialog({ onClose, rivalryOnly=false, initial, scrambleFro
           <strong>{option}</strong><ArrowRight size={18} aria-hidden="true"/>
         </button>)}
       </div>}
+      {!adding && !format && !rivalryOnly && <TrainingOption open={setTraining}/>}
       {!adding && !format && !rivalryOnly && recent.length>0 && <section className="recent-matchups">
         <h3>Recent matchups</h3>
         {recent.map(({rivalry,game})=>{

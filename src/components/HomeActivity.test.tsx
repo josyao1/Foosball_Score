@@ -40,3 +40,17 @@ it('keeps a useful empty state without an empty list',()=>{
  expect(screen.getByText('The table is quiet. Your next result goes here.')).toBeTruthy();
  expect(screen.queryByRole('list')).toBeNull();
 });
+
+it('mixes finished training with results by finish time in the same five slots',()=>{
+ const games=Array.from({length:5},(_,i)=>game('g'+i,i*2));
+ const players=['ada','bea'].map(id=>({id,name:id,created_at:'2026-01-01'}));
+ const session={id:'s',players:['ada','bea'],started_at:game('s',1).started_at,ended_at:game('s',1).ended_at,
+   paused_at:null,paused_ms:0,note_count:3,members_only:true};
+ const training=[session,{...session,id:'live',ended_at:null},{...session,id:'future',ended_at:game('f',-5).ended_at}];
+ render(<MemoryRouter><HomeActivity players={players} training={training} impacts={new Map()} games={games} rivalries={[r]} now={now}/></MemoryRouter>);
+ const rows=within(screen.getByRole('list')).getAllByRole('listitem');
+ expect(rows).toHaveLength(5);
+ expect(within(rows[1]).getByRole('button',{name:/Training.*ada, bea.*10:00/i})).toBeTruthy();
+ expect(within(rows[1]).queryByText(/Elo|diary/i)).toBeNull();
+ expect(rows[4].querySelector('a')?.getAttribute('href')).toBe('/game/g3');
+});

@@ -1,3 +1,5 @@
+import { trainingTime } from '../lib/training';
+import { ResumeTraining } from '../components/Training';
 import { HomeWrapped } from '../wrapped/HomeWrapped';
 import { Career } from '../components/views/Career';
 import { ProfileRating } from '../components/ProfileRating';
@@ -34,7 +36,7 @@ import '../components/profile-overview.css';
 const tabs = ['Overview', 'Form', 'Matchups', 'Achievements'] as const;
 const percent = (value:number, total:number) => total ? Math.round(value / total * 100) : 0;
 export function PlayerProfile() {
-  const { games, rivalries, players = [] } = useStore();
+  const { games, rivalries, players = [], training } = useStore();
   const selected = useProfile(), { playerId } = useParams(), { pathname } = useLocation();
   const [params] = useSearchParams();
   const today = useAvailabilityDate();
@@ -43,6 +45,7 @@ export function PlayerProfile() {
   const tab = tabs.find(value => value.toLowerCase() === params.get('tab')) ?? 'Overview';
   if (!model) return <section className="profile-page profile-no-player"><UserRound size={32}/><h1>{playerId ? 'Player not found' : 'My profile'}</h1><p>{playerId ? 'This player is no longer available.' : 'Choose your player to see your form, matchups and achievements.'}</p>{!playerId && <button className="button primary" onClick={openProfilePicker}>Choose player</button>}<Link to="/players">Browse players <ArrowUpRight size={15}/></Link></section>;
   const { player, passport: p, people, entries, solo, team, chemistry, division } = model;
+  const practiceMs=trainingTime(training,p.key);
   const page = Math.min(rivalPage.key===p.key?rivalPage.page:0,Math.max(0,Math.ceil(p.rivals.length/3)-1));
   const kit = playerAppearance(player), availability = activeAvailability(player.availability, today);
   const rate = p.wins + p.losses ? percent(p.wins, p.wins + p.losses) : null;
@@ -67,9 +70,10 @@ export function PlayerProfile() {
     <dl className="profile-career-strip" aria-label="Career totals">
       <div><dt>Goals</dt><dd>{p.goals.toLocaleString()}</dd></div>
       <div><dt>Win rate</dt><dd>{rate === null ? '—' : `${rate}%`}</dd></div>
-      <div><dt>Time played</dt><dd>{playingTimeLabel(p.playingMs)}</dd></div>
+      <div><dt>Time played</dt><dd>{playingTimeLabel(p.playingMs+practiceMs)}</dd>{practiceMs>0 && <small className="profile-training">{playingTimeLabel(practiceMs)} training</small>}</div>
       <div><dt>Win streak</dt><dd>{p.currentStreak}</dd></div>
     </dl>
+    {!playerId && <ResumeTraining key={player.id} playerId={player.id}/>}
     {!playerId && <HomeWrapped player={player} profile/>}
     </div>
     <nav className="profile-section-nav tab-underline-row" aria-label="Profile sections">{tabs.map(value => <Link to={sectionUrl(value)} key={value} aria-current={tab === value ? 'page' : undefined}>{value}</Link>)}<TabUnderline selection={tab}/></nav>

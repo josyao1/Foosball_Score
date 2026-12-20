@@ -81,7 +81,7 @@ export const GameHistoryList=memo(function GameHistoryList({entries,annotations,
   )}</ol>;
 });
 
-const HistoryRow = memo(function HistoryRow({entry,changes,note,grouped}: {
+export const HistoryRow = memo(function HistoryRow({entry,changes,note,grouped}: {
   grouped:boolean;
   entry:ReturnType<typeof gameHistory>[number]; changes?:EloChange[]; note?:ReactNode
 }) {

@@ -1,3 +1,5 @@
+import { trainingTime } from '../lib/training';
+import { ResumeTraining } from './Training';
 import { SEASON_ONE_START } from '../lib/seasons';
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -33,8 +35,8 @@ export function personalResults(games: Game[], rivalries: Rivalry[], profile: st
 
 const record=(games:Games)=> ['W','L','D'].map(letter=>[letter,games.filter(g=>g.result===letter).length] as const).filter(([letter,count])=>letter!=='D'||count).map(([letter,count])=>count+letter).join('–');
 
-function WeekSummary({player,weekly,goals,rating}:{
-  player:{name:string;id:string};weekly:Games;goals:number;rating?:EloRow;
+function WeekSummary({player,weekly,goals,rating,practiceMs}:{
+  player:{name:string;id:string};weekly:Games;goals:number;practiceMs:number;rating?:EloRow;
 }){
   const wins=weekly.filter(r=>r.result==='W').length;
   const losses=weekly.filter(r=>r.result==='L').length;
@@ -63,7 +65,7 @@ function WeekSummary({player,weekly,goals,rating}:{
         return <div key={String(team)}><b>{subset.length?record(subset):'—'}</b><small>{team?'Teams':'Singles'}</small></div>
       })}
       <Link to="/leaderboard?group=Goals&period=week"><b>{goals}</b><small>Goals</small></Link>
-      <div><b>{playingTimeLabel(playingTime(weekly.map(r=>r.game)))}</b><small>Table time</small></div>
+      <div><b>{playingTimeLabel(playingTime(weekly.map(r=>r.game))+practiceMs)}</b><small>Table time</small></div>
     </div>
   </section>
 }
@@ -109,7 +111,7 @@ export function HomePersonal({ weekStart, now, eloRows, weeklyGame, rank, activi
   weekStart: number; now: number; eloRows: EloRow[];
   weeklyGame?: ReturnType<typeof useWeeklyFeature>['best']; rank?: number; activity?: ReactNode; liveGames?: ReactNode;
 }) {
-  const { games, rivalries, players } = useStore();
+  const { games, rivalries, players, training } = useStore();
   const selected = useProfile();
   const player = allPlayers(rivalries, players).find(p => matchesProfile(p, selected));
   const kit = usePlayerAppearance(player?.name ?? '');
@@ -142,6 +144,7 @@ export function HomePersonal({ weekStart, now, eloRows, weeklyGame, rank, activi
       </section>
       <OpeningTable/>
     </div>
+    <ResumeTraining key={player.id} playerId={player.id}/>
     {liveGames}
     {activity}
   </section>;
@@ -156,7 +159,8 @@ export function HomePersonal({ weekStart, now, eloRows, weeklyGame, rank, activi
   const next=(Math.floor(careerGoals/100)+1)*100;
   const latest=results[0];
   return <section className="home-form-book" aria-label="Your home" style={{'--kit':kit.color} as CSSProperties}>
-    <WeekSummary player={player} weekly={weekly} goals={goals} rating={rating}/>
+    <WeekSummary practiceMs={trainingTime(training,player.id,seasonOne ? Math.max(weekStart,SEASON_ONE_START) : weekStart,Math.max(now,Date.now()))} player={player} weekly={weekly} goals={goals} rating={rating}/>
+    <ResumeTraining key={'training-'+player.id} playerId={player.id}/>
     <div className="sheet" key={player.id}>
       <FormGuide id={player.id} book={book}/>
       <RecentForm results={results} playerId={player.id}/>

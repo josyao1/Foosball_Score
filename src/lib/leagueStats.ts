@@ -1,3 +1,4 @@
+import { trainingTime, type TrainingSession } from './training';
 import { hasDistinctSides, sidePlayers } from './participants';
 import { leaderPeriodStart, type LeaderPeriod } from './leaderboard';
 import { gameHighlights } from './records';
@@ -10,7 +11,7 @@ const localStart = new Intl.DateTimeFormat('en-US', {timeZone:'America/Los_Angel
 export const leaguePercent = (value:number,total:number) => total ? Math.round(value/total*100) : 0;
 
 /** Periods use completion time, like the leaderboard; activity buckets use Pacific start time. */
-export function leagueStats(games:Game[],rivalries:Rivalry[],period:LeaderPeriod,now:number) {
+export function leagueStats(games:Game[],rivalries:Rivalry[],period:LeaderPeriod,now:number,training?:TrainingSession[]) {
   const active=rivalries.filter(r=>!r.deleted_at&&hasDistinctSides(r));
   const parents=new Map(active.map(r=>[r.id,r])),cutoff=leaderPeriodStart(period,now);
   const completed=games.filter(g=>!g.deleted_at&&g.ended_at&&Date.parse(g.ended_at)>=cutoff&&Date.parse(g.ended_at)<=now&&parents.has(g.rivalry_id));
@@ -59,7 +60,7 @@ export function leagueStats(games:Game[],rivalries:Rivalry[],period:LeaderPeriod
   const medianMs=times.length?(times[Math.floor((times.length-1)/2)]+times[Math.floor(times.length/2)])/2:null;
   const popular=[...scores].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0]??null;
   const busiest=[...dates].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0]??null;
-  return {completedGames:completed,played:completed.length,goals,totalMs,players:people.size,rivalries:period==='all'?active.length:playedRivals.size,
+  return {completedGames:completed,played:completed.length,goals,totalMs:totalMs+trainingTime(training,undefined,cutoff,now),players:people.size,rivalries:period==='all'?active.length:playedRivals.size,
     rungs,types,dayLabels,days,hours,activity,lengths,formats,timedGames:times.length,medianMs,
     pace:totalMs?timedGoals/(totalMs/60000):null,goalsPerGame:completed.length?goals/completed.length:null,
     close,comebacks,deuce,openerWins,openerGames,decided,popular,busiest};

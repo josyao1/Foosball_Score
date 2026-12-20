@@ -1,3 +1,4 @@
+import { elapsedTraining, type TrainingAction, type TrainingNote, type TrainingSession } from './training';
 import {attachGame,type Attachment} from './attachGame';
 import { slackHighlights, withSlackHighlights } from './slackHighlights';
 import { scorigami } from './scorigami';
@@ -11,6 +12,8 @@ import { DEFAULT_WEEKLY_SETTINGS, validateWeeklySettings, weeklyFeature, type We
 export interface SaveGameOptions { notifySlack?: boolean }
 import {eligible,prepareGame,validateTournament,type Tournament} from './tournaments'
 export interface Repository {
+  saveTraining(action:TrainingAction):Promise<TrainingSession|null>;
+  loadTrainingNotes(id:string,playerId?:string):Promise<TrainingNote[]>;
   attachGame?(request:Attachment):Promise<void>;
   saveTournament?(t:Tournament):Promise<void>;
   saveTournamentGame?(game:Game, current:Data, options?:SaveGameOptions):Promise<{saved:Game; snapshot:Data}>;
@@ -84,6 +87,65 @@ export class LocalRepository implements Repository {
     const rivalries = d.rivalries.filter(r => !r.deleted_at);
     const ids = new Set(rivalries.map(r => r.id));
     return {...d, rivalries, games: d.games.filter(g => !g.deleted_at && ids.has(g.rivalry_id))};
+  }
+  async loadTrainingNotes(id:string,playerId?:string) {
+    const data=this.read();
+    const session=data.training?.find(s=>s.id===id);
+    if (!session || (session.members_only && !session.players.includes(playerId ?? ''))) return [];
+    return data.trainingNotes?.[id] ?? [];
+  }
+  async saveTraining(action:TrainingAction):Promise<TrainingSession|null> {
+    const d = this.read();
+    const sessions = d.training ??= [];
+    const {id,kind} = action;
+    const session = sessions.find(s=>s.id===id);
+    const now = Date.now(), stamp = new Date(now).toISOString();
+    if (kind==='start') {
+      const players = action.players;
+      if (session) return session;
+      if (!players.length || new Set(players).size!==players.length || players.some(pid=>!d.players?.some(p=>p.id===pid)))
+        throw Error('Choose at least one player from the roster.');
+      if (action.membersOnly && !players.includes(action.playerId ?? ''))
+        throw Error('Only session members can do that.');
+      if (sessions.some(s=>!s.ended_at && s.players.some(p=>players.includes(p))))
+        throw Error('A selected player is already training. Resume their session instead.');
+      const started = {id,players,members_only:!!action.membersOnly,started_at:stamp,ended_at:null,paused_at:null,paused_ms:0,note_count:0};
+      sessions.push(started);
+      this.write(d);
+      return started;
+    }
+    if (!session) throw Error('Session not found.');
+    if ((kind==='visibility' || session.members_only) && !session.players.includes(action.playerId ?? ''))
+      throw Error('Only session members can do that.');
+    if (kind==='visibility') {
+      session.members_only=action.membersOnly;
+      this.write(d);
+      return session;
+    }
+    if (session.ended_at) throw Error('This session is no longer active.');
+    if (kind==='discard') {
+      if (session.note_count) throw Error('Finish the session to keep its diary.');
+      d.training = sessions.filter(s=>s.id!==id);
+      this.write(d);
+      return null;
+    }
+    if (kind==='note') {
+      const body = action.body.trim();
+      if (!body || body.length>500) throw Error('Enter a note of up to 500 characters.');
+      const notes = (d.trainingNotes ??= {})[id] ??= [];
+      if (!notes.some(n=>n.id===action.noteId)) {
+        notes.push({id:action.noteId,body,elapsed_ms:elapsedTraining(session,now)});
+        session.note_count = notes.length;
+      }
+    } else if (kind==='pause') {
+      session.paused_at ??= stamp;
+    } else {
+      if (session.paused_at) session.paused_ms += Math.max(0,now-Date.parse(session.paused_at));
+      session.paused_at = null;
+      if (kind==='finish') session.ended_at = stamp;
+    }
+    this.write(d);
+    return session;
   }
   async updateRecordChoice(choice: RecordChoice): Promise<void> {
     const d=this.read();

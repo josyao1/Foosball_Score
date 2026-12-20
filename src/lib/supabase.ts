@@ -45,8 +45,17 @@ export function createCloudRepository(): Repository {
   let cache: Storage | undefined;
   try { if (typeof window !== 'undefined') cache = window.localStorage; } catch { /* Optional device cache. */ }
   let legacySync = false;
+  let trainingSync = true;
   const sync = createLeagueSync(async args => {
     // A rolling deploy or rollback can leave only the original endpoint available.
+    if (trainingSync) {
+      const {data,error}=await scoringRequest(client.rpc('foos_sync_training',args),15000);
+      if (error?.code!=='PGRST202') {
+        fail(error);
+        return data as LeagueSyncResponse;
+      }
+      trainingSync=false;
+    }
     if (!legacySync) {
       const {data,error} = await scoringRequest(client.rpc('foos_sync_delta',args),15000);
       if (error?.code !== 'PGRST202') {
@@ -76,6 +85,16 @@ export function createCloudRepository(): Repository {
   }
   return {
     load: options => options?.fresh ? sync.reload() : sync.load(),
+    async saveTraining(action) {
+      const {data,error}=await scoringRequest(client.rpc('foos_training_write',{p_action:action}),12000);
+      fail(error);
+      return data;
+    },
+    async loadTrainingNotes(id,playerId) {
+      const {data,error}=await scoringRequest(client.rpc('foos_training_diary',{p_session:id,p_player:playerId ?? null}),10000);
+      fail(error);
+      return data ?? [];
+    },
     async saveTournamentGame(game, current, options) {
       const old = current.games.find(g => g.id === game.id);
       const cup = current.tournaments?.find(t => t.id === game.tournament?.id);

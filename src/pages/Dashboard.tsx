@@ -27,12 +27,12 @@ const compactDate=dateFormatter({weekday:'short',month:'short',day:'numeric'});
 const homeDate=dateFormatter({weekday:'long',month:'long',day:'numeric'});
 
 export function Dashboard() {
-  const { games, allGames, rivalries, players } = useStore();
+  const { games, allGames, rivalries, players, training } = useStore();
   const { rows, impacts } = useElo('all');
   const feature = useWeeklyFeature(SEASON_ONE_START);
   const profile = useProfile();
   const player=allPlayers(rivalries,players).find(p=>matchesProfile(p,profile));
-  const now=feature.now;
+  const now=useMemo(()=>Math.max(feature.now,Date.now()),[feature.now,training]);
   const ranks = useMemo(() => new Map(feature.topGames.map(({game},i) => [game.id,i+1])), [feature.topGames]);
 
   const [creating, setCreating] = useState(false);
@@ -40,8 +40,9 @@ export function Dashboard() {
     const rivalry = rivalries.find(r => r.id === game.rivalry_id && !r.deleted_at);
     return rivalry ? [{game, rivalry}] : [];
   });
-  const quiet=now>=SEASON_ONE_START && !games.some(g=>!g.deleted_at && g.ended_at && Date.parse(g.ended_at)>=SEASON_ONE_START && Date.parse(g.ended_at)<=now);
-  const activity=quiet?null:<HomeActivity ranks={ranks} impacts={impacts} games={games} rivalries={rivalries} now={now}/>;
+  const quiet=now>=SEASON_ONE_START && !training?.some(s=>s.ended_at && Date.parse(s.ended_at)>=SEASON_ONE_START && Date.parse(s.ended_at)<=now)
+    && !games.some(g=>!g.deleted_at && g.ended_at && Date.parse(g.ended_at)>=SEASON_ONE_START && Date.parse(g.ended_at)<=now);
+  const activity=quiet?null:<HomeActivity training={training} players={players} ranks={ranks} impacts={impacts} games={games} rivalries={rivalries} now={now}/>;
   const liveGames = live.length > 0 && <section className="home-live" aria-label="Live games">{live.map(({game,rivalry}) => {
       const s = gameScore(game), [black,white] = kitOrder(game);
       const idle = idleMinutes(game,now);

@@ -1,3 +1,4 @@
+import { trainingTime, type TrainingSession } from './training';
 import { allPlayers, goalPlayer, hasDistinctSides, sidePlayers } from './participants';
 import { playerPassports } from './players';
 import { gameHighlights } from './records';
@@ -23,7 +24,7 @@ export const LEADER_METRICS = [
   {id:'wins', group:'Games', label:'Solo wins', note:'Wins while playing alone, including 1v1 and the solo side of 1v2.'},
   {id:'games', group:'Games', label:'Team wins', note:'Wins while playing with a teammate, including 2v2 and the team side of 2v1. Both teammates receive a win.'},
   {id:'losses', group:'Games', label:'Losses', note:'Losses across solo and team games. Both players on a losing team receive a loss. Draws are excluded.'},
-  {id:'time', group:'Games', label:'Time at the table', note:'Active playing time through the last goal, excluding pauses and time spent waiting to finish.'},
+  {id:'time', group:'Games', label:'Time at the table', note:'Time in completed games and training sessions, excluding pauses.'},
   {id:'comebacks', group:'Games', label:'Comeback wins', note:'Wins after trailing by at least three goals. Both teammates receive credit.'},
   {id:'saves', group:'Games', label:'Match points saved', note:'Personally scored while the opponent was one goal from winning. Gifted own goals are excluded.'},
   {id:'dunks', group:'Specials', label:'Dunks', note:'Personally scored dunks, including dunk + bank goals.'},
@@ -54,7 +55,7 @@ export function filterLeaderboards(boards:Leaderboards, division:DivisionFilter,
   })) as Leaderboards;
 }
 
-export function buildLeaderboards(games:Game[], rivalries:Rivalry[], registry:Player[], period:LeaderPeriod, now:number):Leaderboards {
+export function buildLeaderboards(games:Game[], rivalries:Rivalry[], registry:Player[], period:LeaderPeriod, now:number, training?:TrainingSession[]):Leaderboards {
   const activeRivalries = rivalries.filter(r=>!r.deleted_at && hasDistinctSides(r));
   const byRivalry = new Map(activeRivalries.map(r=>[r.id,r]));
   const completed = games.filter(g=>!g.deleted_at && g.ended_at && Date.parse(g.ended_at)<=now && byRivalry.has(g.rivalry_id));
@@ -62,6 +63,7 @@ export function buildLeaderboards(games:Game[], rivalries:Rivalry[], registry:Pl
   const inPeriod = (g:Game) => Date.parse(g.ended_at!)>=cutoff;
   const people = allPlayers(activeRivalries,registry);
   const values = new Map(people.map(player=>[player.id,Object.fromEntries(LEADER_METRICS.map(m=>[m.id,0])) as Record<LeaderMetric,number>]));
+  for (const [id,v] of values) v.time=trainingTime(training,id,cutoff,now);
   const efficiency = new Map(people.map(player => [player.id, { goals: 0, ms: 0 }]));
   for(const game of completed.filter(inPeriod)) {
     const rivalry=byRivalry.get(game.rivalry_id)!;

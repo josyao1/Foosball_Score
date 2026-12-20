@@ -40,6 +40,9 @@ export interface Rivalry {
   created_at: string;
 }
 export interface Data {
+  training?: import('./training').TrainingSession[];
+  // Only local demo storage embeds the diary. Cloud reads fetch it on demand.
+  trainingNotes?: Record<string, (import('./training').TrainingNote & {id:string})[]>;
   tournaments?: import("./tournaments").Tournament[];
   record_choices?: import('./scorigamiDiscoveries').RecordChoice[];
   weekly_settings?: import('./weeklyFeature').WeeklySettings;

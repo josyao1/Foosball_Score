@@ -1,3 +1,4 @@
+import { trainingTime } from '../lib/training';
 import { useSinglesSchedule } from '../lib/useElo';
 import { opponentElo, scheduleRank, type Schedule } from '../lib/schedule';
 import { Chemistry } from '../components/Chemistry';
@@ -207,11 +208,11 @@ export function PlayerPassportCard({ player: p, qualified, profilePath, schedule
 
 export function Players() {
   const schedules = useSinglesSchedule();
-  const {games,rivalries,players} = useStore();
+  const {games,rivalries,players,training} = useStore();
   const today=useAvailabilityDate();
   const profile=useProfile();
   const qualified=useMemo(()=>divisionQualifiers(games,rivalries),[games,rivalries]);
-  const people = useMemo(()=>playerPassports(games,rivalries,players),[games,rivalries,players]);
+  const people = useMemo(()=>playerPassports(games,rivalries,players).map(p=>({...p,playingMs:p.playingMs+trainingTime(training,p.key)})),[games,rivalries,players,training]);
   // Keep expired shared picks from reappearing after later game edits.
   useScoutingManager();
   const chemistry=useMemo(()=>playerChemistry(games,rivalries),[games,rivalries]);

@@ -32,7 +32,7 @@ function LeaderFilter({label,value,options,onChange,hint}:{label:string;hint?:st
 }
 
 export function Leaderboard() {
-  const {games,rivalries,players}=useStore();
+  const {games,rivalries,players,training}=useStore();
   const profile=useProfile();
   const [params,setParams]=useSearchParams();
   const [now,setNow]=useState(Date.now);
@@ -50,7 +50,7 @@ export function Leaderboard() {
     ? explicitDivision : 'all';
   // The minute tick refreshes calendar boundaries, but incoming games need a fresh
   // cutoff immediately rather than being treated as future-dated until that tick.
-  const allBoards=useMemo(()=>buildLeaderboards(games,rivalries,players??[],period,Math.max(now,Date.now())),[games,rivalries,players,period,now]);
+  const allBoards=useMemo(()=>buildLeaderboards(games,rivalries,players??[],period,Math.max(now,Date.now()),training),[games,rivalries,players,period,now,training]);
   const qualified=useMemo(()=>division==='all'?undefined:divisionQualifiers(games,rivalries,Math.max(now,Date.now())),[division,games,rivalries,now]);
   const boards=useMemo(()=>filterLeaderboards(allBoards,division,qualified),[allBoards,division,qualified]);
   useLayoutEffect(() => {
