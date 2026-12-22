@@ -6,11 +6,16 @@ import { creditedSide, matchPointSide, playingTimeLabel, winner } from './stats'
 import { RUNGS, otherSide } from './types';
 import type { Game, Player, Rivalry, Rung } from './types';
 import { playerDivision, type DivisionFilter } from './divisions';
+import { SEASON_ONE_START } from './seasons';
 import { leagueWeek, pacificDay, pacificMidnight } from './weeklyFeature';
 
 export const LEADER_GROUPS = ['Goals', 'Games', 'Specials', 'Achievements'] as const;
 export type LeaderGroup = typeof LEADER_GROUPS[number];
 export type LeaderPeriod = 'all' | 'month' | 'week';
+export type BoardPeriod = LeaderPeriod | 'season0' | 'season1';
+export const boardEnd = (period: BoardPeriod, now: number) =>
+  period === 'season0' ? Math.min(now, SEASON_ONE_START - 1) : now;
+
 export const leaderPeriodStart = (period:LeaderPeriod, now:number) => period==='all' ? -Infinity
   : period==='week' ? leagueWeek(now).start
   : pacificMidnight(pacificDay(now).slice(0,7)+'-01');
@@ -55,11 +60,12 @@ export function filterLeaderboards(boards:Leaderboards, division:DivisionFilter,
   })) as Leaderboards;
 }
 
-export function buildLeaderboards(games:Game[], rivalries:Rivalry[], registry:Player[], period:LeaderPeriod, now:number, training?:TrainingSession[]):Leaderboards {
+export function buildLeaderboards(games:Game[], rivalries:Rivalry[], registry:Player[], period:BoardPeriod, asOf:number, training?:TrainingSession[]):Leaderboards {
+  const now = boardEnd(period, asOf);
   const activeRivalries = rivalries.filter(r=>!r.deleted_at && hasDistinctSides(r));
   const byRivalry = new Map(activeRivalries.map(r=>[r.id,r]));
   const completed = games.filter(g=>!g.deleted_at && g.ended_at && Date.parse(g.ended_at)<=now && byRivalry.has(g.rivalry_id));
-  const cutoff = leaderPeriodStart(period,now);
+  const cutoff = period === 'season1' ? SEASON_ONE_START : period === 'season0' ? -Infinity : leaderPeriodStart(period,now);
   const inPeriod = (g:Game) => Date.parse(g.ended_at!)>=cutoff;
   const people = allPlayers(activeRivalries,registry);
   const values = new Map(people.map(player=>[player.id,Object.fromEntries(LEADER_METRICS.map(m=>[m.id,0])) as Record<LeaderMetric,number>]));

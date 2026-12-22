@@ -260,3 +260,20 @@ it('awards an overtime win without an escape when only the winner held match poi
   expect(value(boards, 'escapeArtist')).toBe(0);
   expect(value(boards, 'heartbreaks', 'brooks')).toBe(0);
 });
+
+it('splits games and training by finish time at midnight Pacific', () => {
+  const end = '2027-01-01T08:00:00.000Z';
+  const games = [
+    {...game('aa','before'), ended_at:'2027-01-01T07:59:59.999Z'},
+    {...game('aaa','at'), ended_at:end},
+    {...game('aaaa','future'), ended_at:'2027-01-01T08:00:01.000Z'},
+  ];
+  const training = [{id:'t',players:['josh'],started_at:'2027-01-01T07:59:00.000Z',ended_at:end,paused_ms:0,paused_at:null,note_count:0}];
+  const at = Date.parse(end);
+  const previous = buildLeaderboards(games,[r],[],'season0',at,training);
+  const current = buildLeaderboards(games,[r],[],'season1',at,training);
+  expect(value(previous,'goals')).toBe(2);
+  expect(value(current,'goals')).toBe(3);
+  expect(value(previous,'time')).toBe(value(buildLeaderboards(games,[r],[],'season0',at),'time'));
+  expect(value(current,'time')).toBe(value(buildLeaderboards(games,[r],[],'season1',at),'time') + 60000);
+});

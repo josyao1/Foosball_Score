@@ -1,3 +1,5 @@
+import { useRivalrySeason } from '../components/SeasonSwitch';
+import { inSeason } from '../lib/seasons';
 import { freshGame, liveMatch } from '../lib/gameStart';
 import { BackLink } from '../components/PageHistory';
 import { useState } from "react";
@@ -13,6 +15,7 @@ import { RivalryBreakdown } from "../components/RivalryBreakdown";
 import { RecordBook } from "../components/Records";
 import { GameHistory } from "../components/GameHistory";
 export function RivalryPage() {
+  const { season, seasonMenu, seasonQuery } = useRivalrySeason();
   const { id } = useParams(),
     store = useStore(),
     rosters = useLocation().state?.rosters,
@@ -28,10 +31,11 @@ export function RivalryPage() {
         </Link>
       </div>
     );
-  const games = store.games
+  const history = store.games
       .filter((g) => g.rivalry_id === id)
       .sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at) || b.id.localeCompare(a.id)),
-    live = liveMatch(store.allGames ?? games, r.id);
+    live = liveMatch(store.allGames ?? history, r.id);
+  const games = season === 'all' ? history : history.filter(g => !g.deleted_at && inSeason(g.ended_at, season));
   async function start() {
     if (live) {
       navigate(`/game/${live.id}`);
@@ -47,7 +51,7 @@ export function RivalryPage() {
   }
   return (
     <>
-      <BackLink to="/rivalries">Rivalries</BackLink>
+      <div className="rivalry-return"><BackLink to={'/rivalries' + seasonQuery}>Rivalries</BackLink>{seasonMenu}</div>
       <div className="section-heading page-heading">
         <div>
           <h1>
@@ -63,13 +67,17 @@ export function RivalryPage() {
           {live ? "Resume game" : "Start a game"}
         </button>
       </div>
-      <MatchupSummary rivalry={r} games={games}/>
-      <div className="rivalry-sections">
-        <RivalryBreakdown games={games} rivalry={r}/>
-        <GameHistory key={r.id} games={games} rivalry={r} onStart={() => void start()} busy={store.busy}/>
-      </div>
-      <RecordBook games={games} rivalry={r}/>
-      <div className="danger-actions"><button className="text-button muted" disabled={store.busy} onClick={()=>setDeleteSnapshot(Object.fromEntries(games.map(g=>[g.id,g.revision])))}><Trash2 size={15}/>Delete rivalry</button></div>
+      {season !== 'all' && !games.length ? (
+        <p className="empty-state" role="status">No completed games in Season {season}.</p>
+      ) : <>
+        <MatchupSummary rivalry={r} games={games}/>
+        <div className="rivalry-sections">
+          <RivalryBreakdown key={season} season={season} games={games} rivalry={r}/>
+          <GameHistory key={r.id + seasonQuery} games={games} rivalry={r} onStart={() => void start()} busy={store.busy}/>
+        </div>
+        <RecordBook games={games} rivalry={r}/>
+      </>}
+      {season === 'all' && <div className="danger-actions"><button className="text-button muted" disabled={store.busy} onClick={()=>setDeleteSnapshot(Object.fromEntries(history.map(g=>[g.id,g.revision])))}><Trash2 size={15}/>Delete rivalry</button></div>}
       {deleteSnapshot&&<ConfirmDialog title="Delete rivalry?" description={`Delete ${r.player_a} vs ${r.player_b} and its ${Object.keys(deleteSnapshot).length} active games? They’ll move to the backlog, where you can restore them.`} confirm="Delete rivalry" danger onClose={()=>setDeleteSnapshot(null)} onConfirm={async()=>{await store.deleteRivalry(r.id,deleteSnapshot);navigate('/rivalries', {replace:true})}}/>}
     </>
   );

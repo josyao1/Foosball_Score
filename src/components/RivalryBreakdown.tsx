@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { completedGamesInPeriod, goalShare, GOAL_TYPES, playerDistribution, STATS_PERIODS } from '../lib/distribution';
+import type { SeasonFilter } from '../lib/seasons';
 import type { ShotType, StatsPeriod } from '../lib/distribution';
 import { playerName } from '../lib/types';
 import type { Game, GoalFlag, Rivalry, Side } from '../lib/types';
@@ -13,7 +14,7 @@ const FLAGS:Record<ShotType,GoalFlag[]> = {
  regular:[], dunk:['dunk'], bank:['bank'], combo:['dunk','bank'], own_goal:['own_goal'],
 };
 
-export function RivalryBreakdown({games,rivalry}:{games:Game[];rivalry:Rivalry}) {
+export function RivalryBreakdown({games,rivalry,season='all'}:{games:Game[];rivalry:Rivalry;season?:SeasonFilter}) {
  const id = useId();
  const [period,setPeriod] = useState<StatsPeriod>('all');
  const [now,setNow] = useState(Date.now);
@@ -23,16 +24,16 @@ export function RivalryBreakdown({games,rivalry}:{games:Game[];rivalry:Rivalry})
  }, []);
  const completed = completedGamesInPeriod(games,period,Math.max(now,Date.now()));
  const d = playerDistribution(completed);
- const periodLabel = STATS_PERIODS.find(([key]) => key === period)![1];
+ const periodLabel = season !== 'all' ? 'Season ' + season : STATS_PERIODS.find(([key]) => key === period)![1];
  return <section className="rivalry-breakdown rivalry-player-stats" aria-labelledby={`${id}-heading`}>
   <header className="section-heading player-stats-heading">
    <h2 id={`${id}-heading`}>Player stats</h2>
-   <div className="segmented stats-period" role="group" aria-label="Player stats period">
+   {season === 'all' && <div className="segmented stats-period" role="group" aria-label="Player stats period">
     {STATS_PERIODS.map(([key,label]) => <button type="button" key={key}
      className={period === key ? 'active' : ''} aria-pressed={period === key}
      aria-label={`${key === 'all' ? 'All time' : key}: ${label}`}
      onClick={() => {setNow(Date.now());setPeriod(key)}}>{key === 'all' ? 'All time' : key}</button>)}
-   </div>
+   </div>}
   </header>
   <div className="panel shared-player-stats">
    <p className="stats-period-summary" role="status">{periodLabel} · {completed.length} completed {completed.length === 1 ? 'game' : 'games'}</p>

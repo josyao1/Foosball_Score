@@ -1,6 +1,6 @@
 import { playerDivision } from './divisions';
 import type { EloRow } from './elo';
-import type { Player } from './types';
+import type { Game, Player, Rivalry } from './types';
 
 // Only the first boundary has been scheduled. A game belongs to the season
 // in which it finishes, including games that straddle midnight Pacific.
@@ -9,6 +9,22 @@ export const SEASON_ONE_START = Date.parse(SEASON_ONE_DAY + 'T00:00:00-08:00');
 export const WRAPPED_HOME_DAYS = 12;
 export const seasonDaysLeft = (pacificDay: string) =>
   Math.max(0, (Date.parse(SEASON_ONE_DAY) - Date.parse(pacificDay)) / 86_400_000);
+
+export type SeasonFilter = 'all' | '0' | '1';
+
+export function inSeason(endedAt: string | null, season: SeasonFilter) {
+  if (season === 'all') return true;
+  if (!endedAt) return false;
+  const end = Date.parse(endedAt);
+  return season === '0' ? end < SEASON_ONE_START : end >= SEASON_ONE_START;
+}
+
+export function seasonRivalries(rivalries: Rivalry[], games: Game[], season: SeasonFilter) {
+  if (season === 'all') return { rivalries, games };
+  const played = games.filter(g => !g.deleted_at && inSeason(g.ended_at, season));
+  const ids = new Set(played.map(g => g.rivalry_id));
+  return { rivalries: rivalries.filter(r => !r.deleted_at && ids.has(r.id)), games: played };
+}
 
 export const seasonOneElo = { d1: 1500, d2: 1300, andrew: 1650 } as const;
 

@@ -3,10 +3,13 @@ import { NewGameDialog } from '../components/NewGameDialog';
 import { LeagueTotals } from '../components/LeagueTotals';
 import { GameAchievementMarker } from "../components/GameAchievements";
 import { useProfile } from "../lib/profile";
-import { useState } from "react";
+import { useRivalrySeason } from '../components/SeasonSwitch';
+import { inSeason, seasonRivalries } from '../lib/seasons';
+import { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import {
   Swords,
+  ChevronDown,
   ChevronRight,
 } from "lucide-react";
 import { gameTime } from "../lib/time";
@@ -65,13 +68,22 @@ export function GameCard({
 export function Home() {
   const design=useDesign();
   const profile=useProfile();
-  const { rivalries, games, training } = useStore(),
-    [creating, setCreating] = useState(false);
+  const { season, seasonMenu, seasonQuery } = useRivalrySeason();
+  const store = useStore();
+  const { rivalries, games } = useMemo(() => seasonRivalries(store.rivalries, store.games, season), [store.rivalries, store.games, season]);
+  const training = season === 'all' ? store.training : store.training?.filter(s => inSeason(s.ended_at, season));
+  const [creating, setCreating] = useState(false);
   return (
     <>
       <div className="home-heading">
-        <h1>Rivalries</h1>
-        <div className="table-art" aria-hidden="true">
+        <div className="rivalries-title">
+          <h1>Rivalries</h1>
+          {seasonMenu && <div className="rivalries-season">
+            {seasonMenu}
+            <ChevronDown size={17} strokeWidth={2.5} aria-hidden="true" />
+          </div>}
+        </div>
+        {!seasonMenu && <div className="table-art" aria-hidden="true">
           <div className="table-outline">
             <div className="table-circle" />
             <div className="table-center" />
@@ -86,21 +98,22 @@ export function Home() {
               </div>
             ))}
           </div>
-        </div>
+        </div>}
         <button className="button primary" onClick={() => setCreating(true)}>
           <Swords size={18} />
           Find or create
         </button>
       </div>
-      <LeagueTotals training={training} games={games} rivalries={rivalries}/>
+      <LeagueTotals label={season === 'all' ? undefined : 'Season ' + season + ' league totals'} training={training} games={games} rivalries={rivalries}/>
       <section>
         {rivalries.length ? (
-          <RivalryCollection rivalries={orderRivalries(rivalries,games,profile)} games={games} profile={profile} layout={design.homeLayout}/>
+          <RivalryCollection seasonQuery={seasonQuery} rivalries={orderRivalries(rivalries,games,profile)} games={games} profile={profile} layout={design.homeLayout}/>
         ) : (
           <div className="empty-state">
             <Swords size={40} />
-            <h3>No rivalries yet</h3>
-            <p>Choose <strong>Find or create</strong> to set up a matchup.</p>
+            <h3>{season === 'all' ? 'No rivalries yet' : 'No completed matchups in Season ' + season + ' yet'}</h3>
+            {season === 'all' ? <p>Choose <strong>Find or create</strong> to set up a matchup.</p>
+              : <Link className="text-button" to="/rivalries/all">Browse all seasons</Link>}
           </div>
         )}
       </section>

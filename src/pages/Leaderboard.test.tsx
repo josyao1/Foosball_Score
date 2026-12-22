@@ -105,6 +105,7 @@ it('filters actual results and highlights the selected player without changing r
 });
 
 it('handles unknown filter values and an empty period without fake leaders',()=>{
+  vi.spyOn(Date,'now').mockReturnValue(Date.parse('2026-12-30T08:00:00Z'));
   open('?period=bad&group=bad&metric=bad');
   expect((screen.getByRole('combobox',{name:'Leaderboard period'}) as HTMLSelectElement).value).toBe('week');
   expect(screen.getByRole('link',{name:'Goals'}).getAttribute('aria-current')).toBe('page');
@@ -112,6 +113,7 @@ it('handles unknown filter values and an empty period without fake leaders',()=>
 });
 
 it('defaults to this week and all league, preserving an explicit division through category and detail navigation',()=>{
+  vi.spyOn(Date,'now').mockReturnValue(Date.parse('2026-12-30T08:00:00Z'));
   selectProfile('josh');open();
   const filter=screen.getByRole('combobox',{name:'Leaderboard division'}) as HTMLSelectElement;
   expect(filter.value).toBe('all');
@@ -187,4 +189,25 @@ it('shows fourth and fifth below the podium and only repeats your position when 
     act(()=>selectProfile(null));
     expect(card.querySelector('footer')).toBeNull();
   } finally { fixtures.rivalries=original; }
+});
+
+it('hides season options and ignores season links before kickoff', () => {
+  vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2027-01-01T07:59:59.999Z'));
+  open('?period=season1');
+  const period = screen.getByRole('combobox', {name: 'Leaderboard period'}) as HTMLSelectElement;
+  expect(period.value).toBe('week');
+  expect(Array.from(period.options, o => o.text)).toEqual(['This week', 'This month', 'All time']);
+});
+
+it('defaults to this week at kickoff and keeps the selected season on each ranking', () => {
+  vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2027-01-01T08:00:00Z'));
+  open();
+  const period = screen.getByRole('combobox', {name: 'Leaderboard period'}) as HTMLSelectElement;
+  expect(period.value).toBe('week');
+  expect(Array.from(period.options, o => o.text)).toEqual(['This week', 'This month', 'Season 1', 'Season 0', 'All seasons']);
+  fireEvent.change(period, {target: {value: 'season0'}});
+  fireEvent.click(screen.getByRole('link',{name:'Specials'}));
+  fireEvent.click(screen.getByRole('link',{name:'View own goals rankings'}));
+  expect(period.value).toBe('season0');
+  expect(screen.getByRole('link',{name:'All specials leaders'}).getAttribute('href')).toContain('period=season0');
 });

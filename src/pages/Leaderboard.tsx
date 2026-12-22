@@ -1,3 +1,4 @@
+import { SEASON_ONE_START } from '../lib/seasons';
 import { leagueDays } from '../lib/weeklyFeature';
 import { BackLink } from '../components/PageHistory';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
@@ -12,9 +13,13 @@ import { allPlayers, matchesProfile } from '../lib/participants';
 import { divisionQualifiers } from '../lib/divisionRecords';
 import { playerDivision, type DivisionFilter } from '../lib/divisions';
 import { playerAppearance } from '../lib/playerAppearance';
-import { buildLeaderboards, filterLeaderboards, LEADER_GROUPS, LEADER_METRICS, leaderValue } from '../lib/leaderboard';
-import type { LeaderGroup, LeaderPeriod, LeaderRow } from '../lib/leaderboard';
+import { boardEnd, buildLeaderboards, filterLeaderboards, LEADER_GROUPS, LEADER_METRICS, leaderValue } from '../lib/leaderboard';
+import type { LeaderGroup, BoardPeriod, LeaderRow } from '../lib/leaderboard';
 import './leaderboard.css';
+
+const calendarPeriods = [['week', 'This week'], ['month', 'This month']] as const;
+const periods = [...calendarPeriods, ['all', 'All time']] as const;
+const seasonPeriods = [...calendarPeriods, ['season1', 'Season 1'], ['season0', 'Season 0'], ['all', 'All seasons']] as const;
 
 const icons = {Goals:Target, Games:Activity, Specials:Sparkles, Achievements:Award};
 const tint = (row:LeaderRow):CSSProperties => {
@@ -42,7 +47,8 @@ export function Leaderboard() {
   const metric=LEADER_METRICS.find(m=>m.id===params.get('metric'));
   const showDivisions=!metric && params.get('group')==='Divisions';
   const group:LeaderGroup=metric?.group ?? LEADER_GROUPS.find(g=>g===params.get('group')) ?? 'Goals';
-  const period:LeaderPeriod=params.get('period')==='all' ? 'all' : params.get('period')==='month' ? 'month' : 'week';
+  const options = now >= SEASON_ONE_START ? seasonPeriods : periods;
+  const period: BoardPeriod = options.find(([id]) => id === params.get('period'))?.[0] ?? 'week';
   const selectedPlayer=useMemo(()=>allPlayers(rivalries,players).find(p=>matchesProfile(p,profile)),[rivalries,players,profile]);
   const previousProfile=useRef(profile);
   const explicitDivision=params.get('division');
@@ -51,7 +57,7 @@ export function Leaderboard() {
   // The minute tick refreshes calendar boundaries, but incoming games need a fresh
   // cutoff immediately rather than being treated as future-dated until that tick.
   const allBoards=useMemo(()=>buildLeaderboards(games,rivalries,players??[],period,Math.max(now,Date.now()),training),[games,rivalries,players,period,now,training]);
-  const qualified=useMemo(()=>division==='all'?undefined:divisionQualifiers(games,rivalries,Math.max(now,Date.now())),[division,games,rivalries,now]);
+  const qualified=useMemo(()=>division==='all'?undefined:divisionQualifiers(games,rivalries,boardEnd(period,Math.max(now,Date.now()))),[division,games,rivalries,now,period]);
   const boards=useMemo(()=>filterLeaderboards(allBoards,division,qualified),[allBoards,division,qualified]);
   useLayoutEffect(() => {
     const container = grid.current;
@@ -118,7 +124,7 @@ export function Leaderboard() {
         <LeaderFilter label="Leaderboard division" value={division} options={[["all","All league"],["d1","D1"],["d2","D2"]]} onChange={value=>{
           const next=new URLSearchParams(params);next.set('division',value);setParams(next);
         }}/>
-        <LeaderFilter label="Leaderboard period" hint={period==='week'?`Since ${leagueDays(Math.max(now,Date.now()))[0]}, Pacific time · All formats`:period==='month'?'Since the 1st, Pacific time · All formats':'All completed games · All formats'} value={period} options={[["week","This week"],["month","This month"],["all","All time"]]} onChange={value=>{
+        <LeaderFilter label="Leaderboard period" hint={period==='week'?`Since ${leagueDays(Math.max(now,Date.now()))[0]}, Pacific time · All formats`:period==='month'?'Since the 1st, Pacific time · All formats':period==='all'?'All completed games · All formats':undefined} value={period} options={options} onChange={value=>{
           const next=new URLSearchParams(params);next.set('period',value);setParams(next);
         }}/>
       </div>

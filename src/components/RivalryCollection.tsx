@@ -333,7 +333,7 @@ function FeaturedRivalries({ entries, profile }: { entries: Entry[]; profile: st
   </>;
 }
 
-export function RivalryCollection({ rivalries, games, layout, profile = null }: { rivalries: Rivalry[]; games: Game[]; layout: string; profile?: string | null }) {
+export function RivalryCollection({ rivalries, games, layout, profile = null, seasonQuery = '' }: { seasonQuery?: string; rivalries: Rivalry[]; games: Game[]; layout: string; profile?: string | null }) {
   const grouped = new Map<string, Game[]>();
   for (const game of games) {
     if (game.deleted_at) continue;
@@ -349,7 +349,7 @@ export function RivalryCollection({ rivalries, games, layout, profile = null }: 
     return { rivalry, teams: displayTeams(rivalry, profile), stats, live: Boolean(liveGame), latest, history: rivalryGames };
   });
   if (!entries.length) return null;
-  if (layout === "matchday") return <RivalryViews entries={orderEntries(entries)}/>;
+  if (layout === "matchday") return <RivalryViews seasonQuery={seasonQuery} entries={orderEntries(entries)}/>;
   if (layout === "directory") return <RivalryDirectory entries={orderEntries(entries)} profile={profile}/>;
   if (layout === "tickets") return <FeaturedRivalries entries={entries} profile={profile} />;
   if (layout === "table") return <RivalryTable entries={entries} />;
