@@ -300,7 +300,7 @@ it('previews the complete promotion reset for D2 even with repeated D1 wins',()=
     expect(dialog.textContent).toContain('Only new wins over D1 count.');
     expect(dialog.textContent).toContain('Season 0 on Elo or Divisions');
     expect(dialog.textContent).toContain('Season 0 Wrapped opens Jan 1 on Home for 12 days');
-    expect(dialog.textContent).toMatch(/Your D2 promotion credits\s*3\/4\s*0\/4/);
+    expect(dialog.textContent).toMatch(/Your D2 promotion credits\s*3\/4\s*0\/5/);
     expect(dialog.textContent).not.toMatch(/oldest|expires/);
   } finally {
     localStorage.removeItem('tabletalk.profile.v1');
@@ -326,5 +326,24 @@ it('sorts the preview by opening Elo, shares ranks and shows gains as well as cu
     expect(within(rows[3]).getAllByRole('cell')[1].textContent).toMatch(/^−/);
   } finally {
     fixture.rivalries.splice(0,fixture.rivalries.length,...original);
+  }
+});
+
+it('previews Aiden at the D1 rate before kickoff without a D2 credit reset',()=>{
+  localStorage.setItem('tabletalk.profile.v1','aiden');
+  fixture.rivalries.push({id:'upset',player_a:'Aiden',player_b:'Andrew',created_at:''});
+  fixture.games=Array.from({length:10},(_,i)=>({...fixture.games[0],id:'upset-'+i,rivalry_id:'upset'}));
+  try {
+    render(<MemoryRouter><Elo/></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button',{name:/Learn more/}));
+    const dialog=within(screen.getByRole('dialog'));
+    expect(dialog.getByText('Aiden joins Division 1.')).toBeTruthy();
+    expect(dialog.queryByText('Your D2 promotion credits')).toBeNull();
+    for(const name of [/Solo/,/All games/]){
+      expect(within(dialog.getByRole('row',{name})).getAllByRole('cell')[2].textContent).toBe('1500.0');
+    }
+  } finally {
+    localStorage.removeItem('tabletalk.profile.v1');
+    fixture.rivalries.pop();
   }
 });

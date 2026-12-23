@@ -43,7 +43,7 @@ it('chooses a close repeated series over a frequent sweep and totals active cloc
         elapsed_ms:(j+1)*1000,occurred_at:''}))};
   });
   const s=seasonReview({rivalries,games},SEASON_ONE_START).stories.find(x=>x.player==='aiden')!;
-  expect(s).toMatchObject({rival:'frank',meetings:4,duel:{wins:2,us:36,them:36,close:4,turns:3},
+  expect(s).toMatchObject({division:'d2',rival:'frank',meetings:4,duel:{wins:2,us:36,them:36,close:4,turns:3},
     table:{days:1,total:226000,longest:{ms:18000},peak:{ms:226000}}});
   expect(s.time.reduce((a,b)=>a+b)).toBe(72000);
 });

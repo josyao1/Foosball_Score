@@ -12,7 +12,7 @@ function WinRing({wins,total,label}:{wins:number;total:number;label:string}){
 export function CompareDivisions({left,right,players,period}:{left:ComparisonStats;right:ComparisonStats;players:[Player,Player];period:string}){
  const stats=[left,right];
  return <section className="compare-divisions"><header><h2>Across divisions</h2><span>{period} · 1v1</span></header><div className="division-player-names"><b>{players[0].name}</b><b>{players[1].name}</b></div>{(['d1','d2'] as const).map(division=>{
-  const records=stats.map(s=>comparisonStats(s.entries.filter(e=>sidePlayers(e.rivalry,otherSide(e.side)).every(p=>playerDivision(p)===division))));
+  const records=stats.map(s=>comparisonStats(s.entries.filter(e=>sidePlayers(e.rivalry,otherSide(e.side)).every(p=>playerDivision(p,Date.parse(e.game.ended_at!))===division))));
   return <div className="division-duel" key={division}>{records.map((r,i)=><div className={`division-side division-side-${i}`} key={i}><WinRing wins={r.wins} total={r.wins+r.losses} label={`${players[i].name} against Division ${division==='d1'?1:2}`}/><span><strong>{r.wins}W–{r.losses}L</strong><small>{r.played} {r.played===1?'game':'games'}{r.draws?` · ${r.draws} drawn`:''}</small></span></div>)}<span className="division-medal"><small>Against</small><b>D{division==='d1'?1:2}</b></span></div>;
  })}</section>;
 }

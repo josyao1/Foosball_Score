@@ -100,14 +100,17 @@ it('counts career mastery tiers in the window without restarting thresholds',()=
 });
 
 it('assigns the named D1 roster and reranks divisions without dropping cross-division games',()=>{
-  for(const name of ['Josh','Brooks','Andrew','Kevin','Chris',' jOsH '])expect(playerDivision({name})).toBe('d1');
-  for(const name of ['Max','Aiden','Frank','Drew','New player'])expect(playerDivision({name})).toBe('d2');
+  for(const name of ['Josh','Brooks','Andrew','Kevin','Chris',' jOsH '])expect(playerDivision({name},now)).toBe('d1');
+  for(const name of ['Max','Aiden','Frank','Drew','New player'])expect(playerDivision({name},now)).toBe('d2');
   const cross={...r,id:'cross',player_a:'Max',player_b:'Chris'};
   const other={...r,id:'other',player_a:'Frank',player_b:'Aiden'};
   const boards=buildLeaderboards([game('aaaaaaaaaa'),{...game('aaabbb','cross'),rivalry_id:'cross'},{...game('aaabb','other'),rivalry_id:'other'}],[r,cross,other],[],'all',now);
-  const d2=filterLeaderboards(boards,'d2');
+  const d2=filterLeaderboards(boards,'d2',undefined,now);
   expect(d2.goals.map(row=>[row.player.name,row.value,row.rank])).toEqual([['Frank',3,1],['Max',3,1],['Aiden',2,3]]);
-  expect(filterLeaderboards(boards,'d1').goals.map(row=>row.player.name)).toEqual(['Josh','Chris','Brooks']);
+  expect(filterLeaderboards(boards,'d1',undefined,now).goals.map(row=>row.player.name)).toEqual(['Josh','Chris','Brooks']);
+  const kickoff=Date.parse('2027-01-01T08:00:00Z');
+  expect(filterLeaderboards(boards,'d1',undefined,kickoff).goals.map(row=>row.player.name)).toContain('Aiden');
+  expect(filterLeaderboards(boards,'d2',undefined,kickoff).goals.map(row=>row.player.name)).not.toContain('Aiden');
   expect(boards.goals.find(row=>row.player.name==='Max')?.rank).toBe(2);
 });
 

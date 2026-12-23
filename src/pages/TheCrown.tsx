@@ -4,6 +4,7 @@ import { CrownArt, crownLabels as labels } from '../components/CrownArt';
 import { PlayerJersey } from '../components/PlayerJersey';
 import { Link, useSearchParams } from 'react-router-dom';
 import { crownHistories, crownIds, crownStats, type CrownId, type Reign, type Result } from '../lib/crowns';
+import { useAvailabilityDate } from '../lib/playerAvailability';
 import { useStore } from '../lib/store';
 import { useTabPosition } from '../lib/useTabPosition';
 import { gameDate } from '../lib/time';
@@ -96,7 +97,8 @@ function CrownHistory({crown, chain, newest, flip}: {
 
 export default function TheCrown() {
   const {games, rivalries} = useStore();
-  const histories = useMemo(() => crownHistories(games, rivalries), [games, rivalries]);
+  const today = useAvailabilityDate();
+  const histories = useMemo(() => crownHistories(games, rivalries), [games, rivalries, today]);
   const [params, setParams] = useSearchParams();
   const crown = crownIds.find(id => id === params.get('crown')) ?? 'league';
   const [newest, setNewest] = useState(true);

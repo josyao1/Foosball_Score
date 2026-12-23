@@ -27,10 +27,10 @@ function contest(chain: Reign[], holders: Set<string>, result: Result) {
 
 const isAndrew = (player: Player) => player.name.trim().toLowerCase() === 'andrew';
 
-function contests(a: Player, b: Player, qualified: Set<string>) {
+function contests(a: Player, b: Player, qualified: Set<string>, asOf: number) {
   const ids: CrownId[] = ['league'];
-  const division = playerDivision(a);
-  if (qualified.has(a.id) && qualified.has(b.id) && division === playerDivision(b)) ids.push(division);
+  const division = playerDivision(a, asOf);
+  if (qualified.has(a.id) && qualified.has(b.id) && division === playerDivision(b, asOf)) ids.push(division);
   if (!isAndrew(a) && !isAndrew(b)) ids.push('non-andrew');
   return ids;
 }
@@ -42,7 +42,7 @@ function crownState(games: Game[], rivalries: Rivalry[], now = Date.now()) {
   });
   results.sort((a, b) => a.ended - b.ended || a.id.localeCompare(b.id));
 
-  // Replay from day one using today's qualified rosters. All four histories
+  // Replay from day one using the qualified rosters at the requested date. All four histories
   // share result objects, but only a challenge to that title's holder counts.
   const chains: Record<CrownId, Reign[]> = { league: [], d1: [], d2: [], 'non-andrew': [] };
   const holders: Record<CrownId, Set<string>> = {
@@ -51,7 +51,7 @@ function crownState(games: Game[], rivalries: Rivalry[], now = Date.now()) {
   const challenge = (id: CrownId, game: Result) => contest(chains[id], holders[id], game);
   for (const result of results) {
     const { winner, loser } = result;
-    for (const id of contests(winner, loser, qualified)) challenge(id, result);
+    for (const id of contests(winner, loser, qualified, now)) challenge(id, result);
   }
   return {chains, qualified};
 }
@@ -64,7 +64,7 @@ export function crownDefenses(rivalry: Rivalry, games: Game[], rivalries: Rivalr
   const a = sidePlayers(rivalry, 'a'), b = sidePlayers(rivalry, 'b');
   if (rivalry.deleted_at || a.length !== 1 || b.length !== 1 || a[0].id === b[0].id) return [];
   const {chains, qualified} = crownState(games, rivalries, now);
-  const titles = contests(a[0], b[0], qualified);
+  const titles = contests(a[0], b[0], qualified, now);
   return (['a', 'b'] as Side[]).flatMap(side => {
     const holder = side === 'a' ? a[0] : b[0];
     const defended = titles.filter(id => chains[id].at(-1)?.start.winner.id === holder.id);

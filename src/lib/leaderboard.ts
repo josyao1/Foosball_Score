@@ -51,10 +51,10 @@ export type Leaderboards = Record<LeaderMetric, LeaderRow[]>;
 export const leaderValue = (metric:LeaderMetric, value:number) => metric === 'time' ? playingTimeLabel(value) : metric === 'goalsPerMinute' ? value.toFixed(2) : value.toLocaleString();
 
 /** Divisions select players, not opponents: retain their full game histories. */
-export function filterLeaderboards(boards:Leaderboards, division:DivisionFilter, qualified?:ReadonlySet<string>):Leaderboards {
+export function filterLeaderboards(boards:Leaderboards, division:DivisionFilter, qualified?:ReadonlySet<string>, asOf=Date.now()):Leaderboards {
   if(division==='all')return boards;
   return Object.fromEntries(LEADER_METRICS.map(metric=>{
-    const rows=boards[metric.id].filter(row=>playerDivision(row.player)===division&&(!qualified||qualified.has(row.player.id))).map(row=>({...row}));
+    const rows=boards[metric.id].filter(row=>playerDivision(row.player,asOf)===division&&(!qualified||qualified.has(row.player.id))).map(row=>({...row}));
     rows.forEach((row,i)=>{row.rank=i>0 && row.value===rows[i-1].value ? rows[i-1].rank : i+1;});
     return [metric.id,rows];
   })) as Leaderboards;

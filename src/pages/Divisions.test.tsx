@@ -102,7 +102,7 @@ it('switches records, rates, matrix and match links together at Pacific midnight
   expect(max().textContent).toContain('1 career win vs D1');
   expect(screen.getAllByText(/career wins? vs D1/)).toHaveLength(1);
   expect(max().textContent).toContain('— against own division');
-  expect(max().textContent).toContain('0/4 beaten');
+  expect(max().textContent).toContain('0/5 beaten');
   expect(screen.getByText('The first cross-division win is still to come.')).toBeTruthy();
   click('Season 0');
   expect(screen.queryByText(/career wins? vs D1/)).toBeNull();
@@ -116,4 +116,49 @@ it('switches records, rates, matrix and match links together at Pacific midnight
   expect(screen.getByRole('button',{name:'Matrix'}).getAttribute('aria-pressed')).toBe('true');
   expect(screen.queryByText('Latest upset')).toBeNull();
   expect(screen.queryByRole('button',{name:/max vs andrew/})).toBeNull();
+});
+
+it('moves Aiden and changes the target on an open page and restores both on the archive',()=>{
+  state.rivalries.push({id:'aid',player_a:'aiden',player_b:'andrew',created_at:''});
+  state.games=[...qualifiers,...qualifiers.slice(0,10).map(g=>({...g,id:'aid'+g.id,rivalry_id:'aid'}))];
+  try {
+    render(<MemoryRouter><Divisions/></MemoryRouter>);
+    const roster=(n:number)=>within(screen.getByRole('region',{name:'Division '+n+' roster'}));
+    expect(roster(2).getByText('aiden')).toBeTruthy();
+    expect(roster(2).getByText('3/4 beaten')).toBeTruthy();
+    act(()=>vi.advanceTimersByTime(1000));
+    expect(roster(1).getByText('aiden')).toBeTruthy();
+    expect(roster(2).queryByText('aiden')).toBeNull();
+    expect(roster(2).getByText('0/5 beaten')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button',{name:'Season 0'}));
+    expect(roster(2).getByText('3/4 beaten')).toBeTruthy();
+    fireEvent.click(roster(2).getByRole('button',{name:'View aiden’s cross-division matches'}));
+    expect(screen.getByRole('dialog').textContent).toContain('vs Division 1 · 10W–0L');
+  } finally {state.rivalries.pop();}
+});
+
+it('celebrates the clinching win through kickoff week and preserves the panel in Season 0',()=>{
+  state.rivalries.push({id:'clinching-pair',player_a:'aiden',player_b:'andrew',created_at:''});
+  const id='24203d3c-9aa3-407b-bd8a-def8d9304da6';
+  const matches=qualifiers.slice(0,10).map((g,i)=>({...g,id:'loss'+i,rivalry_id:'clinching-pair',
+    goals:[{...g.goals[0],actor_side:'b' as const}]}));
+  const win={...qualifiers[0],id,rivalry_id:'clinching-pair',started_at:'2026-12-23T23:06:00Z',ended_at:'2026-12-23T23:14:00Z'};
+  state.games=[...qualifiers,...matches,win,{...win,id:'rematch',started_at:'2026-12-23T23:17:00Z',ended_at:'2026-12-23T23:24:00Z'}];
+  try {
+    const view=render(<MemoryRouter><Divisions/></MemoryRouter>);
+    const panel=()=>screen.getByRole('region',{name:'Aiden’s promotion'});
+    expect(within(panel()).getByRole('heading',{name:'SMELLS LIKE PROMOTION'})).toBeTruthy();
+    expect(panel().textContent).toContain('claude + andrew win in 24hrs');
+    expect(within(panel()).getByRole('link').getAttribute('href')).toBe('/game/'+id);
+    act(()=>vi.advanceTimersByTime(1000));
+    expect(panel().textContent).toContain('SMELLS LIKE PROMOTION');
+    expect(screen.getByRole('region',{name:'Division 1 roster'}).textContent).toContain('below 60% against D2 or 20% against D1. Each cutoff applies after 10 singles against that division.');
+    view.unmount();
+    vi.setSystemTime(new Date('2027-01-08T08:00:00Z'));
+    render(<MemoryRouter><Divisions/></MemoryRouter>);
+    expect(screen.queryByRole('region',{name:'Aiden’s promotion'})).toBeNull();
+    fireEvent.click(screen.getByRole('button',{name:'Season 0'}));
+    expect(within(panel()).getByRole('link').getAttribute('href')).toBe('/game/'+id);
+    expect(screen.queryByText('60% against D2')).toBeNull();
+  } finally {state.rivalries.pop();}
 });

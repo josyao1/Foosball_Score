@@ -23,7 +23,7 @@ it.each([[], ['andrew'], ['josh'], ['max'], ['andrew', 'max'], ['josh', 'brooks'
   const selected = players.filter(p => names.includes(p.id));
   const result = seedEntries(selected, 'Elo', () => 0);
   expect([...ids(result)].sort()).toEqual([...ids(selected)].sort());
-  const divisions = result.map(playerDivision);
+  const divisions = result.map(player => playerDivision(player));
   expect(divisions).toEqual([...divisions].sort());
 });
 it('shuffles the whole field when no D1 players are selected', () => {

@@ -156,7 +156,7 @@ function story(person:Player, games:Match[],firstWins:Map<string,Match>) {
   const featured=highlight();
   const pair=tandem.find(m=>m.won)??tandem[0];
   return {
-    player:person.name,division:playerDivision(person),games:games.length,
+    player:person.name,division:playerDivision(person,SEASON_ONE_START-1),games:games.length,
     solo:solo.length,rival,duel:duel.stats,table,opponents:opponents.length,meetings:series.length,
     series:series.map(m=>({won:m.won,...matchLabel(m)})),
     partner,partners:partners.length,together:tandem.length,togetherWins:tandem.filter(x=>x.won).length,
@@ -211,8 +211,8 @@ export function seasonReview(data:Data,asOf=Date.now()){
       runs.set(b.id,0);
       const result={id:game.id,date,wonBy:a.name,lostBy:b.name,score:format(scores[win],scores[loss])};
       contest(crowns.league,result);
-      const division=playerDivision(a);
-      if(division===playerDivision(b)&&qualified.has(a.id)&&qualified.has(b.id))contest(crowns[division],result);
+      const division=playerDivision(a,now);
+      if(division===playerDivision(b,now)&&qualified.has(a.id)&&qualified.has(b.id))contest(crowns[division],result);
     }
     for(const k of ['a','b'] as const)for(const p of sides[k]){
       const l=otherSide(k);

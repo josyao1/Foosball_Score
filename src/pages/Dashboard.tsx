@@ -2,6 +2,7 @@ import { SEASON_ONE_START } from '../lib/seasons';
 import { idleMinutes, readBatch, scoringKey } from '../lib/scoringSession';
 import { HomeTournaments } from '../components/HomeTournaments';
 import { useMemo, useState } from 'react';
+import { PromotionBanner } from '../components/DivisionPromotion';
 import { HomeWrapped } from '../wrapped/HomeWrapped';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Eye, Swords, Radio } from 'lucide-react';
@@ -64,6 +65,7 @@ export function Dashboard() {
       <button className="button primary" onClick={() => setCreating(true)}><Swords size={17}/>New game</button>
     </header>
     <HomeWrapped player={player}/>
+    <PromotionBanner now={now}/>
     <HomeTournaments/>
     <HomePersonal liveGames={liveGames} eloRows={rows} weekStart={leaderPeriodStart('week',now)} now={now}
       weeklyGame={feature.settings.enabled ? feature.best : null} rank={feature.bestRank} activity={player?activity:null}/>

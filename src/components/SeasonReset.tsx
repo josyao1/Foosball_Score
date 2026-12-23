@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronRight, Hourglass } from 'lucide-react';
-import { divisionStandings, DIVISION_PROMOTION_TARGET } from '../lib/divisionRecords';
-import { playerDivision } from '../lib/divisions';
+import { divisionStandings } from '../lib/divisionRecords';
+import { playerDivision, promotionTarget } from '../lib/divisions';
 import { eloDelta, eloNumber, qualifiedStandings, type EloMode } from '../lib/elo';
 import { playerAppearance } from '../lib/playerAppearance';
 import { selectedPlayer, openProfilePicker } from '../lib/profile';
@@ -9,6 +9,7 @@ import { SEASON_ONE_START, WRAPPED_HOME_DAYS, seasonOneElo, seasonDaysLeft, seas
 import { useStore } from '../lib/store';
 import { dateFormatter, gameDate } from '../lib/time';
 import { useElo } from '../lib/useElo';
+import { DemotionRule } from './DivisionPromotion';
 import { Dialog } from './Dialog';
 import { PlayerJersey } from './PlayerJersey';
 import './season-reset.css';
@@ -132,7 +133,7 @@ function Promotion({ id }: { id: string }) {
   return (
     <div className="season-credit">
       <span>Your D2 promotion credits</span>
-      <b>{record.promotionProgress}/{DIVISION_PROMOTION_TARGET} <ArrowRight size={14} aria-label="becomes" /> 0/{DIVISION_PROMOTION_TARGET}</b>
+      <b>{record.promotionProgress}/{promotionTarget(SEASON_ONE_START - 1)} <ArrowRight size={14} aria-label="becomes" /> 0/{promotionTarget(SEASON_ONE_START)}</b>
     </div>
   );
 }
@@ -151,7 +152,7 @@ function SeasonDetails({
   const all = useProjection('all');
   const projections = { solo, team, all };
   const player = selectedPlayer(solo.roster, profile);
-  const d2 = player && playerDivision(player) === 'd2';
+  const d2 = player && playerDivision(player, SEASON_ONE_START) === 'd2';
   return (
     <Dialog title="Season 1 reset" className="season-dialog" closeOnBackdrop onClose={close}>
       <p>{gameDate(SEASON_ONE_START)} · Midnight Pacific</p>
@@ -199,10 +200,12 @@ function SeasonDetails({
       </dl>
       <p>Solo, Team and All games reset to these ratings, even if your Elo is lower today.</p>
       <h3>Divisions start at 0–0</h3>
-      <p>Records and win rates reset within and across divisions. Every D2 player starts at <strong>0/{DIVISION_PROMOTION_TARGET}</strong> promotion credits. Only new wins over D1 count.</p>
+      <p><strong>Aiden joins Division 1.</strong> Records and win rates reset within and across divisions.</p>
+      <p>D2 starts at <strong>0/{promotionTarget(SEASON_ONE_START)}</strong> promotion credits. Only new wins over D1 count. Each opponent counts once, and Andrew is worth three.</p>
       {d2 && <Promotion id={player.id} />}
+      <p><DemotionRule/></p>
       <footer>
-        <p>You keep your division and career record. Switch to <strong>Season 0</strong> on Elo or Divisions for final standings.</p>
+        <p>Your career record stays intact. Switch to <strong>Season 0</strong> on Elo or Divisions for final standings.</p>
         <p><strong>Season 0 Wrapped</strong> opens {resetDate} on Home for {WRAPPED_HOME_DAYS} days and stays in My profile.</p>
       </footer>
     </Dialog>

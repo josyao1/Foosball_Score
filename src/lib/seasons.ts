@@ -1,11 +1,9 @@
 import { playerDivision } from './divisions';
 import type { EloRow } from './elo';
 import type { Game, Player, Rivalry } from './types';
+import { SEASON_ONE_DAY, SEASON_ONE_START } from './seasonDates';
 
-// Only the first boundary has been scheduled. A game belongs to the season
-// in which it finishes, including games that straddle midnight Pacific.
-export const SEASON_ONE_DAY = '2027-01-01';
-export const SEASON_ONE_START = Date.parse(SEASON_ONE_DAY + 'T00:00:00-08:00');
+export { SEASON_ONE_DAY, SEASON_ONE_START };
 export const WRAPPED_HOME_DAYS = 12;
 export const seasonDaysLeft = (pacificDay: string) =>
   Math.max(0, (Date.parse(SEASON_ONE_DAY) - Date.parse(pacificDay)) / 86_400_000);
@@ -36,7 +34,7 @@ export function seasonOpenings(standings: Standing[]) {
   const openings = new Map<string, SeasonRating>();
   for (const { player, rating: closing, played } of standings) {
     if (played === 0) continue;
-    const group = player.name.trim().toLowerCase() === 'andrew' ? 'andrew' : playerDivision(player);
+    const group = player.name.trim().toLowerCase() === 'andrew' ? 'andrew' : playerDivision(player, SEASON_ONE_START);
     openings.set(player.id, { closing, opening: seasonOneElo[group] });
   }
   return openings;

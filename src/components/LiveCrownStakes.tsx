@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Crown } from 'lucide-react';
+import { useAvailabilityDate } from '../lib/playerAvailability';
 import { crownDefenses } from '../lib/crowns';
 import { isWinningScore, matchPointSide } from '../lib/stats';
 import { playerName, otherSide, type Game, type Rivalry, type Side } from '../lib/types';
@@ -8,7 +9,8 @@ const labels={league:'League',d1:'D1',d2:'D2','non-andrew':'Non-Andrew'};
 type Props={games:Game[];rivalries:Rivalry[];rivalry:Rivalry;scores:Record<Side,number>;asOf?:number};
 
 export function LiveCrownStakes({games,rivalries,rivalry,scores,asOf}:Props) {
-  const stakes=useMemo(()=>crownDefenses(rivalry,games,rivalries,asOf),[rivalry,games,rivalries,asOf]);
+  const today=useAvailabilityDate();
+  const stakes=useMemo(()=>crownDefenses(rivalry,games,rivalries,asOf),[rivalry,games,rivalries,asOf,today]);
   if(!stakes.length || isWinningScore(scores))return null;
   const point=matchPointSide(scores);
   return <div className="watch-crowns" role="status">

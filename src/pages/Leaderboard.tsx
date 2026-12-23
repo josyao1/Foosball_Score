@@ -57,8 +57,9 @@ export function Leaderboard() {
   // The minute tick refreshes calendar boundaries, but incoming games need a fresh
   // cutoff immediately rather than being treated as future-dated until that tick.
   const allBoards=useMemo(()=>buildLeaderboards(games,rivalries,players??[],period,Math.max(now,Date.now()),training),[games,rivalries,players,period,now,training]);
-  const qualified=useMemo(()=>division==='all'?undefined:divisionQualifiers(games,rivalries,boardEnd(period,Math.max(now,Date.now()))),[division,games,rivalries,now,period]);
-  const boards=useMemo(()=>filterLeaderboards(allBoards,division,qualified),[allBoards,division,qualified]);
+  const asOf=useMemo(()=>boardEnd(period,Math.max(now,Date.now())),[period,now,games,rivalries]);
+  const qualified=useMemo(()=>division==='all'?undefined:divisionQualifiers(games,rivalries,asOf),[division,games,rivalries,asOf]);
+  const boards=useMemo(()=>filterLeaderboards(allBoards,division,qualified,asOf),[allBoards,division,qualified,asOf]);
   useLayoutEffect(() => {
     const container = grid.current;
     if (!container || typeof ResizeObserver === 'undefined') return;
@@ -137,7 +138,7 @@ export function Leaderboard() {
       <BackLink className="leader-back" to={href(group)}>{`All ${group.toLowerCase()} leaders`}</BackLink>
       <header className="leader-detail-heading"><Icon size={22} aria-hidden="true"/><h2 ref={heading} tabIndex={-1}>{metric.label}</h2></header>
       <details className="leader-rule" key={metric.id}><summary>How it’s counted</summary>{metric.note}</details>
-      {profile && <p className="leader-standing">{mine?`Your position: #${mine.rank} · ${leaderValue(metric.id,mine.value)}`:selectedPlayer && qualified && !qualified.has(selectedPlayer.id)?'Play 10 singles games to qualify.':selectedPlayer && division!=='all' && playerDivision(selectedPlayer)!==division?'Your profile is in the other division.':'You have no entries for this stat in this period.'}</p>}
+      {profile && <p className="leader-standing">{mine?`Your position: #${mine.rank} · ${leaderValue(metric.id,mine.value)}`:selectedPlayer && qualified && !qualified.has(selectedPlayer.id)?'Play 10 singles games to qualify.':selectedPlayer && division!=='all' && playerDivision(selectedPlayer,asOf)!==division?'Your profile is in the other division.':'You have no entries for this stat in this period.'}</p>}
       {!rows.some(row=>row.value>0) && <p className="leader-empty">No {metric.label.toLowerCase()} recorded in this period yet.</p>}
       {rows.length > 0 && <ol className="leader-ranking">
         {rows.map(row=><li key={row.player.id} className={matchesProfile(row.player,profile)?'is-mine':''} style={tint(row)} value={row.rank}>
@@ -153,7 +154,7 @@ export function Leaderboard() {
         const leaders=ranking.filter(row=>row.rank===1),joint=leaders.length>1;
         const nextPlaces=ranking.filter(row=>row.rank===4 || row.rank===5);
         const showPersonal=personal && (personal.rank>5 || personal.value===0);
-        const inScope=profile && (!selectedPlayer || division==='all' || (qualified?.has(selectedPlayer.id)&&playerDivision(selectedPlayer)===division));
+        const inScope=profile && (!selectedPlayer || division==='all' || (qualified?.has(selectedPlayer.id)&&playerDivision(selectedPlayer,asOf)===division));
         return <Link className="leader-card-link" key={m.id} data-metric={m.id} to={href(group,m.id)} aria-label={`View ${m.label.toLowerCase()} rankings`}>
           <article className={`leader-card${joint?' leader-card-shared':''}`} style={top?tint(top):undefined}>
             {joint && <div className="leader-shared-colors" aria-hidden="true">{leaders.map(row=><span key={row.player.id} style={tint(row)}/>)}</div>}

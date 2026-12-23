@@ -19,7 +19,6 @@ const count=(n:number)=>n.toLocaleString('en-US');
 
 /** Rebuild from completed results, ordered by completion, start, then stable ID.
  * A milestone belongs to the completed game that first brings the league over it.
- * Division firsts use the current mapping until historical membership is supported.
  */
 export function leagueHistory(games:Game[],rivalries:Rivalry[],now=Date.now()):LeagueHistoryEntry[] {
   const parents=new Map(rivalries.filter(r=>!r.deleted_at&&hasDistinctSides(r)&&['a','b'].every(s=>{
@@ -65,7 +64,8 @@ export function leagueHistory(games:Game[],rivalries:Rivalry[],now=Date.now()):L
         }
       }
       defeats.set(reverse,(defeats.get(reverse)??0)+1);
-      if(!upset&&playerDivision(victor)==='d2'&&playerDivision(loser)==='d1'){
+      const ended=Date.parse(entry.at);
+      if(!upset&&playerDivision(victor,ended)==='d2'&&playerDivision(loser,ended)==='d1'){
         upset=true;add({kind:'upset',category:'firsts',title:'Division 2 breaks through',detail:`${victor.name} delivers the first 1v1 win over Division 1, against ${loser.name}`});
       }
     }
