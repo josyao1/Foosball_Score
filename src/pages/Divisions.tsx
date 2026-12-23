@@ -64,7 +64,6 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
           <div><h2>Division {index+1}</h2><span>{records[division].length} players · vs Division {index===0?2:1}</span></div>
           <DivisionPhotos division={division}/>
         </header>
-        {division==='d1'&&!archived&&<p className="division-demotion">{!launched&&'Season 1 · '}<DemotionRule/></p>}
         <ul>{records[division].map(({player,wins,losses,draws,ownWins,ownLosses,promotionProgress})=>{
           const played=wins+losses+draws,rate=wins+losses?Math.round(wins/(wins+losses)*100):null;
           const kit=playerAppearance(player),mine=matchesProfile(player,profile);
@@ -85,6 +84,7 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
           </li>;
         })}</ul>
         {!records[division].length && <p className="division-roster-empty">No players in this division yet.</p>}
+        {division==='d1'&&!archived&&<p className="division-demotion">{!launched&&'Season 1 · '}<DemotionRule/></p>}
       </section>)}
     </div>
     {upsets}</>}

@@ -152,7 +152,10 @@ it('celebrates the clinching win through kickoff week and preserves the panel in
     expect(within(panel()).getByRole('link').getAttribute('href')).toBe('/game/'+id);
     act(()=>vi.advanceTimersByTime(1000));
     expect(panel().textContent).toContain('SMELLS LIKE PROMOTION');
-    expect(screen.getByRole('region',{name:'Division 1 roster'}).textContent).toContain('below 60% against D2 or 20% against D1. Each cutoff applies after 10 singles against that division.');
+    const d1=screen.getByRole('region',{name:'Division 1 roster'});
+    const note=within(d1).getByText('60% against D2').closest('p')!;
+    expect(note.previousElementSibling).toBe(within(d1).getByRole('list'));
+    expect(note.textContent).toContain('below 60% against D2 or 20% against D1. Each cutoff applies after 10 singles against that division.');
     view.unmount();
     vi.setSystemTime(new Date('2027-01-08T08:00:00Z'));
     render(<MemoryRouter><Divisions/></MemoryRouter>);
