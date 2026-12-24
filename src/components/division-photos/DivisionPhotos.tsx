@@ -17,14 +17,18 @@ export function DivisionPhotos({ division }: { division: 'd1' | 'd2' }) {
       <button type="button" className="division-photo-open" aria-label={`Open Division ${number} photo strip`} aria-haspopup="dialog" onClick={() => setOpen(true)}>
         {[0, 1, 2].map(frame =>
           <span className={`division-photo-image division-photo-frame-${frame}`} key={frame}>
-            <img src={preview} alt={`Division ${number} friends at the 2026 holiday party, photo ${frame + 1}`} width="300" height="900" loading="lazy" decoding="async" />
+            <span className={`division-photo-strip ${division}`}>
+              <img src={preview} alt={`Division ${number} friends at the 2026 holiday party, photo ${frame + 1}`} width="300" height="900" loading="lazy" decoding="async" />
+            </span>
           </span>
         )}
         <span className="division-photo-expand" aria-hidden="true"><Expand size={14} /></span>
       </button>
     </figure>
     {open && <Dialog title={`Division ${number} · Holiday party`} className="division-photo-dialog" closeOnBackdrop onClose={() => setOpen(false)}>
-      <img src={source} alt={`Full Division ${number} photo strip from the IXL holiday party, 2026`} width="600" height="1800" />
+      <span className={`division-photo-strip ${division}`}>
+        <img src={source} alt={`Division ${number} holiday party photo strip, 2026${division==='d1'?', with Aiden in the last photo':''}`} width="600" height="1800" />
+      </span>
     </Dialog>}
   </>;
 }

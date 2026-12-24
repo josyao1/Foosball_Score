@@ -17,7 +17,7 @@ const headline = 'SMELLS LIKE PROMOTION';
 const subtitle = 'claude + andrew win in 24hrs';
 
 export function DemotionRule() {
-  return <>D1 players drop to D2 if they finish the season below <strong>60% against D2</strong> or <strong>20% against D1</strong>. Each cutoff applies after 10 singles against that division.</>;
+  return <>D1 players drop to D2 if they finish the season below <strong>60% against D2</strong> or <strong>30% against D1</strong>. Each cutoff requires 10 singles against that division. Games against Andrew don’t count toward the D1 win rate or minimum.</>;
 }
 
 export function PromotionBanner({now}:{now:number}) {

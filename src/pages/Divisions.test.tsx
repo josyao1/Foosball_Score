@@ -155,7 +155,9 @@ it('celebrates the clinching win through kickoff week and preserves the panel in
     const d1=screen.getByRole('region',{name:'Division 1 roster'});
     const note=within(d1).getByText('60% against D2').closest('p')!;
     expect(note.previousElementSibling).toBe(within(d1).getByRole('list'));
-    expect(note.textContent).toContain('below 60% against D2 or 20% against D1. Each cutoff applies after 10 singles against that division.');
+    expect(note.textContent).toContain('below 60% against D2 or 30% against D1. Each cutoff requires 10 singles against that division.');
+    expect(note.textContent).toContain('Games against Andrew don’t count toward the D1 win rate or minimum.');
+    expect(within(d1).getByRole('button',{name:'View aiden’s cross-division matches'}).textContent).toContain('— vs D1 excluding Andrew');
     view.unmount();
     vi.setSystemTime(new Date('2027-01-08T08:00:00Z'));
     render(<MemoryRouter><Divisions/></MemoryRouter>);

@@ -53,7 +53,7 @@ export function divisionStandings(games:Game[],rivalries:Rivalry[],registry:Play
   return {...divisionRecords(games,rivalries,registry,now,qualified,scope),careerD1Wins};
 }
 export interface DivisionRecord { player:Player; wins:number; losses:number; draws:number; ownWins:number; ownLosses:number; promotionProgress:number; matches:DivisionMatch[] }
-const isAndrew = (opponent:Player) => opponent.name.trim().toLowerCase()==='andrew';
+export const isAndrew = (opponent:Player) => opponent.name.trim().toLowerCase()==='andrew';
 
 export interface UpsetWatchGame { game:Game; challenger:Player; opponent:Player; challengerScore:number; opponentScore:number; margin:number }
 function closestFirst(a:UpsetWatchGame,b:UpsetWatchGame) {
@@ -83,6 +83,9 @@ export function divisionRecords(games:Game[], rivalries:Rivalry[], registry:Play
     const divisionB=playerDivision(records.get(pair.b)!.player,ended);
     if(divisionA===divisionB) {
       if(win)for(const side of ['a','b'] as const) {
+        // Only the seasonal D1 rate and its sample size exclude games against Andrew.
+        // Andrew's own opponents, career stats and Season 0 still count normally.
+        if(start>=SEASON_ONE_START && divisionA==='d1' && isAndrew(records.get(pair[side==='a'?'b':'a'])!.player))continue;
         const record=records.get(pair[side])!;
         if(win===side)record.ownWins++;else record.ownLosses++;
       }

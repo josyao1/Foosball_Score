@@ -179,6 +179,20 @@ it('starts own-division rates, draws and upset watch over with the new season',(
   expect(current.upsetWatch.map(r=>r.game.id)).toEqual(['close']);
 });
 
+it('excludes both wins and losses against Andrew only from the opponent’s Season 1 D1 sample',()=>{
+  const pairs=[{...rivalry,id:'forward',player_b:'andrew'},{...rivalry,id:'reverse',player_a:'andrew',player_b:'josh'},
+    {...rivalry,id:'regular',player_b:'chris'}];
+  const games=[timedWin('forward',-1),timedWin('forward',0),timedWin('reverse',1),
+    ...Array.from({length:9},(_,i)=>timedWin('regular',i+2))];
+  const result=divisionStandings(games,pairs,[],midnight+10);
+  expect(result.d1.find(r=>r.player.id==='josh')).toMatchObject({ownWins:0,ownLosses:9});
+  const rows=divisionRecords(games,pairs,[],midnight+10).d1;
+  expect(rows.find(r=>r.player.id==='andrew')).toMatchObject({ownWins:1,ownLosses:1});
+  const career=divisionStandings(games,pairs,[],midnight+10,'career');
+  expect(career.d1.find(r=>r.player.id==='josh')).toMatchObject({ownWins:1,ownLosses:11});
+  expect(divisionRecords(games,pairs,[],midnight-1).d1.find(r=>r.player.id==='josh')).toMatchObject({ownLosses:1});
+});
+
 it('moves Aiden at kickoff and keeps earlier career results in the divisions played',()=>{
   const pairs=[{...rivalry,id:'aiden',player_a:'aiden'}, {...rivalry,id:'upset',player_a:'andrew',player_b:'aiden'}];
   const games=[...Array.from({length:10},(_,i)=>timedWin('aiden',-12+i)),timedWin('upset',-1),
