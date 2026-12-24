@@ -1,4 +1,4 @@
-import { sidePlayers, hasDistinctSides, goalPlayer } from './participants';
+import { sidePlayers, hasDistinctSides, goalPlayer, matchesProfile } from './participants';
 import { gameHighlights } from './records';
 import { creditedSide, isWinningScore, matchPointSide, score } from './stats';
 import { otherSide } from './types';
@@ -38,6 +38,7 @@ export const ACHIEVEMENTS = [
   {id:'droughtQuencher',name:'Drought quencher',requirement:'Win after your side goes at least 2 minutes without scoring, from kickoff through the final goal.',color:'#39828b'},
   {id:'wrongWay',name:'Wrong way',requirement:'Score an own goal while your side has match point.',color:'#ad665a'},
   {id:'justInTime',name:'Just in time',requirement:'Win a full game while leading for less than 5% of playing time.',color:'#a06a24'},
+  {id:'beatAndrew',name:'Beat Andrew',requirement:'Beat Andrew in a 1v1 game.',color:'#856128'},
 ] as const;
 export type AchievementId=typeof ACHIEVEMENTS[number]['id'];
 export type AchievementHistory=Partial<Record<AchievementId,Game[]>>;
@@ -118,6 +119,10 @@ function evaluateBadges(game:Game,side:Side,h:ReturnType<typeof gameHighlights>,
     if (h.goals.every(goal => goal.flags.length === 0)) earned.add('ethical');
     if(rivalry){
       const members=sidePlayers(rivalry,side);
+      if(members.length===1 && !game.deleted_at && !rivalry.deleted_at){
+        const opponents=sidePlayers(rivalry,opponent);
+        if(opponents.length===1 && matchesProfile(opponents[0],'andrew') && !matchesProfile(members[0],'andrew'))earned.add('beatAndrew');
+      }
       if(members.length===2 && members.every(p=>h.goals.filter(g=>g.actor_side===side && !g.flags.includes('own_goal') && goalPlayer(g,rivalry)===p.id).length>=4))earned.add('groupProject');
     }
     const last=h.goals.at(-1)!;

@@ -5,6 +5,22 @@ import type { Game, Side } from './types';
 function game(seq:string,id='g'):Game {
  return {id,rivalry_id:'r',revision:1,started_at:'2026-11-03T18:00:00Z',ended_at:'2026-11-03T18:10:00Z',goals:[...seq].map((s,i)=>({id:`${id}-${i}`,actor_side:s as Side,rung:'attacker',flags:[],elapsed_ms:(i+1)*10000,occurred_at:'2026-11-03T18:00:00Z'}))};
 }
+it('backfills Beat Andrew for completed singles wins on either side, including repeats',()=>{
+ const r={id:'r',player_a:'aiden',player_b:' Andrew ',created_at:''};
+ const reverse={...r,id:'s',player_a:'ANDREW',player_b:'aiden'};
+ const first=game('a'.repeat(10),'first');
+ const next={...game('b'.repeat(10),'next'),rivalry_id:'s',ended_at:'2026-11-04T18:10:00Z'};
+ const players=playerPassports([next,first,game('b'.repeat(10),'loss')],[r,reverse]);
+ const aiden=players.find(p=>p.key==='aiden')!;
+ expect(aiden.achievements.beatAndrew?.id).toBe('first');
+ expect(aiden.achievementHistory.beatAndrew?.map(g=>g.id)).toEqual(['first','next']);
+ expect(players.find(p=>p.key==='andrew')!.achievements.beatAndrew).toBeUndefined();
+ for(const g of [game('aa'),{...first,ended_at:null},{...first,deleted_at:'2026-12-01'}])
+   expect(earnedAchievements(g,'a',undefined,r)).not.toContain('beatAndrew');
+ for(const pair of [{...r,player_a:'josh and brooks'},{...r,player_b:'Andrew B'},{...r,deleted_at:'2026-12-01'},
+   {...r,members:{a:[{id:'a',name:'aiden',created_at:''}],b:[{id:'b',name:'andrew',created_at:''},{id:'c',name:'max',created_at:''}]}}])
+   expect(earnedAchievements(first,'a',undefined,pair)).not.toContain('beatAndrew');
+});
 it('counts separate saved match points, then requires a valid win',()=>{
  expect(earnedAchievements(game('aaaaaabbbbbbbbbaaaaa'),'a')).toContain('escape');
  expect(earnedAchievements(game('aaaaaaabbbbbbbbbaaaa'),'a')).not.toContain('escape');

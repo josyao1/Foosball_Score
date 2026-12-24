@@ -7,6 +7,13 @@ export function AchievementMedal({id}:{id:AchievementId}) {
 export function AchievementIcon({id}:{id:AchievementId}) {
   const figure=<><circle cx="24" cy="15" r="3"/><path d="M20 20h8v11h-3v8h-2v-8h-3z"/></>;
   const art={
+    beatAndrew:<>
+      <path d="M17 17Q7 12 12 4Q13 11 22 14M31 17Q41 12 36 4Q35 11 26 14" fill="currentColor"/>
+      <path d="M15 19Q11 16 4 18Q7 25 15 24M33 19Q37 16 44 18Q41 25 33 24"/>
+      <path d="M14 21Q14 14 24 14T34 21L29 34Q24 39 19 34ZM21 36L24 44L27 36" strokeWidth="2.5"/>
+      <path d="M18 22h2m8 0h2m-8 9 2 2 2-2" strokeWidth="2.7"/>
+      <path d="M8 9L40 40M40 9L8 40" stroke="#bc3928" strokeWidth="3.5"/>
+    </>,
     justInTime:<><circle cx="24" cy="24" r="17"/><path d="M24 10v14l-7 5M10 24h3m22 0h3M24 35v3"/><path d="M24 7a17 17 0 0 1 10 3L24 24Z" fill="currentColor" stroke="none"/></>,
     escape:<><path d="M16 22v-5a8 8 0 0 1 15-4M15 24h18v15H15zM25 26l-4 5 5 2-4 5"/></>,
     dunk:<><path d="M27 8L16 25h9l-4 12 14-19H25zM10 31v10h28V31M14 35h6m9 0h5"/></>,
