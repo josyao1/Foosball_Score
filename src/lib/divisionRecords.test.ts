@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { divisionRecords, divisionStandings } from './divisionRecords';
+import { demotionRisk, divisionRecords, divisionStandings } from './divisionRecords';
 import type { Game, Rivalry } from './types';
 
 const rivalry:Rivalry={id:'cross',player_a:'josh',player_b:'max',created_at:''};
@@ -8,6 +8,15 @@ function game(id:string,sides:string,rivalry_id='cross'):Game {
     goals:[...sides].map((side,i)=>({id:`${id}-${i}`,actor_side:side==='a'?'a':'b',rung:'attacker',flags:[],elapsed_ms:i*1000,occurred_at:''}))};
 }
 const now=Date.parse('2026-11-30T20:00:00Z');
+it('flags D1 risk independently for each division using exact rates and ten decided games',()=>{
+  const risk=(ownWins:number,ownLosses:number,wins:number,losses:number)=>demotionRisk({ownWins,ownLosses,wins,losses});
+  expect(risk(0,9,0,9)).toBeNull();
+  expect(risk(3,7,6,4)).toBeNull();
+  expect(risk(2,8,0,9)).toBe('D1');
+  expect(risk(0,9,5,5)).toBe('D2');
+  expect(risk(2,8,5,5)).toBe('D1 & D2');
+  expect(risk(8,19,6,4)).toBe('D1');
+});
 it('requires ten eligible singles for standings and upset watch, retaining earlier matches',()=>{
   const rivals=[rivalry,{...rivalry,id:'team',player_a:'josh and brooks'}];
   const games=Array.from({length:9},(_,i)=>game(String(i),'aaab'));

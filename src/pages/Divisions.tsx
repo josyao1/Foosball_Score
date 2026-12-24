@@ -15,7 +15,7 @@ import { useStore } from '../lib/store';
 import { useProfile } from '../lib/profile';
 import { matchesProfile } from '../lib/participants';
 import { playerAppearance } from '../lib/playerAppearance';
-import { divisionStandings, isAndrew } from '../lib/divisionRecords';
+import { demotionRisk, divisionStandings, isAndrew } from '../lib/divisionRecords';
 import { playerDivision, promotionTarget } from '../lib/divisions';
 import { gameDate, gameTime } from '../lib/time';
 import './divisions.css';
@@ -64,15 +64,21 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
           <div><h2>Division {index+1}</h2><span>{records[division].length} players · vs Division {index===0?2:1}</span></div>
           <DivisionPhotos division={division}/>
         </header>
-        <ul>{records[division].map(({player,wins,losses,draws,ownWins,ownLosses,promotionProgress})=>{
+        <ul>{records[division].map(record=>{
+          const {player,wins,losses,draws,ownWins,ownLosses,promotionProgress}=record;
           const played=wins+losses+draws,rate=wins+losses?Math.round(wins/(wins+losses)*100):null;
           const kit=playerAppearance(player),mine=matchesProfile(player,profile);
           const career=division==='d2'&&launched&&!archived ? records.careerD1Wins.get(player.id)??0 : null;
-          const ownLabel=division==='d1'&&launched&&!archived&&!isAndrew(player)?'vs D1 excluding Andrew':'against own division';
+          const currentD1=division==='d1'&&launched&&!archived;
+          const ownLabel=currentD1&&!isAndrew(player)?'vs D1 excluding Andrew':'against own division';
+          const risk=currentD1?demotionRisk(record):null;
+          const description=risk?'risk-'+player.id:career!==null?'career-d1-'+player.id:undefined;
           return <li key={player.id} className={mine?'is-mine':undefined} style={{'--division-player-color':kit.color} as CSSProperties}>
-            <button type="button" className="division-player-button" aria-label={`View ${player.name}’s cross-division matches`} aria-describedby={career!==null?'career-d1-'+player.id:undefined} aria-haspopup="dialog" onClick={()=>{setSelectedId(player.id);setOpponent(undefined);}}>
+            <button type="button" className="division-player-button" aria-label={`View ${player.name}’s cross-division matches`} aria-describedby={description} aria-haspopup="dialog" onClick={()=>{setSelectedId(player.id);setOpponent(undefined);}}>
             <PlayerJersey name={player.name} appearance={kit} decorative/>
-            <span className="division-player"><strong>{player.name}{mine && <small>You</small>}</strong>
+            <span className="division-player"><strong>{player.name}{mine && <small>You</small>}
+              {risk&&<small className="division-risk" id={description}>Demotion risk · vs {risk}</small>}
+            </strong>
               <span>{played?`${played} ${played===1?'game':'games'}`:(!launched||archived)&&isAndrew(player)?'(hes not allowed to)':'Yet to play'}{draws?` · ${draws} ${draws===1?'draw':'draws'}`:''}</span>
               <span className="division-own-rate" title={`${ownWins} wins and ${ownLosses} losses ${ownLabel}`}>{ownWins+ownLosses?<><CountUp value={Math.round(ownWins/(ownWins+ownLosses)*100)}/>%</>:'—'} {ownLabel}</span>
               {division==='d2' && <span className="division-promotion-progress" title="Each D1 opponent counts once. Andrew is worth 3 credits.">{promotionProgress}/{promotionTarget(asOf)} beaten</span>}

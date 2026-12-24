@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, ChevronRight, ChevronsUp } from 'lucide-react';
-import { divisionRecords, type DivisionMatch } from '../lib/divisionRecords';
+import { D1_RISK, divisionRecords, type DivisionMatch } from '../lib/divisionRecords';
 import { SEASON_ONE_START } from '../lib/seasons';
 import { useStore } from '../lib/store';
 import { dateFormatter } from '../lib/time';
@@ -17,7 +17,7 @@ const headline = 'SMELLS LIKE PROMOTION';
 const subtitle = 'claude + andrew win in 24hrs';
 
 export function DemotionRule() {
-  return <>D1 players drop to D2 if they finish the season below <strong>60% against D2</strong> or <strong>30% against D1</strong>. Each cutoff requires 10 singles against that division. Games against Andrew don’t count toward the D1 win rate or minimum.</>;
+  return <>D1 players are at risk of demotion below <strong>{D1_RISK.vsD2}% against D2</strong> or <strong>{D1_RISK.vsD1}% against D1</strong>. Each cutoff requires {D1_RISK.minGames} singles against that division. Games against Andrew don’t count toward the D1 win rate or minimum.</>;
 }
 
 export function PromotionBanner({now}:{now:number}) {

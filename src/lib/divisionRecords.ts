@@ -55,6 +55,17 @@ export function divisionStandings(games:Game[],rivalries:Rivalry[],registry:Play
 export interface DivisionRecord { player:Player; wins:number; losses:number; draws:number; ownWins:number; ownLosses:number; promotionProgress:number; matches:DivisionMatch[] }
 export const isAndrew = (opponent:Player) => opponent.name.trim().toLowerCase()==='andrew';
 
+// Advisory only. The current D1 board already excludes Andrew from opponents' own-division records.
+export const D1_RISK = { minGames:10, vsD1:30, vsD2:60 } as const;
+export function demotionRisk({wins,losses,ownWins,ownLosses}:Pick<DivisionRecord,'wins'|'losses'|'ownWins'|'ownLosses'>) {
+  const below=(won:number,lost:number,percent:number)=>
+    won+lost>=D1_RISK.minGames && won*100<(won+lost)*percent;
+  const d1=below(ownWins,ownLosses,D1_RISK.vsD1);
+  const d2=below(wins,losses,D1_RISK.vsD2);
+  if(d1 && d2)return 'D1 & D2';
+  return d1?'D1':d2?'D2':null;
+}
+
 export interface UpsetWatchGame { game:Game; challenger:Player; opponent:Player; challengerScore:number; opponentScore:number; margin:number }
 function closestFirst(a:UpsetWatchGame,b:UpsetWatchGame) {
   return a.margin-b.margin || b.challengerScore-a.challengerScore || Date.parse(b.game.ended_at!)-Date.parse(a.game.ended_at!) || a.game.id.localeCompare(b.game.id);

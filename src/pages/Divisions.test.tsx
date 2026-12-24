@@ -118,6 +118,27 @@ it('switches records, rates, matrix and match links together at Pacific midnight
   expect(screen.queryByRole('button',{name:/max vs andrew/})).toBeNull();
 });
 
+it('shows an advisory on the current D1 roster only and clears it when the rate recovers',()=>{
+  const current=qualifiers.slice(0,10).map((g,i)=>({...g,id:'current'+i,rivalry_id:'r',
+    ended_at:'2027-01-01T08:00:00Z',goals:[{...g.goals[0],actor_side:i<5?'a' as const:'b' as const}]}));
+  state.games=[...qualifiers,...current];
+  const view=render(<MemoryRouter><Divisions/></MemoryRouter>);
+  expect(screen.queryByText(/Demotion risk/)).toBeNull();
+  act(()=>vi.advanceTimersByTime(1000));
+  const d1=within(screen.getByRole('region',{name:'Division 1 roster'}));
+  const andrew=d1.getByRole('button',{name:'View andrew’s cross-division matches'});
+  const risk=within(andrew).getByText('Demotion risk · vs D2');
+  expect(andrew.getAttribute('aria-describedby')).toBe(risk.id);
+  expect(screen.getAllByText(/Demotion risk/)).toHaveLength(1);
+  fireEvent.click(screen.getByRole('button',{name:'Season 0'}));
+  expect(screen.queryByText(/Demotion risk/)).toBeNull();
+  fireEvent.click(screen.getByRole('button',{name:'Season 1'}));
+  expect(screen.getByText('Demotion risk · vs D2')).toBeTruthy();
+  state.games=state.games.map(g=>g.id==='current5'?{...g,goals:current[0].goals}:g);
+  view.rerender(<MemoryRouter><Divisions/></MemoryRouter>);
+  expect(screen.queryByText(/Demotion risk/)).toBeNull();
+});
+
 it('moves Aiden and changes the target on an open page and restores both on the archive',()=>{
   state.rivalries.push({id:'aid',player_a:'aiden',player_b:'andrew',created_at:''});
   state.games=[...qualifiers,...qualifiers.slice(0,10).map(g=>({...g,id:'aid'+g.id,rivalry_id:'aid'}))];
@@ -155,7 +176,7 @@ it('celebrates the clinching win through kickoff week and preserves the panel in
     const d1=screen.getByRole('region',{name:'Division 1 roster'});
     const note=within(d1).getByText('60% against D2').closest('p')!;
     expect(note.previousElementSibling).toBe(within(d1).getByRole('list'));
-    expect(note.textContent).toContain('below 60% against D2 or 30% against D1. Each cutoff requires 10 singles against that division.');
+    expect(note.textContent).toContain('at risk of demotion below 60% against D2 or 30% against D1. Each cutoff requires 10 singles against that division.');
     expect(note.textContent).toContain('Games against Andrew don’t count toward the D1 win rate or minimum.');
     expect(within(d1).getByRole('button',{name:'View aiden’s cross-division matches'}).textContent).toContain('— vs D1 excluding Andrew');
     view.unmount();
