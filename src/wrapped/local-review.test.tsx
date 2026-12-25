@@ -13,12 +13,13 @@ it.skipIf(!path)('renders every chapter for every player in a local preview snap
   for(const s of data.stories){
     expect(s.chapters).toHaveLength(9);
     expect(new Set(s.chapters).size).toBe(9);
-    expect(s.guests.every(g=>names.includes(g.name)&&g.name!==s.player)).toBe(true);
+    expect(s.best.length).toBeLessThanOrEqual(4);
+    expect(new Set(s.best.map(g=>g.id)).size).toBe(s.best.length);
     expect(s.start.steps.map(m=>m.id)).not.toContain(s.featured.id);
     expect(s.chapters.includes('The crown')).toBe(s.earned.length>0);
     for(const [chapter,label] of s.chapters.entries()){
       const html=renderToStaticMarkup(<PlayerAppearanceContext.Provider value={data.players}>
-        <Chapter s={s} data={data} chapter={chapter} visit={()=>{}} openCrown={()=>{}}/>
+        <Chapter s={s} data={data} chapter={chapter} openCrown={()=>{}}/>
       </PlayerAppearanceContext.Provider>);
       expect(html,s.player+' '+label).not.toMatch(/NaN|undefined|Invalid Date|Infinity/);
       expect(html).toContain(label==='End credits'?'Save ticket':'<h2>');

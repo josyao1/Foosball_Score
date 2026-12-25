@@ -63,21 +63,41 @@ export function Signature({s}:Props){
     stats={pick?[['Winning shots',winners.length],['In overtime',winners.filter(m=>m.extra).length],['From goalie',winners.filter(m=>m.rung==='goalie').length]]:[['Played',s.games],['Singles',s.solo],['Teammates',s.partners]]}/>;
 }
 
-export function Cameos({s,visit}:Props & {visit:(name:string)=>void}){
-  const [first]=s.guests;
-  const body=first?({
-    10:'You '+(first.partner===first.name?'played alongside ':'faced ')+cap(first.name)+' in the game that made their highlight reel.',
-    9:cap(first.name)+' got their first singles win against you on '+first.date+'.',
-    7:'When '+cap(first.name)+' looks back at their closest rivalry, it’s your jersey on the other side.',
-    6:'Of all the people '+cap(first.name)+' teamed up with, you were their most frequent partner.',
-    8:'You were there for the longest game of '+cap(first.name)+'’s season.'
-  } as Record<number,string>)[first.weight]??'Here’s where your path crossed theirs.': 'Your season started against '+s.series[0].versus.join(' & ')+'.';
-  return <Scene value={first?cap(first.name):cap(s.rival)} title={first?'remembers this one.':'met you first.'} body={body}
-    art={<div className="cameos">{s.guests.map(g=><button key={g.name} onClick={()=>visit(g.name)}>
-      <PlayerJersey name={g.name} decorative/><span><b>{g.name}</b><small>{g.reason}</small></span><ArrowUpRight size={18}/>
-    </button>)}<small>Open a player’s story</small></div>}
-    action={first&&<a className="quiet" href={report(first.id)} target="_blank" rel="noreferrer">{first.date} · {first.score} <ArrowUpRight size={16}/></a>}
-    stats={[['Singles rivals',s.opponents],['Teammates',s.partners],['Team games',s.games-s.solo]]}/>;
+function LeadTrace({lead}:{lead:number[]}){
+  const scale=26/Math.max(...lead.map(Math.abs));
+  const x=(i:number)=>4+292*i/(lead.length-1);
+  const y=(v:number)=>30-v*scale;
+  const path=lead.map((v,i)=>(i?'L':'M')+x(i)+' '+y(v)).join(' ');
+  return <svg className="win-trace" viewBox="0 0 300 60" aria-hidden="true">
+    <path d="M4 30H296" stroke="currentColor" opacity=".42" strokeDasharray="3 4"/>
+    <path d={path+' V30 H4 Z'} fill="currentColor" opacity=".13"/>
+    <path d={path} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round"/>
+    <circle cx="296" cy={y(lead.at(-1)!)} r="4" fill="currentColor"/>
+  </svg>;
+}
+
+export function BestWins({s}:Props){
+  const [index,select]=useState(0);
+  const current=s.best[index];
+  if(!current)return <Scene value={s.featured.score} title="A game to remember."
+    body={s.featured.body} art={<PlayerJersey name={s.player}/>}
+    action={<a className="quiet" href={report(s.featured.id)} target="_blank" rel="noreferrer">Match report <ArrowUpRight size={16}/></a>}
+    stats={[[ 'Games',s.games],['Singles rivals',s.opponents],['Teammates',s.partners]]}/>;
+  return <Scene value={current.score} title={current.title+'.'} body={current.body}
+    action={<><LeadTrace lead={current.lead}/>
+      <a className="quiet" href={report(current.id)} target="_blank" rel="noreferrer">
+        {current.date} · Match report <ArrowUpRight size={16}/>
+      </a></>}
+    art={<div className="best-wins">
+      <h3>{s.best.length===1?'Your winning game':'Your top '+s.best.length+' wins'}</h3>
+      {s.best.map((game,i)=><button key={game.id} aria-pressed={i===index} onClick={()=>select(i)}>
+        <b>#{i+1}</b>
+        <span className="win-kits">{game.versus.map(n=><PlayerJersey key={n} name={n} decorative/>)}</span>
+        <span><small>{game.date}{game.partner?' · with '+game.partner:''}</small>vs {game.versus.join(' & ')}</span>
+        <strong>{game.score}</strong>
+      </button>)}
+    </div>}
+    stats={[['Biggest deficit',current.deficit],['Lead changes',current.changes],['Your match points saved',current.saves]]}/>;
 }
 
 export function Credits({s}:Props){

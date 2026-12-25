@@ -143,40 +143,48 @@ export function assignSignatures(roster:{player:string;choices:Candidate[]}[]){
   });
 }
 
-type CastMember={
-  player:string; rival:string; partner?:string; together:number;
-  featured:ReturnType<typeof label>; table:{longest:{id:string}}|null;
-};
-export function cameos(player:string, games:Match[], roster:CastMember[], firstWins:Map<string,Match>, used:Set<string>){
-  const appearances=[];
-  for(const other of roster){
-    const name=other.player;
-    if(name===player)continue;
-    const meetings=games.filter(m=>m.partner===name||m.versus.includes(name));
-    if(!meetings.length)continue;
-    const candidates:{m:Match;reason:string;weight:number}[]=[];
-    for(const m of meetings){
-      const withThem=m.partner===name;
-      const role=withThem?'Teammate':'Opponent';
-      if(m.id===other.featured.id)candidates.push({m,reason:role+' in their featured game',weight:10});
-      if(m.id===firstWins.get(name)?.id)candidates.push({m,reason:'Their first singles win',weight:9});
-      if(m.id===other.table?.longest.id)candidates.push({m,reason:role+' in their longest game',weight:8});
-    }
-    const partners=meetings.filter(m=>m.partner===name);
-    if(other.partner===player&&partners.length>=3)candidates.push({m:partners.at(-1)!,reason:'Most frequent teammate · '+partners.length+' games',weight:6});
-    const solos=meetings.filter(single);
-    if(other.rival===player&&solos.length>=3)candidates.push({m:solos.at(-1)!,reason:'Your rivalry made their recap',weight:7});
-    const close=meetings.filter(m=>m.points.at(-1)!.us>=9&&m.points.at(-1)!.them>=9);
-    if(close.length)candidates.push({m:close.at(-1)!,reason:'Overtime '+(close.at(-1)!.partner===name?'together':'as rivals')+' · '+close.at(-1)!.score,weight:4});
-    if(partners.length)candidates.push({m:partners[0],reason:'First game as teammates',weight:3});
-    candidates.push({m:meetings[0],reason:'Your first meeting',weight:1});
-    const best=candidates.sort((a,b)=>b.weight-a.weight).find(c=>!used.has(c.m.id));
-    if(best)appearances.push({name,reason:best.reason,weight:best.weight,...label(best.m)});
+// Hall of Fame drama is the baseline. Reward a tough singles opponent, ending
+// a streak and the player's own decisive touches, including in doubles.
+export function bestWins(games:Match[],id:string,drama:Map<string,number>,chance:(m:Match)=>number|undefined){
+  const ranked=games.filter(m=>m.won).map(m=>{
+    const expected=single(m)?chance(m):undefined;
+    const goals=m.points.filter(p=>p.by===id&&!p.own);
+    const saves=goals.filter(p=>p.save).length;
+    const last=m.points.at(-1)!;
+    const finisher=last.by===id&&!last.own;
+    const weight=(drama.get(m.id)??0)+Math.max(0,.5-(expected??.5))*100+
+      Math.min(m.stopped,10)*2+Math.min(saves,4)*5+(finisher?4:0);
+    return {m,weight,expected,goals,saves,last,finisher,opposition:JSON.stringify([...m.versus].sort())};
+  }).sort((a,b)=>b.weight-a.weight||b.m.end-a.m.end);
+  const used=new Set<string>();
+  // A close call goes to a new matchup. Exceptional repeats can still make the cut.
+  const picked:typeof ranked=[];
+  while(ranked.length && picked.length<4){
+    const best=ranked.reduce((a,b)=>b.weight>a.weight?b:a);
+    picked.push(best);
+    ranked.splice(ranked.indexOf(best),1);
+    for(const row of ranked)if(row.opposition===best.opposition)row.weight-=12;
   }
-  const ids=new Set<string>();
-  return appearances.sort((a,b)=>b.weight-a.weight).filter(c=>{
-    if(ids.has(c.id))return false;
-    ids.add(c.id);
-    return true;
-  }).slice(0,3);
+  return picked.map(({m,expected,goals,saves,last,finisher})=>{
+    const opponent=words(m.versus);
+    const subject=m.partner?'You and '+cap(m.partner):'You';
+    const low=m.points.find(p=>p.them-p.us===m.deficit);
+    const moments:[string,string][]=[];
+    if(expected!=null&&expected<.25)moments.push(['Long odds','Solo Elo gave you '+(expected<.01?'under 1':Math.round(expected*100))+'% against '+opponent+'.']);
+    if(m.stopped>=4)moments.push(['Streak breaker','You ended '+opponent+'’s '+m.stopped+'-game singles winning streak.']);
+    if(low&&m.deficit>=3)moments.push(['The comeback',subject+' trailed '+opponent+' '+low.us+'–'+low.them+' before turning it around.']);
+    if(saves)moments.push(['Still alive','You saved '+saves+' match point'+(saves===1?'':'s')+' against '+opponent+'.']);
+    if(m.changes>=3)moments.push(['Back and forth','The lead changed hands '+m.changes+' times against '+opponent+'.']);
+    if(last.us>10)moments.push(['Extra time',subject+' needed '+(last.us+last.them-18)+' more goals after 9–9 to settle it against '+opponent+'.']);
+    if(!last.them)moments.push(['Shutout',subject+' kept '+opponent+' off the board.']);
+    if(m.partner&&goals.length)moments.push(['Team effort','You scored '+goals.length+' of the '+last.us+' goals you and '+cap(m.partner)+' put past '+opponent+'.']);
+    if(!m.deficit)moments.push(['In control',subject+' never trailed against '+opponent+'.']);
+    moments.push(['The finish',subject+' beat '+opponent+' by '+(last.us-last.them)+(last.us-last.them===1?' goal.':' goals.')]);
+    const [title,reason]=moments.find(([t])=>!used.has(t))??moments[0];
+    used.add(title);
+    const finish=finisher?' You '+(last.bank?'banked in':last.dunk?'dunked':'scored')+' the winner from '+last.rung+'.':'';
+    const rally=low&&m.deficit>=4&&title!=='The comeback'?' Down '+low.us+'–'+low.them+', you fought back.':'';
+    return {...label(m),title,body:reason+rally+finish,changes:m.changes,deficit:m.deficit,saves,
+      lead:[0,...m.points.map(p=>p.us-p.them)]};
+  });
 }

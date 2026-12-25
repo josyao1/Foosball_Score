@@ -271,13 +271,13 @@ details[open] summary>svg{transform:rotate(180deg)}
 .words h2 span{overflow-wrap:anywhere;text-wrap:balance}
 .words h2 span:only-child{font-size:clamp(39px,5vw,64px)}
 .byline>span:last-child{text-align:right}
-.origin,.cameos{display:grid;width:94%;gap:10px}
-.origin a,.cameos button,.chosen-game{display:flex;justify-content:flex-start;text-align:left;border-top:1px solid #ffdfa64a;gap:12px;font-size:15px;padding:12px 5px 5px;line-height:1.28}
-.origin a:first-child,.cameos button:first-child{border:0}
+.origin{display:grid;width:94%;gap:10px}
+.origin a,.chosen-game{display:flex;justify-content:flex-start;text-align:left;border-top:1px solid #ffdfa64a;gap:12px;font-size:15px;padding:12px 5px 5px;line-height:1.28}
+.origin a:first-child{border:0}
 .origin b,.chosen-game b{color:#ffdb85;margin-left:auto;font:bold 24px var(--serif);white-space:nowrap}
-.origin small,.cameos small,.chosen-game small{display:block;color:#f5e4cb;font-size:13px;margin-bottom:4px;font-weight:500}
+.origin small,.chosen-game small{display:block;color:#f5e4cb;font-size:13px;margin-bottom:4px;font-weight:500}
 .mini-pair{display:flex;gap:4px;align-items:center;justify-content:center;font:italic bold 14px var(--serif);color:#ffda83}
-.mini-pair .player-jersey,.cameos .player-jersey,.formation .player-jersey{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 3px 2px #0004)}
+.mini-pair .player-jersey,.formation .player-jersey{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 3px 2px #0004)}
 .mini-pair .player-jersey{width:33px}
 .mini-pair.together .player-jersey:first-child{transform:rotate(-10deg)}
 .mini-pair.together .player-jersey:last-child{transform:rotate(10deg)}
@@ -296,11 +296,6 @@ details[open] summary>svg{transform:rotate(180deg)}
 .game-picks button{display:grid;font:bold 24px var(--serif);gap:3px;padding:8px 0;border:1px solid #ffe1a359}
 .game-picks small{font:500 13px "DM Sans",Arial,sans-serif}
 .season .game-picks button[aria-pressed=true]{background:#ffda83;color:#573a2b}
-.cameos button{border-radius:0}
-.cameos b{font:bold 24px var(--serif)}
-.cameos button svg:last-child{margin-left:auto;flex-shrink:0;color:#ffda83}
-.cameos .player-jersey{width:42px}
-.cameos>small{text-align:center;margin:9px 0 0;color:#ffda83}
 .words .map-hint{font-size:15px;font-weight:bold;color:var(--accent)}
 .finish-map{width:94%;display:grid;gap:7px;font-size:13px}
 .finish-map .key,.key span{display:flex;align-items:center;justify-content:center;gap:14px}
@@ -342,11 +337,9 @@ details[open] summary>svg{transform:rotate(180deg)}
   .scene{grid-template-columns:minmax(0,1fr)}
   .words h2 span:only-child{font-size:clamp(36px,10vw,48px)}
   .shuffle{gap:12px}
-  .origin a,.cameos button{padding:8px 0 4px}
-  .origin,.cameos{gap:5px}
-  .origin small,.cameos small,.chosen-game small{font-size:12px}
-  .cameos b{font-size:19px}
-  .cameos .player-jersey{width:32px}
+  .origin a{padding:8px 0 4px}
+  .origin{gap:5px}
+  .origin small,.chosen-game small{font-size:12px}
   .credits{padding:19px 9px}
   .finish-map{gap:5px}
   .words .map-hint{font-size:14px}
@@ -375,3 +368,21 @@ details[open] summary>svg{transform:rotate(180deg)}
   transform:translate(-50%,-50%) rotate(26deg); background:currentColor;
 }
 .return-profile { min-height:44px; font-size:14px; font-weight:700 }
+
+.win-trace{display:block;width:min(100%,340px);margin-top:14px;color:var(--accent)}
+.best-wins{width:100%;display:grid;gap:4px;container-type:inline-size}
+.best-wins h3{text-align:center;color:#ffdf96;font-size:22px;margin:2px 0 9px}
+.best-wins button{width:100%;display:grid;grid-template-columns:28px 52px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;min-height:62px;padding:8px;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.best-wins button b,.best-wins strong{font:700 21px var(--serif);letter-spacing:-.04em;color:#ffdf96;white-space:nowrap}
+.best-wins small{display:block;font-size:12px;font-weight:500;margin-bottom:3px}
+.best-wins button[aria-pressed=true]{background:#ffdf96;color:#472b1d}
+.best-wins button[aria-pressed=true] :is(b,strong){color:inherit}
+.win-kits{display:flex;justify-content:center;filter:drop-shadow(0 2px 2px #0004)}
+.win-kits .player-jersey{width:34px}
+.win-kits .player-jersey+.player-jersey{margin-left:-12px}
+@container(max-width:335px){
+  .best-wins button{grid-template-columns:21px 40px minmax(0,1fr) auto;font-size:13px;gap:5px;padding:6px;min-height:54px}
+  .best-wins button b,.best-wins strong{font-size:18px}
+  .win-kits .player-jersey{width:26px}
+}
+@media(max-width:680px){.win-trace{height:48px;margin-top:6px}}

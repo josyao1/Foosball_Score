@@ -1,6 +1,7 @@
+import { classicScore } from '../lib/hallOfFame';
 import { eloNumber } from '../lib/elo';
 import { hybridEloRatings } from '../lib/hybridElo';
-import { assignSignatures, cameos, discoveries, origin, shuffle, single, label as matchLabel } from './discoveries';
+import { assignSignatures, bestWins, discoveries, origin, shuffle, single, label as matchLabel } from './discoveries';
 import { divisionQualifiers } from '../lib/divisionRecords';
 import { playerDivision, type Division } from '../lib/divisions';
 import { allPlayers, goalPlayer, hasDistinctSides, sidePlayers } from '../lib/participants';
@@ -231,6 +232,8 @@ export function seasonReview(data:Data,asOf=Date.now()){
     if(first&&qualified.has(p.id))firstWins.set(p.name,first);
   }
   const elo=hybridEloRatings(games,data.rivalries,data.players,'solo',now);
+  // Compute game drama once, shared by both players in a doubles win.
+  const drama=new Map(games.map(g=>[g.id,classicScore(g)?.total??0]));
   const ratings=new Map(elo.rows.map(r=>[r.player.id,eloNumber(r.rating)]));
   const roster=players.filter(p=>qualified.has(p.id))
     .sort((a,b)=>a.name.localeCompare(b.name)).map(p=>{
@@ -242,10 +245,11 @@ export function seasonReview(data:Data,asOf=Date.now()){
       const rotation=shuffle(matches,used);
       const firsts=[...firstWins].filter(([,m])=>m.versus[0]===s.player).map(([name])=>name);
       const {winners,choices}=discoveries(matches,p.id,firsts);
-      return {...s,matches,debut:matches[0].date,start,rotation,winners,choices,elo:ratings.get(p.id)!};
+      const best=bestWins(matches,p.id,drama,m=>elo.impacts.get(m.id)?.changes.find(c=>c.player.id===p.id)?.expected);
+      return {...s,best,debut:matches[0].date,start,rotation,winners,choices,elo:ratings.get(p.id)!};
     });
   const signatures=assignSignatures(roster);
-  const stories=roster.map(({choices,matches,...s},i)=>{
+  const stories=roster.map(({choices,...s},i)=>{
     const earned=(['league',s.division] as const).filter(k=>crowns[k].some(r=>r.start.wonBy===s.player));
     const used=new Set([s.featured.id,...s.start.steps.map(m=>m.id)]);
     const rotation=s.rotation && s.rotation.wins>=2?s.rotation:null;
@@ -267,10 +271,9 @@ export function seasonReview(data:Data,asOf=Date.now()){
       else if(streak)used.add(streak.id);
     }
     if(s.table)used.add(s.table.longest.id);
-    const guests=cameos(s.player,matches,roster,firstWins,used);
-    for(const guest of guests)used.add(guest.id);
-    const chapters=['Origins','The cast',third,'The moment','Signature','Table time',seventh,'Cameos','End credits'];
-    return {...s,used:[...used],rotation,streak,switches,revenge,earned,guests,chapters,signature:signatures[i],ticket:i+1};
+    for(const win of s.best)used.add(win.id);
+    const chapters=['Origins','The cast',third,'The moment','Signature','Table time',seventh,s.best.length?'Best wins':'Best effort','End credits'];
+    return {...s,used:[...used],rotation,streak,switches,revenge,earned,chapters,signature:signatures[i],ticket:i+1};
   });
   return {crowns,stories,players:cleanPlayers,asOf:now,count:games.length,goals:number};
 }

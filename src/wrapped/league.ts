@@ -6,8 +6,7 @@ import { SEASON_ONE_START } from '../lib/seasons';
 import { gameDate } from '../lib/time';
 import { otherSide, type Data, type Side } from '../lib/types';
 
-const minute=60_000;
-const hour=60*minute;
+export const raceTargets=Array.from({length:10},(_,i)=>i+1);
 const key=(ids:string[])=>JSON.stringify([...ids].sort());
 export type Fixture={
   id:string; end:number; winners:string[]; losers:string[]; score:string; date:string;
@@ -21,7 +20,7 @@ function count(series:ReturnType<typeof track>,shot:Shot){
   series.total++;
   if(series.total===1||series.total%series.step===0)series.shots.push({...shot,number:series.total});
 }
-type Pair={names:string[]; meetings:number; wins:number; losses:number; game?:Fixture; fastest?:number};
+type Comeback={game:Fixture; deficits:number[]};
 type SaveSide={names:string[]; total:number; wins:number; best:number; game:Fixture};
 
 export function leagueReview(data:Data,asOf=Date.now()){
@@ -38,8 +37,9 @@ export function leagueReview(data:Data,asOf=Date.now()){
   const qualified=divisionQualifiers(games.map(entry=>entry.game),data.rivalries,now);
   const names=new Map(players.map(p=>[p.id,p.name]));
   const cast=new Map<string,{name:string; debut:Fixture; first?:Shot; games:number; wins:number}>();
-  const latestDuel=new Map<string,Fixture>();
-  const pairs=new Map<string,Pair>();
+  const comebacks:Comeback[]=[];
+  const flips=raceTargets.map(()=>0);
+  const reached=raceTargets.map(()=>0);
   const savesBySide=new Map<string,SaveSide>();
   const saveGames:{game:Fixture; winnerSaves:number; loserSaves:number}[]=[];
   // Only the Credits illustration assigns these two legacy doubles goals.
@@ -53,7 +53,7 @@ export function leagueReview(data:Data,asOf=Date.now()){
   const latest=new Map<string,number>();
   let start=0,finish=0,shortest=Infinity;
   const days=new Map<string,Fixture[]>(), teams=new Set<string>();
-  let solos=0, closeCalls=0, duos=0, reversals=0;
+  let solos=0, closeCalls=0;
   let time=0, playerTime=0;
   let loop:Cycle|undefined;
   for(const [i,{game,win,end}] of games.entries()){
@@ -75,12 +75,20 @@ export function leagueReview(data:Data,asOf=Date.now()){
     }
     const scores:Record<Side,number>={a:0,b:0};
     const saves={a:0,b:0};
+    const deficits:number[]=[];
     let ms=0;
     const ordered=orderedGoals(game.goals);
     for(const g of ordered){
       const side=creditedSide(g), danger=matchPointSide(scores)===otherSide(side);
       if(danger)saves[side]++;
       scores[side]++;
+      // Each target is crossed once. Store only the actual winner’s deficit at that point.
+      if(scores[side]===deficits.length+1 && deficits.length<raceTargets.length){
+        const gap=side===loss?scores[loss]-scores[win]:0;
+        reached[deficits.length]++;
+        if(gap)flips[deficits.length]++;
+        deficits.push(gap);
+      }
       const score=scores[win]+'–'+scores[loss];
       ms=g.elapsed_ms;
       const actors=g.actor_side===win?w:l;
@@ -117,6 +125,7 @@ export function leagueReview(data:Data,asOf=Date.now()){
       }
     }
     fixture.score=scores[win]+'–'+scores[loss];
+    if(deficits.some(Boolean))comebacks.push({game:fixture,deficits});
     if(ms>0&&Number.isFinite(ms)){time+=ms;playerTime+=ms*(w.length+l.length);}
     if(saves[win])closeCalls++;
     if(saves.a+saves.b){
@@ -134,11 +143,6 @@ export function leagueReview(data:Data,asOf=Date.now()){
     if(w.length===1&&l.length===1){
       solos++;
       const a=w[0].id,b=l[0].id;
-      const pair=key([a,b]);
-      latestDuel.set(pair,fixture);
-      const record=pairs.get(pair)??{names:[w[0].name,l[0].name],meetings:0,wins:0,losses:0};
-      record.meetings++;
-      pairs.set(pair,record);
       const path=paths.get(a)?.get(b);
       if(path && end-path[0].end<(loop?.span??Infinity))
         loop={games:[...path,fixture],span:end-path[0].end};
@@ -150,24 +154,6 @@ export function leagueReview(data:Data,asOf=Date.now()){
       }
       if(!lostTo.has(b))lostTo.set(b,new Map());
       lostTo.get(b)!.set(a,fixture);
-    }
-    if(w.length===2&&l.length===2){
-      duos++;
-      for(const side of [w,l]){
-        const pair=key(side.map(p=>p.id));
-        const record:Pair=pairs.get(pair)??{names:side.map(p=>p.name),meetings:0,wins:0,losses:0};
-        if(side===w)record.wins++;
-        else record.losses++;
-        record.game??=fixture;
-        pairs.set(pair,record);
-        const duel=latestDuel.get(pair);
-        if(!duel||side!==w)continue;
-        const gap=Date.parse(game.started_at)-duel.end;
-        if(gap>=0&&gap<hour){
-          reversals++;
-          if(gap<(record.fastest??Infinity)){record.fastest=gap;record.game=fixture;}
-        }
-      }
     }
   }
   // Show each player's first appearance in the winning stretch, in scoring order.
@@ -183,15 +169,13 @@ export function leagueReview(data:Data,asOf=Date.now()){
     return {id,shot,gameNumber,runGoal:shot.number-touches[start].shot.number+1,
       playMs,elapsedMs:elapsedMs>=playMs?elapsedMs:null};
   });
-  const truces=[...pairs.values()].filter((p):p is Pair & {game:Fixture}=>p.meetings>0 && !!p.game)
-    .sort((a,b)=>b.meetings-a.meetings||b.wins-a.wins);
   const rescuers=[...savesBySide.values()].sort((a,b)=>b.total-a.total||b.wins-a.wins);
   saveGames.sort((a,b)=>b.winnerSaves+b.loserSaves-a.winnerSaves-a.loserSaves||b.winnerSaves-a.winnerSaves);
   // Sorted by finish time, so equal totals keep the earliest day.
   const peak=[...days.values()].reduce((best,list)=>list.length>best.length?list:best,[] as Fixture[]);
   return {asOf:now,players,cast:[...cast.values()],lineup:players.filter(p=>qualified.has(p.id)).map(p=>p.name),
-    count:games.length,goals:all.total,playerTime,solos,duos,days:days.size,time,teams:teams.size,peak,
-    loop,truces,reversals,rescuers,saveGames,saved:survivals.total,closeCalls,rollCall,
+    count:games.length,goals:all.total,playerTime,solos,days:days.size,time,teams:teams.size,peak,
+    loop,comebacks,flips,reached,rescuers,saveGames,saved:survivals.total,closeCalls,rollCall,
     milestones:[all,dunks,banks,ownGoals,survivals,winners].filter(series=>series.total)};
 }
 export type League=ReturnType<typeof leagueReview>;

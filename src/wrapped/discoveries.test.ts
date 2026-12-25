@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { assignSignatures, discoveries, origin, shuffle } from './discoveries';
+import { assignSignatures, bestWins, discoveries, origin, shuffle } from './discoveries';
 import type { Match, Point } from './season';
 
 function match(id:string, partner?:string, versus=['b'], won=true):Match {
@@ -46,4 +46,16 @@ it('gives the strongest candidate a shared title and keeps a valid alternate',()
     {player:'b',choices:[choice('X',80)]}
   ]);
   expect(result.map(r=>r.title)).toEqual(['Y','X']);
+});
+
+it('ranks only wins, rewards personal saves and keeps short seasons honest',()=>{
+  const games=[match('1'),match('2','c',['d','e']),match('3',undefined,['d'],false),match('4'),match('5'),match('6')];
+  games[1].points[0].save=true;
+  const drama=new Map([['1',100],['2',99],['3',150]]);
+  const wins=bestWins(games,'a',drama,()=>.5);
+  expect(wins).toHaveLength(4);
+  expect(wins[0]).toMatchObject({id:'2',saves:1,partner:'c',title:'Still alive'});
+  expect(wins.map(w=>w.id)).not.toContain('3');
+  expect(bestWins(games.slice(2,3),'a',drama,()=>.5)).toEqual([]);
+  expect(bestWins(games.slice(0,1),'a',drama,()=>.05)).toMatchObject([{id:'1',title:'Long odds'}]);
 });

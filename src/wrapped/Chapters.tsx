@@ -7,8 +7,8 @@ import { crownStats, labels, plural, report, titleCase as cap } from './Crown';
 import type { CrownId, Review, Story } from './season';
 
 import { Scene } from './Scene';
-import { Origins, Shuffle, Signature, Cameos, Credits } from './Personal';
-type Props={s:Story;data:Review;chapter:number;visit:(name:string)=>void;openCrown:(k:CrownId)=>void};
+import { Origins, Shuffle, Signature, BestWins, Credits } from './Personal';
+type Props={s:Story;data:Review;chapter:number;openCrown:(k:CrownId)=>void};
 const time=(ms:number)=>{
   const seconds=Math.round(ms/1000),h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60);
   return [h?h+'h':'',m?m+'m':'',seconds%60||!m&&!h?seconds%60+'s':''].filter(Boolean).join(' ');
@@ -83,7 +83,7 @@ function Twist({s}:{s:Story}){
     stats={[['Date',x.date],['Games',x.n],['Wins',x.wins]]}/>;
 }
 
-function PersonalCrown({s,data,openCrown}:Omit<Props,'chapter'|'visit'>){
+function PersonalCrown({s,data,openCrown}:Omit<Props,'chapter'>){
   const [id,setId]=useState<CrownId>(s.earned.at(-1)??'league');
   const chain=data.crowns[id], stats=crownStats(chain).find(r=>r.name===s.player);
   const first=chain.find(r=>r.start.wonBy===s.player);
@@ -159,14 +159,14 @@ function TableTime({s}:{s:Story}){
     stats={[['Days played',t.days],['Peak · '+t.peak.date,playingTimeLabel(t.peak.ms)],['Longest game',clock(t.longest.ms)]]}/>;
 }
 
-export function Chapter({s,data,chapter,openCrown,visit}:Props){
+export function Chapter({s,data,chapter,openCrown}:Props){
   const opponent=cap(s.rival);
   const f=s.featured;
   const title=s.chapters[chapter];
   if(title==='Origins')return <Origins s={s}/>;
   if(title==='Shuffle')return <Shuffle s={s}/>;
   if(title==='Signature')return <Signature s={s}/>;
-  if(title==='Cameos')return <Cameos s={s} visit={visit}/>;
+  if(title==='Best wins'||title==='Best effort')return <BestWins s={s}/>;
   if(title==='End credits')return <Credits s={s}/>;
   if(title==='The cast')return <Cast s={s}/>;
   if(title==='Same side' && s.pair){

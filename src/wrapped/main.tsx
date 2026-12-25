@@ -102,7 +102,7 @@ function Book({data,preview,backlog}:{data:Review;preview:boolean;backlog:boolea
         <div className="byline"><span><PlayerJersey name={s.player} decorative/>{s.player} <i>·</i> {s.games} games</span>
           <span aria-live="polite">{chapters[chapter]} <i>·</i> {chapter+1} / {chapters.length}</span></div>
         <div key={s.player+chapter} className="appear">
-          <Chapter s={s} data={data} chapter={chapter} visit={name=>change({player:name,chapter:0},true)} openCrown={c=>change({page:'crown',crown:c},true)}/>
+          <Chapter s={s} data={data} chapter={chapter} openCrown={c=>change({page:'crown',crown:c},true)}/>
         </div>
       </article>
       <nav className="turn" aria-label="Turn page">

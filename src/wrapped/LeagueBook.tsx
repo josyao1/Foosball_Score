@@ -8,7 +8,7 @@ import { useTabPosition } from '../lib/useTabPosition';
 import { Scene } from './Scene';
 import { wrappedBacklog } from './backlogPreview';
 import { report, titleCase as cap } from './Crown';
-import type { Fixture, League } from './league';
+import { raceTargets, type Fixture, type League } from './league';
 import './league-book.css';
 
 const number=(n:number)=>n.toLocaleString('en-US');
@@ -92,6 +92,64 @@ function milestoneKits(label:string,shot:League['milestones'][number]['shots'][n
   if(!duo.includes('josh')||!duo.includes('brooks'))return jerseys;
   return [jerseys[duo.indexOf(credit.player)]];
 }
+function RaceTeam({team}:{team:string[]}){
+  return <span className="lb-race-team">
+    <span>{team.map(name=><PlayerJersey key={name} name={name} decorative/>)}</span>
+    {team.join(' & ')}
+  </span>;
+}
+function FiveIsALie({data}:{data:League}){
+  const [target,setTarget]=useState(5);
+  const [page,setPage]=useState(0);
+  const i=target-1;
+  const games=data.comebacks.filter(row=>row.deficits[i]>0)
+    .sort((a,b)=>b.deficits[i]-a.deficits[i]);
+  const count=games.length, total=data.reached[i], pages=Math.ceil(count/3);
+  const winners=new Set(games.flatMap(row=>row.game.winners));
+  const divisionWinners=data.lineup.filter(name=>winners.has(name)).length;
+  const cleanLeads=games.filter(row=>row.deficits[i]===target).length;
+  const detail=target===10?'What if reaching 10 was enough, without winning by two?':
+    target===1?'What if the opening goal decided the game?':
+    'What if we stopped at '+target+'? '+(cleanLeads?
+      'A '+target+'–0 lead slipped away '+(cleanLeads===1?'once':cleanLeads===2?'twice':cleanLeads+' times')+'.':
+      'The first side there lost '+count+' times.');
+  return <Scene value={number(count)+(count===1?' game':' games')} title="would flip."
+    body={detail}
+    action={<label className="lb-race">
+      <strong>First to {target}</strong>
+      <span className="lb-race-chart" aria-hidden="true">
+        {raceTargets.map((n,k)=><span key={n} className={target===n?'picked':''}>
+          <i style={{height:100*data.flips[k]/Math.max(...data.flips)+'%'}}/>{n}
+        </span>)}
+      </span>
+      <input type="range" min="1" max={raceTargets.length} value={target} aria-label="First to"
+        aria-valuetext={target+' goals, '+count+' games would flip'}
+        onChange={e=>{setTarget(e.currentTarget.valueAsNumber);setPage(0);}}/>
+    </label>}
+    art={<div className="lb-flips">
+      <h3>Biggest comebacks</h3>
+      <div className="lb-flip-list" aria-live="polite">
+        {games.slice(3*page,3*page+3).map(({game,deficits})=>
+          <a key={game.id} href={report(game.id)} target="_blank" rel="noreferrer">
+            <RaceTeam team={game.winners}/>
+            <span className="lb-flip-score">
+              <small>{game.date} <ArrowUpRight size={13}/></small>
+              <b>{target-deficits[i]}–{target} <ArrowRight size={17}/> <strong>{game.score}</strong></b>
+            </span>
+            <RaceTeam team={game.losers}/>
+          </a>)}
+        {!count&&<p>{total?'The first side there always won.':'No games reached this score.'}</p>}
+      </div>
+      {pages>1&&<div className="lb-flip-pages">
+        <button aria-label="Previous comebacks" onClick={()=>setPage((page+pages-1)%pages)}><ArrowLeft size={17}/></button>
+        <span>{page*3+1}–{Math.min(page*3+3,count)} of {count}</span>
+        <button aria-label="Next comebacks" onClick={()=>setPage((page+1)%pages)}><ArrowRight size={17}/></button>
+      </div>}
+    </div>}
+    stats={[['of games flipped',total?(100*count/total).toFixed(1)+'%':'—'],
+      ['biggest deficit',count?games[0].deficits[i]+(games[0].deficits[i]===1?' goal':' goals'):'—'],
+      data.lineup.length?['division players who rallied',divisionWinners+' / '+data.lineup.length]:['players who rallied',winners.size]]}/>;
+}
 function LeagueScene({data:d,title}:{data:League;title:string}){
   const [index,pick]=useState(0);
   const {peak,loop,rollCall,cast}=d;
@@ -138,19 +196,7 @@ function LeagueScene({data:d,title}:{data:League;title:string}){
         <ArrowUpRight size={16}/></a>)}</div>}
       stats={[['players',3],['wins each',1],['settled','Nothing']]}/>;
   }
-  if(title==='Truce'&&d.truces.length){
-    const quick=d.truces.filter(p=>p.fastest!=null).sort((a,b)=>a.fastest!-b.fastest!);
-    const views:Reel[]=[{label:'All pairs',rows:d.truces.map(p=>({
-      game:p.game,kits:p.names,label:p.names.join(' & '),detail:p.meetings+(p.meetings===1?' duel':' duels'),value:p.wins+'W '+p.losses+'L as a duo'
-    }))}];
-    if(quick.length)views.push({label:'Fastest switches',rows:quick.map(p=>({
-      game:p.game,kits:p.names,label:p.names.join(' & '),detail:p.game.date+' · won together '+p.game.score,value:clock(p.fastest!)
-    }))});
-    return <Scene value={d.truces.length+' pairs'} title="switched sides."
-      body={'Rivals in singles, partners in doubles. '+(quick.length?names(quick[0].names)+' finished a duel and started a doubles game together just '+clock(quick[0].fastest!)+' later. They won it.':'See how each pair fared on the same side.')}
-      art={<Ticker views={views}/>}
-      stats={[['pairs with a win',d.truces.filter(p=>p.wins).length],['wins within an hour',d.reversals],['doubles games',d.duos]]}/>;
-  }
+  if(title==='Five is a lie')return <FiveIsALie data={d}/>;
   if(title==='Survival'&&d.saved){
     const both=d.saveGames.filter(g=>g.winnerSaves&&g.loserSaves).length;
     const best=d.saveGames[0];
@@ -221,7 +267,7 @@ function LeagueScene({data:d,title}:{data:League;title:string}){
 
 export function LeagueBook({data,preview,fromStats,backlog}:{data:League;preview:boolean;fromStats:boolean;backlog:boolean}){
   const back=backlog?wrappedBacklog:fromStats ? (preview?'/league-stats?wrappedPreview=1':'/league-stats') : (preview?'/?wrappedPreview=1&banner=selected':'/');
-  const chapters=['Kickoff',data.goals>=91&&'Big picture','Busiest day',data.loop&&'Full circle',data.truces.length>0&&'Truce',data.saved>0&&'Survival',
+  const chapters=['Kickoff',data.goals>=91&&'Big picture','Busiest day',data.loop&&'Full circle',data.flips[4]>0&&'Five is a lie',data.saved>0&&'Survival',
     data.rollCall.length>1&&'Roll call','Milestones','Credits'].filter((s):s is string=>!!s);
   const [chapter,setChapter]=useState(()=>Math.max(0,Math.min(chapters.length-1,(Number(new URLSearchParams(location.search).get('chapter'))|0)-1)));
   const start=useRef<[number,number]|null>(null);

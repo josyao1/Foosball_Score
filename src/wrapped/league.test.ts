@@ -24,11 +24,12 @@ it('finds the tightest chronological three-way loop, even across rematches',()=>
   expect(r.loop?.span).toBe(120000);
   expect(recap([match(1,0),match(2,0,'bbbbbbbbbb'),match(3,0)]).loop).toBeUndefined();
 });
-it('counts a quick win only after a duel ends and the pair wins together within the hour',()=>{
-  const r=recap([match(0,0),match(2,3),match(4,3,'bbbbbbbbbb'),match(61,3)]);
-  expect(r.reversals).toBe(1);
-  expect(r.truces).toMatchObject([{meetings:1,wins:2,losses:1,fastest:60000}]);
-  expect(r.cast.find(p=>p.name==='d')?.first).toBeUndefined();
+it('records each first-to result once, from the real winner’s perspective',()=>{
+  const r=recap([match(0,0,'bbbbbaaaaaaaaaa'),match(1,3,'ab'.repeat(9)+'baaa'),match(2,0)]);
+  expect(r.flips).toEqual([1,1,1,1,1,0,0,0,0,1]);
+  expect(r.comebacks[0]).toMatchObject({game:{score:'10–5'},deficits:[1,2,3,4,5,0,0,0,0,0]});
+  expect(r.comebacks[1].deficits[9]).toBe(1);
+  expect(r.reached[9]).toBe(3);
 });
 it('uses finished games before the reset, excludes deleted results and counts each game once',()=>{
   const r=recap([match(0,0),match(59,1),match(60,2),match(600,2),{...match(40,0),deleted_at:'yes'}]);
@@ -72,10 +73,13 @@ it('credits a save on an own goal but never gives the scorer a first goal for it
   expect(r.saveGames[0].game.score).toBe('11–9');
   expect(r.cast.find(p=>p.name==='a')?.first?.number).toBe(11);
 });
-it('includes teammates who lost together before meeting as rivals',()=>{
-  const r=recap([match(0,3,'bbbbbbbbbb'),match(2,0),match(3,0,'bbbbbbbbbb')]);
-  expect(r.truces).toMatchObject([{meetings:2,wins:0,losses:1}]);
-  expect(r.reversals).toBe(0);
+it('counts own goals for the credited side and skips targets a short game never reached',()=>{
+  const game=match(0,3,'b'.repeat(10));
+  game.goals[0].flags=['own_goal'];
+  const r=recap([game,match(600,0,'abbbbbbbbbb')]);
+  expect(r.flips).toEqual([1,0,0,0,0,0,0,0,0,0]);
+  expect(r.comebacks[0].game.winners).toEqual(['c','d']);
+  expect(r.reached[9]).toBe(0);
 });
 it('counts both sides at deuce and keeps team saves together',()=>{
   // B saves at 9–8 and 10–9, then A saves at 10–11 and wins.
