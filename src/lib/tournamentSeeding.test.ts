@@ -1,9 +1,23 @@
 import { expect, it } from 'vitest';
-import { seedEntries } from './tournamentSeeding';
+import { alignSoloSeeds, seedEntries } from './tournamentSeeding';
+import { SEASON_ONE_START } from './seasonDates';
 import { playerDivision } from './divisions';
 const players = ['max', 'josh', 'frank', 'brooks', 'chris', 'kevin', 'andrew', 'jeremy']
   .map((name, i) => ({id: name, name, rating: 2000 - i * 20, penalty: 0}));
 const ids = (entries: typeof players) => entries.map(p => p.id);
+
+it('moves Aiden into the D1 shuffle at Pacific midnight and keeps Andrew first',()=>{
+  const field=[...players,{id:'aiden',name:'Aiden',rating:1100,penalty:0}];
+  const order=(at:number)=>ids(seedEntries(field,'Elo',()=>0,at));
+  expect(order(SEASON_ONE_START-1).slice(0,5)).toEqual(['andrew','brooks','chris','kevin','josh']);
+  expect(order(SEASON_ONE_START).slice(0,6)).toEqual(['andrew','brooks','chris','kevin','aiden','josh']);
+  const saved=['andrew','chris','brooks','josh','kevin','frank','aiden','jeremy','thomas','drew','max']
+    .map(id=>({id,name:id,rating:1500,penalty:0}));
+  expect(alignSoloSeeds(saved,SEASON_ONE_START-1)).toEqual(saved);
+  expect(ids(alignSoloSeeds(saved,SEASON_ONE_START))).toEqual(
+    ['andrew','chris','brooks','josh','kevin','aiden','frank','jeremy','thomas','drew','max']);
+  expect(saved[5].id).toBe('frank');
+});
 
 it('keeps Andrew first even when he has a lower Elo, then shuffles D1 and everyone else separately', () => {
   const before = structuredClone(players);

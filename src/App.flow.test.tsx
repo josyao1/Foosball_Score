@@ -1459,6 +1459,49 @@ it('reviews a manual backfill without writing first and saves only the confirmed
   await screen.findByRole('heading',{name:'Game result'},{timeout:5000});
 });
 
+it('previews an Elo group correction, cancels cleanly and saves just the confirmed order',async()=>{
+  const players=['Andrew','Frank','Aiden'].map(name=>({id:name.toLowerCase(),name,created_at:baseGame.started_at}));
+  const cup={id:'cup',name:'Kickoff',created:baseGame.started_at,starts_at:'2027-01-01T08:00:00Z',revision:2,best:3,double:true,
+    entries:players.map(p=>({...p,penalty:0,rating:1500})),seeding:'Elo' as const,rounds:{Final:5},forfeits:{}};
+  seed({players,rivalries:[],games:[],tournaments:[cup]});
+  openApp('/backlog?tab=tournaments');
+  const edit=await screen.findByRole('button',{name:'Edit order'});
+  fireEvent.click(edit);
+  expect(screen.getByText('First-round bye')).toBeTruthy();
+  expect(screen.getByRole('button',{name:'Save order'}).hasAttribute('disabled')).toBe(true);
+  fireEvent.click(screen.getByRole('button',{name:'Move Frank up'}));
+  expect(screen.getByText('First-round bye').closest('b')?.textContent).toContain('Frank');
+  await confirm('Cancel');
+  expect(stored().tournaments).toEqual([cup]);
+  fireEvent.click(edit);
+  fireEvent.click(screen.getByRole('button',{name:'Apply Elo groups'}));
+  expect(screen.getAllByRole('listitem').map(row=>row.querySelector('b')?.textContent)).toEqual([
+    'Andrew First-round bye','Aiden vs Frank','Frank vs Aiden']);
+  await confirm('Save order');
+  const [a,b,c]=cup.entries;
+  expect(stored().tournaments).toEqual([{...cup,revision:3,entries:[a,c,b]}]);
+  expect(stored().games).toEqual([]);
+});
+
+it('reorders intact teams and excludes cancelled, forfeited, live and played tournaments',async()=>{
+  const players=['Ada','Bea','Cam','Dan'].map(name=>({id:name.toLowerCase(),name,created_at:baseGame.started_at}));
+  const members=players.map(p=>({...p,penalty:0,rating:1500}));
+  const entries=[0,2].map(i=>({id:members[i].id+'+'+members[i+1].id,name:members[i].name+' & '+members[i+1].name,
+    members:[members[i],members[i+1]] as [typeof members[number],typeof members[number]],rating:3000,penalty:0}));
+  const cup={id:'cup',name:'Duos',created:baseGame.started_at,revision:2,best:1,double:false,doubles:true,
+    entries,seeding:'Random' as const,rounds:{},forfeits:{}};
+  const games=['live','played'].map(id=>({...baseGame,id,ended_at:id==='live'?null:'2026-01-01T00:03:00Z',
+    tournament:{id,match:'W1-0',number:1,a:entries[0].id,b:entries[1].id,start:{a:0,b:0}}}));
+  seed({players,rivalries:[rivalry],games,tournaments:[cup,{...cup,id:'cancelled',cancelled:true},
+    {...cup,id:'forfeit',forfeits:{'W1-0':entries[0].id}},...games.map(g=>({...cup,id:g.id}))]});
+  openApp('/backlog?tab=tournaments');
+  fireEvent.click(await screen.findByRole('button',{name:'Edit order'}));
+  fireEvent.click(screen.getByRole('button',{name:'Move Cam & Dan up'}));
+  await confirm('Save order');
+  expect(stored().tournaments?.find(t=>t.id==='cup')).toEqual({...cup,seeding:'Manual',revision:3,entries:[entries[1],entries[0]]});
+  expect(stored().games).toEqual(games);
+});
+
 it('reopens a forfeited final from Backlog after confirmation and keeps its played game',async()=>{
   const players=['Ada','Bea'].map(name=>({id:name.toLowerCase(),name,created_at:baseGame.started_at}));
   const cup={id:'cup',name:'Winter Cup',created:baseGame.started_at,revision:2,best:3,double:false,

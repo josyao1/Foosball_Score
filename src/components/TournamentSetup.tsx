@@ -18,6 +18,7 @@ import { useElo } from "../lib/useElo";
 import { saveTournamentSlackDefault, tournamentSlackDefault } from "../lib/useGameSlackChoice";
 import { leagueWeek } from "../lib/weeklyFeature";
 import { dateFormatter } from "../lib/time";
+import { playerDivision } from "../lib/divisions";
 
 const weekDate = dateFormatter({ month: "short", day: "numeric" });
 const lengths = [1,3,5,7] as const;
@@ -77,6 +78,9 @@ export function TournamentSetup({initial, close, Draw}:{
   const [step,setStep] = useState<Step>("settings");
   const [start,setStart] = useState(() => localDateTime(initial?.starts_at));
   const [scheduled,schedule] = useState(() => !!initial && isTournamentScheduled(initial));
+  const scheduledTime = scheduled ? Date.parse(start) : NaN;
+  const seedTime = scheduledTime>Date.now() ? scheduledTime : Date.now();
+  const previousSeedTime = useRef(seedTime);
   const [notify,setNotify] = useState(() => tournamentSlackDefault(t.id));
   const [error,fail] = useState("");
   const panel = useRef<HTMLDivElement>(null);
@@ -117,6 +121,21 @@ export function TournamentSetup({initial, close, Draw}:{
     }
   },[step]);
 
+  // Recheck on schedule edits and at Pacific midnight, including a cached solo draw.
+  // Leave a reviewed order alone unless a selected player actually changed divisions.
+  useLayoutEffect(() => {
+    const before=previousSeedTime.current;
+    previousSeedTime.current=seedTime;
+    function refresh(draft:DrawSettings) {
+      if (draft.doubles || draft.seeding!=="Elo" ||
+          !draft.entries.some(p=>playerDivision(p,before)!==playerDivision(p,seedTime))) return draft;
+      return {...draft, entries:seedEntries(draft.entries,"Elo",Math.random,seedTime)};
+    }
+    if (otherDraw.current) otherDraw.current=refresh(otherDraw.current);
+    const updated=refresh(t);
+    if (updated!==t) set({...t,...updated});
+  },[scheduledTime,today]);
+
   function changeFormat(next: boolean) {
     if (next === doubles) return;
     const previous = otherDraw.current;
@@ -125,12 +144,12 @@ export function TournamentSetup({initial, close, Draw}:{
     // Switching straight back keeps the exact draw, including a manual shuffle.
     const draft = previous ?? (next
       ? {doubles:true, entries:[], pairing:"Manual" as const, seeding:"Random" as const, rounds:{}}
-      : {doubles:false, entries:seedEntries(roster.filter(p => selectedIds.has(p.id)),"Elo"), pairing:undefined, seeding:"Elo" as const, rounds:{}});
+      : {doubles:false, entries:seedEntries(roster.filter(p => selectedIds.has(p.id)),"Elo",Math.random,seedTime), pairing:undefined, seeding:"Elo" as const, rounds:{}});
     set({...t,...draft});
   }
 
   function entries(list:Entry[], method:Seeding = mode) {
-    set({...t, entries:seedEntries(list,method), seeding:method});
+    set({...t, entries:seedEntries(list,method,Math.random,seedTime), seeding:method});
   }
   function select(list:Entry[]) {
     otherDraw.current = null;

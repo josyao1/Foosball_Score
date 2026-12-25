@@ -5,7 +5,7 @@ import type { Entry } from "../lib/tournaments";
 
 type Drag = {from:number; to:number; pointer:number; y:number; frame:number};
 
-export function TournamentSeedList({entries, move}:{entries:Entry[];move:(from:number,to:number)=>void}) {
+export function TournamentSeedList({entries, move, openers}:{entries:Entry[];move:(from:number,to:number)=>void;openers?:ReadonlyMap<string,string>}) {
   const drag = useRef<Drag | null>(null);
   const list = useRef<HTMLOListElement>(null);
   const [preview,show] = useState<{from:number;to:number} | null>(null);
@@ -62,7 +62,7 @@ export function TournamentSeedList({entries, move}:{entries:Entry[];move:(from:n
       </span>
       <span className="cup-place">{i+1}</span>
       <Jerseys entry={p}/>
-      <b>{p.name} <small>{Math.round(p.rating)}{p.penalty>0 && " · −"+p.penalty}</small></b>
+      <b>{p.name} <small>{openers ? openers.get(p.id) : <>{Math.round(p.rating)}{p.penalty>0 && " · −"+p.penalty}</>}</small></b>
       <button disabled={!i} aria-label={"Move "+p.name+" up"} onClick={()=>move(i,i-1)}><ArrowUp size={16}/></button>
       <button disabled={i===entries.length-1} aria-label={"Move "+p.name+" down"} onClick={()=>move(i,i+1)}><ArrowDown size={16}/></button>
     </li>)}

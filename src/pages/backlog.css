@@ -38,6 +38,10 @@
 .backlog-forfeits h3 a{color:inherit}
 .backlog-forfeits{overflow-wrap:anywhere}
 .backlog-forfeits .button{white-space:nowrap}
+.backlog-draw{flex-wrap:wrap;align-items:center}
+.backlog-draw>div:first-child{flex:1 1 150px}
+.backlog-order .cup-seed small{display:block;margin-top:2px;font-size:12px}
+.backlog-order .cup-seed b{overflow-wrap:anywhere}
 @media(max-width:480px){
  .backlog-forfeits .backlog-entry-head{flex-wrap:wrap;align-items:center}
  .backlog-forfeits .backlog-entry-head>div:first-child{flex:1 1 135px}

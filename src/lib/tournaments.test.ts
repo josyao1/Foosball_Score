@@ -7,6 +7,7 @@ import {
   standings,
   eligible,
   prepareGame,
+  validateTournament,
   ticket,
   type Tournament,
   type Match,
@@ -59,6 +60,18 @@ function result(t: Tournament, m: Match, side: Side): Game {
     ],
   };
 }
+it('blocks a stale seed edit if another device starts a game, forfeits or edits the draw',()=>{
+  const cup=draw(4);
+  const data={players:cup.entries.map(e=>({...e,created_at:''})),tournaments:[cup],games:[],rivalries:[]};
+  const edit={...cup,entries:[...cup.entries].reverse()};
+  const played=result(cup,bracket(cup,[]).matches[0],'a');
+  expect(()=>validateTournament(edit,data)).not.toThrow();
+  for(const g of [played,{...played,ended_at:null,goals:[]},{...played,deleted_at:played.started_at}])
+    expect(()=>validateTournament(edit,{...data,games:[g]})).toThrow(/draw is locked/);
+  expect(()=>validateTournament(edit,{...data,tournaments:[{...cup,forfeits:{'W1-0':'1'}}]})).toThrow(/draw is locked/);
+  expect(()=>validateTournament(edit,{...data,tournaments:[{...cup,revision:2}]})).toThrow(/Tournament changed/);
+});
+
 it("finishes 2,100 deterministic draws including byes, simultaneous ready rounds and resets", () => {
   let seed = 7123;
   const random = () =>

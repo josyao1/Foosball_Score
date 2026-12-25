@@ -236,6 +236,60 @@ it('shows the future bracket without play controls, then opens them when due', (
   expect(screen.queryByLabelText('Jump to round')).toBeNull();
   expect(screen.queryByText(/BO1|Best of 1|Game 1/)).toBeNull();
 });
+it('seeds a future Elo draw by the scheduled season and retains its order through review', async()=>{
+  vi.useFakeTimers();vi.setSystemTime(new Date('2026-12-24T19:00:00Z'));
+  const extra=['Frank','Aiden','Andrew'].map(name=>({id:name,name,created_at:''}));
+  state.players.push(...extra);
+  const random=vi.spyOn(Math,'random').mockReturnValue(0.99);
+  try {
+    show();
+    const click=(name:string)=>fireEvent.click(screen.getByRole('button',{name}));
+    click('New');
+    const toggle=screen.getByRole('checkbox',{name:'Schedule for later'});
+    const seeds=()=>{
+      click('Seed order');
+      const order=screen.getAllByRole('button',{name:/^Move .* up$/}).map(b=>b.getAttribute('aria-label')!.split(' ')[1]);
+      click('Done');
+      return order;
+    };
+    expect(seeds()).toEqual(['Andrew','Josh','Chris','Frank','Aiden']);
+    fireEvent.click(toggle);
+    fireEvent.input(screen.getByLabelText(/Scheduled start/),{target:{value:'2027-01-02T12:00'}});
+    const order=seeds();
+    expect(order).toEqual(['Andrew','Josh','Chris','Aiden','Frank']);
+    fireEvent.click(toggle);
+    expect(seeds()).toEqual(['Andrew','Josh','Chris','Frank','Aiden']);
+    fireEvent.click(toggle);
+    click('Review draw');
+    await act(async()=>{click('Schedule tournament');});
+    expect(state.saveTournament.mock.calls[0][0].entries.map((e:{name:string})=>e.name)).toEqual(order);
+  } finally {state.players.splice(-extra.length);random.mockRestore();}
+});
+
+it('updates an open Elo draft at Pacific midnight and respects manual order across schedule edits',()=>{
+  vi.useFakeTimers();vi.setSystemTime(new Date('2027-01-01T07:59:59Z'));
+  state.players.push({id:'f',name:'Frank',created_at:''},{id:'aid',name:'Aiden',created_at:''});
+  const random=vi.spyOn(Math,'random').mockReturnValue(0.99);
+  try {
+    show();
+    const click=(name:string)=>fireEvent.click(screen.getByRole('button',{name}));
+    click('New');
+    click('Seed order');
+    const order=()=>screen.getAllByRole('button',{name:/^Move .* up$/}).map(b=>b.getAttribute('aria-label')!.split(' ')[1]);
+    expect(order()).toEqual(['Josh','Chris','Frank','Aiden']);
+    act(()=>vi.advanceTimersByTime(1000));
+    expect(order()).toEqual(['Josh','Chris','Aiden','Frank']);
+    click('Move Aiden down');
+    click('Done');
+    vi.setSystemTime(new Date('2026-12-25T19:00:00Z'));
+    fireEvent.click(screen.getByRole('checkbox',{name:'Schedule for later'}));
+    const date=screen.getByLabelText(/Scheduled start/);
+    for(const value of ['2026-12-30T10:00','2027-01-02T10:00'])fireEvent.input(date,{target:{value}});
+    click('Seed order');
+    expect(order()).toEqual(['Josh','Chris','Frank','Aiden']);
+  } finally {state.players.splice(-2);random.mockRestore();}
+});
+
 it('preserves the entered local time through review and saves it as UTC', async () => {
   show();
   fireEvent.click(screen.getByRole('button', {name:'New'}));
