@@ -150,6 +150,63 @@ function FiveIsALie({data}:{data:League}){
       ['biggest deficit',count?games[0].deficits[i]+(games[0].deficits[i]===1?' goal':' goals'):'—'],
       data.lineup.length?['division players who rallied',divisionWinners+' / '+data.lineup.length]:['players who rallied',winners.size]]}/>;
 }
+function FullCircle({loop:{games,span}}:{loop:NonNullable<League['loop']>}){
+  const n=games.length, first=games[0], last=games[n-1];
+  const [index,select]=useState(n-1);
+  const [playing,play]=useState(false);
+  const current=games[index];
+  function show(i:number){play(false);select((i+n)%n);}
+  useEffect(()=>{
+    if(!playing)return;
+    const timer=window.setTimeout(()=>{
+      select(index+1);
+      if(index+1===n-1)play(false);
+    },2000);
+    return ()=>window.clearTimeout(timer);
+  },[playing,index,n]);
+  const hours=Math.round(span/3600000);
+  const elapsed=hours<24?minutes(span):Math.floor(hours/24)+'d '+hours%24+'h';
+  const opener=cap(first.winners[0]);
+  return <Scene value={elapsed} title={'to go full circle.'}
+    body={'The fastest loop through '+n+' players started with '+opener+' beating '+cap(first.losers[0])+'. Each loser went on to beat the next player, until '+cap(last.winners[0])+' beat '+opener+' '+last.score+'.'}
+    action={<div className="lb-circle-controls">
+      <button onClick={()=>{if(index===n-1)select(0);play(!playing);}}>
+        {playing?<Pause size={16}/>:<Play size={16}/>}{playing?'Pause':index===n-1?'Play the loop':'Resume'}
+      </button>
+      <button aria-label="Previous game in circle" onClick={()=>show(index-1)}><ArrowLeft size={18}/></button>
+      <span>{index+1} / {n}</span>
+      <button aria-label="Next game in circle" onClick={()=>show(index+1)}><ArrowRight size={18}/></button>
+    </div>}
+    art={<div className="lb-circle">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="29" fill="none" stroke="currentColor" strokeWidth=".3" opacity=".42"/>
+        {games.map((game,i)=>{
+          const angle=Math.PI/n;
+          const dx=29*Math.sin(angle), y=50-29*Math.cos(angle);
+          return <g key={game.id} transform={'rotate('+(i+.5)*360/n+' 50 50)'} opacity={i===index?1:.48}>
+            {i===index&&<path d={'M'+(50-dx)+' '+y+' A29 29 0 0 1 '+(50+dx)+' '+y} fill="none" stroke="currentColor" strokeWidth="1"/>}
+            <path d="M48 19 L51 21 L48 23" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"/>
+          </g>;
+        })}
+      </svg>
+      {games.map((game,i)=>{
+        const angle=i*2*Math.PI/n;
+        return <button key={game.id} aria-pressed={i===index} onClick={()=>show(i)}
+          aria-label={game.winners[0]+' beat '+game.losers[0]+' '+game.score+' on '+game.date}
+          style={{left:50+41*Math.sin(angle)+'%',top:50-41*Math.cos(angle)+'%'}}>
+          <Kit name={game.winners[0]}/>
+        </button>;
+      })}
+      <a aria-live={playing?'off':'polite'} href={report(current.id)} target="_blank" rel="noreferrer">
+        <small>{current.date} <ArrowUpRight size={13}/></small>
+        <b>{current.winners[0]}</b>
+        <strong>{current.score}</strong>
+        <b>{current.losers[0]}</b>
+      </a>
+    </div>}
+    stats={[[ 'First win',first.date],['Players',n],['Circle closed',last.date]]}/>;
+}
+
 function LeagueScene({data:d,title}:{data:League;title:string}){
   const [index,pick]=useState(0);
   const {peak,loop,rollCall,cast}=d;
@@ -187,15 +244,7 @@ function LeagueScene({data:d,title}:{data:League;title:string}){
       art={<DayChart games={peak}/>}
       stats={[['first finish',shortTime(first.end)],['last finish',shortTime(last.end)],['goals',number(goals)]]}/>;
   }
-  if(title==='Full circle'&&loop){
-    const [a,b,c]=loop.games.map(g=>cap(g.winners[0]));
-    return <Scene value={minutes(loop.span)} title="to beat each other."
-      body={a+' beat '+b+'. '+b+' beat '+c+'. Then '+c+' beat '+a+'. The fastest three-way loop of the season, from the first finish to the last.'}
-      art={<div className="lb-cycle">{loop.games.map(g=><a key={g.id} href={report(g.id)} target="_blank" rel="noreferrer">
-        <Kit name={g.winners[0]}/><span><small>{g.date} · {shortTime(g.end)}</small><b>{g.score}<ArrowRight size={18}/></b></span><Kit name={g.losers[0]}/>
-        <ArrowUpRight size={16}/></a>)}</div>}
-      stats={[['players',3],['wins each',1],['settled','Nothing']]}/>;
-  }
+  if(title==='Full circle'&&loop)return <FullCircle loop={loop}/>;
   if(title==='Five is a lie')return <FiveIsALie data={d}/>;
   if(title==='Survival'&&d.saved){
     const both=d.saveGames.filter(g=>g.winnerSaves&&g.loserSaves).length;
@@ -267,8 +316,8 @@ function LeagueScene({data:d,title}:{data:League;title:string}){
 
 export function LeagueBook({data,preview,fromStats,backlog}:{data:League;preview:boolean;fromStats:boolean;backlog:boolean}){
   const back=backlog?wrappedBacklog:fromStats ? (preview?'/league-stats?wrappedPreview=1':'/league-stats') : (preview?'/?wrappedPreview=1&banner=selected':'/');
-  const chapters=['Kickoff',data.goals>=91&&'Big picture','Busiest day',data.loop&&'Full circle',data.flips[4]>0&&'Five is a lie',data.saved>0&&'Survival',
-    data.rollCall.length>1&&'Roll call','Milestones','Credits'].filter((s):s is string=>!!s);
+  const chapters=['Kickoff',data.goals>=91&&'Big picture','Busiest day',data.flips[4]>0&&'Five is a lie',data.saved>0&&'Survival',
+    data.rollCall.length>1&&'Roll call',data.loop&&'Full circle','Milestones','Credits'].filter((s):s is string=>!!s);
   const [chapter,setChapter]=useState(()=>Math.max(0,Math.min(chapters.length-1,(Number(new URLSearchParams(location.search).get('chapter'))|0)-1)));
   const start=useRef<[number,number]|null>(null);
   const {page,holdPosition}=useTabPosition();
@@ -291,7 +340,7 @@ export function LeagueBook({data,preview,fromStats,backlog}:{data:League;preview
     return ()=>window.removeEventListener('keydown',key);
   });
   if(!data.count)return <p className="edition">No completed games yet. <a href={back}>{backlog?'Backlog':fromStats?'League stats':'Home'}</a></p>;
-  const colors=['#18574c','#314283','#914327','#4e3673','#84334b','#185175','#75441a','#522f6b','#155748'];
+  const colors=['#18574c','#314283','#914327','#84334b','#185175','#75441a','#4e3673','#522f6b','#155748'];
   const next=(chapter+1)%chapters.length;
   return <main ref={page} className="season league-book" style={{'--accent':colors[chapter]} as CSSProperties}>
     <header className="mast"><strong>tabletalk.</strong><a className="return-profile" href={back}><ArrowLeft size={16}/>{backlog?'Backlog':fromStats?'League stats':'Home'}</a></header>

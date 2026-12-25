@@ -111,3 +111,13 @@ it('tracks milestones while counting each physical goal and each minute only onc
   expect(r.time).toBe(20000);
   expect(r.playerTime).toBe(40000);
 });
+
+it('prefers a longer circle, with one win and one loss per player in order',()=>{
+  const games=[match(1,0),match(2,1),match(3,2),match(4,4),match(5,5),match(6,3)];
+  const rivalries=[...rivals,{...rivals[0],id:'4',player_a:'c',player_b:'d'},
+    {...rivals[0],id:'5',player_a:'d',player_b:'a'}];
+  const {loop}=leagueReview({games:games.reverse(),rivalries},end+600000);
+  expect(loop?.games.map(g=>g.winners[0])).toEqual(['a','b','c','d']);
+  expect(loop?.games.map(g=>g.losers[0])).toEqual(['b','c','d','a']);
+  expect(loop?.span).toBe(240000);
+});
