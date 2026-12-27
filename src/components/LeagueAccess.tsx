@@ -43,8 +43,9 @@ function LeaguePrompt({ enter }: { enter: () => void }) {
     }}>
       <h1><img src="/ixl-league.svg" width="38" height="38" alt=""/>table<span>talk.</span></h1>
       <label id="league-clue" htmlFor="league-password">The password is <GoalBall flags={['dunk']} size={32}/></label>
+      <p id="league-shot-hint">Andrew abuses people with this shot type.</p>
       <input id="league-password" name="password" type="password" autoComplete="current-password"
-        autoCapitalize="none" required aria-label="League password" aria-invalid={error} aria-describedby="league-clue league-hint"
+        autoCapitalize="none" required aria-label="League password" aria-invalid={error} aria-describedby="league-clue league-shot-hint league-hint"
         onChange={() => setError(false)}/>
       <button type="submit">Enter <ArrowRight size={18} aria-hidden="true"/></button>
       <p id="league-hint" aria-live="polite">{error ? 'Incorrect password. Try again.' : 'We’ll remember this browser.'}</p>

@@ -33,7 +33,6 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  margin-bottom: 12px;
   font-weight: 700;
 }
 .league-access form input, .league-access button {
@@ -63,4 +62,5 @@
 .league-access button:hover { background: #412a1e }
 .league-access :focus-visible { outline: 2px solid #573a2b; outline-offset: 2px }
 .league-access p { margin: 14px 0 0; font-size: 14px; text-align: center; color: #765747 }
+.league-access #league-shot-hint { margin: 6px 0 10px; text-wrap: balance }
 .league-access input[aria-invalid="true"] ~ p { color: #a33423 }

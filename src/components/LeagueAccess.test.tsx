@@ -31,6 +31,7 @@ it('holds back the app until the correct password, then remembers future visits'
   expect(screen.getByRole('img', {name: 'Dunk goal'})).toBeTruthy();
   submit('foos');
   expect(screen.getByText(/incorrect password/i)).toBeTruthy();
+  expect(screen.getByText('Andrew abuses people with this shot type.')).toBeTruthy();
   expect(screen.getByRole('img', {name: 'Dunk goal'})).toBeTruthy();
   expect(start).not.toHaveBeenCalled();
   expect(localStorage.length).toBe(0);
