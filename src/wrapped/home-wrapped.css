@@ -12,7 +12,7 @@
 }
 .wrapped-strip > svg{color:var(--gold);transform:rotate(-15deg)}
 .wrapped-strip strong{font:700 18px/1.2 var(--heading-font);letter-spacing:-.025em}
-.wrapped-strip span{border-left:1px solid #fff5;padding-left:12px;font-size:13px}
+.wrapped-strip > span{border-left:1px solid #fff5;padding-left:12px;font-size:13px}
 .wrapped-strip b{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--gold);min-height:30px;padding-left:15px;border-left:1px dashed #ffdfa667}
 .wrapped-strip:hover b{color:white}
 .wrapped-strip:focus-visible{outline:2px solid var(--text);outline-offset:3px}
@@ -20,19 +20,36 @@
 .wrapped-teaser time{font-weight:800;color:#502114;background:var(--gold);padding:4px 8px;border-radius:5px;text-transform:uppercase}
 .wrapped-teaser i{color:var(--gold);font-style:normal}
 .wrapped-teaser b,.wrapped-teaser time{white-space:nowrap}
-@container home (max-width:720px){.wrapped-teaser span{display:none}}
+.wrapped-teaser .kickoff-countdown{display:flex;gap:8px;white-space:nowrap;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
+.kickoff-countdown small{color:var(--gold);font-size:.85em;margin-left:1px}
+@container home (max-width:755px){
+  .wrapped-teaser strong{font-size:16px}
+  .wrapped-teaser .kickoff-countdown{font-size:14px;gap:6px}
+}
+@container home (max-width:680px){
+  .wrapped-teaser strong > span{display:none}
+}
 @container home (max-width:560px){
   .league-home .wrapped-strip{min-height:44px;gap:7px;padding:0 10px 0 14px;font-size:13px;margin-bottom:12px}
   .wrapped-strip strong{font-size:16px}
-  .wrapped-strip span{display:none}
+  .wrapped-duo .wrapped-strip > span{display:none}
   .wrapped-strip b{padding-left:9px;gap:3px}
   .league-home .wrapped-teaser{padding-block:7px}
   .wrapped-teaser strong{font-size:15px;text-wrap:balance}
   .wrapped-teaser time{padding:4px 6px}
+  .wrapped-teaser .kickoff-countdown{font-size:13px;gap:5px;padding-left:7px}
+}
+@container home (max-width:445px){
+  .league-home .wrapped-teaser{display:grid;grid-template-columns:auto 1fr auto;row-gap:2px}
+  .wrapped-teaser time,.wrapped-teaser b{grid-row:1 / 3}
+  .wrapped-teaser b{grid-column:3}
+  .wrapped-teaser .kickoff-countdown{grid-column:2;border:0;padding:0}
 }
 @container home (max-width:310px){
   .wrapped-strip > svg{display:none}
   .wrapped-strip strong{font-size:15px}
+  .wrapped-teaser b svg{display:none}
+  .wrapped-teaser b{padding-left:6px;font-size:12px}
 }
 .profile-card .wrapped-bookmark {
   display:flex; align-items:center; gap:9px; min-height:44px; padding:0 16px;

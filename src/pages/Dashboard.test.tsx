@@ -93,6 +93,18 @@ it('previews the Wrapped link only for qualified players and follows the selecte
   } finally {state.games=old;}
 });
 
+it('counts down to Pacific midnight in whole seconds and catches up when visible',()=>{
+  vi.setSystemTime(new Date('2026-12-30T08:00:00.250Z'));
+  render(<MemoryRouter><Dashboard/></MemoryRouter>);
+  const timer=()=>screen.getByRole('timer',{name:'Time until Season 1 kickoff'}).textContent;
+  expect(timer()).toBe('02d00h00m00s');
+  act(()=>{vi.advanceTimersByTime(750);});
+  expect(timer()).toBe('01d23h59m59s');
+  vi.setSystemTime(new Date('2027-01-01T07:58:57Z'));
+  act(()=>document.dispatchEvent(new Event('visibilitychange')));
+  expect(timer()).toBe('00d00h01m03s');
+});
+
 it('shows Wrapped for exactly the first 12 days of Season 1 in Pacific time',()=>{
   state.games=Array.from({length:10},(_,i)=>({...games[0],id:'game-'+i}));
   try {
@@ -100,6 +112,7 @@ it('shows Wrapped for exactly the first 12 days of Season 1 in Pacific time',()=
     render(<MemoryRouter><Dashboard/></MemoryRouter>);
     const teaser=()=>screen.queryByRole('link',{name:/Jan 1.*Season 0 Wrapped.*Season 1 kickoff.*Learn more/i});
     expect(teaser()?.getAttribute('href')).toBe('/elo');
+    expect(within(teaser()!).getByRole('timer').textContent).toBe('00d00h00m01s');
     act(()=>selectProfile('ada'));
     expect(teaser()).toBeTruthy();
     const link=()=>screen.queryByRole('link',{name:/Your Season 0 Wrapped/});

@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Ticket, Flag } from 'lucide-react';
 import { divisionQualifiers } from '../lib/divisionRecords';
@@ -13,6 +13,32 @@ import './home-wrapped.css';
 const homeEnd = availabilityDate(new Date(SEASON_ONE_START + WRAPPED_HOME_DAYS * 86_400_000));
 const kickoff = dateFormatter({month:'short',day:'numeric'})(SEASON_ONE_START);
 
+function KickoffCountdown(){
+  const [now,setNow]=useState(Date.now);
+  useEffect(()=>{
+    let timer:number|undefined;
+    function tick(){
+      window.clearTimeout(timer);
+      if(document.hidden)return;
+      const current=Date.now();
+      setNow(current);
+      const remaining=SEASON_ONE_START-current;
+      if(remaining>0)timer=window.setTimeout(tick,remaining%1000||1000);
+    }
+    tick();
+    document.addEventListener('visibilitychange',tick);
+    return ()=>{
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange',tick);
+    };
+  },[]);
+  const seconds=Math.max(0,Math.ceil((SEASON_ONE_START-now)/1000));
+  const parts=[Math.floor(seconds/86400),Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60,seconds%60];
+  return <span role="timer" aria-label="Time until Season 1 kickoff" className="kickoff-countdown">
+    {parts.map((value,i)=><span key={i}>{String(value).padStart(2,'0')}<small>{'dhms'[i]}</small></span>)}
+  </span>;
+}
+
 export function HomeWrapped({player,profile=false}:{player?:Player;profile?:boolean}) {
   const {games,rivalries}=useStore();
   const [params]=useSearchParams();
@@ -23,8 +49,8 @@ export function HomeWrapped({player,profile=false}:{player?:Player;profile?:bool
     [visible,player,games,rivalries]);
   if(!preview && !profile && today<SEASON_ONE_DAY)return <Link className="wrapped-strip wrapped-teaser" to="/elo">
     <time dateTime={SEASON_ONE_DAY}>{kickoff}</time>
-    <strong>Season 0 Wrapped <i>+</i> Season 1 kickoff</strong>
-    <span>Midnight Pacific</span>
+    <strong><span>Season 0 Wrapped <i>+</i> </span>Season 1 kickoff</strong>
+    <KickoffCountdown/>
     <b>Learn more <ArrowRight size={16} aria-hidden="true"/></b>
   </Link>;
   if(!visible)return null;
