@@ -196,7 +196,6 @@ html[data-christmas][data-design="clay"] .passport-portrait > .player-jersey { m
 .passport-roster .player-jersey { width:36px;height:38px; }
 .passport-roster small { position:absolute;right:5px;top:6px;background:#953e2c;color:#fff8ed;font-size:10px;text-transform:uppercase;padding:2px 4px;transform:rotate(5deg);border-radius:3px; }
 .passport-roster button:hover,.passport-find:hover { border-color:var(--text); }
-.passport-grid .passport-profile-link:focus { outline:2px solid var(--passport-jersey);outline-offset:-3px;border-radius:8px; }
 @media(min-width:761px) {
   .players-page:has(.passport-find) { display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:0 12px; }
   .players-page:has(.passport-find) .players-heading,.players-page:has(.passport-find) .player-carousel { display:contents; }

@@ -152,12 +152,10 @@ export function Leaderboard() {
       </ol>}
     </section> : <>
       {!featured && <section className="leader-quiet">
-        <div className="leader-rod" aria-hidden="true">{[0,1,2,3,4].map(i=><i key={i}/>)}<span/>{[5,6,7,8,9].map(i=><i key={i}/>)}</div>
-        <strong>{group==='Goals' && period==='week' ? 'Who’s on the board first?' : 'No entries yet'}</strong>
-        <p>{group==='Goals' && period==='week' ? 'No goals yet this week.' : 'No results for this selection.'}</p>
+        <p>{group==='Goals' ? 'No goals yet' : 'No entries yet'}</p>
         {period!=='all' && <Link to={href(group,undefined,'all')}>See all-time leaders <ArrowUpRight size={16} aria-hidden="true"/></Link>}
       </section>}
-      <div ref={grid} className="leader-grid">
+      {(featured || group!=='Goals') && <div ref={grid} className="leader-grid">
       {metrics.map(m=>{
         const ranking=boards[m.id].filter(row=>row.value>0),top=ranking[0],personal=ranking.find(row=>matchesProfile(row.player,profile));
         const leaders=ranking.filter(row=>row.rank===1),joint=leaders.length>1;
@@ -189,6 +187,6 @@ export function Leaderboard() {
           </article>
         </Link>;
       })}
-    </div></>}
+    </div>}</>}
   </section>;
 }

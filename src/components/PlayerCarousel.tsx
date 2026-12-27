@@ -70,7 +70,7 @@ export function PlayerCarousel({ entries }: { entries: {id:string;name:string;ou
     list.scrollTo({ left: ticketOffset(list, next), behavior: reduce ? "auto" : "smooth" });
   }
 
-  function jump(id: string) {
+  function jump(id: string, keyboard: boolean) {
     const target = entries.findIndex(entry=>entry.id===id);
     const item = listRef.current?.children[target];
     setQuery(null);
@@ -80,7 +80,7 @@ export function PlayerCarousel({ entries }: { entries: {id:string;name:string;ou
       if (!item.isConnected) return;
       if (narrow && listRef.current) listRef.current.scrollTo({left:ticketOffset(listRef.current,target),behavior:"instant"});
       else item.scrollIntoView({block:"center",behavior:"instant"});
-      item.querySelector<HTMLElement>(".passport-profile-link")?.focus({preventScroll:true});
+      if (keyboard) item.querySelector<HTMLElement>(".passport-profile-link")?.focus({preventScroll:true});
     });
   }
   const carousel = narrow && entries.length > 1;
@@ -98,9 +98,9 @@ export function PlayerCarousel({ entries }: { entries: {id:string;name:string;ou
       {query!==null && <Dialog title="Find player" className="passport-picker" onClose={()=>setQuery(null)} closeOnBackdrop>
         <input type="search" aria-label="Search players" placeholder="Search players" value={query}
           onChange={e=>setQuery(e.target.value)}
-          onKeyDown={e=>{if(e.key==='Enter' && !e.nativeEvent.isComposing && results.length===1)jump(results[0].id)}}/>
+          onKeyDown={e=>{if(e.key==='Enter' && !e.nativeEvent.isComposing && results.length===1)jump(results[0].id,true)}}/>
         <div className="passport-roster">
-          {results.map(entry=><button type="button" key={entry.id} onClick={()=>jump(entry.id)}>
+          {results.map(entry=><button type="button" key={entry.id} onClick={event=>jump(entry.id,event.detail===0)}>
             <PlayerJersey name={entry.name} decorative/>
             <span>{entry.name}</span>
             {entry.out && <small>Out</small>}

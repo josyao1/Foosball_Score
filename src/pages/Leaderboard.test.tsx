@@ -66,6 +66,10 @@ it('keeps filter text and chevrons inline despite the shared vertical form-label
 });
 
 it('groups metrics in rung order, switches categories, and opens a full ranking',()=>{
+  const now=Date.parse('2026-12-30T12:00:00Z');
+  vi.spyOn(Date,'now').mockReturnValue(now);
+  fixtures.games=[{id:'recent',rivalry_id:'r',revision:1,started_at:new Date(now-60000).toISOString(),ended_at:new Date(now).toISOString(),
+    goals:[{id:'opener',actor_side:'a',rung:'attacker',flags:[],elapsed_ms:1000,occurred_at:new Date(now).toISOString()}]}];
   open();
   expect(screen.getAllByRole('heading',{level:2}).map(e=>e.textContent)).toEqual(['Total goals','Attacker goals','Middle goals','Defender goals','Goalie goals','Goals per minute']);
   const categories=screen.getByRole('navigation',{name:'Leaderboard categories'});
@@ -109,7 +113,8 @@ it('handles unknown filter values and an empty period without fake leaders',()=>
   open('?period=bad&group=bad&metric=bad');
   expect((screen.getByRole('combobox',{name:'Leaderboard period'}) as HTMLSelectElement).value).toBe('week');
   expect(screen.getByRole('link',{name:'Goals'}).getAttribute('aria-current')).toBe('page');
-  expect(screen.getByText('No goals yet this week.')).toBeTruthy();
+  expect(screen.getByText('No goals yet')).toBeTruthy();
+  expect(screen.queryByRole('link',{name:/rankings/})).toBeNull();
   expect(screen.queryByText('#1')).toBeNull();
   expect(screen.getByRole('link',{name:'See all-time leaders'}).getAttribute('href')).toContain('period=all');
 });

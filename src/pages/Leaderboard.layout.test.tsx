@@ -6,7 +6,9 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { App } from '../App';
 
-vi.mock('../lib/store',()=>({useStore:()=>({games:[],rivalries:[],players:[],cloud:true,loading:false,error:null})}));
+vi.mock('../lib/store',()=>({useStore:()=>({games:[{id:'g',rivalry_id:'r',revision:1,started_at:'2027-01-03T08:00:00Z',ended_at:'2027-01-03T08:01:00Z',
+  goals:[{id:'one',actor_side:'a',rung:'middle',flags:[],elapsed_ms:1000,occurred_at:'2027-01-03T08:00:01Z'}]}],
+  rivalries:[{id:'r',player_a:'Josh',player_b:'Brooks',created_at:''}],players:[],cloud:true,loading:false,error:null})}));
 const files=['src/pages/dashboard.css','src/pages/leaderboard.css','src/styles.css','src/game-scoreboards.css','src/designs.css','src/sides.css','src/live-scoring.css','src/components/app-navigation.css'];
 const source=files.map(path=>readFileSync(path,'utf8')).join('\n');
 let sheet:HTMLStyleElement|undefined;
@@ -31,7 +33,7 @@ function applyWidth(width:number,height=640) {
 
 it.each([320,375,390,600,700,701,1024,1280,1440])('keeps filters, cards and navigation constrained at %ipx',async width=>{
   vi.spyOn(window,'scrollTo').mockImplementation(()=>{});
-  vi.spyOn(Date,'now').mockReturnValue(Date.parse('2027-01-03T08:00:00Z'));
+  vi.spyOn(Date,'now').mockReturnValue(Date.parse('2027-01-03T08:02:00Z'));
   applyWidth(width);
   const {container}=render(<MemoryRouter initialEntries={['/leaderboard']}><App/></MemoryRouter>);
   await screen.findByRole('heading',{name:'Leaderboard'});
