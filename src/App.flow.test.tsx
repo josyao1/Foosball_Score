@@ -1242,6 +1242,19 @@ it('preserves Black and White when starting through Find or create',async()=>{
  expect(within(await screen.findByRole('group',{name:'Black scoring rungs'})).getByRole('button',{name:'Bea attacker goal'})).toBeTruthy();
 });
 
+it('previews a rematch in the last finished lineup without immediately starting it',async()=>{
+ const {players,teams,game}=doublesFixture();
+ const finished={...game,ended_at:new Date(Date.parse(game.started_at)+360000).toISOString()};
+ seed({players,rivalries:[teams],games:[finished]});
+ openApp();
+ fireEvent.click(await screen.findByRole('button',{name:'New game'}));
+ const picker=within(await screen.findByRole('dialog'));
+ fireEvent.click(picker.getByRole('button',{name:'Rematch Cy and Dee vs Ada and Bea'}));
+ expect(picker.getByRole('button',{name:'Remove Cy from Black'})).toBeTruthy();
+ expect(picker.getByRole('button',{name:'Start game'})).toBeTruthy();
+ expect(stored().games).toEqual([finished]);
+});
+
 it('uses the latest saved colors from recent matchups and resumes an active game without duplicating it',async()=>{
  const {players,teams,game}=doublesFixture();
  const active={...game,goals:[],started_at:'2026-01-03T00:00:00Z'};

@@ -71,6 +71,18 @@ html[data-design] dialog.roster-dialog:not(.player-create-dialog) { width:min(62
 
 /* Choose the format first; player slots then fill in numbered order. */
 .rivalry-formats { display:grid;gap:10px; }
+.rivalry-formats.tabletop-formats {grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tabletop-formats .rivalry-format {display:grid;justify-items:center;gap:8px;min-width:0;padding:8px}
+.tabletop-formats .rivalry-format .format-table {display:block;width:100%;height:auto;max-width:148px}
+.tabletop-formats .rivalry-format strong {font:650 19px var(--heading-font)}
+.rematch-ticket {color:var(--text);font:inherit;border-radius:12px;border:1px solid var(--line);width:100%;padding:13px;margin:0 0 15px;background:linear-gradient(90deg,#542d88 50%,#bd4332 50%) top / 100% 4px no-repeat,linear-gradient(120deg,#542d8810,transparent 45%,#bf562510),var(--panel);cursor:pointer}
+.rematch-ticket:hover {border-color:var(--text)}
+.ticket-head {display:flex;justify-content:space-between;font-size:13px;color:var(--muted);font-weight:650}
+.ticket-teams {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:7px;margin:6px 0 10px}
+.ticket-teams>b {font:700 32px var(--heading-font)}
+.rematch-ticket .ticket-teams .recent-team {flex-direction:column;gap:3px;text-align:center;font-size:15px}
+.ticket-teams .recent-kits .player-jersey {width:35px}
+.ticket-action {display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:700;background:var(--text);color:var(--panel);min-height:42px;border-radius:8px}
 .rivalry-format { display:flex;align-items:center;gap:16px;width:100%;min-height:82px;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);cursor:pointer; }
 .rivalry-format strong { flex:1;text-align:left;font:600 26px/1.1 var(--font-serif,Georgia,serif); }
 .format-shirts { display:flex;align-items:center;justify-content:center;gap:3px;min-width:126px; }

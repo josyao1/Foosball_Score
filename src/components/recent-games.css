@@ -1,12 +1,4 @@
 .recent-results { margin-block: 34px; }
-html[data-design] .game-history-heading .game-player-search { display:flex;align-items:center;align-self:center;gap:7px;width:200px;max-width:100%;min-width:0;box-sizing:border-box;margin-left:auto;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;color:var(--muted); }
-html[data-design] .game-history-heading .game-player-search input { flex:1;min-width:0;width:100%;height:44px;min-height:44px;padding:8px 0;border:0;border-radius:0;background:transparent;color:var(--text);font:inherit;font-size:14px;box-shadow:none; }
-.game-player-search > svg { flex-shrink:0; }
-html[data-design] .game-player-search:focus-within { outline:2px solid var(--text);outline-offset:2px; }
-html[data-design] .game-player-search input:focus-visible { outline:none; }
-.game-player-search input::-webkit-search-cancel-button { display:none; }
-html[data-design] .game-history-heading .game-player-search button { display:grid;place-items:center;flex:0 0 44px;min-height:44px;padding:0;border:0;background:transparent;color:var(--muted); }
-html[data-design] .game-history-heading .game-search-toggle { display:none; }
 .recent-results > header { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:16px; }
 .recent-results h2 { margin:0; font-size:24px; }
 .recent-results > header > span { color:var(--muted); font-size:11px; }
@@ -51,10 +43,6 @@ html[data-design] .game-history-heading .game-search-toggle { display:none; }
 @media(max-width:760px) {
   html[data-design] .game-history-heading { display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:2px 12px;margin-bottom:12px; }
   html[data-design] .game-history-heading h1 { grid-column:1;grid-row:1;font-size:clamp(26px,6vw,32px);line-height:1.15; }
-  html[data-design] .game-history-heading .game-search-toggle { display:grid;place-items:center;grid-column:2;grid-row:1 / 3;width:44px;height:44px;padding:0;background:transparent;border:0;color:var(--muted); }
-  html[data-design] .game-history-heading .game-player-search { display:none; }
-  html[data-design] .game-history-heading .game-player-search.is-open { display:flex;grid-column:1 / -1;grid-row:3;width:100%;margin-top:8px; }
-  html[data-design] .game-history-heading .game-player-search input { font-size:16px; }
   .recent-results li > :is(a,button) { grid-template-columns:minmax(0,1fr) 68px;gap:6px 12px;padding:12px 4px; }
   .recent-results time { display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 7px;grid-column:1;grid-row:1;font-size:10px; }
   .recent-results time small { font-size:10px; }
@@ -101,5 +89,4 @@ html[data-design] .game-history-heading .game-search-toggle { display:none; }
   .recent-result-match > strong > b { min-width:2ch; }
   .recent-result-match > strong > b:first-child { text-align:right; }
   .recent-result-match > strong > b:last-child { text-align:left; }
-  .game-history-heading .game-player-search { margin-left:auto; }
 }

@@ -41,6 +41,9 @@ it('logs and reopens training as a single history row without adding a game',asy
   click('1v1');
   expect(screen.queryByText('Paused')).toBeNull();
   click('Mine');
+  expect(screen.queryByText('Paused')).toBeNull();
+  click('Training');
+  expect(screen.getByRole('button',{name:'Mine'}).getAttribute('aria-pressed')).toBe('true');
   click(/Training.*Paused/);
   await screen.findByText('Practice clears');
   click('Finish session');

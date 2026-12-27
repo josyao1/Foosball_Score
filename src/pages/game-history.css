@@ -1,4 +1,27 @@
 .game-history { container: archive / inline-size; }
+.archive-controls,.archive-search,.archive-query { display:flex;align-items:center;gap:10px;min-width:0 }
+.archive-controls {justify-content:space-between;gap:18px}
+.archive-search {flex:1;max-width:450px}
+.archive-query,.archive-mine {border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);padding:0 10px}
+.archive-query {flex:1;gap:7px;color:var(--muted)}
+html[data-design] .archive-query.search-field input {
+  flex:1; min-width:0; width:100%; min-height:44px; padding:0;
+  appearance:none; border:0; border-radius:0; background:transparent;
+  box-shadow:none; color:var(--text); font-size:16px;
+}
+html[data-design] .archive-query:focus-within {outline:2px solid var(--text);outline-offset:2px}
+html[data-design] .archive-query input:focus-visible {outline:none}
+html[data-design] .archive-query.search-field > button {flex-basis:44px;min-height:44px;margin-right:-10px}
+.archive-mine {min-height:46px;min-width:80px;font:700 14px var(--body-font,sans-serif)}
+.archive-mine[aria-pressed=true] {background:var(--text);color:var(--panel)}
+.archive-controls .history-filters {background:color-mix(in srgb,var(--text) 7%,var(--panel));border-radius:10px;padding:3px;gap:2px}
+.archive-controls .history-filters button {border:0;border-radius:8px;font-weight:600;min-height:42px;padding:0 13px}
+.archive-controls .history-filters button[aria-pressed=true] {background:var(--panel);color:var(--text);box-shadow:0 1px 3px #43241732}
+@container archive (max-width:765px) {
+ .archive-controls{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+ .archive-search{max-width:none}
+ .archive-controls .history-filters button {flex:1 0 auto;padding:0 3px;min-width:35px;font-size:clamp(11px,3.5cqw,14px)}
+}
 .history-summary { display:flex; flex-wrap:wrap; align-items:center; gap:0 16px; font-size:13px; color:var(--muted); }
 .history-filters { display:flex; gap:18px; }
 .history-filters button { padding:0 2px; min-height:40px; font:inherit; font-size:13px; border:0; border-bottom:2px solid transparent; color:var(--muted); background:none; }

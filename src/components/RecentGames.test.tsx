@@ -61,17 +61,15 @@ it('opens full history with the player search applied and restores every game wh
  expect(screen.getByRole('status').textContent).toContain('No games');
  expect(screen.queryByRole('list')).toBeNull();
 });
-it('opens and focuses the compact search, then closes it and restores the full history',()=>{
+it('keeps search visible and restores the full history when cleared with Escape',()=>{
  render(<MemoryRouter><GameHistoryPage/></MemoryRouter>);
- const toggle=screen.getByRole('button',{name:'Search players'});
- expect(toggle.getAttribute('aria-expanded')).toBe('false');
- fireEvent.click(toggle);
  const search=screen.getByRole('searchbox');
- expect(document.activeElement).toBe(search);
+ search.focus();
  fireEvent.change(search,{target:{value:'Ada'}});
  expect(within(screen.getByRole('list')).getAllByRole('link')).toHaveLength(3);
- fireEvent.click(screen.getByRole('button',{name:'Close player search'}));
- expect(screen.getByRole('button',{name:'Search players'}).getAttribute('aria-expanded')).toBe('false');
+ fireEvent.keyDown(search,{key:'Escape'});
+ expect(document.activeElement).toBe(search);
+ expect((search as HTMLInputElement).value).toBe('');
  expect(within(screen.getByRole('list')).getAllByRole('link')).toHaveLength(7);
 });
 it('excludes deleted games, archived parents and orphan games; empty state takes no space',()=>{

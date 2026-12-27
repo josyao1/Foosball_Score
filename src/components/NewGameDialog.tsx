@@ -3,6 +3,7 @@ import './roster.css';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, ChevronRight, Plus, Shirt, Shuffle } from 'lucide-react';
+import { gameScore, clock, playingTime } from '../lib/stats';
 import { matchesProfile, rivalryPickerPlayers, rosterKey, sidePlayers } from '../lib/participants';
 import { freshGame, kitOrder, liveMatch, recentMatchups, repeatSetup, scrambleSetup, type GameFormat, type Rosters, type Setup } from '../lib/gameStart';
 import { useProfile } from '../lib/profile';
@@ -13,6 +14,25 @@ import { Dialog } from './Dialog';
 import { playerAppearance } from '../lib/playerAppearance';
 import { PlayerJersey } from './PlayerJersey';
 import { RivalryBench, RIVALRY_CAPACITIES } from './RivalryBench';
+
+function TableFormat({format}:{format:GameFormat}) {
+  return <svg className="format-table" viewBox="0 0 180 80" aria-hidden="true">
+    <rect width="180" height="80" rx="8" fill="#1c554b"/>
+    <path d="M8 7H172V73H8ZM90 7V73M8 21H30V59H8M172 21H150V59H172M73 40a17 17 0 1 0 34 0a17 17 0 1 0-34 0" stroke="#fff5d483" fill="none" strokeWidth="1.6"/>
+    <path d="M6 28V52M174 28V52" stroke="#ffd576" strokeWidth="5"/>
+    {(['Black','White'] as const).map((side,k)=>{
+      const count=RIVALRY_CAPACITIES[format][side];
+      return Array.from({length:count},(_,j)=><g key={side+j} transform={`translate(${(k?135:45)+(count===1?0:j?17:-17)},40)`}>
+        <path d="M0 -40V40" stroke="#d6c5a6" strokeWidth="4"/>
+        <g fill={k?'#fff7e6':'#26211f'} stroke={k?'#3a2a23':'#f4d9a8'} strokeWidth="1.5">
+          <circle cy="-17" r="7"/><path d="M-10 -7H10V11H6V24H-6V11H-10Z"/>
+        </g>
+        <path d="M-8 1H8" stroke="#ca9948" strokeWidth="4"/>
+      </g>);
+    })}
+    <circle cx="90" cy="40" r="6" fill="#ffd576" stroke="#64462c"/>
+  </svg>
+}
 
 function RecentSide({rivalry, side}: {rivalry:Rivalry; side:Side}) {
   const members = sidePlayers(rivalry,side);
@@ -32,6 +52,8 @@ export function NewGameDialog({ onClose, rivalryOnly=false, initial, scrambleFro
   const games = store.allGames ?? store.games;
   const players = useMemo(()=>rivalryPickerPlayers(store.rivalries, store.games, store.players),[store.rivalries,store.games,store.players]);
   const recent = useMemo(()=>recentMatchups(games,store.rivalries,profile),[games,store.rivalries,profile]);
+  const last = recent.find(entry=>entry.game.ended_at);
+  const others = recent.filter(entry=>entry!==last);
   const [format,setFormat]=useState<GameFormat|null>(initial?.format ?? null);
   const [rosters, setRosters]=useState<Rosters>(initial?.rosters ?? {Black:[],White:[]});
   const [shuffle,setShuffle]=useState(scrambleFrom);
@@ -117,17 +139,27 @@ export function NewGameDialog({ onClose, rivalryOnly=false, initial, scrambleFro
   return <Dialog className={`roster-dialog${adding ? ' player-create-dialog' : ''}`} title={adding ? 'Add player' : rivalryOnly ? 'Find or create rivalry' : shuffle ? 'Scramble teams' : 'New game'} onClose={onClose} dismissible={!busy}>
     {fromTournament && !adding && !live && <p className="muted dialog-copy">This is a regular game. Start tournament games from the bracket.</p>}
     <form onSubmit={submit}>
-      {!adding && !format && <div className="rivalry-formats" role="group" aria-label="Game format">
+      {!adding && !format && !rivalryOnly && last && (()=>{
+        const {game,rivalry}=last;
+        const [black,white]=kitOrder(game);
+        const scores=gameScore(game);
+        return <button className="rematch-ticket" type="button" aria-label={`Rematch ${playerName(rivalry,black)} vs ${playerName(rivalry,white)}`} onClick={()=>chooseSetup(repeatSetup(rivalry,game))}>
+          <span className="ticket-head"><span>{last.mine?'Your last game':'Last game'}</span><span>{clock(playingTime([game]))}</span></span>
+          <span className="ticket-teams"><RecentSide rivalry={rivalry} side={black}/><b>{scores[black]}–{scores[white]}</b><RecentSide rivalry={rivalry} side={white}/></span>
+          <span className="ticket-action">Rematch <ArrowRight size={16}/></span>
+        </button>;
+      })()}
+      {!adding && !format && <div className={rivalryOnly?'rivalry-formats':'rivalry-formats tabletop-formats'} role="group" aria-label="Game format">
         {(['1v1','1v2','2v2'] as const).map(option=><button type="button" key={option} className="rivalry-format" aria-label={option}
           onClick={()=>chooseFormat(option)}>
-          <span className="format-shirts" aria-hidden="true">{Array.from({length:RIVALRY_CAPACITIES[option].Black},(_,i)=><Shirt key={i} className="format-black" size={24}/>)}<i>vs</i>{Array.from({length:RIVALRY_CAPACITIES[option].White},(_,i)=><Shirt key={i} className="format-white" size={24}/>)}</span>
-          <strong>{option}</strong><ArrowRight size={18} aria-hidden="true"/>
+          {rivalryOnly?<span className="format-shirts" aria-hidden="true">{Array.from({length:RIVALRY_CAPACITIES[option].Black},(_,i)=><Shirt key={i} className="format-black" size={24}/>)}<i>vs</i>{Array.from({length:RIVALRY_CAPACITIES[option].White},(_,i)=><Shirt key={i} className="format-white" size={24}/>)}</span>:<TableFormat format={option}/>}
+          <strong>{option}</strong>{rivalryOnly&&<ArrowRight size={18} aria-hidden="true"/>}
         </button>)}
       </div>}
       {!adding && !format && !rivalryOnly && <TrainingOption open={setTraining}/>}
-      {!adding && !format && !rivalryOnly && recent.length>0 && <section className="recent-matchups">
+      {!adding && !format && !rivalryOnly && others.length>0 && <section className="recent-matchups">
         <h3>Recent matchups</h3>
-        {recent.map(({rivalry,game})=>{
+        {others.map(({rivalry,game})=>{
           const [black,white] = kitOrder(game);
           return <button key={rivalry.id} type="button" className="recent-matchup"
           aria-label={`${playerName(rivalry,black)} vs ${playerName(rivalry,white)}`} onClick={()=>chooseSetup(repeatSetup(rivalry,game))}>

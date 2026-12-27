@@ -1,9 +1,8 @@
 import { matchupSearch } from '../lib/matchupSearch';
-import { SearchField } from './SearchField';
-import { memo, useEffect, useId, useRef, useState } from 'react';
+import { memo } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, Search, Timer, Trophy, X } from 'lucide-react';
+import { ChevronRight, Timer, Trophy } from 'lucide-react';
 import type { Game, Rivalry, Side } from '../lib/types';
 import { eloDelta, eloNumber, type EloChange, type EloGame } from '../lib/elo';
 import { clock, playingTime, gameScore, winner } from '../lib/stats';
@@ -27,19 +26,6 @@ export function filterGameHistory<T extends ReturnType<typeof gameHistory>[numbe
   if (!query.trim()) return entries;
   const matches = matchupSearch(query);
   return entries.filter(({rivalry}) => matches(rivalry));
-}
-export function GamePlayerSearch({query,onChange}:{query:string;onChange:(query:string)=>void}) {
-  const [opened,setOpened] = useState(false);
-  const input = useRef<HTMLInputElement>(null), toggle = useRef<HTMLButtonElement>(null);
-  const id = useId(), expanded = opened || Boolean(query);
-  useEffect(()=>{ if(opened) input.current?.focus(); },[opened]);
-  const close = () => { setOpened(false); onChange(''); toggle.current?.focus(); };
-  return <>
-  <button ref={toggle} type="button" className="game-search-toggle" aria-label={expanded?'Close player search':'Search players'} aria-expanded={expanded} aria-controls={id}
-    onClick={()=>expanded?close():setOpened(true)}>{expanded?<X size={20} aria-hidden="true"/>:<Search size={20} aria-hidden="true"/>}</button>
-  <SearchField id={id} className={`game-player-search${expanded?' is-open':''}`} inputRef={input}
-    label="Search games by player name" placeholder="Player or A vs B…" clearLabel="Clear player search"
-    value={query} onChange={onChange} onEscape={opened ? close : undefined}/></>;
 }
 export function RecentGames({games,rivalries}: {games:Game[];rivalries:Rivalry[]}) {
   const entries = recentGames(games, rivalries);
