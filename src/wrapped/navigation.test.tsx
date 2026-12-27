@@ -15,7 +15,7 @@ it.skipIf(!path)('keeps the viewport in place through chapters, swipes, player a
     const scroll=vi.spyOn(window,'scrollTo').mockImplementation(()=>{});
     vi.spyOn(window,'scrollY','get').mockReturnValue(90);
     await act(async()=>{await import('./main');});
-    fireEvent.change(screen.getByLabelText('League password'),{target:{value:'foos'}});
+    fireEvent.change(screen.getByLabelText('League password'),{target:{value:'dunk'}});
     await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Enter'}));});
     fireEvent.click(screen.getByRole('button',{name:'Next'}));
     const main=screen.getByRole('main');

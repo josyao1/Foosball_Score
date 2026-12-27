@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Root } from 'react-dom/client';
 import { ArrowRight } from 'lucide-react';
+import { GoalBall } from './GoalBall';
 import './league-access.css';
 
 // A courtesy screen for casual visitors. This does not authorize API requests.
@@ -30,7 +31,7 @@ function LeaguePrompt({ enter }: { enter: () => void }) {
     <form onSubmit={event => {
       event.preventDefault();
       const field = event.currentTarget.elements.namedItem('password') as HTMLInputElement;
-      if (field.value !== 'foos') {
+      if (field.value.trim().toLowerCase() !== 'dunk') {
         setError(true);
         field.focus();
         field.select();
@@ -41,9 +42,9 @@ function LeaguePrompt({ enter }: { enter: () => void }) {
       enter();
     }}>
       <h1><img src="/ixl-league.svg" width="38" height="38" alt=""/>table<span>talk.</span></h1>
-      <label htmlFor="league-password">League password</label>
+      <label id="league-clue" htmlFor="league-password">The password is <GoalBall flags={['dunk']} size={32}/></label>
       <input id="league-password" name="password" type="password" autoComplete="current-password"
-        autoCapitalize="none" required aria-invalid={error} aria-describedby="league-hint"
+        autoCapitalize="none" required aria-label="League password" aria-invalid={error} aria-describedby="league-clue league-hint"
         onChange={() => setError(false)}/>
       <button type="submit">Enter <ArrowRight size={18} aria-hidden="true"/></button>
       <p id="league-hint" aria-live="polite">{error ? 'Incorrect password. Try again.' : 'We’ll remember this browser.'}</p>

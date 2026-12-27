@@ -28,11 +28,13 @@ afterEach(() => {
 it('holds back the app until the correct password, then remembers future visits', () => {
   const start = visit();
   expect(start).not.toHaveBeenCalled();
-  submit('wrong');
+  expect(screen.getByRole('img', {name: 'Dunk goal'})).toBeTruthy();
+  submit('foos');
   expect(screen.getByText(/incorrect password/i)).toBeTruthy();
+  expect(screen.getByRole('img', {name: 'Dunk goal'})).toBeTruthy();
   expect(start).not.toHaveBeenCalled();
   expect(localStorage.length).toBe(0);
-  submit('foos');
+  submit('DuNk');
   expect(start).toHaveBeenCalledTimes(1);
   expect(visit()).toHaveBeenCalledTimes(1);
   expect(screen.queryByLabelText('League password')).toBeNull();
@@ -45,7 +47,7 @@ it('still allows the current visit when storage is blocked', () => {
   vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
   vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
   const start = visit();
-  submit('foos');
+  submit('DUNK');
   expect(start).toHaveBeenCalledTimes(1);
   expect(visit()).not.toHaveBeenCalled();
 });

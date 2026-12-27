@@ -13,7 +13,7 @@ async function open(date:string,path='/wrapped.html?id=max'){
   document.body.innerHTML='<div id="root"></div>';
   await act(async()=>{await import('./main');await vi.dynamicImportSettled();});
   expect(load).not.toHaveBeenCalled();
-  fireEvent.change(screen.getByLabelText('League password'),{target:{value:'foos'}});
+  fireEvent.change(screen.getByLabelText('League password'),{target:{value:'dunk'}});
   await act(async()=>{
     fireEvent.click(screen.getByRole('button',{name:'Enter'}));
     await vi.dynamicImportSettled();

@@ -28,7 +28,14 @@
 }
 .league-access h1 img { margin-right: 9px }
 .league-access h1 span { font-weight: 500 }
-.league-access label { display: block; font-size: 15px; font-weight: 700 }
+.league-access label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-weight: 700;
+}
 .league-access form input, .league-access button {
   width: 100%;
   min-height: 46px;
