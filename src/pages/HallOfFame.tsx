@@ -85,7 +85,7 @@ function RankedMatch({ entry, rank, variant, onRating }: {
     <div className="hc-match-head">
       <span className="hc-rank">{rank <= 3 && <Award size={18} aria-label={`${rank === 1 ? 'Gold' : rank === 2 ? 'Silver' : 'Bronze'} medal`}/>}<span>#{rank}</span></span>
       <time className="hc-date" dateTime={game.started_at}>{gameDate(game.started_at)}<span>{gameTime(game.started_at)}</span></time>
-      <button className="hc-rating" onClick={onRating} aria-label={`Classic score ${ratingLabel(rating.total)} out of 100. View formula for rank ${rank}`}><strong>{ratingLabel(rating.total)}</strong><small>/100</small></button>
+      <button className="hc-rating" onClick={onRating} aria-label={`Classic points ${ratingLabel(rating.total)}. View formula for rank ${rank}`}><strong>{ratingLabel(rating.total)}</strong><small>Classic points</small></button>
     </div>
     {variant === 'feature' && <div className="hc-table-rail" aria-hidden="true"><span/><span/><span/><span/><span/></div>}
     <Link className="hc-matchup" to={`/game/${game.id}`} aria-label={`${rivalry.player_a} ${displayed.a}, ${rivalry.player_b} ${displayed.b}. View game`}>
@@ -114,10 +114,10 @@ function RankedMatch({ entry, rank, variant, onRating }: {
 function RatingBreakdown({ entry, onClose }: { entry: RankedClassic; onClose: () => void }) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const id = useId();
-  return <Dialog className="hall-rating-dialog" title="Classic score" onClose={onClose} closeOnBackdrop>
+  return <Dialog className="hall-rating-dialog" title="Classic points" onClose={onClose} closeOnBackdrop>
     <div className="hall-breakdown">
       <div className="hall-receipt-summary">
-        <p className="hall-breakdown-total"><strong>{ratingLabel(entry.rating.total)}</strong><span>/ 100</span></p>
+        <p className="hall-breakdown-total"><strong>{ratingLabel(entry.rating.total)}</strong><span>Classic points</span></p>
         <p className="hall-receipt-match">{entry.rivalry.player_a} vs {entry.rivalry.player_b}<span>{gameDate(entry.game.started_at)}</span></p>
       </div>
       <div className="hall-factor-list">
@@ -140,7 +140,7 @@ function RatingBreakdown({ entry, onClose }: { entry: RankedClassic; onClose: ()
           </div>;
         })}
       </div>
-      <details className="hall-method-note"><summary>How the score works</summary><p>100 is a benchmark, not a ceiling. Gold marks bonus points above a category’s benchmark. Same formula for every rivalry. First to 10, win by 2; games must finish at their first winning score. Length stops at the final goal. Values are rounded for display; rankings use the unrounded total, then the earlier game.</p></details>
+      <details className="hall-method-note"><summary>How the score works</summary><p>The base benchmarks total 100 points. Bonuses can take a game above 100. Gold marks bonus points above a category’s benchmark. Same formula for every rivalry. First to 10, win by 2; games must finish at their first winning score. Length stops at the final goal. Values are rounded for display; rankings use the unrounded total, then the earlier game.</p></details>
     </div>
   </Dialog>;
 }

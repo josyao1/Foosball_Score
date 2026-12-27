@@ -37,7 +37,7 @@ it('shows both rosters, the selected player and honest empty records',()=>{
   const d2=within(screen.getByRole('region',{name:'Division 2 roster'}));
   expect(d1.getByText('josh')).toBeTruthy();expect(d1.getByText('You')).toBeTruthy();
   expect(d2.getByText('max')).toBeTruthy();expect(d2.getByText('Yet to play')).toBeTruthy();
-  expect(d2.getByText('0/4 beaten')).toBeTruthy();
+  expect(d2.getByText('0/4 credits')).toBeTruthy();
   expect(screen.queryByText(/Beat 4 unique Division 1 players/)).toBeNull();
   expect(screen.queryByText(/career solo games to qualify|0 cross-division games/)).toBeNull();
   expect(screen.queryByText(/NaN|Infinity/)).toBeNull();
@@ -85,7 +85,11 @@ it('updates a D2 player progress after beating Andrew without promoting the play
   try {
     render(<MemoryRouter><Divisions/></MemoryRouter>);
     const d2=within(screen.getByRole('region',{name:'Division 2 roster'}));
-    expect(d2.getByText('3/4 beaten')).toBeTruthy();
+    expect(d2.getByText('3/4 credits')).toBeTruthy();
+    fireEvent.click(d2.getByRole('button',{name:'View max’s cross-division matches'}));
+    const credits=within(screen.getByRole('region',{name:'Promotion credits'}));
+    expect(credits.getByText('✓ Earned · 3')).toBeTruthy();
+    expect(credits.getByText('andrew')).toBeTruthy();
     expect(d2.getByText('max')).toBeTruthy();
   } finally {state.games=[];}
 });
@@ -102,11 +106,11 @@ it('switches records, rates, matrix and match links together at Pacific midnight
   expect(max().textContent).toContain('1 career win vs D1');
   expect(screen.getAllByText(/career wins? vs D1/)).toHaveLength(1);
   expect(max().textContent).toContain('— against own division');
-  expect(max().textContent).toContain('0/5 beaten');
+  expect(max().textContent).toContain('0/5 credits');
   expect(screen.getByText('The first cross-division win is still to come.')).toBeTruthy();
   click('Season 0');
   expect(screen.queryByText(/career wins? vs D1/)).toBeNull();
-  expect(max().textContent).toContain('3/4 beaten');
+  expect(max().textContent).toContain('3/4 credits');
   expect(max().textContent).toContain('100% against own division');
   click('Matrix');
   click('max vs andrew · 1 win, 0 losses');
@@ -146,13 +150,13 @@ it('moves Aiden and changes the target on an open page and restores both on the 
     render(<MemoryRouter><Divisions/></MemoryRouter>);
     const roster=(n:number)=>within(screen.getByRole('region',{name:'Division '+n+' roster'}));
     expect(roster(2).getByText('aiden')).toBeTruthy();
-    expect(roster(2).getByText('3/4 beaten')).toBeTruthy();
+    expect(roster(2).getByText('3/4 credits')).toBeTruthy();
     act(()=>vi.advanceTimersByTime(1000));
     expect(roster(1).getByText('aiden')).toBeTruthy();
     expect(roster(2).queryByText('aiden')).toBeNull();
-    expect(roster(2).getByText('0/5 beaten')).toBeTruthy();
+    expect(roster(2).getByText('0/5 credits')).toBeTruthy();
     fireEvent.click(screen.getByRole('button',{name:'Season 0'}));
-    expect(roster(2).getByText('3/4 beaten')).toBeTruthy();
+    expect(roster(2).getByText('3/4 credits')).toBeTruthy();
     fireEvent.click(roster(2).getByRole('button',{name:'View aiden’s cross-division matches'}));
     expect(screen.getByRole('dialog').textContent).toContain('vs Division 1 · 10W–0L');
   } finally {state.rivalries.pop();}

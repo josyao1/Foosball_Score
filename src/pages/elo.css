@@ -7,6 +7,7 @@
 .elo-week-head { display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px; }
 .elo-week-head h2,.elo-standings h2,.game-elo-impact h2 { margin:0;font:600 24px/1.2 var(--heading-font); }
 .elo-week-head > span,.elo-standings header > span { color:var(--muted);font-size:11px; }
+.elo-mover:only-child { grid-column:1/-1; }
 .elo-movers { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:16px; }
 .elo-mover { background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:16px 18px;min-width:0; }
 .elo-mover header { display:flex;align-items:center;gap:8px;margin-bottom:8px; }.elo-mover h3 { font-size:13px;margin:0; }
@@ -125,15 +126,16 @@
 .elo-player .elo-sos { white-space:nowrap; }
 @media(max-width:1023px) { .elo-player .elo-sos { display:none; } }
 
-.elo-standings > header > .elo-modes { margin-left:auto; flex-wrap:nowrap; border-bottom:0; }
+.elo-page > .elo-modes { margin:0 0 18px;flex-wrap:nowrap; }
+.elo-page .elo-weekly-games .elo-impact-empty { margin:0;padding:0;background:none;border:none;text-align:left;color:var(--muted);font-size:13px; }
 .elo-standings > header { align-items:center; }
 @container elo (max-width:600px) {
  .elo-standings > header { flex-direction:column;align-items:stretch;text-align:left;gap:10px;padding:12px; }
  .elo-standings > header h2 { font-size:20px; }
- .elo-standings > header > .elo-modes { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin:0;padding:2px;border-radius:7px;background:color-mix(in srgb,var(--text) 7%,var(--panel)); }
- .elo-standings > header .elo-modes button { padding:4px 6px;min-height:30px;border:0;border-radius:5px;font-size:11px; }
- .elo-standings > header .elo-modes button[aria-pressed=true] { background:var(--text);color:var(--panel); }
- .elo-standings > header .elo-mode-prefix { display:none; }
+ .elo-page > .elo-modes { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin-bottom:14px;padding:2px;border-radius:7px;background:color-mix(in srgb,var(--text) 7%,var(--panel)); }
+ .elo-page > .elo-modes button { padding:6px;min-height:44px;border:0;border-radius:5px;font-size:13px; }
+ .elo-page > .elo-modes button[aria-pressed=true] { background:var(--text);color:var(--panel); }
+ .elo-page .elo-modes .elo-mode-prefix { display:none; }
 }
 
 .elo-standings tbody tr { cursor:pointer; }

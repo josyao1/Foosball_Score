@@ -99,7 +99,7 @@ it('filters actual results and highlights the selected player without changing r
   expect(within(list).getAllByRole('listitem').map(li=>li.querySelector('.leader-player-name')?.textContent)).toEqual(['Brooks','JoshYou']);
   expect(screen.getByText('Your position: #2 · 3')).toBeTruthy();
   fireEvent.change(screen.getByRole('combobox',{name:'Leaderboard period'}),{target:{value:'week'}});
-  expect(within(list).getAllByRole('listitem')).toHaveLength(2);
+  expect(within(list).getAllByRole('listitem')).toHaveLength(1);
   expect(screen.getByText('Your position: #1 · 3')).toBeTruthy();
   expect(screen.getByRole('heading',{name:'Total goals'})).toBeTruthy();
 });
@@ -109,7 +109,9 @@ it('handles unknown filter values and an empty period without fake leaders',()=>
   open('?period=bad&group=bad&metric=bad');
   expect((screen.getByRole('combobox',{name:'Leaderboard period'}) as HTMLSelectElement).value).toBe('week');
   expect(screen.getByRole('link',{name:'Goals'}).getAttribute('aria-current')).toBe('page');
-  expect(screen.getAllByText('No entries yet')).toHaveLength(6);
+  expect(screen.getByText('No goals yet this week.')).toBeTruthy();
+  expect(screen.queryByText('#1')).toBeNull();
+  expect(screen.getByRole('link',{name:'See all-time leaders'}).getAttribute('href')).toContain('period=all');
 });
 
 it('defaults to this week and all league, preserving an explicit division through category and detail navigation',()=>{
@@ -157,18 +159,16 @@ it('includes a newly finished game immediately without waiting for the time-wind
 });
 
 
-it('shows your zero total and tied rank on the card and full board',()=>{
+it('leaves zero entries unranked on partially populated cards and full boards',()=>{
   const now=Date.parse('2026-11-30T20:00:00Z');vi.spyOn(Date,'now').mockReturnValue(now);
   fixtures.games=[{id:'g',rivalry_id:'r',revision:1,started_at:new Date(now-1000).toISOString(),ended_at:new Date(now).toISOString(),goals:[{id:'goal',actor_side:'a',rung:'goalie',flags:[],elapsed_ms:1000,occurred_at:new Date(now).toISOString()}]}];
   selectProfile('brooks');open();
   const card=screen.getByRole('link',{name:'View goalie goals rankings'});
-  expect(card.querySelector('footer')?.textContent).toBe('You#2· 0');
+  expect(card.querySelector('footer')?.textContent).toContain('No entry');
   fireEvent.click(card);
-  expect(screen.getByText('Your position: #2 · 0')).toBeTruthy();
-  const personal=screen.getAllByRole('listitem')[1];
-  expect(personal.querySelector('.leader-rank')?.textContent).toBe('#2');
-  expect(personal.querySelector('.leader-player-name')?.textContent).toBe('BrooksYou');
-  expect(personal.querySelector('strong')?.textContent).toBe('0');
+  expect(screen.getByText('You have no entries for this stat in this period.')).toBeTruthy();
+  expect(screen.getAllByRole('listitem')).toHaveLength(1);
+  expect(screen.queryByText('#2')).toBeNull();
 });
 
 it('shows fourth and fifth below the podium and only repeats your position when outside the top five',()=>{

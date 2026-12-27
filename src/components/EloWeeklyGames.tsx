@@ -44,7 +44,7 @@ export function EloWeeklyGames({impacts,weekStart}:{impacts:readonly EloGame[];w
     element.scrollTo({left:offset(element,next),behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   };
   return <section className="elo-weekly-games" aria-label="Biggest swings this week">
-    <h2>Biggest swings this week</h2>
+    {games.length>0 && <h2>Biggest swings this week</h2>}
     {games.length?<div className="elo-impact-carousel"><ol ref={list} id={listId} className="elo-impact-grid" aria-label="Biggest rating swings" tabIndex={carousel?0:undefined} onKeyDown={event=>{
       if(!carousel||event.target!==event.currentTarget)return;
       const next=event.key==='ArrowRight'?index+1:event.key==='ArrowLeft'?index-1:event.key==='Home'?0:event.key==='End'?games.length-1:null;

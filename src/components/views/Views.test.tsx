@@ -46,7 +46,7 @@ it('maps repeat D2 wins to one promotion credit and the full matrix record',({on
   onTestFinished(()=>{store.games=original;vi.useRealTimers();});
   store.games=[...original,...Array.from({length:9},(_,i)=>({...original[0],id:'earlier-'+i,ended_at:'2026-11-01T18:00:00Z'}))];
   render(<MemoryRouter><Divisions standalone/></MemoryRouter>);
-  expect(screen.getByText('1/4 beaten')).toBeTruthy();
+  expect(screen.getByText('1/4 credits')).toBeTruthy();
   click('Matrix');
   expect(screen.getByText('Latest upset').closest('a')?.getAttribute('href')).toBe('/game/g');
   expect(screen.getByRole('button',{name:/Drew vs Josh/}).textContent).toBe('10–0');

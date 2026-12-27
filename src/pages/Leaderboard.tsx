@@ -108,14 +108,16 @@ export function Leaderboard() {
       previousMetric.current=null;
     }
   },[metric]);
-  const href=(nextGroup:LeaderGroup, nextMetric?:string)=>{
-    const query=new URLSearchParams({group:nextGroup,period});
+  const href=(nextGroup:LeaderGroup, nextMetric?:string, target:BoardPeriod=period)=>{
+    const query=new URLSearchParams({group:nextGroup,period:target});
     if(explicitDivision==='all'||explicitDivision==='d1'||explicitDivision==='d2')query.set('division',explicitDivision);
     if(nextMetric)query.set('metric',nextMetric);
     return `/leaderboard?${query}`;
   };
   const Icon=icons[group];
-  const rows=metric ? boards[metric.id] : [];
+  const metrics=LEADER_METRICS.filter(m=>m.group===group);
+  const featured=metrics.find(m=>boards[m.id].some(row=>row.value>0));
+  const rows=metric ? boards[metric.id].filter(row=>row.value>0) : [];
   const mine=rows.find(row=>matchesProfile(row.player,profile));
   if (showDivisions) return <Navigate to="/divisions" replace/>;
   return <section className="leader-page">
@@ -139,7 +141,7 @@ export function Leaderboard() {
       <header className="leader-detail-heading"><Icon size={22} aria-hidden="true"/><h2 ref={heading} tabIndex={-1}>{metric.label}</h2></header>
       <details className="leader-rule" key={metric.id}><summary>How it’s counted</summary>{metric.note}</details>
       {profile && <p className="leader-standing">{mine?`Your position: #${mine.rank} · ${leaderValue(metric.id,mine.value)}`:selectedPlayer && qualified && !qualified.has(selectedPlayer.id)?'Play 10 singles games to qualify.':selectedPlayer && division!=='all' && playerDivision(selectedPlayer,asOf)!==division?'Your profile is in the other division.':'You have no entries for this stat in this period.'}</p>}
-      {!rows.some(row=>row.value>0) && <p className="leader-empty">No {metric.label.toLowerCase()} recorded in this period yet.</p>}
+      {!rows.length && <p className="leader-empty">No {metric.label.toLowerCase()} recorded in this period yet.</p>}
       {rows.length > 0 && <ol className="leader-ranking">
         {rows.map(row=><li key={row.player.id} className={matchesProfile(row.player,profile)?'is-mine':''} style={tint(row)} value={row.rank}>
           <span className="leader-rank">#{row.rank}</span>
@@ -148,32 +150,45 @@ export function Leaderboard() {
           <strong>{leaderValue(metric.id,row.value)}</strong>
         </li>)}
       </ol>}
-    </section> : <div ref={grid} className="leader-grid">
-      {LEADER_METRICS.filter(m=>m.group===group).map(m=>{
-        const standings=boards[m.id],ranking=standings.filter(row=>row.value>0),top=ranking[0],personal=standings.find(row=>matchesProfile(row.player,profile));
+    </section> : <>
+      {!featured && <section className="leader-quiet">
+        <div className="leader-rod" aria-hidden="true">{[0,1,2,3,4].map(i=><i key={i}/>)}<span/>{[5,6,7,8,9].map(i=><i key={i}/>)}</div>
+        <strong>{group==='Goals' && period==='week' ? 'Who’s on the board first?' : 'No entries yet'}</strong>
+        <p>{group==='Goals' && period==='week' ? 'No goals yet this week.' : 'No results for this selection.'}</p>
+        {period!=='all' && <Link to={href(group,undefined,'all')}>See all-time leaders <ArrowUpRight size={16} aria-hidden="true"/></Link>}
+      </section>}
+      <div ref={grid} className="leader-grid">
+      {metrics.map(m=>{
+        const ranking=boards[m.id].filter(row=>row.value>0),top=ranking[0],personal=ranking.find(row=>matchesProfile(row.player,profile));
         const leaders=ranking.filter(row=>row.rank===1),joint=leaders.length>1;
         const nextPlaces=ranking.filter(row=>row.rank===4 || row.rank===5);
-        const showPersonal=personal && (personal.rank>5 || personal.value===0);
+        const showPersonal=personal && personal.rank>5;
         const inScope=profile && (!selectedPlayer || division==='all' || (qualified?.has(selectedPlayer.id)&&playerDivision(selectedPlayer,asOf)===division));
-        return <Link className="leader-card-link" key={m.id} data-metric={m.id} to={href(group,m.id)} aria-label={`View ${m.label.toLowerCase()} rankings`}>
+        return <Link className={'leader-card-link '+(!top?'is-empty':m===featured?'is-featured':'is-summary')} key={m.id} data-metric={m.id} to={href(group,m.id)} aria-label={`View ${m.label.toLowerCase()} rankings`}>
           <article className={`leader-card${joint?' leader-card-shared':''}`} style={top?tint(top):undefined}>
             {joint && <div className="leader-shared-colors" aria-hidden="true">{leaders.map(row=><span key={row.player.id} style={tint(row)}/>)}</div>}
             <header><h2>{m.label}</h2><ArrowUpRight size={17} aria-hidden="true"/></header>
-            {top ? <StatPodium compact entries={ranking.map(row=>({
+            {top && m!==featured && <div className="leader-summary">
+              {!joint && <PlayerJersey name={top.player.name} appearance={playerAppearance(top.player)} decorative/>}
+              <span>{joint ? leaders.length+' tied' : top.player.name}</span>
+              <strong>{leaderValue(m.id,top.value)}</strong>
+              {personal && <small>You #{personal.rank}{personal.rank>1 && ' · '+leaderValue(m.id,personal.value)}</small>}
+            </div>}
+            {top && <StatPodium compact entries={ranking.map(row=>({
               id:row.player.id,name:row.player.name,rank:row.rank,value:leaderValue(m.id,row.value),
               portrait:<PlayerJersey name={row.player.name} appearance={playerAppearance(row.player)} decorative/>
-            }))}/> : <div className="leader-card-empty"><Icon size={26} aria-hidden="true"/><p>No entries yet</p></div>}
+            }))}/>}
             {nextPlaces.length > 0 && <ol className="leader-next-places" aria-label="Fourth and fifth places">{nextPlaces.map(row => <li key={row.player.id} value={row.rank} className={matchesProfile(row.player,profile)?'is-mine':undefined} style={tint(row)}>
               <span className="leader-next-rank">{row.rank}</span>
               <PlayerJersey name={row.player.name} appearance={playerAppearance(row.player)} decorative />
               <span className="leader-next-name">{row.player.name}{matchesProfile(row.player,profile) && <small>You</small>}</span>
               <strong>{leaderValue(m.id,row.value)}</strong>
             </li>)}</ol>}
-            {inScope && (showPersonal || !personal) && <footer className={personal?'is-mine':undefined} style={personal?tint(personal):undefined}>{personal ? <><span>You</span><b>#{personal.rank}</b><span>· {leaderValue(m.id,personal.value)}</span></> : <span>No entry for you yet</span>}<ArrowUpRight size={14} aria-hidden="true"/></footer>}
+            {top && inScope && (showPersonal || !personal) && <footer className={personal?'is-mine':undefined} style={personal?tint(personal):undefined}>{personal ? <><span>You</span><b>#{personal.rank}</b><span>· {leaderValue(m.id,personal.value)}</span></> : <span>No entry for you yet</span>}<ArrowUpRight size={14} aria-hidden="true"/></footer>}
 
           </article>
         </Link>;
       })}
-    </div>}
+    </div></>}
   </section>;
 }

@@ -52,11 +52,12 @@ it('shows each participant’s before and after rating for a finished team game'
  expect(region.getAllByRole('link')).toHaveLength(4);
 });
 it('refreshes weekly changes at the next Pacific Monday without resetting Elo',()=>{
+ fixture.games.push(...previousTeamGames(8));
  render(<MemoryRouter><Elo/></MemoryRouter>);
- expect(screen.getByText('Climbing')).toBeTruthy();
+ expect(screen.getByRole('navigation',{name:'Elo game format'}).compareDocumentPosition(screen.getByText('Climbing')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
  act(()=>{vi.setSystemTime(new Date('2026-12-07T08:00:00Z'));vi.advanceTimersByTime(60000);});
- expect(screen.getByText('No gains this week.')).toBeTruthy();
- expect(screen.getByText('No drops this week.')).toBeTruthy();
+ expect(screen.queryByText('This week’s movers')).toBeNull();
+ expect(screen.getByText('No rating-changing games this week.')).toBeTruthy();
  expect(within(screen.getByRole('table')).queryByText(/provisional/)).toBeNull();
 });
 it('shows an empty league safely and ignores unknown mode parameters',()=>{
@@ -167,7 +168,7 @@ it('qualifies a player at ten completed games across formats',()=>{
  const page=render(<MemoryRouter><Elo/></MemoryRouter>);
  const table=within(screen.getByRole('table'));
  expect(table.queryByRole('button',{name:/josh/i})).toBeNull();
- expect(screen.getByText('No gains this week.')).toBeTruthy();
+ expect(screen.queryByText('Climbing')).toBeNull();
  fixture.games=[...fixture.games,{...fixture.games[1],id:'tenth'}];
  page.rerender(<MemoryRouter><Elo/></MemoryRouter>);
  for(const mode of ['Solo · 1v1','Team','All games']){
@@ -198,6 +199,9 @@ it('tracks the nearest Elo change by mouse, captured touch and keyboard from a r
 });
 
 it('shows one weekly Elo caption and updates it on Sunday',()=>{
+ fixture.games.push(...previousTeamGames(8));
+ for (const day of [19,20]) fixture.games.push({...fixture.games[0],id:'solo-'+day,
+   started_at:'2026-12-'+day+'T08:00:00Z',ended_at:'2026-12-'+day+'T08:00:10Z'});
  vi.setSystemTime(new Date('2026-12-20T07:59:30Z'));
  render(<MemoryRouter><Elo/></MemoryRouter>);
  expect(screen.getByText('Since Monday · Pacific time')).toBeTruthy();

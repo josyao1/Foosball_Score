@@ -5,7 +5,8 @@ import { useGameColor } from '../lib/GameColors';
 import { goalPlayer, sidePlayers } from '../lib/participants';
 import { assignGoalPlayer } from '../lib/goalAssignment';
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { CornerUpRight, Zap, Undo2, Check } from "lucide-react";
+import { Rod, Shot } from "./ScoringArt";
+import { Check } from "lucide-react";
 import { Dialog } from "./Dialog";
 import { clock } from "../lib/stats";
 import { RUNGS, otherSide, playerName } from "../lib/types";
@@ -157,7 +158,7 @@ export function GoalDialog({
             </div>
             <span>Rung</span>
             <SegmentedSwitch label="Rung" disabled={pending} options={RUNGS} value={draft.rung}
-              render={r => r[0].toUpperCase() + r.slice(1)}
+              render={r => <><Rod rung={r}/>{r[0].toUpperCase() + r.slice(1)}</>}
               change={rung => {
                 const changed = {...draft, rung};
                 setDraft(actorId ? assignGoalPlayer(changed, rivalry, draft.actor_side, actorId) : changed);
@@ -175,20 +176,17 @@ export function GoalDialog({
               {
                 flag: "dunk",
                 label: "Dunk",
-                Icon: Zap,
               },
               {
                 flag: "bank",
                 label: "Bank shot",
-                Icon: CornerUpRight,
               },
               {
                 flag: "own_goal",
                 label: "Own goal",
-                Icon: Undo2,
               },
             ] as const
-          ).map(({ flag, label, Icon }) => (
+          ).map(({ flag, label }) => (
             <button
               type="button"
               disabled={pending}
@@ -200,7 +198,8 @@ export function GoalDialog({
               onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") restartAutoSave(); }}
               onClick={() => toggle(flag)}
             >
-              {draft.flags.includes(flag) ? <Check size={18} /> : <Icon size={18} />}
+              <Shot flag={flag}/>
+              {draft.flags.includes(flag) && <Check className="shot-selected" aria-hidden="true" size={14}/>}
               <strong>{label}</strong>
             </button>
           ))}

@@ -244,7 +244,7 @@ export function Players() {
   return <section ref={pageRef} className="players-page">
     <header className="players-heading"><div><h1>Players</h1></div><button className="button primary" onClick={()=>setCreating(true)}><Plus size={18}/>New player</button></header>
     {visible.length ? (
-      <PlayerCarousel entries={visible.map(p=>({id:p.key,content:passport(p)}))}/>
+      <PlayerCarousel entries={visible.map(p=>({id:p.key,name:p.name,out:availabilityFor(p)?.status==="out",content:passport(p)}))}/>
     ) : <div className="empty-state"><Users size={30}/><h2>No players yet</h2><p>Add a player to get started.</p></div>}
     {creating && <NewPlayer onClose={()=>setCreating(false)}/>}
   </section>;

@@ -29,8 +29,8 @@ it('ranks posters, uses real momentum, and keeps replay, details and formula act
   const paths = container.querySelectorAll('.hall-trace');
   expect(paths[0].getAttribute('d')).not.toBe(paths[1].getAttribute('d'));
   expect(container.querySelector('a a, a button, button a')).toBeNull();
-  fireEvent.click(within(posters[0]).getByRole('button', { name: /Classic score/ }));
-  const dialog = screen.getByRole('dialog', { name: 'Classic score' });
+  fireEvent.click(within(posters[0]).getByRole('button', { name: /Classic points/ }));
+  const dialog = screen.getByRole('dialog', { name: 'Classic points' });
   expect(within(dialog).getByText('Competitive drama')).toBeTruthy();
   const comeback=within(dialog).getByRole('button',{name:/Competitive drama/});
   expect(comeback.getAttribute('aria-expanded')).toBe('false');
@@ -131,7 +131,7 @@ it('shows only twenty posters and reranks for the selected player', () => {
 it('dismisses the rating on an outside tap, but keeps inside clicks and drags open', () => {
   fixture.games = [game('g', 'aaaaaaaaaa')];
   render(<MemoryRouter><HallOfFame/></MemoryRouter>);
-  fireEvent.click(screen.getByRole('button', { name: /Classic score/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Classic points/ }));
   const dialog = screen.getByRole('dialog');
   vi.spyOn(dialog, 'getBoundingClientRect').mockReturnValue({ left: 100, top: 100, right: 500, bottom: 700 } as DOMRect);
   const down = (x: number, y: number) => fireEvent(dialog, new MouseEvent('pointerdown', { bubbles: true, clientX: x, clientY: y }));
@@ -175,7 +175,7 @@ it('caps player rankings at twenty and resets rating details when changing filte
   fireEvent.change(screen.getByLabelText('Player'), {target:{value:'josh'}});
   expect(screen.getAllByRole('article')).toHaveLength(20);
   expect(screen.getByText(/Top 20 of 22/)).toBeTruthy();
-  fireEvent.click(screen.getAllByRole('button',{name:/Classic score/})[0]);
+  fireEvent.click(screen.getAllByRole('button',{name:/Classic points/})[0]);
   expect(screen.getByRole('dialog')).toBeTruthy();
   fireEvent.change(screen.getByLabelText('Player'), {target:{value:'alex'}});
   expect(screen.queryByRole('dialog')).toBeNull();

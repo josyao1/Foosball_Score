@@ -11,8 +11,11 @@ html[data-design] .live-layout-pad .rung-button {
 }
 html[data-design] .live-layout-pad .rung-button > .rung-label { flex: 0 1 auto; padding: 0; font-size: 13px; line-height: 1.2; width: 100%; overflow-wrap: anywhere; }
 html[data-design] .live-layout-pad .rung-button > b { display: none; }
-html[data-design] .live-layout-pad .rung-illustration { width: 42px; padding: 0; justify-content: center; gap: 3px; }
-html[data-design] .live-layout-pad .rung-illustration i { width: 5px; height: 13px; }
+html[data-design] .live-layout-pad .rung-illustration { width: min(100%,64px); padding: 0; justify-content: center; gap: 3px; }
+@media(max-width:700px) {
+  html[data-design] .live-layout-pad .rung-button .rung-illustration { width:min(100%,52px); }
+  html[data-design] .live-layout-pad .rung-button.has-assignee { padding-block:5px; gap:4px; }
+}
 .live-layout-pad .rung-assignee { font-size: 12px; margin-top: 4px; }
 .live-layout-table .team-position-row { border-top: 0; }
 .live-layout-table .live-layout-pad { grid-template-columns: repeat(4, minmax(0, 1fr)); }

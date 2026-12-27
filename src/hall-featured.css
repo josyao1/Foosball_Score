@@ -180,3 +180,9 @@
   .hc-gallery .hc-row:has(.hc-chart-open) { grid-template-areas:"rank matchup rating" "highlight highlight highlight" "chart chart chart" "date date actions"; }
   .hc-gallery .hc-row:has(.hc-chart-open) .hc-date { white-space:nowrap; }
 }
+
+.hc-gallery .hc-rating { display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px; }
+.hc-gallery .hc-rating small { display:block;font-size:11px;line-height:1.2;white-space:nowrap; }
+@container classics (max-width:739px) {
+  .hc-gallery .hc-row .hc-rating small { display:block;white-space:normal;max-width:48px;text-align:right; }
+}

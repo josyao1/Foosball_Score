@@ -35,11 +35,11 @@ it('the shared-cloud Elo page renders frozen league baselines, not 1500 or demo 
  expect(screen.getByText(/Historical calibration/)).toBeTruthy();
  expect(table.getByText(ELO_CALIBRATION.modes.all.rows[andrew.id].rating.toFixed(1))).toBeTruthy();
  expect(table.getByText(ELO_CALIBRATION.modes.all.rows[byName('brooks').id].rating.toFixed(1))).toBeTruthy();
- fireEvent.click(table.getByRole('button',{name:'Solo · 1v1'}));
+ fireEvent.click(screen.getByRole('button',{name:'Solo · 1v1'}));
  expect(table.getByText(ELO_CALIBRATION.modes.solo.rows[andrew.id].rating.toFixed(1))).toBeTruthy();
  expect(table.getByText(ELO_CALIBRATION.modes.solo.rows[byName('brooks').id].rating.toFixed(1))).toBeTruthy();
  expect(screen.getByText(/Earlier ratings are frozen at the cutover/)).toBeTruthy();
- expect(screen.getByText('No gains this week.')).toBeTruthy();
+ expect(screen.queryByText('Climbing')).toBeNull();
 });
 
 it('the game card and Compare stakes use the same actual post-cutover Elo movement',()=>{

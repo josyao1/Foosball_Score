@@ -33,7 +33,18 @@ html[data-design] .leader-card :is(h2,h3) { font-family:'DM Sans',sans-serif; }
 .leader-card footer { display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:auto;padding:8px 12px;border-top:1px solid var(--line);font-size:12px;min-height:44px;color:var(--muted); }
 .leader-card footer svg { margin-left:auto;flex-shrink:0; }
 .leader-card footer.is-mine { background:color-mix(in srgb,var(--leader-color) 6%,var(--panel));color:var(--text); }
-.leader-card-empty { min-height:142px;display:grid;align-content:center;justify-items:center;color:var(--muted);padding:16px;text-align:center; }
+.leader-quiet { padding:24px 12px 12px;text-align:center;color:var(--text); }
+.leader-quiet strong { font:650 23px/1.25 var(--heading-font); }
+.leader-quiet p { margin:6px 0 0;color:var(--muted);font-size:14px; }
+.leader-quiet a { display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:700;font-size:14px; }
+.leader-rod { position:relative;display:flex;align-items:center;gap:3px;width:min(232px,95%);margin:0 auto 20px; }
+.leader-rod::before { content:"";position:absolute;inset-inline:-6px;height:6px;border-radius:4px;background:linear-gradient(#84674a,#ecd8b7,#816445); }
+.leader-rod i { width:12px;height:24px;background:#664531;border-radius:4px;box-shadow:inset 2px 1px 2px #fff4,0 1px 2px #50392142;position:relative; }
+.leader-rod span { margin:auto;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff3bb,#ecaa36 64%,#a35715);position:relative; }
+.leader-rod span ~ i { background:#f7e2b9;border:1px solid #a47e54; }
+.leader-summary { display:none; }
+.leader-card-link.is-empty .leader-card { border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--muted); }
+.leader-card-link.is-empty header { align-items:center;min-height:46px;padding:8px; }
 .leader-card-link:hover .leader-card { border-color:var(--text); }
 .leader-card-link:focus-visible,.leader-page a:focus-visible,.leader-filter:focus-visible { outline:2px solid var(--text);outline-offset:4px; }
 .leader-rule { margin-top:4px; font-size:13px;color:var(--muted);line-height:1.65;max-width:720px; }
@@ -59,7 +70,7 @@ html[data-design] .leader-card :is(h2,h3) { font-family:'DM Sans',sans-serif; }
 .nav-leaders-short { display:none; }
 @media(max-width:700px) {
   .leader-heading { gap:0 16px;margin-bottom:16px; }
-  .leader-grid { --leader-columns:2;gap:12px; }
+  .leader-grid { --leader-columns:1;gap:12px; }
   .leader-groups { gap:16px;justify-content:space-between; }
   .leader-groups a { font-size:13px;gap:5px; }
   .leader-card > header { padding:10px 8px 0; }
@@ -109,4 +120,21 @@ html[data-design] .leader-card :is(h2,h3) { font-family:'DM Sans',sans-serif; }
   .leader-next-places .player-jersey { width:15px; height:18px; }
   .leader-next-places strong { font-size:10px; }
   .leader-next-name small { display:block; margin-left:0; font-size:8px; }
+}
+
+@media(max-width:700px) {
+  .leader-grid { gap:8px; }
+  .leader-card-link.is-summary .leader-card > :not(header,.leader-summary) { display:none; }
+  .leader-card-link.is-summary .leader-card { border-top:1px solid var(--line);border-left:3px solid var(--leader-color);padding:9px 12px; }
+  .leader-card-link.is-summary header { padding:0 0 3px;align-items:center; }
+  .leader-card-link.is-summary h2 { font-size:12px;color:var(--muted); }
+  .leader-summary { display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px; }
+  .leader-summary .player-jersey { width:24px;height:26px; }
+  .leader-summary > span { overflow-wrap:anywhere;font-weight:650; }
+  .leader-summary > strong { font:700 19px var(--heading-font);margin-right:auto; }
+  .leader-summary small { font-size:12px;color:var(--muted); }
+  .leader-card-link.is-featured .leader-next-places li, .leader-card-link.is-featured footer { font-size:13px;min-height:34px; }
+  .leader-card-link.is-featured .leader-next-name small { font-size:11px; }
+  .leader-card-link.is-featured .stat-podium-person, .leader-card-link.is-featured .stat-podium-rank { font-size:12px; }
+  .leader-card-link.is-featured .stat-podium-step strong { font-size:20px; }
 }

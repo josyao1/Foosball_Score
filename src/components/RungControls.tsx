@@ -4,7 +4,7 @@ import {defaultLineup,sidePlayers} from '../lib/participants';
 import {RUNGS,playerName} from '../lib/types';
 import type {Lineup,Rivalry,Rung,Side} from '../lib/types';
 import './rung-controls.css';
-function Rod({rung}:{rung:Rung}){return <span className="rung-illustration" aria-hidden="true">{Array.from({length:rung==='defender'?2:rung==='middle'?5:3},(_,i)=><i key={i}/>)}</span>}
+import { Rod } from './ScoringArt';
 type RungProps = {
   rivalry: Rivalry;
   lineup?: Lineup | null;

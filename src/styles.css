@@ -980,22 +980,7 @@ nav a {
   position: relative;
   padding: 0 3px;
 }
-.rung-illustration:before {
-  content: "";
-  height: 2px;
-  position: absolute;
-  left: 0;
-  right: 0;
-  background: currentColor;
-  opacity: 0.5;
-}
-.rung-illustration i {
-  width: 7px;
-  height: 15px;
-  border-radius: 3px;
-  background: currentColor;
-  z-index: 1;
-}
+.rung-illustration svg { display:block; width:100%; height:auto; pointer-events:none; }
 .scoring-actions {
   display: flex;
   justify-content: space-between;
@@ -1944,13 +1929,6 @@ input::placeholder {
     padding: 0;
     justify-content: flex-start;
   }
-  .rung-illustration i {
-    width: 6px;
-    height: 13px;
-  }
-  .rung-illustration:before {
-    right: 5px;
-  }
   .rung-button > span:nth-child(2) {
     font-size: 12px;
     flex-basis: 100%;
@@ -2355,9 +2333,11 @@ html[data-design] .goal-sides button[aria-pressed=true] {
 .goal-rung-summary::first-letter { text-transform: uppercase; }
 .goal-dialog .flag-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-block: 12px; }
 html[data-design] .goal-dialog .flag-option {
-  min-height: 54px;
+  position: relative;
+  flex-direction: column;
+  min-height: 68px;
   min-width: 0;
-  padding: 8px 4px;
+  padding: 6px 3px;
   gap: 5px;
   justify-content: center;
   text-align: center;
@@ -2372,9 +2352,10 @@ html[data-design] .goal-dialog .flag-option[aria-pressed="true"] {
 }
 .goal-dialog .flag-option svg { flex-shrink: 0; color: inherit; }
 .goal-dialog .flag-option strong { font-size: 13px; }
-@media (max-width: 380px) {
-  .goal-dialog .flag-option { flex-direction: column; }
-}
+.goal-dialog .shot-art { width:min(68px,80%);height:34px; }
+.goal-dialog .shot-selected { position:absolute;right:3px;top:3px; }
+.goal-dialog .segmented-switch[aria-label="Rung"] button { display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px; }
+.goal-dialog .segmented-switch .rung-illustration { width:min(100%,54px);padding:0; }
 
 .goal-save-button { position: relative; overflow: hidden; }
 .goal-countdown-track { position: absolute; inset: auto 8px 2px; height: 3px; pointer-events: none; }

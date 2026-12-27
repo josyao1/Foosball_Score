@@ -5,7 +5,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { PlayerCarousel } from "./PlayerCarousel";
 
 
-const players = ["one","two","three"].map(id=>({id,content:<a href={`/player/${id}`}>{id}</a>}));
+const players = ["one","two","three"].map(id=>({id,name:id,content:<a href={`/player/${id}`}>{id}</a>}));
 let reducedMotion = false;
 let narrow = true;
 
@@ -41,7 +41,7 @@ afterEach(() => {
 
 it("moves between native scroll targets and updates accessible position and end controls", () => {
   const { list, scrollTo } = mount();
-  expect(screen.getByText("Swipe left or right")).toBeTruthy();
+  expect(screen.getByRole("button",{name:"Find player"})).toBeTruthy();
   expect(screen.getByRole("region", { name: "Player passports" }).firstElementChild?.className).toBe("player-carousel-controls");
   const previous = screen.getByRole("button", { name: "Previous player" }) as HTMLButtonElement;
   const next = screen.getByRole("button", { name: "Next player" }) as HTMLButtonElement;
@@ -104,4 +104,26 @@ it("tracks a partial swipe and lets the soccer-ball control select a passport", 
   fireEvent.change(screen.getByRole("slider", {name:"Player position"}), {target:{value:"2"}});
   expect(scrollTo).toHaveBeenCalledWith({left:640, behavior:"smooth"});
   expect(screen.getByRole("status").textContent).toContain("3 / 3");
+});
+
+it("finds a jersey by name and jumps to that passport",async()=>{
+  const prototype=HTMLDialogElement.prototype;
+  const originals=Object.getOwnPropertyDescriptors(prototype);
+  Object.defineProperty(prototype,"showModal",{configurable:true,value:function(this:HTMLDialogElement){this.open=true;}});
+  Object.defineProperty(prototype,"close",{configurable:true,value:function(this:HTMLDialogElement){this.open=false;}});
+  try {
+    const {scrollTo}=mount();
+    fireEvent.click(screen.getByRole("button",{name:"Find player"}));
+    const input=screen.getByRole("searchbox");
+    fireEvent.change(input,{target:{value:"THR"}});
+    expect(screen.queryByRole("button",{name:"one"})).toBeNull();
+    fireEvent.click(screen.getByRole("button",{name:"three"}));
+    await vi.waitFor(()=>expect(scrollTo).toHaveBeenCalledWith({left:640,behavior:"instant"}));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  } finally {
+    for(const key of ["showModal","close"] as const) {
+      if(originals[key])Object.defineProperty(prototype,key,originals[key]);
+      else Reflect.deleteProperty(prototype,key);
+    }
+  }
 });
