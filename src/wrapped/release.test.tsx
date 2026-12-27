@@ -12,8 +12,14 @@ async function open(date:string,path='/wrapped.html?id=max'){
   history.replaceState(null,'',path);
   document.body.innerHTML='<div id="root"></div>';
   await act(async()=>{await import('./main');await vi.dynamicImportSettled();});
+  expect(load).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText('League password'),{target:{value:'foos'}});
+  await act(async()=>{
+    fireEvent.click(screen.getByRole('button',{name:'Enter'}));
+    await vi.dynamicImportSettled();
+  });
 }
-afterEach(()=>{sessionStorage.clear();vi.unstubAllEnvs();vi.restoreAllMocks();load.mockReset();vi.resetModules();});
+afterEach(()=>{localStorage.clear();sessionStorage.clear();vi.unstubAllEnvs();vi.restoreAllMocks();load.mockReset();vi.resetModules();});
 
 it('keeps direct bookmarks closed before the reset without loading the league',async()=>{
   await open('2027-01-01T07:59:59Z');

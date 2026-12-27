@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router-dom";
 import { retireRecordPreview } from "./lib/retirePreview";
 import { App } from "./App";
 import { StoreProvider } from "./lib/store";
+import { withLeagueAccess } from "./components/LeagueAccess";
 import "./styles.css";
 import "./game-scoreboards.css";
 import "./designs.css";
@@ -12,7 +13,8 @@ import "./live-scoring.css";
 import "./scroll-behavior.css";
 import "./mobile.css";
 retireRecordPreview();
-createRoot(document.getElementById("root")!).render(
+const root = createRoot(document.getElementById("root")!);
+withLeagueAccess(root, () => root.render(
   <StrictMode>
     <BrowserRouter>
       <StoreProvider>
@@ -20,4 +22,4 @@ createRoot(document.getElementById("root")!).render(
       </StoreProvider>
     </BrowserRouter>
   </StrictMode>,
-);
+));

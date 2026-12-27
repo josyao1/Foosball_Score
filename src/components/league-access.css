@@ -1,0 +1,59 @@
+.league-access {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 20px;
+  color: #573a2b;
+  background: radial-gradient(#80532812 1px, transparent 1px) center / 10px 10px #f5e9d6;
+  font: 500 16px/1.4 "DM Sans", Arial, sans-serif;
+}
+.league-access form {
+  width: min(100%, 360px);
+  padding: 28px clamp(20px, 6vw, 32px) 23px;
+  background: #fff7e9;
+  border: 1px solid #c8aa8a;
+  border-radius: 14px;
+  box-shadow: 0 4px #e3cfb4, 0 12px 26px #573a2b10;
+}
+.league-access form h1 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 32px/1 "DM Sans", Arial, sans-serif;
+  letter-spacing: -.065em;
+  padding-bottom: 22px;
+  margin: 0 0 20px;
+  border-bottom: 1px dashed #c8aa8a;
+}
+.league-access h1 img { margin-right: 9px }
+.league-access h1 span { font-weight: 500 }
+.league-access label { display: block; font-size: 15px; font-weight: 700 }
+.league-access form input, .league-access button {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font: inherit;
+}
+.league-access form input {
+  margin: 6px 0 14px;
+  border: 1px solid #bb9876;
+  background: #fffdf7;
+  color: inherit;
+  cursor: text;
+}
+.league-access button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  background: #573a2b;
+  color: #fff7e9;
+  border: 0;
+}
+.league-access button:hover { background: #412a1e }
+.league-access :focus-visible { outline: 2px solid #573a2b; outline-offset: 2px }
+.league-access p { margin: 14px 0 0; font-size: 14px; text-align: center; color: #765747 }
+.league-access input[aria-invalid="true"] ~ p { color: #a33423 }

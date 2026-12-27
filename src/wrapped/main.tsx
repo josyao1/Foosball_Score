@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Crown, RotateCcw } from 'lucide-react';
 import { PlayerAppearanceContext } from '../lib/PlayerAppearanceContext';
 import { PlayerJersey } from '../components/PlayerJersey';
+import { withLeagueAccess } from '../components/LeagueAccess';
 import { playerAppearance } from '../lib/playerAppearance';
 import { dateFormatter } from '../lib/time';
 import { SEASON_ONE_START } from '../lib/seasons';
@@ -155,7 +156,7 @@ async function openBook(){
     {intro?<Opening player={story.player}>{book}</Opening>:book}
   </PlayerAppearanceContext.Provider>);
 }
-openBook().catch(()=>{
+withLeagueAccess(root, () => openBook().catch(()=>{
   const backlog=reviewingFromBacklog(new URLSearchParams(location.search));
   root.render(<p className="edition">Season data unavailable. <button onClick={()=>location.reload()}>Retry</button> {backlog?<a href={wrappedBacklog}>Backlog</a>:<a href="/profile">My profile</a>}</p>);
-});
+}));

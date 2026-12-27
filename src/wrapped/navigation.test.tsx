@@ -15,6 +15,8 @@ it.skipIf(!path)('keeps the viewport in place through chapters, swipes, player a
     const scroll=vi.spyOn(window,'scrollTo').mockImplementation(()=>{});
     vi.spyOn(window,'scrollY','get').mockReturnValue(90);
     await act(async()=>{await import('./main');});
+    fireEvent.change(screen.getByLabelText('League password'),{target:{value:'foos'}});
+    await act(async()=>{fireEvent.click(screen.getByRole('button',{name:'Enter'}));});
     fireEvent.click(screen.getByRole('button',{name:'Next'}));
     const main=screen.getByRole('main');
     vi.spyOn(main,'getBoundingClientRect').mockReturnValue({top:-90} as DOMRect);
@@ -35,6 +37,7 @@ it.skipIf(!path)('keeps the viewport in place through chapters, swipes, player a
     click('Wrapped');
     expect(scroll).not.toHaveBeenCalled();
   } finally {
+    localStorage.clear();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   }
