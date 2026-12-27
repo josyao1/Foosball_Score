@@ -120,7 +120,7 @@ export default function TheCrown() {
     </div>
     <p className="rule">Beat the holder in a 1v1 to take the crown.
       {crown === 'non-andrew' && ' Games with Andrew don’t count.'}
-      {(crown === 'd1' || crown === 'd2') && ` Includes earlier 1v1s between current ${labels[crown]} players.`}</p>
+      {(crown === 'd1' || crown === 'd2') && ` Both players must have been in ${labels[crown]} when the match ended.`}</p>
     <CrownHistory key={crown} crown={crown} chain={histories[crown]} newest={newest} flip={() => setNewest(v => !v)}/>
   </section>;
 }

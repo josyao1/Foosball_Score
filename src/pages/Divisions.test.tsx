@@ -158,7 +158,7 @@ it('moves Aiden and changes the target on an open page and restores both on the 
   } finally {state.rivalries.pop();}
 });
 
-it('celebrates the clinching win through kickoff week and preserves the panel in Season 0',()=>{
+it('retires the promotion panel at kickoff, including when viewing Season 0',()=>{
   state.rivalries.push({id:'clinching-pair',player_a:'aiden',player_b:'andrew',created_at:''});
   const id='24203d3c-9aa3-407b-bd8a-def8d9304da6';
   const matches=qualifiers.slice(0,10).map((g,i)=>({...g,id:'loss'+i,rivalry_id:'clinching-pair',
@@ -166,25 +166,21 @@ it('celebrates the clinching win through kickoff week and preserves the panel in
   const win={...qualifiers[0],id,rivalry_id:'clinching-pair',started_at:'2026-12-23T23:06:00Z',ended_at:'2026-12-23T23:14:00Z'};
   state.games=[...qualifiers,...matches,win,{...win,id:'rematch',started_at:'2026-12-23T23:17:00Z',ended_at:'2026-12-23T23:24:00Z'}];
   try {
-    const view=render(<MemoryRouter><Divisions/></MemoryRouter>);
+    render(<MemoryRouter><Divisions/></MemoryRouter>);
     const panel=()=>screen.getByRole('region',{name:'Aiden’s promotion'});
     expect(within(panel()).getByRole('heading',{name:'SMELLS LIKE PROMOTION'})).toBeTruthy();
     expect(panel().textContent).toContain('claude + andrew win in 24hrs');
     expect(within(panel()).getByRole('link').getAttribute('href')).toBe('/game/'+id);
     act(()=>vi.advanceTimersByTime(1000));
-    expect(panel().textContent).toContain('SMELLS LIKE PROMOTION');
+    expect(screen.queryByRole('region',{name:'Aiden’s promotion'})).toBeNull();
     const d1=screen.getByRole('region',{name:'Division 1 roster'});
     const note=within(d1).getByText('60% against D2').closest('p')!;
     expect(note.previousElementSibling).toBe(within(d1).getByRole('list'));
     expect(note.textContent).toContain('at risk of demotion below 60% against D2 or 30% against D1. Each cutoff requires 10 singles against that division.');
     expect(note.textContent).toContain('Games against Andrew don’t count toward the D1 win rate or minimum.');
     expect(within(d1).getByRole('button',{name:'View aiden’s cross-division matches'}).textContent).toContain('— vs D1 excluding Andrew');
-    view.unmount();
-    vi.setSystemTime(new Date('2027-01-08T08:00:00Z'));
-    render(<MemoryRouter><Divisions/></MemoryRouter>);
-    expect(screen.queryByRole('region',{name:'Aiden’s promotion'})).toBeNull();
     fireEvent.click(screen.getByRole('button',{name:'Season 0'}));
-    expect(within(panel()).getByRole('link').getAttribute('href')).toBe('/game/'+id);
+    expect(screen.queryByRole('region',{name:'Aiden’s promotion'})).toBeNull();
     expect(screen.queryByText('60% against D2')).toBeNull();
   } finally {state.rivalries.pop();}
 });

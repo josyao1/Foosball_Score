@@ -1,7 +1,6 @@
-import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, ChevronRight, ChevronsUp } from 'lucide-react';
-import { D1_RISK, divisionRecords, type DivisionMatch } from '../lib/divisionRecords';
+import { D1_RISK, type DivisionMatch, type DivisionRecord } from '../lib/divisionRecords';
 import { SEASON_ONE_START } from '../lib/seasons';
 import { useStore } from '../lib/store';
 import { dateFormatter } from '../lib/time';
@@ -10,7 +9,6 @@ import './division-promotion.css';
 
 // Anchor the announcement to the actual clincher. Later rematches don't replace it.
 const clincher = '24203d3c-9aa3-407b-bd8a-def8d9304da6';
-const end = SEASON_ONE_START + 7 * 86_400_000;
 const date = dateFormatter({ month:'short', day:'numeric' });
 
 const headline = 'SMELLS LIKE PROMOTION';
@@ -22,7 +20,7 @@ export function DemotionRule() {
 
 export function PromotionBanner({now}:{now:number}) {
   const {games}=useStore();
-  if(now>=end || !games.some(g=>g.id===clincher && !g.deleted_at && g.ended_at && Date.parse(g.ended_at)<=now))return null;
+  if(now>=SEASON_ONE_START || !games.some(g=>g.id===clincher && !g.deleted_at && g.ended_at && Date.parse(g.ended_at)<=now))return null;
   return <Link to="/divisions" className="promotion-banner">
     <PlayerJersey name="aiden" decorative/>
     <strong>{headline}</strong>
@@ -42,16 +40,9 @@ function promotionRun(matches:DivisionMatch[]) {
   return [...firsts.values()];
 }
 
-type Props={now:number;records:ReturnType<typeof divisionRecords>};
-
-export function PromotionPanel({now,records}:Props) {
-  const {games,rivalries,players}=useStore();
-  const run=useMemo(()=>{
-    if(now>=end)return null;
-    const standings=now<SEASON_ONE_START?records:divisionRecords(games,rivalries,players,SEASON_ONE_START-1);
-    const aiden=standings.d2.find(r=>r.player.name.trim().toLowerCase()==='aiden');
-    return aiden && promotionRun(aiden.matches);
-  },[now,records,games,rivalries,players]);
+export function PromotionPanel({d2}:{d2:DivisionRecord[]}) {
+  const aiden=d2.find(r=>r.player.name.trim().toLowerCase()==='aiden');
+  const run=aiden && promotionRun(aiden.matches);
   if(!run)return null;
   return <section className="promotion-panel" aria-label="Aiden’s promotion">
     <div className="promotion-crest" aria-hidden="true">

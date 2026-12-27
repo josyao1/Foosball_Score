@@ -42,8 +42,7 @@ function crownState(games: Game[], rivalries: Rivalry[], now = Date.now()) {
   });
   results.sort((a, b) => a.ended - b.ended || a.id.localeCompare(b.id));
 
-  // Replay from day one using the qualified rosters at the requested date. All four histories
-  // share result objects, but only a challenge to that title's holder counts.
+  // Career qualification unlocks earlier games. A promotion never reclassifies them.
   const chains: Record<CrownId, Reign[]> = { league: [], d1: [], d2: [], 'non-andrew': [] };
   const holders: Record<CrownId, Set<string>> = {
     league: new Set(), d1: new Set(), d2: new Set(), 'non-andrew': new Set(),
@@ -51,7 +50,7 @@ function crownState(games: Game[], rivalries: Rivalry[], now = Date.now()) {
   const challenge = (id: CrownId, game: Result) => contest(chains[id], holders[id], game);
   for (const result of results) {
     const { winner, loser } = result;
-    for (const id of contests(winner, loser, qualified, now)) challenge(id, result);
+    for (const id of contests(winner, loser, qualified, result.ended)) challenge(id, result);
   }
   return {chains, qualified};
 }

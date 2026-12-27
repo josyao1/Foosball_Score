@@ -47,7 +47,7 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
     </section>;
   return <section className="divisions-page">
     <header className="divisions-heading"><div className="divisions-title">{standalone ? <h1>Divisions</h1> : <h2>Divisions</h2>}{seasonSwitch}</div>{tabs('Division views')}</header>
-    <PromotionPanel now={asOf} records={records}/>
+    {!launched && <PromotionPanel d2={records.d2}/>}
     <section className="division-matchup" aria-label="Division head-to-head">
       <div className="division-scoreline">
         <div><span>Division 1</span><strong><CountUp value={totals.d1}/></strong><small>wins</small></div>

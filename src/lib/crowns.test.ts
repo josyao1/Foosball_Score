@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { crownHistories, crownStats } from './crowns';
+import { crownDefenses, crownHistories, crownStats } from './crowns';
+import { SEASON_ONE_START } from './seasonDates';
 import type { Game, Rivalry, Side } from './types';
 
 const rivalries: Rivalry[] = [
@@ -38,6 +39,29 @@ it('requires both players to qualify, then includes earlier games and separates 
   expect(d2).toHaveLength(1);
   expect(d2[0].firstHold).toBe(true);
   expect(d2[0].defenses).toHaveLength(9);
+});
+
+it('keeps both crown histories through promotion and uses the finishing division at midnight', () => {
+  const pairs = [...rivalries,
+    {id:'7',player_a:'aiden',player_b:'frank',created_at:''},
+    {id:'8',player_a:'aiden',player_b:'josh',created_at:''},
+  ];
+  const games = [
+    ...Array.from({length:10}, (_,i) => game(i+1,1,'b')),
+    ...Array.from({length:10}, (_,i) => game(i+11,7)),
+    game(21,7,'b'), game(22,8),
+  ];
+  const before = crownHistories(games,pairs,SEASON_ONE_START-1);
+  expect(before.d2.map(r=>r.start.winner.name)).toEqual(['aiden','frank']);
+  expect(before.d1.at(-1)?.start.winner.name).toBe('josh');
+  expect(crownHistories(games,pairs,SEASON_ONE_START)).toEqual(before);
+  const stakes = crownDefenses(pairs[8],games,pairs,SEASON_ONE_START);
+  expect(stakes.find(s=>s.holder.name==='josh')?.titles).toContain('d1');
+  const midnight = {...game(23,8),started_at:new Date(SEASON_ONE_START-60000).toISOString(),
+    ended_at:new Date(SEASON_ONE_START).toISOString()};
+  const after = crownHistories([...games,midnight],pairs,SEASON_ONE_START);
+  expect(after.d1.at(-1)).toMatchObject({start:{id:'23',winner:{name:'aiden'}},firstHold:true});
+  expect(after.d2).toEqual(before.d2);
 });
 
 it('skips unfinished, deleted, future, drawn, missing, team and handicapped games', () => {
