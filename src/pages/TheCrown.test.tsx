@@ -7,9 +7,10 @@ import { PlayerAppearanceContext } from '../lib/PlayerAppearanceContext';
 import { defaultAppearance } from '../lib/playerAppearance';
 import TheCrown from './TheCrown';
 
+const fixture = vi.hoisted(() => ({ winners: ['a','a','b','a'] }));
 vi.mock('../lib/store', () => ({useStore: () => ({
   rivalries:[{id:'r',player_a:'josh',player_b:'chris'}],
-  games:['a','a','b','a'].map((side,i)=>({
+  games:fixture.winners.map((side,i)=>({
     id:String(i),rivalry_id:'r',ended_at:new Date(i*60000).toISOString(),goals:[{actor_side:side,flags:[]}]
   })),
 })}));
@@ -30,6 +31,26 @@ it('opens newest first, preserves first holds when reversed and expands the righ
   expect(links.map(a=>a.getAttribute('href'))).toEqual(['/game/0','/game/1']);
   fireEvent.click(screen.getByRole('button',{name:'D2'}));
   expect(screen.getByText('No qualifying games yet.')).toBeTruthy();
+});
+
+it('keeps long titles compact and links every defense in order', async () => {
+  const original = fixture.winners;
+  fixture.winners = Array(8).fill('a');
+  try {
+    const {container} = render(<MemoryRouter><TheCrown/></MemoryRouter>);
+    const ticket = within(container.querySelector('details')!);
+    fireEvent.click(container.querySelector('summary')!);
+    const links = () => ticket.getAllByRole('link').map(a => a.getAttribute('href'));
+    await ticket.findByText('Defenses 1–5 of 7');
+    expect(links()).toEqual([0,1,2,3,4,5].map(i=>'/game/'+i));
+    fireEvent.click(ticket.getByRole('button',{name:'Next defenses'}));
+    expect(links()).toEqual(['/game/0','/game/6','/game/7']);
+    expect(ticket.getByRole('button',{name:'Next defenses'}).hasAttribute('disabled')).toBe(true);
+    fireEvent.click(ticket.getByRole('button',{name:'Previous defenses'}));
+    expect(ticket.getByText('Defenses 1–5 of 7')).toBeTruthy();
+  } finally {
+    fixture.winners = original;
+  }
 });
 
 it('holds the visible position when switching to a shorter board and releases it on scroll up',()=>{

@@ -80,5 +80,5 @@ export function crownStats(chain: Reign[]) {
     row.best = Math.max(row.best, defenses.length);
     records.set(winner.id, row);
   }
-  return [...records.values()].sort((a, b) => b.best - a.best || b.defenses - a.defenses || b.reigns - a.reigns);
+  return [...records.values()].sort((a, b) => b.defenses - a.defenses || b.best - a.best || b.reigns - a.reigns);
 }

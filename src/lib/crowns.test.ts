@@ -29,6 +29,13 @@ it('replays without Andrew from the first eligible game, including defenses and 
   expect(crownStats(alt)[0]).toMatchObject({player:{name:'brooks'},reigns:2,defenses:2,best:1});
 });
 
+it('ranks total defenses across reigns ahead of the longest single run', () => {
+  const sides: Side[] = ['a','a','a','b','b','b','b','a','a','a'];
+  const games = sides.map((side,i) => game(i+1,1,side));
+  const stats = crownStats(crownHistories(games,rivalries).league);
+  expect(stats.map(r => [r.player.name,r.defenses,r.best])).toEqual([['brooks',4,2],['josh',3,3]]);
+});
+
 it('requires both players to qualify, then includes earlier games and separates the titles', () => {
   const games = Array.from({length:9}, (_,i) => game(i+1,1));
   expect(crownHistories(games,rivalries).d1).toEqual([]);
