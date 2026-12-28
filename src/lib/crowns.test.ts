@@ -127,3 +127,25 @@ it('opens each board with its own Season 0 holder, even before its first challen
     expect(opening[0].start.winner.name).toBe(id === 'd2' ? 'frank' : id === 'league' ? 'Andrew' : 'josh');
   }
 });
+
+it('keeps a promoted opener challengeable only by the old division until the title passes', () => {
+  const pairs = [...rivalries,
+    {id:'7',player_a:'aiden',player_b:'frank',created_at:''},
+    {id:'8',player_a:'aiden',player_b:'josh',created_at:''},
+  ];
+  const games = [
+    ...Array.from({length:10}, (_,i) => game(i+1,1,'b')),
+    ...Array.from({length:10}, (_,i) => game(i+11,7)),
+  ];
+  const at = (id:number,pair:number,side:Side) => ({
+    ...game(id,pair,side),ended_at:new Date(SEASON_ONE_START+id).toISOString(),
+  });
+  const now = SEASON_ONE_START+100;
+  expect(crownDefenses(pairs[7],games,pairs,now)[0].titles).toContain('d2');
+  games.push(at(21,8,'a'),at(22,7,'a'),at(23,7,'b'),at(24,7,'a'));
+  const {d1,d2} = crownHistories(games,pairs,now);
+  expect(d1.at(-1)?.start.winner.name).toBe('aiden');
+  expect(crownSeason(d2,'1').map(r=>[r.start.winner.name,...r.defenses.map(d=>d.id)]))
+    .toEqual([['aiden','22'],['frank']]);
+  expect(crownDefenses(pairs[7],games,pairs,now).flatMap(s=>s.titles)).not.toContain('d2');
+});

@@ -29,10 +29,15 @@ function contest(chain: Reign[], holders: Set<string>, result: Result) {
 
 const isAndrew = (player: Player) => player.name.trim().toLowerCase() === 'andrew';
 
-function contests(a: Player, b: Player, qualified: Set<string>, asOf: number) {
+function contests(a: Player, b: Player, qualified: Set<string>, asOf: number, chains: Record<CrownId, Reign[]>) {
   const ids: CrownId[] = ['league'];
-  const division = playerDivision(a, asOf);
-  if (qualified.has(a.id) && qualified.has(b.id) && division === playerDivision(b, asOf)) ids.push(division);
+  if (qualified.has(a.id) && qualified.has(b.id)) {
+    const da = playerDivision(a, asOf), db = playerDivision(b, asOf);
+    if (da === db) ids.push(da);
+    // A promoted holder can still defend their old title against its division until beaten.
+    else if (chains[da].at(-1)?.start.winner.id === b.id) ids.push(da);
+    else if (chains[db].at(-1)?.start.winner.id === a.id) ids.push(db);
+  }
   if (!isAndrew(a) && !isAndrew(b)) ids.push('non-andrew');
   return ids;
 }
@@ -59,7 +64,7 @@ function crownState(games: Game[], rivalries: Rivalry[], now = Date.now()) {
   for (const result of results) {
     const { winner, loser } = result;
     const roster = result.ended < SEASON_ONE_START ? closingRoster : qualified;
-    for (const id of contests(winner, loser, roster, result.ended)) challenge(id, result);
+    for (const id of contests(winner, loser, roster, result.ended, chains)) challenge(id, result);
   }
   return {chains, qualified};
 }
@@ -90,7 +95,7 @@ export function crownDefenses(rivalry: Rivalry, games: Game[], rivalries: Rivalr
   const a = sidePlayers(rivalry, 'a'), b = sidePlayers(rivalry, 'b');
   if (rivalry.deleted_at || a.length !== 1 || b.length !== 1 || a[0].id === b[0].id) return [];
   const {chains, qualified} = crownState(games, rivalries, now);
-  const titles = contests(a[0], b[0], qualified, now);
+  const titles = contests(a[0], b[0], qualified, now, chains);
   return (['a', 'b'] as Side[]).flatMap(side => {
     const holder = side === 'a' ? a[0] : b[0];
     const defended = titles.filter(id => chains[id].at(-1)?.start.winner.id === holder.id);
