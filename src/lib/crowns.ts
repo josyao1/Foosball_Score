@@ -1,6 +1,8 @@
-import { divisionQualifiers } from './divisionRecords';
+import { divisionQualifiers, MIN_DIVISION_SOLOS } from './divisionRecords';
 import { playerDivision } from './divisions';
 import { sidePlayers } from './participants';
+import { SEASON_ONE_START } from './seasonDates';
+import type { SeasonFilter } from './seasons';
 import type { Game, Player, Rivalry, Side } from './types';
 
 export const crownIds = ['league', 'd1', 'd2', 'non-andrew'] as const;
@@ -37,12 +39,18 @@ function contests(a: Player, b: Player, qualified: Set<string>, asOf: number) {
 
 function crownState(games: Game[], rivalries: Rivalry[], now = Date.now()) {
   const results: Result[] = [];
+  const seasonZeroCounts = new Map<string, number>();
   const qualified = divisionQualifiers(games, rivalries, now, (game, ended, winner, loser, won, lost) => {
     results.push({ id: game.id, ended, winner, loser, won, lost });
+    if (now >= SEASON_ONE_START && ended < SEASON_ONE_START) {
+      for (const {id} of [winner, loser]) seasonZeroCounts.set(id, (seasonZeroCounts.get(id) ?? 0) + 1);
+    }
   });
   results.sort((a, b) => a.ended - b.ended || a.id.localeCompare(b.id));
 
-  // Career qualification unlocks earlier games. A promotion never reclassifies them.
+  // Newly qualified players can unlock earlier games within the open season only.
+  const closingRoster = now < SEASON_ONE_START ? qualified :
+    new Set([...qualified].filter(id => (seasonZeroCounts.get(id) ?? 0) >= MIN_DIVISION_SOLOS));
   const chains: Record<CrownId, Reign[]> = { league: [], d1: [], d2: [], 'non-andrew': [] };
   const holders: Record<CrownId, Set<string>> = {
     league: new Set(), d1: new Set(), d2: new Set(), 'non-andrew': new Set(),
@@ -50,13 +58,32 @@ function crownState(games: Game[], rivalries: Rivalry[], now = Date.now()) {
   const challenge = (id: CrownId, game: Result) => contest(chains[id], holders[id], game);
   for (const result of results) {
     const { winner, loser } = result;
-    for (const id of contests(winner, loser, qualified, result.ended)) challenge(id, result);
+    const roster = result.ended < SEASON_ONE_START ? closingRoster : qualified;
+    for (const id of contests(winner, loser, roster, result.ended)) challenge(id, result);
   }
   return {chains, qualified};
 }
 
 export function crownHistories(games: Game[], rivalries: Rivalry[], now = Date.now()) {
   return crownState(games, rivalries, now).chains;
+}
+
+// Split the reign spanning kickoff so its holder can defend or lose immediately.
+export function crownSeason(chain: Reign[], season: SeasonFilter): Reign[] {
+  if (season === 'all') return chain;
+  const index = chain.findIndex(r => r.start.ended >= SEASON_ONE_START);
+  const split = index < 0 ? chain.length : index;
+  if (!split) return season === '0' ? [] : chain;
+  const closing = chain[split - 1];
+  if (season === '0') {
+    return [...chain.slice(0, split - 1), {
+      ...closing, defenses: closing.defenses.filter(d => d.ended < SEASON_ONE_START),
+    }];
+  }
+  return [{
+    ...closing, firstHold: false,
+    defenses: closing.defenses.filter(d => d.ended >= SEASON_ONE_START),
+  }, ...chain.slice(split)];
 }
 
 export function crownDefenses(rivalry: Rivalry, games: Game[], rivalries: Rivalry[], now = Date.now()) {

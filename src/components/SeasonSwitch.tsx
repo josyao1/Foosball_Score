@@ -35,13 +35,18 @@ export function useSeasonSwitch() {
   return { today, launched, archived: season === '0', seasonSwitch };
 }
 
-export function useRivalrySeason() {
-  const { launched, season, select } = useSeason('all');
+export function useSeasonMenu(beforeChange?: () => void) {
+  const { today, launched, season, select } = useSeason('all');
   const seasonQuery = season === 'all' ? '' : '?season=' + season;
   const seasonMenu = launched && (
-    <select className="season-menu" aria-label="Season" value={season} onChange={e => select(e.target.value as SeasonFilter)}>
+    <select className="season-menu" aria-label="Season" value={season} onChange={e => {
+      beforeChange?.();
+      select(e.target.value as SeasonFilter);
+    }}>
       {options.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
     </select>
   );
-  return { season, seasonQuery, seasonMenu };
+  return { today, season, seasonQuery, seasonMenu };
 }
+
+export { useSeasonMenu as useRivalrySeason };

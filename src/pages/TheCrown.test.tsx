@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
 import { CrownArt } from '../components/CrownArt';
 import { PlayerAppearanceContext } from '../lib/PlayerAppearanceContext';
 import { defaultAppearance } from '../lib/playerAppearance';
+import { SEASON_ONE_START } from '../lib/seasonDates';
 import TheCrown from './TheCrown';
 
 const fixture = vi.hoisted(() => ({ winners: ['a','a','b','a'] }));
@@ -21,9 +22,13 @@ it('opens newest first, preserves first holds when reversed and expands the righ
   expect(container.querySelector('.crown-inlay')?.getAttribute('fill')).toBe(defaultAppearance('josh').color);
   const rows = () => screen.getAllByRole('listitem');
   expect(rows()[0].querySelector('.peg')?.textContent).toBe('3');
+  expect(within(rows()[0]).getByLabelText('Lost the crown').parentElement?.title).toBe('chris lost the crown');
+  expect(within(rows()[2]).queryByLabelText('Lost the crown')).toBeNull();
   expect(within(rows()[0]).queryByText('First hold')).toBeNull();
   expect(screen.getAllByText('First hold')).toHaveLength(2);
   fireEvent.click(screen.getByRole('button',{name:'Show oldest first'}));
+  expect(within(rows()[0]).queryByLabelText('Lost the crown')).toBeNull();
+  expect(within(rows()[1]).getByLabelText('Lost the crown').parentElement?.title).toBe('josh lost the crown');
   expect(within(rows()[0]).getByText('First hold')).toBeTruthy();
   expect(container.querySelectorAll('.result-line')).toHaveLength(0);
   fireEvent.click(rows()[0].querySelector('summary')!);
@@ -31,6 +36,34 @@ it('opens newest first, preserves first holds when reversed and expands the righ
   expect(links.map(a=>a.getAttribute('href'))).toEqual(['/game/0','/game/1']);
   fireEvent.click(screen.getByRole('button',{name:'D2'}));
   expect(screen.getByText('No qualifying games yet.')).toBeTruthy();
+});
+
+it('reveals seasons at midnight Pacific, preserving the selected board and opening holder', () => {
+  vi.useFakeTimers().setSystemTime(SEASON_ONE_START - 1);
+  const {container,unmount} = render(<MemoryRouter initialEntries={['/the-crown?crown=non-andrew']}><TheCrown/></MemoryRouter>);
+  const page = within(container);
+  try {
+    expect(page.queryByLabelText('Season')).toBeNull();
+    act(()=>{vi.advanceTimersByTime(1);});
+    const menu = page.getByRole('combobox',{name:'Season'}) as HTMLSelectElement;
+    expect(menu.value).toBe('all');
+    fireEvent.change(menu,{target:{value:'1'}});
+    expect(page.getByText(/From Season 0/)).toBeTruthy();
+    expect(page.getByRole('heading',{name:'josh'})).toBeTruthy();
+    expect(page.getByText('Awaiting the first challenge')).toBeTruthy();
+    expect(page.queryByRole('listitem')).toBeNull();
+    expect(page.getByRole('button',{name:'Non-Andrew'}).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(page.getByRole('button',{name:'League'}));
+    expect(menu.value).toBe('1');
+    fireEvent.change(menu,{target:{value:'0'}});
+    expect(page.getByText('Final holder')).toBeTruthy();
+    expect(page.getAllByRole('listitem')).toHaveLength(3);
+    fireEvent.change(menu,{target:{value:'all'}});
+    expect(page.getByText('Most defenses overall')).toBeTruthy();
+  } finally {
+    unmount();
+    vi.useRealTimers();
+  }
 });
 
 it('keeps long titles compact and links every defense in order', async () => {

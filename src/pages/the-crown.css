@@ -2,6 +2,29 @@
 .crown-page button { border:0; background:transparent; min-height:44px; padding:0 13px; font-weight:700; border-radius:10px; white-space:nowrap; }
 .crown-page .crown-heading,.crown-page .chain-title { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .crown-page .crown-heading {flex-wrap:wrap;margin-bottom:14px}
+.crown-page .crown-heading h1 {margin-right:auto}
+.crown-page .crown-kickoff {display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:7px;padding:clamp(16px,3vw,36px);background:linear-gradient(120deg,#edb55515,transparent)}
+.crown-page .crown-kickoff small {font-weight:700;color:var(--gold)}
+.crown-page .crown-kickoff h3 {font:700 clamp(20px,2.5vw,30px) var(--serif);letter-spacing:-.03em}
+.crown-page .crown-kickoff a {display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:14px;font-weight:700;color:var(--dark)}
+.crown-page .opening-holder {display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px}
+.crown-page .opening-holder .player-jersey {width:26px}
+.crown-page .opening-holder small {color:var(--muted)}
+@media(min-width:761px){
+  .crown-page .crown-heading .rivalries-season {order:1;margin-left:5px}
+}
+@media(max-width:760px){
+  .crown-page .crown-heading:has(.season-menu) .options {width:100%}
+  .crown-page .crown-heading:has(.season-menu) .options button {flex:1}
+  html[data-design] .crown-page .season-menu {padding:6px 29px 6px 10px;font-size:14px;min-height:44px}
+  .crown-page .opening-holder {font-size:13px;gap:4px}
+  .crown-page .opening-holder .player-jersey {width:21px}
+  .crown-page .opening-holder small {font-size:11px}
+  .crown-page .crown-kickoff {gap:4px;padding:16px 18px 9px}
+}
+@media(max-width:360px){
+  .crown-page .crown-heading:has(.season-menu) h1 {font-size:clamp(25px,8vw,29px)}
+}
 .crown-page .options {display:flex;align-items:center;border-radius:13px;background:#eadbc4;padding:3px;font-size:14px}
 .crown-page .options button[aria-pressed=true] {background:var(--paper);box-shadow:0 2px 4px #71411f27}
 .crown-page .first-hold {border:1px solid #d9b973;color:#794c0e;background:#ffebbc;border-radius:6px;padding:2px 6px;font-size:12px;font-weight:700;white-space:nowrap}
@@ -99,8 +122,10 @@
 .crown-page .ticket-duel>b {flex-direction:row-reverse}
 .crown-page .ticket-duel .player-jersey {width:31px;flex:none}
 .crown-page .ticket-duel strong {font:700 26px var(--heading-font);white-space:nowrap}
-.crown-page .holder-kit {position:relative;display:grid;place-items:center;flex:none}
+.crown-page .holder-kit,.crown-page .former-holder-kit {position:relative;display:grid;place-items:center;flex:none}
 .crown-page .holder-kit>svg:first-child {position:absolute;top:-12px;color:#906124}
+.crown-page .former-holder-kit .player-jersey {filter:grayscale(.8);opacity:.72}
+.crown-page .former-holder-kit>svg:last-child {position:absolute;right:-3px;top:-10px;transform:rotate(32deg);color:#79746d;fill:#dbd8d1}
 
 .crown-page .ticket-stub {border-top:1px dashed var(--line);font-size:14px;font-variant-numeric:tabular-nums}
 .crown-page .ticket-stub a {display:flex;align-items:center;gap:10px;min-height:44px;padding:5px 20px;color:inherit;text-decoration:none}
@@ -141,4 +166,12 @@
   .crown-page .when,.crown-page .count {font-size:11px}
   .crown-page .ticket-stub a {gap:5px;font-size:13px;padding-inline:10px}
   .crown-page .result-line b {font-size:14px}
+}
+@media(max-width:350px){
+  .crown-page summary>svg {grid-row:1}
+  .crown-page .ticket-duel,.crown-page .opening-holder {grid-column:1/-1}
+  .crown-page .ticket-duel strong {font-size:19px}
+  .crown-page .ticket-duel>b,.crown-page .ticket-duel>span {font-size:12px}
+  .crown-page .ticket-stamp {gap:2px}
+  .crown-page .ticket-stub .title-game {flex-wrap:wrap}
 }
