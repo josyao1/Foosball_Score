@@ -41,6 +41,7 @@ const Changelog = lazyPage(() => import('./pages/Changelog').then(m => ({default
 const LeagueHistory = lazyPage(() => import('./pages/LeagueHistory').then(m => ({default:m.LeagueHistory})));
 const Compare = lazyPage(() => import('./pages/Compare').then(m => ({default:m.Compare})));
 const Elo = lazyPage(() => import('./pages/Elo').then(m => ({default:m.Elo})));
+const Promotion = lazyPage(() => import('./pages/Promotion'));
 const TheCrown = lazyPage(() => import('./pages/TheCrown'));
 const DailyShot = lazyPage(() => import('./pages/DailyShot'));
 const Forum = lazyPage(() => import('./pages/Forum').then(m => ({default:m.Forum})));
@@ -123,6 +124,7 @@ function AppContent() {
               <Route path="/hall-of-fame" element={<HallOfFame />} />
               <Route path="/backlog" element={<Backlog />} />
               <Route path="/players" element={<Players />} />
+              <Route path="/promotion" element={<Promotion />} />
               <Route path="/the-crown" element={<TheCrown />} />
               <Route path="/daily-shot" element={<DailyShot />} />
               <Route path="/profile" element={new URLSearchParams(search).get('tab') === 'daily-shot'

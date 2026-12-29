@@ -238,7 +238,7 @@ it('shows the future bracket without play controls, then opens them when due', (
 });
 it('seeds a future Elo draw by the scheduled season and retains its order through review', async()=>{
   vi.useFakeTimers();vi.setSystemTime(new Date('2026-12-24T19:00:00Z'));
-  const extra=['Frank','Aiden','Andrew'].map(name=>({id:name,name,created_at:''}));
+  const extra=['Frank','Aiden','Andrew'].map(name=>({id:name,name,created_at:'',seasonOnePromoted:name==='Aiden'}));
   state.players.push(...extra);
   const random=vi.spyOn(Math,'random').mockReturnValue(0.99);
   try {
@@ -268,7 +268,7 @@ it('seeds a future Elo draw by the scheduled season and retains its order throug
 
 it('updates an open Elo draft at Pacific midnight and respects manual order across schedule edits',()=>{
   vi.useFakeTimers();vi.setSystemTime(new Date('2027-01-01T07:59:59Z'));
-  state.players.push({id:'f',name:'Frank',created_at:''},{id:'aid',name:'Aiden',created_at:''});
+  state.players.push({id:'f',name:'Frank',created_at:''},{id:'aid',name:'Aiden',created_at:'',seasonOnePromoted:true});
   const random=vi.spyOn(Math,'random').mockReturnValue(0.99);
   try {
     show();

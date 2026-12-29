@@ -1,3 +1,4 @@
+import { isPlayoff, promotionView } from './promotion';
 import type { TrainingAction } from './training';
 import { backfillGame, prepareBackfill, type Backfill } from './backfill';
 import {sampleLeague} from './tournamentPreview';
@@ -123,6 +124,7 @@ function useDataStore() {
   }
   return {
     ...data,
+    ...useMemo(()=>promotionView(data),[data]),
     loadTrainingNotes:useCallback((id:string,playerId?:string)=>getRepo().loadTrainingNotes(id,playerId),[getRepo]),
     saveTraining:(action:TrainingAction)=>mutate(r=>r.saveTraining(action),(d,saved)=>{
       const training=(d.training??[]).filter(s=>s.id!==action.id);
@@ -204,7 +206,7 @@ function useDataStore() {
         (r) => r.discardGame(g),
         (d) => ({ ...d, games: d.games.filter((x) => x.id !== g.id) }),
       ),
-    deleteGame:(g:Game)=>mutate(r=>r.deleteGame(g),d=>({...d,games:d.games.filter(x=>x.id!==g.id)})),
+    deleteGame:(g:Game)=>isPlayoff(g)?backlogMutation(r=>r.deleteGame(g)):mutate(r=>r.deleteGame(g),d=>({...d,games:d.games.filter(x=>x.id!==g.id)})),
     deleteRivalry:(id:string,expectedGames:Record<string,number>)=>mutate(r=>r.deleteRivalry(id,expectedGames),d=>({...d,rivalries:d.rivalries.filter(r=>r.id!==id),games:d.games.filter(g=>g.rivalry_id!==id)})),
     clearDemo: () =>
       mutate(

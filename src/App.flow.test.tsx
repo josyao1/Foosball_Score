@@ -1473,7 +1473,7 @@ it('reviews a manual backfill without writing first and saves only the confirmed
 });
 
 it('previews an Elo group correction, cancels cleanly and saves just the confirmed order',async()=>{
-  const players=['Andrew','Frank','Aiden'].map(name=>({id:name.toLowerCase(),name,created_at:baseGame.started_at}));
+  const players=['Andrew','Frank','Brooks'].map(name=>({id:name.toLowerCase(),name,created_at:baseGame.started_at}));
   const cup={id:'cup',name:'Kickoff',created:baseGame.started_at,starts_at:'2027-01-01T08:00:00Z',revision:2,best:3,double:true,
     entries:players.map(p=>({...p,penalty:0,rating:1500})),seeding:'Elo' as const,rounds:{Final:5},forfeits:{}};
   seed({players,rivalries:[],games:[],tournaments:[cup]});
@@ -1489,7 +1489,7 @@ it('previews an Elo group correction, cancels cleanly and saves just the confirm
   fireEvent.click(edit);
   fireEvent.click(screen.getByRole('button',{name:'Apply Elo groups'}));
   expect(screen.getAllByRole('listitem').map(row=>row.querySelector('b')?.textContent)).toEqual([
-    'Andrew First-round bye','Aiden vs Frank','Frank vs Aiden']);
+    'Andrew First-round bye','Brooks vs Frank','Frank vs Brooks']);
   await confirm('Save order');
   const [a,b,c]=cup.entries;
   expect(stored().tournaments).toEqual([{...cup,revision:3,entries:[a,c,b]}]);
@@ -1563,4 +1563,25 @@ it('allows cancelling and confirming the Daily Shot skip in Backlog', async () =
   await confirm('Skip table');
   expect(section.textContent).toContain('is now in play');
   expect(within(section).getByRole('link').getAttribute('href')).toBe('/daily-shot');
+});
+
+it('finishes a promotion game and serves the next game with the same opponents',async()=>{
+  vi.useFakeTimers({toFake:['Date']});
+  vi.setSystemTime(new Date('2026-12-30T20:00:00Z'));
+  try{
+    const players=['aiden','frank'].map(name=>({id:name,name,created_at:''}));
+    seed({players,rivalries:[{...rivalry,player_a:'frank',player_b:'aiden'}],games:[]});
+    openApp('/promotion');
+    fireEvent.click(await screen.findByRole('button',{name:'Play game 1'}));
+    await screen.findByRole('heading',{name:'Playoff · Game 1'});
+    cleanup();
+    const data=stored(),first=data.games[0];
+    seed({...data,games:[{...first,goals:scoredGame(10,8).goals}]});
+    openApp('/game/'+first.id);
+    fireEvent.click(await screen.findByRole('button',{name:'Finish & play game 2'}));
+    await screen.findByRole('heading',{name:'Playoff · Game 2'});
+    const {games}=stored();
+    expect(games[0].ended_at).toBeTruthy();
+    expect(games[1]).toMatchObject({ended_at:null,goals:[],tournament:{number:2,a:'frank',b:'aiden'}});
+  } finally {vi.useRealTimers()}
 });

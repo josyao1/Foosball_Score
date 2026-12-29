@@ -106,14 +106,14 @@ it('counts down to Pacific midnight in whole seconds and catches up when visible
 });
 
 it('retires the promotion banner at midnight Pacific on January 1',()=>{
-  state.games=[{...games[0],id:'24203d3c-9aa3-407b-bd8a-def8d9304da6'}];
+  Object.assign(state,{players:['aiden','frank'].map(name=>({id:name,name,created_at:''}))});
   try {
     vi.setSystemTime(new Date('2027-01-01T07:59:59Z'));
     render(<MemoryRouter><Dashboard/></MemoryRouter>);
-    expect(screen.getByText('SMELLS LIKE PROMOTION')).toBeTruthy();
+    expect(screen.getByRole('link',{name:/Aiden vs Frank/})).toBeTruthy();
     act(()=>vi.advanceTimersByTime(1000));
-    expect(screen.queryByText('SMELLS LIKE PROMOTION')).toBeNull();
-  } finally {state.games=games;}
+    expect(screen.queryByRole('link',{name:/Aiden vs Frank/})).toBeNull();
+  } finally {state.players=[];state.games=games;}
 });
 
 it('shows Wrapped for exactly the first 12 days of Season 1 in Pacific time',()=>{

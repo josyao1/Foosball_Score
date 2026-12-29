@@ -29,7 +29,11 @@ export function Forum(){
   return <Feed key={postId??'feed'} postId={postId}/>;
 }
 
-function Feed({postId}:{postId?:string}){
+export function DivisionBoard(){
+  return <Feed divisions/>;
+}
+
+function Feed({postId,divisions=false}:{postId?:string;divisions?:boolean}){
   const {players,games,rivalries,cloud}=useStore();
   const roster=useMemo(()=>(players??[]).filter(canSelectProfile).sort((a,b)=>a.name.localeCompare(b.name)),[players]);
   const viewer=selectedPlayer(roster,useProfile());
@@ -67,11 +71,12 @@ function Feed({postId}:{postId?:string}){
   const load=useCallback(async()=>{
     const n=++request.current;
     try{
-      const [rows,full]=await Promise.all([
-        direct?[]:repo.board(search),
+      const [board,full]=await Promise.all([
+        direct?[]:repo.board(!divisions&&search),
         focus!==undefined?repo.load(1,undefined,focus,[focus]):[]
       ]);
       if(n!==request.current)return;
+      const rows=divisions?board.filter(t=>t.topic==='Divisions'):board;
       const t=full[0];
       const boundary=t && actor+'|'+t.id+'|'+(t.replies.at(-1)?.id??t.id);
       const opening=t && !document.hidden && lastOpened.current!==boundary;
@@ -82,7 +87,7 @@ function Feed({postId}:{postId?:string}){
       if(opening&&synced&&boundary)lastOpened.current=boundary;
       setThreads(rows);
     }catch{if(n===request.current)setFailed(true)}
-  },[repo,search,direct,focus,actor,refreshReads]);
+  },[repo,search,direct,focus,actor,refreshReads,divisions]);
   useEffect(()=>{
     void load();
     const refresh=()=>{if(!document.hidden)void load()};
@@ -109,7 +114,7 @@ function Feed({postId}:{postId?:string}){
   const results=sorted.length+(sorted.length===1?' result':' results');
   async function send(d:Draft){
     await repo.post(d);
-    if(!d.threadId&&!d.revision){sort('Newest');setQuery('');setSearch(false);setLimit(pageSize)}
+    if(!divisions&&!d.threadId&&!d.revision){sort('Newest');setQuery('');setSearch(false);setLimit(pageSize)}
     await load();
   }
   function open(i:Item){
@@ -202,18 +207,28 @@ function Feed({postId}:{postId?:string}){
   const retry=<p role="alert">Couldn’t refresh discussions. <button className="text-button" onClick={load}>Retry</button></p>;
   return <div className="forum-board">
     <div className="fr">
-      <header className="fr-top"><h1>Forum</h1>
+      {divisions?<header className="fr-top division-board-title">
+        <h2>Promotion &amp; relegation</h2>
+        <button type="button" className="button primary" onClick={()=>setWriting(true)}><Plus size={16}/>New post</button>
+      </header>:<header className="fr-top"><h1>Forum</h1>
         {direct?<Link className="forum-back" to="/forum"><ArrowLeft size={16}/> All posts</Link>:<>
           <button className="fr-search" aria-label="Search forum" aria-expanded={search} onClick={()=>{setSearch(!search);setQuery('')}}><Search size={20}/></button>
           <button className="button primary" onClick={()=>setWriting(true)}><Plus size={18}/>New post</button>
         </>}
-      </header>
-      {search&&!direct&&<div className="fr-find"><input type="search" placeholder="Find a post, reply, player or topic" aria-label="Search all threads" value={query} autoFocus onChange={e=>{setQuery(e.target.value);setLimit(pageSize)}}/><button aria-label="Close search" onClick={()=>{setSearch(false);setQuery('')}}><X size={17}/></button></div>}
+      </header>}
+      {!divisions&&search&&!direct&&<div className="fr-find"><input type="search" placeholder="Find a post, reply, player or topic" aria-label="Search all threads" value={query} autoFocus onChange={e=>{setQuery(e.target.value);setLimit(pageSize)}}/><button aria-label="Close search" onClick={()=>{setSearch(false);setQuery('')}}><X size={17}/></button></div>}
       {failed&&retry}
       {syncError&&<p role="alert">Couldn’t sync read status. <button onClick={load}>Retry</button></p>}
       {!threads&&!failed&&<p role="status">Loading discussions…</p>}
-      {threads&&!threads.length&&!current&&!writing&&<div className="forum-empty"><MessageCircle/>{direct?'This post is unavailable.':'Start the first discussion.'}</div>}
-      {!direct&&!!threads?.length&&<div className="fr-grid" aria-hidden={focus!==undefined||undefined}>
+      {divisions&&threads&&<section className="fr-feed" aria-label="Division discussions">
+        {!items.length&&!writing&&<div className="division-prompt">
+          <MessagesSquare size={26}/><h3>Who should move up or down?</h3>
+          <p>Pitch a rule, a playoff format or a change to the divisions. This discussion stays open across seasons.</p>
+        </div>}
+        {[...items].sort(by('Activity')).map(i=>card(i))}
+      </section>}
+      {!divisions&&threads&&!threads.length&&!current&&!writing&&<div className="forum-empty"><MessageCircle/>{direct?'This post is unavailable.':'Start the first discussion.'}</div>}
+      {!divisions&&!direct&&!!threads?.length&&<div className="fr-grid" aria-hidden={focus!==undefined||undefined}>
         <aside>{info}{leaders('Reactions')}{leaders('Replies')}</aside>
         <section className="fr-main" aria-label="Discussions">
           <div className="fr-toolbar">
@@ -234,7 +249,7 @@ function Feed({postId}:{postId?:string}){
       </div>}
     </div>
     <div className="forum-page forum-compact">
-      {writing&&<ForumComposer author={viewer} players={roster} matches={matches} close={()=>setWriting(false)} send={send}/>}
+      {writing&&<ForumComposer initialTopic={divisions?'Divisions':undefined} lockTopic={divisions} author={viewer} players={roster} matches={matches} close={()=>setWriting(false)} send={send}/>}
       {direct?discussion:focus!==undefined&&<Dialog title="Discussion" className="fr-modal" closeOnBackdrop onClose={close}>
         {failed&&retry}
         {!current&&!failed&&<p role="status">Loading discussion…</p>}

@@ -1,7 +1,9 @@
 import { members, sideId, type Pairing } from './doubles';
 import type { Game, Data, Rivalry } from "./types";
 import { sidePlayers } from "./participants";
-import { gameScore, clock, duration } from "./stats";
+import { PLAYOFF_ID, playoffNotice } from './promotion';
+import { SEASON_ONE_START } from './seasonDates';
+import { gameScore, clock, duration, isWinningScore } from "./stats";
 import { isTournamentScheduled } from './tournamentSchedule';
 export type Entry = {
   members?: [Entry, Entry];
@@ -340,6 +342,11 @@ export function prepareGame(g: Game, d: Data, notify: boolean) {
   const t = d.tournaments?.find((x) => x.id === k.id);
   if (!t || t.cancelled || t.deleted_at) throw Error("Tournament unavailable.");
   const old = d.games.find((x) => x.id === g.id);
+  if (t.id === PLAYOFF_ID) {
+    if (Date.now() >= SEASON_ONE_START && (!old || old.ended_at) || (g.ended_at && Date.parse(g.ended_at) >= SEASON_ONE_START))
+      throw Error('The playoff closed at midnight Pacific on January 1.');
+    if (g.ended_at && !isWinningScore(gameScore(g))) throw Error('Play to 10 and win by two.');
+  }
   if (old && (old.tournament?.out !== k.out || old.rivalry_id !== g.rivalry_id))
     throw Error("The lineup is fixed for this game.");
   if (!old) {
@@ -357,6 +364,7 @@ export function prepareGame(g: Game, d: Data, notify: boolean) {
   if (!g.ended_at || old?.ended_at || !notify) return g;
   const m = state.matches.find((x) => x.id === k.match)!;
   const name = (id: Slot) => t.entries.find((e) => e.id === id)?.name ?? "";
+  if (t.id === PLAYOFF_ID) return { ...g, tournament: { ...k, notice: playoffNotice(t,m,g) } };
   const seededName = (id: Slot) => {
     const index = t.entries.findIndex(e => e.id === id);
     const team = t.entries[index];

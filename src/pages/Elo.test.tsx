@@ -334,7 +334,7 @@ it('sorts the preview by opening Elo, shares ranks and shows gains as well as cu
   }
 });
 
-it('previews Aiden at the D1 rate before kickoff without a D2 credit reset',()=>{
+it('keeps Aiden at the D2 rate until the playoff is decided',()=>{
   localStorage.setItem('tabletalk.profile.v1','aiden');
   fixture.rivalries.push({id:'upset',player_a:'Aiden',player_b:'Andrew',created_at:''});
   fixture.games=Array.from({length:10},(_,i)=>({...fixture.games[0],id:'upset-'+i,rivalry_id:'upset'}));
@@ -342,10 +342,10 @@ it('previews Aiden at the D1 rate before kickoff without a D2 credit reset',()=>
     render(<MemoryRouter><Elo/></MemoryRouter>);
     fireEvent.click(screen.getByRole('button',{name:/Learn more/}));
     const dialog=within(screen.getByRole('dialog'));
-    expect(dialog.getByText('Aiden joins Division 1.')).toBeTruthy();
-    expect(dialog.queryByText('Your D2 promotion credits')).toBeNull();
+    expect(dialog.getByText('The Aiden–Frank playoff winner joins Division 1.')).toBeTruthy();
+    expect(dialog.getByText('Your D2 promotion credits')).toBeTruthy();
     for(const name of [/Solo/,/All games/]){
-      expect(within(dialog.getByRole('row',{name})).getAllByRole('cell')[2].textContent).toBe('1500.0');
+      expect(within(dialog.getByRole('row',{name})).getAllByRole('cell')[2].textContent).toBe('1300.0');
     }
   } finally {
     localStorage.removeItem('tabletalk.profile.v1');

@@ -6,7 +6,7 @@ import { leagueClient } from './supabase';
 import type { Game, Player, Rivalry } from './types';
 
 export type Post = { id:string; authorId:string; body:string; createdAt:string; revision?:number; editedAt?:string; owned?:boolean };
-export const topics = ['Discussion','Film study','Strategy','Highlights'] as const;
+export const topics = ['Discussion','Film study','Strategy','Highlights','Divisions'] as const;
 export type Topic = typeof topics[number];
 export type Match = {game:Game; rivalry:Rivalry};
 export type Details = {topic?:Topic; title?:string; gameId?:string; goalId?:string; clip?:string};

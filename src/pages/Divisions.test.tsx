@@ -160,7 +160,8 @@ it('shows an advisory on the current D1 roster only and clears it when the rate 
 });
 
 it('moves Aiden and changes the target on an open page and restores both on the archive',()=>{
-  state.rivalries.push({id:'aid',player_a:'aiden',player_b:'andrew',created_at:''});
+  state.rivalries.push({id:'aid',player_a:'aiden',player_b:'andrew',created_at:'',members:{
+    a:[{id:'aiden',name:'aiden',created_at:'',seasonOnePromoted:true}],b:[state.players[2]]}} as import('../lib/types').Rivalry);
   state.games=[...qualifiers,...qualifiers.slice(0,10).map(g=>({...g,id:'aid'+g.id,rivalry_id:'aid'}))];
   try {
     render(<MemoryRouter><Divisions/></MemoryRouter>);
@@ -179,28 +180,20 @@ it('moves Aiden and changes the target on an open page and restores both on the 
 });
 
 it('retires the promotion panel at kickoff, including when viewing Season 0',()=>{
-  state.rivalries.push({id:'clinching-pair',player_a:'aiden',player_b:'andrew',created_at:''});
-  const id='24203d3c-9aa3-407b-bd8a-def8d9304da6';
-  const matches=qualifiers.slice(0,10).map((g,i)=>({...g,id:'loss'+i,rivalry_id:'clinching-pair',
-    goals:[{...g.goals[0],actor_side:'b' as const}]}));
-  const win={...qualifiers[0],id,rivalry_id:'clinching-pair',started_at:'2026-12-23T23:06:00Z',ended_at:'2026-12-23T23:14:00Z'};
-  state.games=[...qualifiers,...matches,win,{...win,id:'rematch',started_at:'2026-12-23T23:17:00Z',ended_at:'2026-12-23T23:24:00Z'}];
+  state.players.push(...['aiden','frank'].map(name=>({id:name,name,created_at:''})));
   try {
     render(<MemoryRouter><Divisions/></MemoryRouter>);
-    const panel=()=>screen.getByRole('region',{name:'Aiden’s promotion'});
-    expect(within(panel()).getByRole('heading',{name:'SMELLS LIKE PROMOTION'})).toBeTruthy();
-    expect(panel().textContent).toContain('claude + andrew win in 24hrs');
-    expect(within(panel()).getByRole('link').getAttribute('href')).toBe('/game/'+id);
+    expect(screen.getByRole('link',{name:/Aiden vs Frank/}).getAttribute('href')).toBe('/promotion');
     act(()=>vi.advanceTimersByTime(1000));
-    expect(screen.queryByRole('region',{name:'Aiden’s promotion'})).toBeNull();
+    expect(screen.queryByRole('link',{name:/Aiden vs Frank/})).toBeNull();
     const d1=screen.getByRole('region',{name:'Division 1 roster'});
     const note=within(d1).getByText('60% against D2').closest('p')!;
     expect(note.previousElementSibling).toBe(within(d1).getByRole('list'));
     expect(note.textContent).toContain('at risk of demotion below 60% against D2 or 30% against D1. Each cutoff requires 10 singles against that division.');
     expect(note.textContent).toContain('Games against Andrew don’t count toward the D1 win rate or minimum.');
-    expect(within(d1).getByRole('button',{name:'View aiden’s cross-division matches'}).textContent).toContain('— vs D1 excluding Andrew');
+    expect(within(d1).getByRole('button',{name:'View josh’s cross-division matches'}).textContent).toContain('— vs D1 excluding Andrew');
     fireEvent.click(screen.getByRole('button',{name:'Season 0'}));
-    expect(screen.queryByRole('region',{name:'Aiden’s promotion'})).toBeNull();
+    expect(screen.queryByRole('link',{name:/Aiden vs Frank/})).toBeNull();
     expect(screen.queryByText('60% against D2')).toBeNull();
-  } finally {state.rivalries.pop();}
+  } finally {state.players.splice(-2);}
 });

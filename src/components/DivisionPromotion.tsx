@@ -1,66 +1,32 @@
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, ChevronRight, ChevronsUp } from 'lucide-react';
-import { D1_RISK, type DivisionMatch, type DivisionRecord } from '../lib/divisionRecords';
+import { ChevronRight, ChevronsUp } from 'lucide-react';
+import { D1_RISK } from '../lib/divisionRecords';
 import { SEASON_ONE_START } from '../lib/seasons';
 import { useStore } from '../lib/store';
-import { dateFormatter } from '../lib/time';
+import { playoffState } from '../lib/playoffSeries';
 import { PlayerJersey } from './PlayerJersey';
 import './division-promotion.css';
-
-// Anchor the announcement to the actual clincher. Later rematches don't replace it.
-const clincher = '24203d3c-9aa3-407b-bd8a-def8d9304da6';
-const date = dateFormatter({ month:'short', day:'numeric' });
-
-const headline = 'SMELLS LIKE PROMOTION';
-const subtitle = 'claude + andrew win in 24hrs';
 
 export function DemotionRule() {
   return <>D1 players are at risk of demotion below <strong>{D1_RISK.vsD2}% against D2</strong> or <strong>{D1_RISK.vsD1}% against D1</strong>. Each cutoff requires {D1_RISK.minGames} singles against that division. Games against Andrew don’t count toward the D1 win rate or minimum.</>;
 }
 
-export function PromotionBanner({now}:{now:number}) {
-  const {games}=useStore();
-  if(now>=SEASON_ONE_START || !games.some(g=>g.id===clincher && !g.deleted_at && g.ended_at && Date.parse(g.ended_at)<=now))return null;
-  return <Link to="/divisions" className="promotion-banner">
-    <PlayerJersey name="aiden" decorative/>
-    <strong>{headline}</strong>
-    <span>{subtitle}</span>
-    <b>Divisions <ChevronRight size={15} aria-hidden="true"/></b>
+export function PromotionBanner({now,panel=false}:{now:number;panel?:boolean}) {
+  const store=useStore();
+  if(now>=SEASON_ONE_START)return null;
+  const state=playoffState(store);
+  if(!state)return null;
+  const {winner,series,live,next}=state;
+  const [a,b]=series.wins;
+  const status=winner ? 'Won '+Math.max(a,b)+'–'+Math.min(a,b)+' · See series and D1 wins' :
+    live ? 'Game '+next+' live' : next===1 ? 'Best of seven · One D1 spot' : 'Game '+next+' up next';
+  return <Link className={panel?'promotion-panel':'promotion-banner'} to="/promotion">
+    <span className="playoff-kits">{winner?<PlayerJersey name={winner.name} decorative/>:
+      <><PlayerJersey name="aiden" decorative/><PlayerJersey name="frank" decorative/></>}</span>
+    <span className="playoff-tease">
+      <strong>{winner ? winner.name+' is going up to D1!' : 'Aiden '+(a+b?a+'–'+b:'vs')+' Frank'}</strong>
+      <small>{status}</small>
+    </span>
+    <b><ChevronsUp size={16}/>{winner?'Recap':'D1 playoff'}<ChevronRight size={16}/></b>
   </Link>;
-}
-
-function promotionRun(matches:DivisionMatch[]) {
-  const index=matches.findIndex(m=>m.game.id===clincher && m.result==='Win');
-  if(index<0)return null;
-  const run=matches.slice(index).reverse();
-  const firsts=new Map<string,DivisionMatch>();
-  for(const match of run) {
-    if(match.result==='Win'&&!firsts.has(match.opponent.id))firsts.set(match.opponent.id,match);
-  }
-  return [...firsts.values()];
-}
-
-export function PromotionPanel({d2}:{d2:DivisionRecord[]}) {
-  const aiden=d2.find(r=>r.player.name.trim().toLowerCase()==='aiden');
-  const run=aiden && promotionRun(aiden.matches);
-  if(!run)return null;
-  return <section className="promotion-panel" aria-label="Aiden’s promotion">
-    <div className="promotion-crest" aria-hidden="true">
-      <PlayerJersey name="aiden" decorative/>
-      <ChevronsUp size={22} strokeWidth={3}/>
-    </div>
-    <div className="promotion-copy">
-      <div>Aiden · D2 <ArrowUpRight size={14} aria-hidden="true"/> D1 · {date(SEASON_ONE_START)}</div>
-      <h2>{headline}</h2>
-      <p>{subtitle}</p>
-    </div>
-    <div className="promotion-wins">
-      {run.map(({game,opponent,playerScore,opponentScore})=>
-        <Link key={game.id} to={'/game/'+game.id} aria-label={`Aiden beat ${opponent.name} ${playerScore}–${opponentScore}, ${date(game.ended_at!)}`}>
-          <span>{date(game.ended_at!)} <ArrowUpRight size={12} aria-hidden="true"/></span>
-          <strong>{playerScore}–{opponentScore}</strong>
-          <span><PlayerJersey name={opponent.name} decorative/>{opponent.name}</span>
-        </Link>)}
-    </div>
-  </section>;
 }

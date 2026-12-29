@@ -24,7 +24,7 @@ it('sets fixed division openings and gives only Andrew the exception', () => {
     standing('andrew2', 1800),
   ];
   const result = seasonOpenings(board);
-  expect(Array.from(result.values(), r => r.opening)).toEqual([1650,1500,1500,1500,1500,1500,1300,1300,1300]);
+  expect(Array.from(result.values(), r => r.opening)).toEqual([1650,1500,1500,1500,1500,1300,1300,1300,1300]);
   for (const {player, rating} of board) expect(result.get(player.id)?.closing).toBe(rating);
   expect(result).toEqual(seasonOpenings([...board].reverse()));
 });

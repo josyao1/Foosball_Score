@@ -14,11 +14,11 @@ type Correction = { updated: Tournament; matchup: string; round: string };
 function BracketOrder({initial, locked, close, saved}:{
   initial:Tournament; locked:boolean; close:()=>void; saved:()=>void;
 }) {
-  const {saveTournament,busy}=useStore();
+  const {saveTournament,busy,players}=useStore();
   const [entries,setEntries]=useState(initial.entries);
   const [error,fail]=useState('');
   const at=Date.parse(initial.starts_at ?? initial.created);
-  const aligned=initial.seeding==='Elo' && !initial.doubles ? alignSoloSeeds(initial.entries,at) : null;
+  const aligned=initial.seeding==='Elo' && !initial.doubles ? alignSoloSeeds(initial.entries,at,players?.find(p=>p.seasonOnePromoted)?.id) : null;
   const changed=entries.some((e,i)=>e.id!==initial.entries[i].id);
   const alignedOrder=aligned?.every((e,i)=>e.id===entries[i].id);
   const canAlign=aligned && aligned.some((e,i)=>e.id!==initial.entries[i].id);

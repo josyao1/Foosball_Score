@@ -1,3 +1,6 @@
+import { isPlayoff } from '../lib/promotion';
+import { playoffState, startPlayoffGame } from '../lib/playoffSeries';
+import { SEASON_ONE_START } from '../lib/seasonDates';
 import { canScramble, freshGame, kitOrder, liveMatch, repeatSetup } from '../lib/gameStart';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Flag, Play, RotateCcw, Shuffle, Undo2 } from 'lucide-react';
@@ -33,6 +36,8 @@ export function WinningGameDialog({snapshot,rivalry,onClose,onRematch,onScramble
  const scores = gameScore(shown);
  const [black,white] = kitOrder(shown);
  const leader = scores.a > scores.b ? 'a' : 'b';
+ const playoff = isPlayoff(shown) ? playoffState(store,{...shown,ended_at:shown.ended_at??new Date().toISOString()}) : undefined;
+ const advance = playoff && !playoff.winner && Date.now()<SEASON_ONE_START;
  const busy = pending !== null || store.busy;
 
  async function act(action:'undo'|'finish'|'rematch'|'scramble') {
@@ -61,6 +66,11 @@ export function WinningGameDialog({snapshot,rivalry,onClose,onRematch,onScramble
    if (action === 'finish') { onClose(game); return; }
    // Finishing and creating are separate guarded saves. If creation fails, the
    // result remains saved and this dialog offers a retry without finishing twice.
+   if (isPlayoff(game)) {
+    const next = await startPlayoffGame(latestStore.current,game.tournament!.number+1,game);
+    if(mounted.current)onRematch(next.game,next.created);
+    return;
+   }
    const active = liveMatch(latestStore.current.allGames ?? latestStore.current.games, rivalry.id, snapshot.id);
    if (active) { onRematch(active,false); return; }
    nextGame.current ??= freshGame(rivalry, repeatSetup(rivalry,game).rosters);
@@ -79,7 +89,7 @@ export function WinningGameDialog({snapshot,rivalry,onClose,onRematch,onScramble
    <span aria-hidden="true">–</span>
    <div><span>{playerName(rivalry,white)}</span><strong>{scores[white]}</strong></div>
   </div>
-  <p className="winning-game-copy">{saved ? 'Result saved. Ready for another?' : `${playerName(rivalry,leader)} ${sidePlayers(rivalry,leader).length > 1 ? 'have' : 'has'} the winning score.`}</p>
+  <p className="winning-game-copy">{playoff?.winner ? playoff.winner.name+(saved?' earns the D1 spot!':' wins the D1 spot with this result.') : saved ? 'Result saved. Ready for another?' : `${playerName(rivalry,leader)} ${sidePlayers(rivalry,leader).length > 1 ? 'have' : 'has'} the winning score.`}</p>
   {!saved && !stale && autoFinishSeconds != null && <p className="muted">{autoFinishSeconds > 0 ? `Auto-finishing in ${autoFinishSeconds}s if the score stays final.` : "Finishing when ready…"}</p>}
   {stale && <p className="form-error" role="status">This game changed. Close this popup to review the latest score.</p>}
   {error && <p className="form-error" role="alert">{error}</p>}
@@ -90,6 +100,7 @@ export function WinningGameDialog({snapshot,rivalry,onClose,onRematch,onScramble
     <button type="button" autoFocus className="button secondary" disabled={busy} onClick={() => onClose(snapshot)}><Play size={17} aria-hidden="true"/>{stale ? 'Review score' : 'Keep playing'}</button>
    </>}
    <button type="button" className="button secondary" disabled={busy || stale} onClick={() => saved ? onClose(shown) : void act('finish')}><Flag size={17} aria-hidden="true"/>{pending === 'finish' ? 'Saving…' : saved ? 'View result' : 'Finish game'}</button>
+   {advance&&<button type="button" className="button primary" disabled={busy||stale} onClick={()=>void act('rematch')}><Play size={17} aria-hidden="true"/>{pending==='rematch'?'Starting…':(saved?'Play game ':'Finish & play game ')+playoff.next}</button>}
    {!snapshot.tournament&&<button type="button" className="button primary" disabled={busy || stale} onClick={() => void act('rematch')}><RotateCcw size={17} aria-hidden="true"/>{pending === 'rematch' ? 'Starting…' : saved ? 'Start rematch' : 'Finish & rematch'}</button>}
    {!snapshot.tournament && canScramble(rivalry) && <button type="button" className="button secondary winning-scramble" disabled={busy || stale} onClick={() => void act('scramble')}>
     <Shuffle size={17} aria-hidden="true"/>{pending === 'scramble' ? 'Saving…' : saved ? 'Scramble teams' : 'Finish & scramble teams'}

@@ -18,10 +18,10 @@ const formats = [
 
 type Props = {
   author?:Player; players:Player[]; send:(input:Draft)=>Promise<void>;
-  editing?:Post & Details; moderatorId?:string|null; matches?:Match[]; initialTopic?:Topic; threadId?:string; mention?:string; close?:()=>void;
+  editing?:Post & Details; moderatorId?:string|null; matches?:Match[]; initialTopic?:Topic; lockTopic?:boolean; threadId?:string; mention?:string; close?:()=>void;
 };
 
-export function ForumComposer({author,players,send,threadId,mention,close,editing,moderatorId,matches=[],initialTopic='Discussion'}:Props) {
+export function ForumComposer({author,players,send,threadId,mention,close,editing,moderatorId,matches=[],lockTopic=false,initialTopic='Discussion'}:Props) {
   const [topic,setTopic] = useState<Topic>(editing?.topic??initialTopic);
   const [title,setTitle] = useState(editing?.title??'');
   const [attach,setAttach] = useState(!!editing?.gameId);
@@ -126,7 +126,7 @@ export function ForumComposer({author,players,send,threadId,mention,close,editin
     onKeyDown={e=>{if(e.key==='Escape' && (at || smile)){e.preventDefault();setAt(null);setSmile(false);}}}>
     {!threadId && <>
       <div className="forum-topics" role="group" aria-label="Post category">
-        {topics.map(t=><button key={t} type="button" aria-pressed={topic===t} disabled={saving}
+        {topics.filter(t=>!lockTopic||t===initialTopic).map(t=><button key={t} type="button" aria-pressed={topic===t} disabled={saving}
           onClick={()=>setTopic(t)}>{t}</button>)}
       </div>
       <input className="forum-title-input" aria-label="Post title" placeholder="Title" maxLength={140}

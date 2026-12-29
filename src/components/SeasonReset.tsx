@@ -200,7 +200,7 @@ function SeasonDetails({
       </dl>
       <p>Solo, Team and All games reset to these ratings, even if your Elo is lower today.</p>
       <h3>Divisions start at 0–0</h3>
-      <p><strong>Aiden joins Division 1.</strong> Records and win rates reset within and across divisions.</p>
+      <p><strong>{solo.roster.find(p=>p.seasonOnePromoted)?.name ?? 'The Aiden–Frank playoff winner'} joins Division 1.</strong> Records and win rates reset within and across divisions.</p>
       <p>D2 starts at <strong>0/{promotionTarget(SEASON_ONE_START)}</strong> promotion credits. Only new wins over D1 count. Each opponent counts once, and Andrew is worth {andrewPromotionCredits(SEASON_ONE_START)} credits.</p>
       {d2 && <Promotion id={player.id} />}
       <p><DemotionRule/></p>

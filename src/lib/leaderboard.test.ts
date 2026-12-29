@@ -103,7 +103,9 @@ it('assigns the named D1 roster and reranks divisions without dropping cross-div
   for(const name of ['Josh','Brooks','Andrew','Kevin','Chris',' jOsH '])expect(playerDivision({name},now)).toBe('d1');
   for(const name of ['Max','Aiden','Frank','Drew','New player'])expect(playerDivision({name},now)).toBe('d2');
   const cross={...r,id:'cross',player_a:'Max',player_b:'Chris'};
-  const other={...r,id:'other',player_a:'Frank',player_b:'Aiden'};
+  const other={...r,id:'other',player_a:'Frank',player_b:'Aiden',members:{
+    a:[{id:'frank',name:'Frank',created_at:''}],b:[{id:'aiden',name:'Aiden',created_at:'',seasonOnePromoted:true}],
+  }};
   const boards=buildLeaderboards([game('aaaaaaaaaa'),{...game('aaabbb','cross'),rivalry_id:'cross'},{...game('aaabb','other'),rivalry_id:'other'}],[r,cross,other],[],'all',now);
   const d2=filterLeaderboards(boards,'d2',undefined,now);
   expect(d2.goals.map(row=>[row.player.name,row.value,row.rank])).toEqual([['Frank',3,1],['Max',3,1],['Aiden',2,3]]);

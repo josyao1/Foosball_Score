@@ -2,7 +2,7 @@
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { Forum } from './Forum';
+import { Forum, DivisionBoard } from './Forum';
 import { ForumComposer } from '../components/ForumComposer';
 import { forumKey, forumParts, forumRepository } from '../lib/forum';
 import { selectProfile } from '../lib/profile';
@@ -608,4 +608,25 @@ it('reorders the whole pin set as moderator without changing post history',async
   rpc.mockResolvedValueOnce({error:null});
   await forumRepository(true).reorderPins('p0',before,after);
   expect(rpc).toHaveBeenLastCalledWith('foos_reorder_forum_pins',{p_token:expect.any(String),p_actor:'p0',p_before:before,p_after:after});
+});
+
+it('keeps division proposals in a shared board, with the same thread in Forum',async()=>{
+  selectProfile('josh');
+  await forumRepository(false).post({id:'other',threadId:null,body:'Off topic',authorId:'p1'});
+  const board=()=>render(<MemoryRouter><DivisionBoard/></MemoryRouter>);
+  board();
+  await screen.findByText('Who should move up or down?');
+  click('New post');
+  fireEvent.change(screen.getByLabelText('Start a discussion'),{target:{value:'Try a playoff every season'}});
+  click('Post');
+  await openThread();
+  await discussion().findByText('Try a playoff every season');
+  cleanup();
+  board();
+  await screen.findByText('Try a playoff every season');
+  expect(screen.queryByText('Off topic')).toBeNull();
+  cleanup();
+  mount();
+  await screen.findByText('Off topic');
+  expect(screen.getByText('Try a playoff every season')).toBeTruthy();
 });

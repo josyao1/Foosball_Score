@@ -166,3 +166,11 @@ html[data-design] .fr-modal .fr-jump {display:flex;align-items:center;justify-co
   html[data-design] .forum-board .fr-sort select {font-size:12px}
   .fr-sort strong {white-space:normal}
 }
+
+.fr .division-board-title {justify-content:space-between;flex-wrap:wrap}
+.division-board-title h2 {font:700 clamp(21px,4vw,30px)/1.15 var(--heading-font);letter-spacing:-.03em;margin:0}
+.fr .division-prompt {background:var(--panel);border-block:1px solid var(--line);padding:28px 16px;text-align:center;color:var(--teal)}
+.fr .division-prompt h3 {justify-content:center;margin:8px 0}
+.division-prompt p {max-width:45ch;margin:0 auto;color:var(--muted);font-size:14px}
+.fr-topic[data-cat="Divisions"] {color:var(--teal)}
+@media(max-width:520px){.fr .division-board-title .primary{font-size:13px;padding-inline:10px}}

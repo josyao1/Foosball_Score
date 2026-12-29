@@ -3,6 +3,11 @@ import { crownDefenses, crownHistories, crownSeason, crownStats } from './crowns
 import { SEASON_ONE_START } from './seasonDates';
 import type { Game, Rivalry, Side } from './types';
 
+function promotedPair(row:Rivalry):Rivalry {
+  const player=(name:string)=>({id:name,name,created_at:'',seasonOnePromoted:name==='aiden'});
+  return {...row,members:{a:[player(row.player_a)],b:[player(row.player_b)]}};
+}
+
 const rivalries: Rivalry[] = [
   ['Andrew','josh'], ['brooks','josh'], ['chris','brooks'], ['frank','drew'],
   ['frank','josh'], ['josh and brooks','frank'], ['chris','Andrew'],
@@ -50,8 +55,8 @@ it('requires both players to qualify, then includes earlier games and separates 
 
 it('keeps both crown histories through promotion and uses the finishing division at midnight', () => {
   const pairs = [...rivalries,
-    {id:'7',player_a:'aiden',player_b:'frank',created_at:''},
-    {id:'8',player_a:'aiden',player_b:'josh',created_at:''},
+    promotedPair({id:'7',player_a:'aiden',player_b:'frank',created_at:''}),
+    promotedPair({id:'8',player_a:'aiden',player_b:'josh',created_at:''}),
   ];
   const games = [
     ...Array.from({length:10}, (_,i) => game(i+1,1,'b')),
@@ -130,8 +135,8 @@ it('opens each board with its own Season 0 holder, even before its first challen
 
 it('keeps a promoted opener challengeable only by the old division until the title passes', () => {
   const pairs = [...rivalries,
-    {id:'7',player_a:'aiden',player_b:'frank',created_at:''},
-    {id:'8',player_a:'aiden',player_b:'josh',created_at:''},
+    promotedPair({id:'7',player_a:'aiden',player_b:'frank',created_at:''}),
+    promotedPair({id:'8',player_a:'aiden',player_b:'josh',created_at:''}),
   ];
   const games = [
     ...Array.from({length:10}, (_,i) => game(i+1,1,'b')),

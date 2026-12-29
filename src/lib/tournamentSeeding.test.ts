@@ -8,13 +8,13 @@ const ids = (entries: typeof players) => entries.map(p => p.id);
 
 it('moves Aiden into the D1 shuffle at Pacific midnight and keeps Andrew first',()=>{
   const field=[...players,{id:'aiden',name:'Aiden',rating:1100,penalty:0}];
-  const order=(at:number)=>ids(seedEntries(field,'Elo',()=>0,at));
+  const order=(at:number)=>ids(seedEntries(field,'Elo',()=>0,at,'aiden'));
   expect(order(SEASON_ONE_START-1).slice(0,5)).toEqual(['andrew','brooks','chris','kevin','josh']);
   expect(order(SEASON_ONE_START).slice(0,6)).toEqual(['andrew','brooks','chris','kevin','aiden','josh']);
   const saved=['andrew','chris','brooks','josh','kevin','frank','aiden','jeremy','thomas','drew','max']
     .map(id=>({id,name:id,rating:1500,penalty:0}));
-  expect(alignSoloSeeds(saved,SEASON_ONE_START-1)).toEqual(saved);
-  expect(ids(alignSoloSeeds(saved,SEASON_ONE_START))).toEqual(
+  expect(alignSoloSeeds(saved,SEASON_ONE_START-1,"aiden")).toEqual(saved);
+  expect(ids(alignSoloSeeds(saved,SEASON_ONE_START,"aiden"))).toEqual(
     ['andrew','chris','brooks','josh','kevin','aiden','frank','jeremy','thomas','drew','max']);
   expect(saved[5].id).toBe('frank');
 });

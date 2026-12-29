@@ -53,7 +53,7 @@ export function LiveWatch() {
   const color = (side: Side) => side === black ? 'a' : 'b';
   const shot=burst?spectatorShot({...burst.goal,actor_side:color(burst.goal.actor_side)}):null;
   const ended=Boolean(game.ended_at);
-  const tournamentName=game.tournament
+  const tournamentName=game.tournament && game.tournament.id===store.playoff?.id ? store.playoff?.name+" · Game "+game.tournament.number : game.tournament
     ? store.tournaments?.find(t=>t.id===game.tournament?.id && !t.deleted_at)?.name.trim()
     : undefined;
   const heading=ended?'Final scoreboard':tournamentName || 'Live scoreboard';

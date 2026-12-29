@@ -1,3 +1,5 @@
+import { isPlayoff } from './promotion';
+import { SEASON_ONE_START } from './seasonDates';
 import { elapsedTraining, type TrainingAction, type TrainingNote, type TrainingSession } from './training';
 import {attachGame,type Attachment} from './attachGame';
 import { slackHighlights, withSlackHighlights } from './slackHighlights';
@@ -325,7 +327,13 @@ export class LocalRepository implements Repository {
   }
   async deleteGame(g:Game) {
     const d=this.read(),old=this.checkedGame(d,g,false);
-    if(old.tournament)throw Error('This game belongs to a tournament.');if(!old.ended_at)throw new Error('Only finished games can be moved to the backlog individually.');
+    if(isPlayoff(old)){
+      if(Date.now()>=SEASON_ONE_START || d.games.some(x=>!x.deleted_at&&isPlayoff(x)&&x.tournament!.number>old.tournament!.number))
+        throw Error('Only the latest playoff game can be deleted before January 1.');
+      // A restored score is an ordinary single, never a second copy of a playoff slot.
+      delete old.tournament;
+    }else if(old.tournament)throw Error('This game belongs to a tournament.');
+    if(!old.ended_at)throw new Error('Only finished games can be moved to the backlog individually.');
     this.write({...d,games:d.games.map(x=>x.id===g.id?{...x,deleted_at:new Date().toISOString(),revision:x.revision+1}:x)});
   }
   async restoreGame(g:Game) {

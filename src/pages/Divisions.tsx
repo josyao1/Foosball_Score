@@ -3,13 +3,13 @@ import { SEASON_ONE_START } from '../lib/seasons';
 import { useView } from '../components/views/Views';
 import { DivisionMatrix } from '../components/views/DivisionMatrix';
 import type { Player } from '../lib/types';
-import { useMemo, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useMemo, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { PlayerJersey } from '../components/PlayerJersey';
 import { CountUp } from '../components/CountUp';
 import { Dialog } from '../components/Dialog';
-import { DemotionRule, PromotionPanel } from '../components/DivisionPromotion';
+import { DemotionRule, PromotionBanner } from '../components/DivisionPromotion';
 import { DivisionPhotos } from '../components/division-photos/DivisionPhotos';
 import { useStore } from '../lib/store';
 import { useProfile } from '../lib/profile';
@@ -19,6 +19,8 @@ import { andrewPromotionCredits, demotionRisk, divisionStandings, isAndrew, prom
 import { playerDivision, promotionTarget } from '../lib/divisions';
 import { gameDate, gameTime } from '../lib/time';
 import './divisions.css';
+
+const DivisionBoard=lazy(()=>import('./Forum').then(m=>({default:m.DivisionBoard})));
 
 function CreditRail({earned,target,id}:{earned:number;target:number;id?:string}) {
   return <span className="division-promotion-progress" id={id}>
@@ -55,7 +57,7 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
   const profile=useProfile();
   const [selectedId,setSelectedId]=useState<string|null>(null);
   const [opponent,setOpponent]=useState<Player>();
-  const {view,tabs}=useView({standings:'Standings',matrix:'Matrix'});
+  const {view,tabs}=useView({standings:'Standings',matrix:'Matrix',discussion:'Discussion'});
   const {today,launched,archived,seasonSwitch}=useSeasonSwitch();
   const asOf=useMemo(()=>archived ? SEASON_ONE_START-1 : Date.now(),
     [games,rivalries,players,today,archived]);
@@ -75,9 +77,13 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
         </Link>
       </li>)}</ol> : <p className="division-note">No first-upset chances to show yet.</p>}
     </section>;
+  const heading=<header className="divisions-heading"><div className="divisions-title">{standalone ? <h1>Divisions</h1> : <h2>Divisions</h2>}{view!=='discussion'&&seasonSwitch}</div>{tabs('Division views')}</header>;
+  if(view==='discussion') return <section className="divisions-page">{heading}
+    <Suspense fallback={<p role="status">Loading discussions…</p>}><DivisionBoard/></Suspense>
+  </section>;
   return <section className="divisions-page">
-    <header className="divisions-heading"><div className="divisions-title">{standalone ? <h1>Divisions</h1> : <h2>Divisions</h2>}{seasonSwitch}</div>{tabs('Division views')}</header>
-    {!launched && <PromotionPanel d2={records.d2}/>}
+    {heading}
+    {!launched && <PromotionBanner panel now={asOf}/>}
     <section className="division-matchup" aria-label="Division head-to-head">
       <div className="division-scoreline">
         <div><span>Division 1</span><strong><CountUp value={totals.d1}/></strong><small>wins</small></div>

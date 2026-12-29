@@ -5,10 +5,10 @@ export type Division = 'd1' | 'd2';
 export type DivisionFilter = Division | 'all';
 const divisionOne = new Set(['josh', 'joshua', 'brooks', 'andrew', 'kevin', 'chris']);
 
-// Promotion is a confirmed roster change, independent of later edits to scores.
-export function playerDivision(player:Pick<Player,'name'>, at = Date.now()):Division {
+// Only the playoff winner moves up. Existing games retain their finishing division.
+export function playerDivision(player:Pick<Player,'name' | 'seasonOnePromoted'>, at = Date.now()):Division {
   const name = player.name.trim().toLowerCase();
-  return divisionOne.has(name) || (name === 'aiden' && at >= SEASON_ONE_START) ? 'd1' : 'd2';
+  return divisionOne.has(name) || (player.seasonOnePromoted && at >= SEASON_ONE_START) ? 'd1' : 'd2';
 }
 
 export function promotionTarget(at: number) {

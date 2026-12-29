@@ -2,6 +2,11 @@ import { expect, it } from 'vitest';
 import { demotionRisk, divisionRecords, divisionStandings } from './divisionRecords';
 import type { Game, Rivalry } from './types';
 
+function promotedPair(row:Rivalry):Rivalry {
+  const player=(name:string)=>({id:name,name,created_at:'',seasonOnePromoted:name==='aiden'});
+  return {...row,members:{a:[player(row.player_a)],b:[player(row.player_b)]}};
+}
+
 const rivalry:Rivalry={id:'cross',player_a:'josh',player_b:'max',created_at:''};
 function game(id:string,sides:string,rivalry_id='cross'):Game {
   return {id,rivalry_id,revision:1,started_at:'2026-11-29T20:00:00Z',ended_at:'2026-11-29T20:10:00Z',
@@ -206,7 +211,7 @@ it('excludes both wins and losses against Andrew only from the opponent’s Seas
 });
 
 it('moves Aiden at kickoff and keeps earlier career results in the divisions played',()=>{
-  const pairs=[{...rivalry,id:'aiden',player_a:'aiden'}, {...rivalry,id:'upset',player_a:'andrew',player_b:'aiden'}];
+  const pairs=[{...rivalry,id:'aiden',player_a:'aiden'}, {...rivalry,id:'upset',player_a:'andrew',player_b:'aiden'}].map(promotedPair);
   const games=[...Array.from({length:10},(_,i)=>timedWin('aiden',-12+i)),timedWin('upset',-1),
     timedWin('aiden',0),timedWin('upset',1)];
   const before=divisionStandings(games,pairs,[],midnight-1);
@@ -221,7 +226,7 @@ it('moves Aiden at kickoff and keeps earlier career results in the divisions pla
 });
 
 it('requires five Season 1 credits, counting Andrew for two and Aiden for one only once',()=>{
-  const pairs=[...rivals,...['aiden','chris','kevin'].map(name=>({...rivalry,id:name,player_a:name}))];
+  const pairs=[...rivals,...['aiden','chris','kevin'].map(name=>({...rivalry,id:name,player_a:name}))].map(promotedPair);
   const progress=(ids:string[])=>divisionRecords(ids.map((id,i)=>timedWin(id,i)),pairs,[],midnight+10)
     .d2.find(r=>r.player.id==='max')!.promotionProgress;
   expect(progress(['andrew','andrew','aiden','aiden'])).toBe(3);
