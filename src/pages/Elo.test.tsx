@@ -302,6 +302,7 @@ it('previews the complete promotion reset for D2 even with repeated D1 wins',()=
     expect(dialog.textContent).toContain('Jan 1, 2027 · Midnight Pacific');
     expect(dialog.textContent).toContain('Records and win rates reset within and across divisions.');
     expect(dialog.textContent).toContain('Only new wins over D1 count.');
+    expect(dialog.textContent).toContain('Andrew is worth 2 credits.');
     expect(dialog.textContent).toContain('Season 0 on Elo or Divisions');
     expect(dialog.textContent).toContain('Season 0 Wrapped opens Jan 1 on Home for 12 days');
     expect(dialog.textContent).toMatch(/Your D2 promotion credits\s*3\/4\s*0\/5/);

@@ -94,6 +94,22 @@ it('updates a D2 player progress after beating Andrew without promoting the play
   } finally {state.games=[];}
 });
 
+it('shows Andrew’s seasonal value in the roster and credit breakdown',()=>{
+  const upset={...qualifiers[0],rivalry_id:'r',goals:[{...qualifiers[0].goals[0],actor_side:'b' as const}]};
+  state.games=[...qualifiers,{...upset,id:'old'},{...upset,id:'new',ended_at:'2027-01-01T08:00:00Z'}];
+  vi.setSystemTime(new Date('2027-01-01T08:00:01Z'));
+  render(<MemoryRouter><Divisions/></MemoryRouter>);
+  for(const [season,earned,target] of [[1,2,5],[0,3,4]] as const){
+    fireEvent.click(screen.getByRole('button',{name:'Season '+season}));
+    const roster=within(screen.getByRole('region',{name:'Division 2 roster'}));
+    expect(roster.getByText(/Each D1 opponent/).textContent).toContain('Andrew is worth '+earned+' credits.');
+    expect(roster.getByText(earned+'/'+target+' credits')).toBeTruthy();
+    fireEvent.click(roster.getByRole('button',{name:'View max’s cross-division matches'}));
+    expect(within(screen.getByRole('dialog')).getByText('✓ Earned · '+earned)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button',{name:'Close dialog'}));
+  }
+});
+
 it('switches records, rates, matrix and match links together at Pacific midnight',()=>{
   state.games=[...qualifiers,{...qualifiers[0],id:'upset',rivalry_id:'r',goals:[{...qualifiers[0].goals[0],actor_side:'b'}]}];
   render(<MemoryRouter><Divisions standalone/></MemoryRouter>);

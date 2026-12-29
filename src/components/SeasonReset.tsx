@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronRight, Hourglass } from 'lucide-react';
-import { divisionStandings } from '../lib/divisionRecords';
+import { andrewPromotionCredits, divisionStandings } from '../lib/divisionRecords';
 import { playerDivision, promotionTarget } from '../lib/divisions';
 import { eloDelta, eloNumber, qualifiedStandings, type EloMode } from '../lib/elo';
 import { playerAppearance } from '../lib/playerAppearance';
@@ -201,7 +201,7 @@ function SeasonDetails({
       <p>Solo, Team and All games reset to these ratings, even if your Elo is lower today.</p>
       <h3>Divisions start at 0–0</h3>
       <p><strong>Aiden joins Division 1.</strong> Records and win rates reset within and across divisions.</p>
-      <p>D2 starts at <strong>0/{promotionTarget(SEASON_ONE_START)}</strong> promotion credits. Only new wins over D1 count. Each opponent counts once, and Andrew is worth three.</p>
+      <p>D2 starts at <strong>0/{promotionTarget(SEASON_ONE_START)}</strong> promotion credits. Only new wins over D1 count. Each opponent counts once, and Andrew is worth {andrewPromotionCredits(SEASON_ONE_START)} credits.</p>
       {d2 && <Promotion id={player.id} />}
       <p><DemotionRule/></p>
       <footer>

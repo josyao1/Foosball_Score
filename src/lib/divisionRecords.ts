@@ -55,7 +55,8 @@ export function divisionStandings(games:Game[],rivalries:Rivalry[],registry:Play
 export interface DivisionRecord { player:Player; wins:number; losses:number; draws:number; ownWins:number; ownLosses:number; promotionProgress:number; matches:DivisionMatch[] }
 export const isAndrew = (opponent:Player) => opponent.name.trim().toLowerCase()==='andrew';
 
-export const promotionCreditValue = (opponent:Player) => isAndrew(opponent) ? 3 : 1;
+export const andrewPromotionCredits = (at:number) => at >= SEASON_ONE_START ? 2 : 3;
+export const promotionCreditValue = (opponent:Player, at:number) => isAndrew(opponent) ? andrewPromotionCredits(at) : 1;
 
 // Advisory only. The current D1 board already excludes Andrew from opponents' own-division records.
 export const D1_RISK = { minGames:10, vsD1:30, vsD2:60 } as const;
@@ -121,7 +122,7 @@ export function divisionRecords(games:Game[], rivalries:Rivalry[], registry:Play
     // Career totals span the move, but promotion and first upsets are seasonal.
     const current=scope==='career'?record.matches.filter(m=>Date.parse(m.game.ended_at!)>=seasonStart):record.matches;
     const wins=current.filter(match=>match.result==='Win');
-    const beaten=new Map(wins.map(({opponent})=>[opponent.id,promotionCreditValue(opponent)]));
+    const beaten=new Map(wins.map(({opponent})=>[opponent.id,promotionCreditValue(opponent,now)]));
     record.promotionProgress=Math.min(promotionTarget(now),[...beaten.values()].reduce((a,b)=>a+b,0));
     if(!visibleInDivisions(record.player)||(qualified&&!qualified.has(record.player.id)))continue;
     // A first win retires earlier close losses in the same season.

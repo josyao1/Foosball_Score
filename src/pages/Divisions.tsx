@@ -15,7 +15,7 @@ import { useStore } from '../lib/store';
 import { useProfile } from '../lib/profile';
 import { matchesProfile } from '../lib/participants';
 import { playerAppearance } from '../lib/playerAppearance';
-import { demotionRisk, divisionStandings, isAndrew, promotionCreditValue, type DivisionRecord } from '../lib/divisionRecords';
+import { andrewPromotionCredits, demotionRisk, divisionStandings, isAndrew, promotionCreditValue, type DivisionRecord } from '../lib/divisionRecords';
 import { playerDivision, promotionTarget } from '../lib/divisions';
 import { gameDate, gameTime } from '../lib/time';
 import './divisions.css';
@@ -28,7 +28,7 @@ function CreditRail({earned,target,id}:{earned:number;target:number;id?:string})
   </span>;
 }
 
-function PromotionCredits({record,d1,target}:{record:DivisionRecord;d1:DivisionRecord[];target:number}) {
+function PromotionCredits({record,d1,asOf}:{record:DivisionRecord;d1:DivisionRecord[];asOf:number}) {
   const opponents=new Map(d1.map(({player})=>[player.id,player]));
   const earned=new Set<string>();
   for(const {result,opponent} of record.matches) {
@@ -37,10 +37,10 @@ function PromotionCredits({record,d1,target}:{record:DivisionRecord;d1:DivisionR
     opponents.set(opponent.id,opponent);
   }
   return <section className="promotion-breakdown" aria-label="Promotion credits">
-    <header><strong>Promotion</strong><CreditRail earned={record.promotionProgress} target={target}/></header>
+    <header><strong>Promotion</strong><CreditRail earned={record.promotionProgress} target={promotionTarget(asOf)}/></header>
     <ul>{[...opponents.values()].map(player=>{
       const won=earned.has(player.id);
-      const value=promotionCreditValue(player);
+      const value=promotionCreditValue(player,asOf);
       return <li key={player.id} className={won?'earned':undefined}>
         <PlayerJersey name={player.name} appearance={playerAppearance(player)} decorative/>
         <strong>{player.name}</strong>
@@ -121,14 +121,14 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
           </li>;
         })}</ul>
         {!records[division].length && <p className="division-roster-empty">No players in this division yet.</p>}
-        {division==='d2'&&<p className="division-demotion">Each D1 opponent counts once toward promotion. Andrew is worth 3 credits.</p>}
+        {division==='d2'&&<p className="division-demotion">Each D1 opponent counts once toward promotion. Andrew is worth {andrewPromotionCredits(asOf)} credits.</p>}
         {division==='d1'&&!archived&&<p className="division-demotion">{!launched&&'Season 1 · '}<DemotionRule/></p>}
       </section>)}
     </div>
     {upsets}</>}
     {selected && <Dialog title={`${selected.player.name} · Cross-division matches`} className="division-matches-dialog" closeOnBackdrop onClose={()=>{setSelectedId(null);setOpponent(undefined);}}>
       <p className="division-matches-summary">{opponent?<>vs {opponent.name} · {matches.length} {matches.length===1?'game':'games'}</>:<>vs Division {playerDivision(selected.player,asOf)==='d1'?2:1} · {selected.wins}W–{selected.losses}L{selected.draws?` · ${selected.draws} ${selected.draws===1?'draw':'draws'}`:''}</>}</p>
-      {!opponent && playerDivision(selected.player,asOf)==='d2' && <PromotionCredits record={selected} d1={records.d1} target={promotionTarget(asOf)}/>}
+      {!opponent && playerDivision(selected.player,asOf)==='d2' && <PromotionCredits record={selected} d1={records.d1} asOf={asOf}/>}
       {matches.length ? <ol className="division-matches-list">{matches.map(match=><li key={match.game.id}>
         <Link to={`/game/${match.game.id}`} onClick={()=>setSelectedId(null)}>
           <PlayerJersey name={match.opponent.name} appearance={playerAppearance(match.opponent)} decorative/>

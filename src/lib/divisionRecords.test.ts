@@ -159,7 +159,7 @@ it('starts both divisions at zero without removing qualified players or old resu
   expect(after.careerD1Wins.get(after.d2[0].player.id)).toBe(12);
   const next=divisionStandings([...games,timedWin('andrew',0)],rivals,[],midnight);
   expect(next.careerD1Wins.get(after.d2[0].player.id)).toBe(13);
-  expect(next.d2[0]).toMatchObject({wins:1,promotionProgress:3});
+  expect(next.d2[0]).toMatchObject({wins:1,promotionProgress:2});
   expect(after.d2[0]).toMatchObject({wins:0,losses:0,promotionProgress:0,matches:[]});
   expect(after.d1[0]).toMatchObject({wins:0,losses:0,matches:[]});
   expect(after.totals).toEqual({d1:0,d2:0,draws:0,games:0});
@@ -173,10 +173,13 @@ it('counts a match finishing exactly at midnight only for the new season',()=>{
   expect(divisionRecords(games,rivals,[],midnight-1).d2[0]).toMatchObject({promotionProgress:2,wins:3});
   expect(divisionRecords(games,rivals,[],midnight).d2[0]).toMatchObject({promotionProgress:1,wins:1});
 });
-it('clears every Andrew credit and counts a new win at full weight',()=>{
+it('switches Andrew from three credits to two at midnight without stacking repeat wins',()=>{
   const games=[timedWin('andrew',-2),timedWin('andrew',-1)];
+  expect(divisionRecords(games,rivals,[],midnight-1).d2[0].promotionProgress).toBe(3);
   expect(divisionRecords(games,rivals,[],midnight).d2[0].promotionProgress).toBe(0);
-  expect(divisionRecords([...games,timedWin('andrew',0)],rivals,[],midnight).d2[0].promotionProgress).toBe(3);
+  const wins=[...games,timedWin('andrew',0),timedWin('andrew',1)];
+  expect(divisionRecords(wins,rivals,[],midnight).d2[0].promotionProgress).toBe(2);
+  expect(divisionRecords(wins,rivals,[],midnight+1,undefined,'career').d2[0]).toMatchObject({wins:4,promotionProgress:2});
 });
 it('starts own-division rates, draws and upset watch over with the new season',()=>{
   const pairs=[...rivals,{...rivalry,id:'own',player_a:'frank'}];
@@ -217,12 +220,12 @@ it('moves Aiden at kickoff and keeps earlier career results in the divisions pla
   expect(career.totals).toEqual({d1:0,d2:2,draws:0,games:2});
 });
 
-it('requires five Season 1 credits, counting Andrew for three and Aiden for one only once',()=>{
+it('requires five Season 1 credits, counting Andrew for two and Aiden for one only once',()=>{
   const pairs=[...rivals,...['aiden','chris','kevin'].map(name=>({...rivalry,id:name,player_a:name}))];
   const progress=(ids:string[])=>divisionRecords(ids.map((id,i)=>timedWin(id,i)),pairs,[],midnight+10)
     .d2.find(r=>r.player.id==='max')!.promotionProgress;
-  expect(progress(['andrew','andrew','aiden','aiden'])).toBe(4);
-  expect(progress(['andrew','aiden','cross'])).toBe(5);
+  expect(progress(['andrew','andrew','aiden','aiden'])).toBe(3);
+  expect(progress(['andrew','aiden','cross'])).toBe(4);
   expect(progress(['aiden','brooks','cross','chris','kevin'])).toBe(5);
   expect(progress(['andrew','aiden','cross','brooks'])).toBe(5);
 });
