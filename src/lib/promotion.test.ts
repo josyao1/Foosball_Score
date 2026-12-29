@@ -1,7 +1,7 @@
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { playerDivision } from './divisions';
 import { hybridEloRatings } from './hybridElo';
-import { playoffState, startPlayoffGame } from './playoffSeries';
+import { lifetimeWins, playoffState, startPlayoffGame } from './playoffSeries';
 import { promotedId, promotionView } from './promotion';
 import { SEASON_ONE_START } from './seasonDates';
 import { LocalRepository } from './storage';
@@ -54,6 +54,7 @@ it.each([
   }
   const store=await read();
   expect(playoffState(store)?.winner?.name).toBe(winner);
+  expect(lifetimeWins(store,'aiden','frank')).toEqual(playoffState(store)?.series.wins);
   expect(store.tournaments).toEqual([]);
   expect(store.players?.filter(p=>p.seasonOnePromoted).map(p=>p.name)).toEqual([winner]);
   expect(store.games.filter(eligible)).toHaveLength(results.length);
@@ -72,6 +73,17 @@ it.each([
   }
   expect(promotedId(store.playoff!,store.games.slice(1))).toBeUndefined();
   expect(promotedId(store.playoff!,store.games.map((g,i)=>i?g:{...g,ended_at:new Date(SEASON_ONE_START).toISOString()}))).toBeUndefined();
+});
+
+it('includes normal singles in lifetime wins but skips deleted, future, live and team results',async()=>{
+  const {read,finish}=league(true);
+  const g=await finish((await startPlayoffGame(await read(),1)).game,'frank');
+  const {rivalries,players}=await read();
+  const normal={...g,id:'normal',tournament:undefined};
+  const team={...rivalries[0],id:'team',members:{a:[players![0],{id:'third',name:'third',created_at:''}],b:[players![1]]}};
+  const games=[g,normal,{...normal,id:'live',ended_at:null},{...normal,id:'gone',deleted_at:g.ended_at},
+    {...normal,id:'later',ended_at:new Date(Date.now()+10000).toISOString()},{...normal,id:'team',rivalry_id:'team'}];
+  expect(lifetimeWins({games,rivalries:[...rivalries,team]},'aiden','frank')).toEqual([0,2]);
 });
 
 it('deletes the latest result, frees its game number and protects dependent games',async()=>{

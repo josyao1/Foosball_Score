@@ -207,9 +207,13 @@ function Feed({postId,divisions=false}:{postId?:string;divisions?:boolean}){
   const retry=<p role="alert">Couldn’t refresh discussions. <button className="text-button" onClick={load}>Retry</button></p>;
   return <div className="forum-board">
     <div className="fr">
-      {divisions?<header className="fr-top division-board-title">
-        <h2>Promotion &amp; relegation</h2>
-        <button type="button" className="button primary" onClick={()=>setWriting(true)}><Plus size={16}/>New post</button>
+      {divisions?<header className="division-board-title">
+        <MessagesSquare size={20} aria-hidden="true"/>
+        <div>
+          <h2>Division rework ideas</h2>
+          {!failed && threads && !items.length && <p>Start the discussion on promotion and relegation.</p>}
+        </div>
+        <button type="button" className="button primary" onClick={()=>setWriting(true)}><Plus size={16} aria-hidden="true"/>New post</button>
       </header>:<header className="fr-top"><h1>Forum</h1>
         {direct?<Link className="forum-back" to="/forum"><ArrowLeft size={16}/> All posts</Link>:<>
           <button className="fr-search" aria-label="Search forum" aria-expanded={search} onClick={()=>{setSearch(!search);setQuery('')}}><Search size={20}/></button>
@@ -221,10 +225,6 @@ function Feed({postId,divisions=false}:{postId?:string;divisions?:boolean}){
       {syncError&&<p role="alert">Couldn’t sync read status. <button onClick={load}>Retry</button></p>}
       {!threads&&!failed&&<p role="status">Loading discussions…</p>}
       {divisions&&threads&&<section className="fr-feed" aria-label="Division discussions">
-        {!items.length&&!writing&&<div className="division-prompt">
-          <MessagesSquare size={26}/><h3>Who should move up or down?</h3>
-          <p>Pitch a rule, a playoff format or a change to the divisions. This discussion stays open across seasons.</p>
-        </div>}
         {[...items].sort(by('Activity')).map(i=>card(i))}
       </section>}
       {!divisions&&threads&&!threads.length&&!current&&!writing&&<div className="forum-empty"><MessageCircle/>{direct?'This post is unavailable.':'Start the first discussion.'}</div>}

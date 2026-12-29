@@ -33,6 +33,11 @@ it('keeps Home personal without duplicating League stats and updates player shor
  fireEvent.click(screen.getByRole('button',{name:'New game'}));
  expect(screen.getByRole('button',{name:'Close rivalry picker'})).toBeTruthy();
 });
+it.each(['2026-12-30','2027-01-15'])('links Home to the same division board on %s',day=>{
+ vi.setSystemTime(new Date(day+'T20:00:00Z'));
+ render(<MemoryRouter><Dashboard/></MemoryRouter>);
+ expect(screen.getByRole('link',{name:/Division rework ideas/}).getAttribute('href')).toBe('/divisions?view=discussion');
+});
 it('still shows the personal summary and history when the shared weekly feature is off',()=>{
  state.weekly_settings.enabled=false;
  render(<MemoryRouter><Dashboard/></MemoryRouter>);

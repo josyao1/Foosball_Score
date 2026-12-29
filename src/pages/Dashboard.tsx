@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { PromotionBanner } from '../components/DivisionPromotion';
 import { HomeWrapped } from '../wrapped/HomeWrapped';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Eye, Swords, Radio } from 'lucide-react';
+import { ArrowUpRight, ChevronRight, Eye, MessagesSquare, Swords, Radio } from 'lucide-react';
 import { useElo } from '../lib/useElo';
 import { useStore } from '../lib/store';
 import { useWeeklyFeature } from '../lib/useWeeklyFeature';
@@ -66,6 +66,12 @@ export function Dashboard() {
     </header>
     <HomeWrapped player={player}/>
     <PromotionBanner now={now}/>
+    <Link className="home-rework" to="/divisions?view=discussion">
+      <MessagesSquare size={18} aria-hidden="true"/>
+      <strong>Division rework ideas</strong>
+      <span>Promotion and relegation</span>
+      <b>Discuss <ChevronRight size={16} aria-hidden="true"/></b>
+    </Link>
     <HomeTournaments/>
     <HomePersonal liveGames={liveGames} eloRows={rows} weekStart={leaderPeriodStart('week',now)} now={now}
       weeklyGame={feature.settings.enabled ? feature.best : null} rank={feature.bestRank} activity={player?activity:null}/>

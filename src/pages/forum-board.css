@@ -167,10 +167,18 @@ html[data-design] .fr-modal .fr-jump {display:flex;align-items:center;justify-co
   .fr-sort strong {white-space:normal}
 }
 
-.fr .division-board-title {justify-content:space-between;flex-wrap:wrap}
-.division-board-title h2 {font:700 clamp(21px,4vw,30px)/1.15 var(--heading-font);letter-spacing:-.03em;margin:0}
-.fr .division-prompt {background:var(--panel);border-block:1px solid var(--line);padding:28px 16px;text-align:center;color:var(--teal)}
-.fr .division-prompt h3 {justify-content:center;margin:8px 0}
-.division-prompt p {max-width:45ch;margin:0 auto;color:var(--muted);font-size:14px}
 .fr-topic[data-cat="Divisions"] {color:var(--teal)}
-@media(max-width:520px){.fr .division-board-title .primary{font-size:13px;padding-inline:10px}}
+.division-board-title {
+  display:flex;align-items:center;gap:12px;padding:8px 10px 8px 16px;margin-bottom:14px;
+  border-block:1px solid var(--line);background:linear-gradient(100deg,#20594e0e,transparent);
+}
+.division-board-title>svg {color:var(--teal);flex:none}
+.division-board-title h2 {font:700 clamp(18px,2.5cqi,22px)/1.2 var(--heading-font);letter-spacing:-.025em;margin:0}
+.division-board-title p {margin:3px 0 0;color:var(--muted);font-size:13px}
+.division-board-title .primary {margin-left:auto;flex:none;min-height:44px;gap:6px;padding:0 14px;font-size:14px}
+@container division-page (max-width:520px) {
+  .division-board-title {gap:8px;padding:9px 2px 9px 8px}
+  .division-board-title>svg {display:none}
+  .division-board-title .primary {font-size:13px;padding-inline:9px;gap:3px}
+  .division-board-title p {font-size:12px;line-height:1.3;text-wrap:balance}
+}

@@ -1,5 +1,9 @@
 .playoff {container:playoff / inline-size;max-width:980px;margin:auto;padding-bottom:32px}
-.playoff .playoff-back {display:inline-flex;align-items:center;gap:6px;min-height:38px;margin-bottom:6px;font-weight:650;font-size:14px}
+.playoff-links {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;column-gap:8px;margin-bottom:6px}
+.playoff-links a {display:inline-flex;align-items:center;gap:6px;min-height:44px}
+.playoff-back {font-weight:650;font-size:14px}
+.playoff .playoff-history {font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.playoff-history strong {color:var(--text)}
 .playoff a {text-decoration:none;color:inherit}
 .playoff a:hover,.playoff summary:hover {text-decoration:underline}
 .playoff-poster {
@@ -44,7 +48,7 @@
 .playoff-remaining b {display:grid;place-items:center;border:1px solid #c8ad8d;border-radius:5px;min-width:24px;height:26px;font-size:13px}
 .playoff-remaining div:last-child b {border-style:dashed;color:#745a49}
 .playoff-remaining small {margin-right:4px}
-.playoff li.is-next {background:#fff7e9;padding-block:8px;box-shadow:inset 4px 0 #9f2920;color:#64221d}
+.playoff li.is-next {background:#fff7e9;padding:12px 14px 12px 20px;box-shadow:inset 4px 0 #9f2920;color:#64221d}
 .playoff li a {min-height:44px;justify-content:space-between}
 .playoff li a:first-child {flex:1;display:grid;grid-template-columns:1fr auto 1fr}
 .playoff li a small {justify-self:end}
@@ -71,6 +75,8 @@
   .playoff-columns {grid-template-columns:1fr;gap:24px;margin-top:20px}
   .playoff-poster footer {gap:5px}
   .playoff li {font-size:14px;padding-inline:9px}
+  .playoff li.is-next {padding:11px 10px 11px 16px}
+  .playoff-links a {font-size:12px;gap:4px}
   .playoff li a,.playoff li small,.playoff-result {gap:4px}
   .playoff-score small {padding-inline:4px;white-space:nowrap}
   .playoff li a+a {padding-left:6px}

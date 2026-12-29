@@ -615,7 +615,8 @@ it('keeps division proposals in a shared board, with the same thread in Forum',a
   await forumRepository(false).post({id:'other',threadId:null,body:'Off topic',authorId:'p1'});
   const board=()=>render(<MemoryRouter><DivisionBoard/></MemoryRouter>);
   board();
-  await screen.findByText('Who should move up or down?');
+  await screen.findByText('Start the discussion on promotion and relegation.');
+  expect(screen.getByRole('heading',{name:'Division rework ideas'})).toBeTruthy();
   click('New post');
   fireEvent.change(screen.getByLabelText('Start a discussion'),{target:{value:'Try a playoff every season'}});
   click('Post');
@@ -625,6 +626,7 @@ it('keeps division proposals in a shared board, with the same thread in Forum',a
   board();
   await screen.findByText('Try a playoff every season');
   expect(screen.queryByText('Off topic')).toBeNull();
+  expect(screen.queryByText('Start the discussion on promotion and relegation.')).toBeNull();
   cleanup();
   mount();
   await screen.findByText('Off topic');

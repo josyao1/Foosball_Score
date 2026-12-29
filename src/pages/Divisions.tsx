@@ -57,7 +57,7 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
   const profile=useProfile();
   const [selectedId,setSelectedId]=useState<string|null>(null);
   const [opponent,setOpponent]=useState<Player>();
-  const {view,tabs}=useView({standings:'Standings',matrix:'Matrix',discussion:'Discussion'});
+  const {view,tabs}=useView({standings:'Standings',matrix:'Matrix',discussion:'Rework ideas'});
   const {today,launched,archived,seasonSwitch}=useSeasonSwitch();
   const asOf=useMemo(()=>archived ? SEASON_ONE_START-1 : Date.now(),
     [games,rivalries,players,today,archived]);

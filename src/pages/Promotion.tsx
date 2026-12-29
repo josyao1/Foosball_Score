@@ -4,7 +4,7 @@ import { ArrowUpRight, ChevronsUp, Eye, ArrowLeft, Trophy } from 'lucide-react';
 import { PlayoffStart } from '../components/PlayoffStart';
 import { PlayerJersey } from '../components/PlayerJersey';
 import { useStore } from '../lib/store';
-import { playoffState } from '../lib/playoffSeries';
+import { lifetimeWins, playoffState } from '../lib/playoffSeries';
 import { divisionRecords, promotionCreditValue } from '../lib/divisionRecords';
 import { SEASON_ONE_START, SEASON_ONE_DAY } from '../lib/seasonDates';
 import { useAvailabilityDate } from '../lib/playerAvailability';
@@ -22,6 +22,9 @@ export default function Promotion(){
     Math.min(Date.now(),SEASON_ONE_START-1)).d2,[store.games,store.rivalries,store.players]);
   if(!state)return <p className="empty-state">The playoff is unavailable. <Link to="/divisions">Divisions</Link></p>;
   const {series,draw,live,winner,next}=state;
+  const [leftPlayer,rightPlayer]=draw.entries;
+  const [leftWins,rightWins]=lifetimeWins(store,leftPlayer.id,rightPlayer.id);
+  const compare=new URLSearchParams({a:leftPlayer.id,b:rightPlayer.id});
   const [a,b]=series.wins;
   const last=winner||closed ? series.games.length : next;
   const pending=Array.from({length:7-last},(_,i)=>last+i+1);
@@ -32,7 +35,12 @@ export default function Promotion(){
     a===3 && b===3 ? 'Game 7 decides it' : Math.max(a,b)===3 ? draw.entries[a>b?0:1].name+' is one win away' :
     'One spot in Division 1';
   return <article className="playoff">
-    <Link className="playoff-back" to="/divisions"><ArrowLeft size={15}/>Divisions</Link>
+    <div className="playoff-links">
+      <Link className="playoff-back" to="/divisions"><ArrowLeft size={15}/>Divisions</Link>
+      <Link className="playoff-history" to={'/compare?'+compare}>
+        Lifetime H2H <strong>{leftPlayer.name} {leftWins}–{rightWins} {rightPlayer.name}</strong><ArrowUpRight size={14} aria-hidden="true"/>
+      </Link>
+    </div>
     <header className="playoff-poster">
       <div className="playoff-marquee"><ChevronsUp size={18}/>Promotion playoff</div>
       <h1>{headline}</h1>
