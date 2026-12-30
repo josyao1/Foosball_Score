@@ -617,7 +617,8 @@ it('keeps discussion threads in the main forum without a Divisions composer topi
     topic:'Divisions',createdAt:'2026-12-30T20:00:00Z',replies:[reply]}]));
   expect(await forumRepository(false).load(1,'Discussion')).toMatchObject([{id:'idea',topic:'Discussion',replies:[reply]}]);
   mount();
-  await screen.findByText('Try a playoff every season');
+  const card=await screen.findByRole('button',{name:'Open discussion · Try a playoff every season · 1 reply'});
+  expect(within(card).getByText('Discussion')).toBeTruthy();
   click('New post');
   expect(screen.queryByRole('button',{name:'Divisions'})).toBeNull();
   expect(screen.getByRole('button',{name:'Discussion'}).getAttribute('aria-pressed')).toBe('true');
