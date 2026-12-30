@@ -33,10 +33,10 @@ it('keeps Home personal without duplicating League stats and updates player shor
  fireEvent.click(screen.getByRole('button',{name:'New game'}));
  expect(screen.getByRole('button',{name:'Close rivalry picker'})).toBeTruthy();
 });
-it.each(['2026-12-30','2027-01-15'])('links Home to the same division board on %s',day=>{
+it.each(['2026-12-30','2027-01-15'])('omits the former division board link on %s',day=>{
  vi.setSystemTime(new Date(day+'T20:00:00Z'));
  render(<MemoryRouter><Dashboard/></MemoryRouter>);
- expect(screen.getByRole('link',{name:/Division rework ideas/}).getAttribute('href')).toBe('/divisions?view=discussion');
+ expect(screen.queryByRole('link',{name:/Division rework ideas/})).toBeNull();
 });
 it('still shows the personal summary and history when the shared weekly feature is off',()=>{
  state.weekly_settings.enabled=false;
@@ -110,12 +110,12 @@ it('counts down to Pacific midnight in whole seconds and catches up when visible
   expect(timer()).toBe('00d00h01m03s');
 });
 
-it('retires the promotion banner at midnight Pacific on January 1',()=>{
+it('leaves the series shortcut off Home in both seasons',()=>{
   Object.assign(state,{players:['aiden','frank'].map(name=>({id:name,name,created_at:''}))});
   try {
     vi.setSystemTime(new Date('2027-01-01T07:59:59Z'));
     render(<MemoryRouter><Dashboard/></MemoryRouter>);
-    expect(screen.getByRole('link',{name:/Aiden vs Frank/})).toBeTruthy();
+    expect(screen.queryByRole('link',{name:/Aiden vs Frank/})).toBeNull();
     act(()=>vi.advanceTimersByTime(1000));
     expect(screen.queryByRole('link',{name:/Aiden vs Frank/})).toBeNull();
   } finally {state.players=[];state.games=games;}
@@ -164,7 +164,7 @@ it('clears the opening week at midnight Pacific and fills each feed with Season 
    expect(screen.getByRole('region',{name:'Your recent games'})).toBeTruthy();
    act(()=>vi.advanceTimersByTime(1000));
    expect(screen.getByText('Ready for kickoff')).toBeTruthy();
-   expect(screen.getByRole('link',{name:/1300 Starting Elo/})).toBeTruthy();
+   expect(screen.getByRole('link',{name:/1400 Starting Elo/})).toBeTruthy();
    expect(screen.queryByRole('region',{name:'Your recent games'})).toBeNull();
    expect(screen.queryByRole('region',{name:'Around the table'})).toBeNull();
    act(()=>selectProfile(null));

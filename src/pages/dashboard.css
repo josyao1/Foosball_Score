@@ -3,17 +3,7 @@
 .league-home-heading { display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 24px; }
 .league-home-heading h1 { margin:0 0 6px; }
 .league-home-heading > div > span { font-size:13px;color:var(--muted); }
-.home-rework { display:flex;align-items:center;gap:12px;margin-bottom:14px;min-height:44px;padding:6px 15px;color:var(--teal);text-decoration:none;border-radius:8px;border:1px solid #21584c38;background:linear-gradient(100deg,#21584c12,#21584c04),var(--panel); }
-.home-rework strong { font:700 17px/1.2 var(--heading-font); }
-.home-rework span { font-size:13px;color:var(--muted); }
-.home-rework b { display:flex;align-items:center;gap:4px;margin-left:auto;font-size:13px; }
-.home-rework:hover b { text-decoration:underline; }
-@container home (max-width:650px) {
-  .home-rework { gap:7px;padding-inline:10px; }
-  .home-rework span { display:none; }
-  .home-rework strong { font-size:clamp(13px,4cqi,16px); }
-  .home-rework b { font-size:12px;gap:0; }
-}
+
 .home-live { display:grid;gap:8px;margin-block:clamp(18px, 2.5vw, 26px) 16px; }
 .home-live-card { display:flex;align-items:stretch;gap:0;border:1px solid var(--line);border-left:3px solid #55734b;background:var(--panel); }
 .home-live-watch { display:flex;align-items:center;gap:14px;flex:1;min-width:0;padding:14px 18px;color:var(--text);text-decoration:none; }

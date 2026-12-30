@@ -2,7 +2,7 @@
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { Forum, DivisionBoard } from './Forum';
+import { Forum } from './Forum';
 import { ForumComposer } from '../components/ForumComposer';
 import { forumKey, forumParts, forumRepository } from '../lib/forum';
 import { selectProfile } from '../lib/profile';
@@ -610,25 +610,15 @@ it('reorders the whole pin set as moderator without changing post history',async
   expect(rpc).toHaveBeenLastCalledWith('foos_reorder_forum_pins',{p_token:expect.any(String),p_actor:'p0',p_before:before,p_after:after});
 });
 
-it('keeps division proposals in a shared board, with the same thread in Forum',async()=>{
+it('keeps discussion threads in the main forum without a Divisions composer topic',async()=>{
   selectProfile('josh');
-  await forumRepository(false).post({id:'other',threadId:null,body:'Off topic',authorId:'p1'});
-  const board=()=>render(<MemoryRouter><DivisionBoard/></MemoryRouter>);
-  board();
-  await screen.findByText('Start the discussion on promotion and relegation.');
-  expect(screen.getByRole('heading',{name:'Division rework ideas'})).toBeTruthy();
-  click('New post');
-  fireEvent.change(screen.getByLabelText('Start a discussion'),{target:{value:'Try a playoff every season'}});
-  click('Post');
-  await openThread();
-  await discussion().findByText('Try a playoff every season');
-  cleanup();
-  board();
-  await screen.findByText('Try a playoff every season');
-  expect(screen.queryByText('Off topic')).toBeNull();
-  expect(screen.queryByText('Start the discussion on promotion and relegation.')).toBeNull();
-  cleanup();
+  const reply={id:'reply',authorId:'p0',body:'Agreed',createdAt:'2026-12-30T20:01:00Z'};
+  localStorage.setItem(forumKey,JSON.stringify([{id:'idea',authorId:'p1',body:'Try a playoff every season',
+    topic:'Divisions',createdAt:'2026-12-30T20:00:00Z',replies:[reply]}]));
+  expect(await forumRepository(false).load(1,'Discussion')).toMatchObject([{id:'idea',topic:'Discussion',replies:[reply]}]);
   mount();
-  await screen.findByText('Off topic');
-  expect(screen.getByText('Try a playoff every season')).toBeTruthy();
+  await screen.findByText('Try a playoff every season');
+  click('New post');
+  expect(screen.queryByRole('button',{name:'Divisions'})).toBeNull();
+  expect(screen.getByRole('button',{name:'Discussion'}).getAttribute('aria-pressed')).toBe('true');
 });

@@ -6,7 +6,7 @@ import { leagueClient } from './supabase';
 import type { Game, Player, Rivalry } from './types';
 
 export type Post = { id:string; authorId:string; body:string; createdAt:string; revision?:number; editedAt?:string; owned?:boolean };
-export const topics = ['Discussion','Film study','Strategy','Highlights','Divisions'] as const;
+export const topics = ['Discussion','Film study','Strategy','Highlights'] as const;
 export type Topic = typeof topics[number];
 export type Match = {game:Game; rivalry:Rivalry};
 export type Details = {topic?:Topic; title?:string; gameId?:string; goalId?:string; clip?:string};
@@ -59,10 +59,15 @@ export function withoutMessage(threads:Thread[],id:string) {
   }).filter(t=>!t.removed || t.replies.length>0);
 }
 
+// Old local saves and servers pending the topic migration still use this label.
+function forumThreads(rows:(Omit<Thread,'topic'> & {topic?:Topic|'Divisions'})[]):Thread[] {
+  return rows.map(t=>({...t,topic:t.topic==='Divisions' ? 'Discussion' : t.topic}));
+}
+
 export function forumRepository(cloud:boolean, localModeratorId?:string) {
   const key = forumKey;
   const local = !cloud;
-  const read = ():Thread[] => JSON.parse(localStorage.getItem(key) ?? '[]');
+  const read = ():Thread[] => forumThreads(JSON.parse(localStorage.getItem(key) ?? '[]'));
   const newestPin = (a:Thread,b:Thread)=>(b.pinnedAt??'').localeCompare(a.pinnedAt??'');
   // Before the shared migration, localhost can preview pins without changing anyone else's feed.
   const previewKey = key+'.preview-pins';
@@ -84,7 +89,7 @@ export function forumRepository(cloud:boolean, localModeratorId?:string) {
       if(error)throw error;
       if(prior && data?.unchanged && prior.version===data.version)return prior.threads;
       if(!data?.version||!Array.isArray(data.threads))throw Error('Incomplete discussion feed');
-      board={search,version:data.version,threads:data.threads};
+      board={search,version:data.version,threads:forumThreads(data.threads)};
       return board.threads;
     },
     async load(limit:number,topic?:Topic,postId?:string,expanded?:string[]):Promise<Thread[]> {
@@ -108,7 +113,7 @@ export function forumRepository(cloud:boolean, localModeratorId?:string) {
           if(error) throw error;
           if(prior && data?.unchanged && prior.version===data.version) return prior.threads;
           if(!data?.version || !Array.isArray(data.threads)) throw Error('Incomplete discussion feed');
-          cached={key,version:data.version,threads:data.threads};
+          cached={key,version:data.version,threads:forumThreads(data.threads)};
           return cached.threads;
         }
       }
@@ -120,10 +125,10 @@ export function forumRepository(cloud:boolean, localModeratorId?:string) {
         previewModerator = data[0]?.pinnedAt===undefined ? data[0]?.moderatorId : undefined;
         if (previewModerator) {
           const pins=previewPins();
-          return data.map((t:Thread)=>({...t,pinnedAt:pins[t.id]??null})).sort(newestPin);
+          return forumThreads(data).map(t=>({...t,pinnedAt:pins[t.id]??null})).sort(newestPin);
         }
       }
-      return data;
+      return forumThreads(data);
     },
     async react(id:string,actor:string,emoji:string,active:boolean) {
       if(!actor || !postReactions.includes(emoji)) throw Error('Choose a player and reaction.');

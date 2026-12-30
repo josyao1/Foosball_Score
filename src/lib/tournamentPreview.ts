@@ -12,6 +12,7 @@ export function sampleLeague(): Data {
     "Brooks",
     "Joanna",
     "Senara",
+    "Aiden",
   ].map((name) => ({ name, id: crypto.randomUUID(), created_at }));
   const games: Game[] = [],
     rivalries: Rivalry[] = [];
@@ -28,7 +29,7 @@ export function sampleLeague(): Data {
         members: { a: [a], b: [b] },
       });
       // Give the local preview both featured series and short matchups.
-      const rounds = i === 0 ? [0, 24, 11, 5][j] ?? 1 : 1;
+      const rounds = i === 0 ? [0, 24, 11, 5][j] ?? (b.name === "Aiden" ? 10 : 1) : 1;
       for (let round = 0; round < rounds; round++) {
         const interval = 30000 + ((i + j + round) % 6) * 7000;
         const started_at = new Date(

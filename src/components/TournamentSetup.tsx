@@ -48,7 +48,6 @@ export function TournamentSetup({initial, close, Draw}:{
   const s = useStore();
   const nav = useNavigate();
   const today = useAvailabilityDate();
-  const promotedId=s.players?.find(p=>p.seasonOnePromoted)?.id;
   const league = useElo("all");
   const team = useElo("team");
   const ranked = new Set(qualifiedStandings(league.rows).filter(row => row.rank !== null).map(row => row.player.id));
@@ -74,7 +73,7 @@ export function TournamentSetup({initial, close, Draw}:{
   const [t,set] = useState<Tournament>(() => initial
     ? {...initial, entries:initial.entries.map(refreshTeam)}
     : {id:crypto.randomUUID(), revision:0, name:"Week of " + weekDate(leagueWeek(Date.now()).start), created:new Date().toISOString(),
-       entries:seedEntries(defaults,"Elo",Math.random,Date.now(),promotedId), seeding:"Elo", double:false, best:1, rounds:{}, forfeits:{}});
+       entries:seedEntries(defaults,"Elo",Math.random,Date.now()), seeding:"Elo", double:false, best:1, rounds:{}, forfeits:{}});
   const [pool,setPool] = useState<Entry[]>(() => initial ? t.entries.flatMap(members) : []);
   const [step,setStep] = useState<Step>("settings");
   const [start,setStart] = useState(() => localDateTime(initial?.starts_at));
@@ -122,23 +121,20 @@ export function TournamentSetup({initial, close, Draw}:{
     }
   },[step]);
 
-  const lastPromotion=useRef(promotedId);
   // Recheck on schedule edits and at Pacific midnight, including a cached solo draw.
   // Leave a reviewed order alone unless a selected player actually changed divisions.
   useLayoutEffect(() => {
     const before=previousSeedTime.current;
     previousSeedTime.current=seedTime;
-    const previousId=lastPromotion.current;
-    lastPromotion.current=promotedId;
     function refresh(draft:DrawSettings) {
       if (draft.doubles || draft.seeding!=="Elo" ||
-          !draft.entries.some(p=>playerDivision({name:p.name,seasonOnePromoted:p.id===previousId},before)!==playerDivision({name:p.name,seasonOnePromoted:p.id===promotedId},seedTime))) return draft;
-      return {...draft, entries:seedEntries(draft.entries,"Elo",Math.random,seedTime,promotedId)};
+          !draft.entries.some(p=>playerDivision(p,before)!==playerDivision(p,seedTime))) return draft;
+      return {...draft, entries:seedEntries(draft.entries,"Elo",Math.random,seedTime)};
     }
     if (otherDraw.current) otherDraw.current=refresh(otherDraw.current);
     const updated=refresh(t);
     if (updated!==t) set({...t,...updated});
-  },[scheduledTime,today,promotedId]);
+  },[scheduledTime,today]);
 
   function changeFormat(next: boolean) {
     if (next === doubles) return;
@@ -148,12 +144,12 @@ export function TournamentSetup({initial, close, Draw}:{
     // Switching straight back keeps the exact draw, including a manual shuffle.
     const draft = previous ?? (next
       ? {doubles:true, entries:[], pairing:"Manual" as const, seeding:"Random" as const, rounds:{}}
-      : {doubles:false, entries:seedEntries(roster.filter(p => selectedIds.has(p.id)),"Elo",Math.random,seedTime,promotedId), pairing:undefined, seeding:"Elo" as const, rounds:{}});
+      : {doubles:false, entries:seedEntries(roster.filter(p => selectedIds.has(p.id)),"Elo",Math.random,seedTime), pairing:undefined, seeding:"Elo" as const, rounds:{}});
     set({...t,...draft});
   }
 
   function entries(list:Entry[], method:Seeding = mode) {
-    set({...t, entries:seedEntries(list,method,Math.random,seedTime,promotedId), seeding:method});
+    set({...t, entries:seedEntries(list,method,Math.random,seedTime), seeding:method});
   }
   function select(list:Entry[]) {
     otherDraw.current = null;

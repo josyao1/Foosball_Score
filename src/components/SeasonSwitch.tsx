@@ -6,9 +6,9 @@ import './season-switch.css';
 
 const options = [['all', 'All seasons'], ['1', 'Season 1'], ['0', 'Season 0']] as const;
 
-function useSeason(defaultSeason: 'all' | '1') {
+function useSeason(defaultSeason: 'all' | '1', preview = false) {
   const today = useAvailabilityDate();
-  const launched = today >= SEASON_ONE_DAY;
+  const launched = preview || today >= SEASON_ONE_DAY;
   const { state } = useLocation();
   const [params, setParams] = useSearchParams();
   const value = params.get('season');
@@ -25,8 +25,8 @@ function useSeason(defaultSeason: 'all' | '1') {
   return { today, launched, season, select };
 }
 
-export function useSeasonSwitch() {
-  const { today, launched, season, select } = useSeason('1');
+export function useSeasonSwitch(preview = false) {
+  const { today, launched, season, select } = useSeason('1', preview);
   const seasonSwitch = launched && (
     <nav className="view-tabs season-switch" aria-label="Season">
       {options.slice(1).map(([id, label]) => <button key={id} type="button" aria-pressed={season === id} onClick={() => select(id)}>{label}</button>)}

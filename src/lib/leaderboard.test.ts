@@ -104,14 +104,14 @@ it('assigns the named D1 roster and reranks divisions without dropping cross-div
   for(const name of ['Max','Aiden','Frank','Drew','New player'])expect(playerDivision({name},now)).toBe('d2');
   const cross={...r,id:'cross',player_a:'Max',player_b:'Chris'};
   const other={...r,id:'other',player_a:'Frank',player_b:'Aiden',members:{
-    a:[{id:'frank',name:'Frank',created_at:''}],b:[{id:'aiden',name:'Aiden',created_at:'',seasonOnePromoted:true}],
+    a:[{id:'frank',name:'Frank',created_at:''}],b:[{id:'aiden',name:'Aiden',created_at:''}],
   }};
   const boards=buildLeaderboards([game('aaaaaaaaaa'),{...game('aaabbb','cross'),rivalry_id:'cross'},{...game('aaabb','other'),rivalry_id:'other'}],[r,cross,other],[],'all',now);
   const d2=filterLeaderboards(boards,'d2',undefined,now);
   expect(d2.goals.map(row=>[row.player.name,row.value,row.rank])).toEqual([['Frank',3,1],['Max',3,1],['Aiden',2,3]]);
   expect(filterLeaderboards(boards,'d1',undefined,now).goals.map(row=>row.player.name)).toEqual(['Josh','Chris','Brooks']);
   const kickoff=Date.parse('2027-01-01T08:00:00Z');
-  expect(filterLeaderboards(boards,'d1',undefined,kickoff).goals.map(row=>row.player.name)).toContain('Aiden');
+  expect(filterLeaderboards(boards,'d1',undefined,kickoff).goals.map(row=>row.player.name)).toEqual(expect.arrayContaining(['Aiden','Frank']));
   expect(filterLeaderboards(boards,'d2',undefined,kickoff).goals.map(row=>row.player.name)).not.toContain('Aiden');
   expect(boards.goals.find(row=>row.player.name==='Max')?.rank).toBe(2);
 });

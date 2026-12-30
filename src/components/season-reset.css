@@ -37,7 +37,7 @@ html[data-design] dialog.season-dialog {
   margin-top:15px; padding:12px; border:1px solid var(--line); border-radius:10px;
   background:repeating-linear-gradient(117deg,#9b662909 0 1px,transparent 1px 7px),#d69c4010;
 }
-.season-estimate header,.season-credit { display:flex; align-items:center; gap:7px; }
+.season-estimate header { display:flex; align-items:center; gap:7px; }
 .season-dialog .player-jersey { width:28px; height:30px; flex-shrink:0; }
 .season-estimate header strong { font:700 18px var(--heading-font); overflow-wrap:anywhere; }
 .season-estimate header span { color:var(--muted); font-size:12px; margin-left:auto; text-align:right; }
@@ -52,9 +52,7 @@ html[data-design] dialog.season-dialog {
 .season-rates { display:grid; grid-template-columns:repeat(3,1fr); text-align:center; color:var(--muted); font-size:13px; margin:10px 0; }
 .season-rates div + div { border-left:1px solid var(--line); }
 .season-rates dd { font-weight:700; font-size:20px; margin:0; color:var(--text); font-variant-numeric:tabular-nums; }
-.season-credit { margin:10px 0 6px; flex-wrap:wrap; }
-.season-credit b { display:flex; gap:5px; align-items:center; margin-left:auto; }
-.season-credit b,.season-dialog footer strong { color:#842b24; }
+.season-dialog footer strong { color:#842b24; }
 .season-dialog footer p + p { margin-top:6px; }
 .season-dialog footer { margin-top:16px; border-top:1px dashed var(--line); padding-top:10px; color:var(--muted); font-size:13px; }
 @media(max-width:380px) {

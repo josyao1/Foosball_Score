@@ -24,7 +24,7 @@ export function seasonRivalries(rivalries: Rivalry[], games: Game[], season: Sea
   return { rivalries: rivalries.filter(r => !r.deleted_at && ids.has(r.id)), games: played };
 }
 
-export const seasonOneElo = { d1: 1500, d2: 1300, andrew: 1650 } as const;
+export const seasonOneElo = { d1: 1500, d2: 1400, andrew: 1650 } as const;
 
 export type SeasonRating = { closing: number; opening: number };
 type Standing = { player: Player; rating: number; played?: number };

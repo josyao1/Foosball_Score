@@ -19,12 +19,13 @@ it('sets fixed division openings and gives only Andrew the exception', () => {
     standing('chris', 1500),
     standing('kevin', 1725),
     standing(' AIDEN ', 1250),
+    standing(' Frank ', 1340),
     standing('drew', 1600),
     standing('max', 975),
     standing('andrew2', 1800),
   ];
   const result = seasonOpenings(board);
-  expect(Array.from(result.values(), r => r.opening)).toEqual([1650,1500,1500,1500,1500,1300,1300,1300,1300]);
+  expect(Array.from(result.values(), r => r.opening)).toEqual([1650,1500,1500,1500,1500,1500,1500,1400,1400,1400]);
   for (const {player, rating} of board) expect(result.get(player.id)?.closing).toBe(rating);
   expect(result).toEqual(seasonOpenings([...board].reverse()));
 });
@@ -34,6 +35,6 @@ it('resets existing ratings even below the ranking cutoff and skips unplayed boa
     { ...standing('drew', 1200), played: 1 },
     { ...standing('josh', 1500), played: 0 },
   ]);
-  expect(result.get('drew')).toEqual({closing:1200,opening:1300});
+  expect(result.get('drew')).toEqual({closing:1200,opening:1400});
   expect(result.has('josh')).toBe(false);
 });

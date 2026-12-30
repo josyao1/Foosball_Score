@@ -78,7 +78,7 @@ function crownTakeover(game:Game,rivalry:Rivalry,others:Game[],rivalries:Rivalry
  if(sidePlayers(rivalry,'a').length!==1 || sidePlayers(rivalry,'b').length!==1)return;
  // Reconstruct the titles at this finish, even when preparing a delayed notification.
  const history=crownHistories([...others.filter(g=>earlier(g,game)<0),game],rivalries,Date.parse(game.ended_at!));
- const changed=crownIds.filter(id=>history[id].length>1 && history[id].at(-1)!.start.id===game.id);
+ const changed=crownIds.filter(id=>history[id].length>1 && !history[id].at(-2)?.vacated && history[id].at(-1)!.start.id===game.id);
  if(!changed.length)return;
  const labels={league:'League',d1:'D1',d2:'D2','non-andrew':'Non-Andrew'};
  const titles=new Intl.ListFormat('en').format(changed.map(id=>labels[id]));

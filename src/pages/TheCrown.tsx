@@ -58,7 +58,7 @@ function DefenseLink({game, number}: {game: Result; number: number}) {
   </Link>;
 }
 
-function ReignRow({reign, number, best, carried}: {reign: Reign; number: number; best: number; carried: boolean}) {
+function ReignRow({reign, number, best, carried, takeover}: {reign: Reign; number: number; best: number; carried: boolean; takeover: boolean}) {
   const [open, setOpen] = useState(false);
   const {start, defenses, firstHold} = reign;
   const kit = usePlayerAppearance(start.winner.name);
@@ -74,12 +74,12 @@ function ReignRow({reign, number, best, carried}: {reign: Reign; number: number;
         {carried ? <span className="opening-holder">
           <Crown size={16} fill="#eabb54" aria-hidden="true"/>
           <PlayerJersey name={start.winner.name} decorative/>
-          <b>{start.winner.name}</b> <small>Held over from Season 0</small>
+          <b>{start.winner.name}</b> <small>{reign.returned ? 'Most recent eligible holder' : 'Held over from Season 0'}</small>
         </span> : <span className="ticket-duel">
           <b><span className="holder-kit"><Crown aria-label="New holder" size={15} fill="#eabb54"/><PlayerJersey name={start.winner.name} decorative/></span>{start.winner.name}</b>
           <strong>{start.won}–{start.lost}</strong>
           <span>
-            {number > 1 ? <span className="former-holder-kit" title={start.loser.name+' lost the crown'}>
+            {takeover ? <span className="former-holder-kit" title={start.loser.name+' lost the crown'}>
               <PlayerJersey name={start.loser.name} decorative/>
               <Crown size={14} aria-label="Lost the crown" strokeWidth={1.8}/>
             </span> : <PlayerJersey name={start.loser.name} decorative/>}
@@ -107,14 +107,14 @@ function CrownHistory({crown, chain, newest, flip, season}: {
   const leaders = records.filter(r => r.defenses === total).map(r => titleCase(r.player.name));
   return <div className="appear">
     <div className="case">
-      <div className="velvet">
+      {latest.vacated ? <p>Vacant until the next qualifying game.</p> : <div className="velvet">
         <CrownArt crown={crown} holder={holder.name}/>
         <div className="champ">
           <PlayerJersey name={holder.name} decorative/>
           <div><small>{season === '0' ? 'Final holder' : 'Current holder'}</small><h2>{holder.name}</h2></div>
-          <span>{latest === opening ? 'From Season 0' : 'Since '+gameDate(latest.start.ended)}<br/>{plural(latest.defenses.length,'defense')}</span>
+          <span>{latest.returned ? 'Reinstated for Season 1' : latest === opening ? 'From Season 0' : 'Since '+gameDate(latest.start.ended)}<br/>{plural(latest.defenses.length,'defense')}</span>
         </div>
-      </div>
+      </div>}
       {waiting ? <div className="crown-kickoff">
         <small>Season 1</small>
         <h3>Awaiting the first challenge</h3>
@@ -125,7 +125,7 @@ function CrownHistory({crown, chain, newest, flip, season}: {
         <div className="holders">
           <div><span>Holder</span><span>Reigns</span><span>Best run</span><b>Defenses</b></div>
           {records.map(({player, reigns, defenses, best}) => <div key={player.id}>
-            <b><PlayerJersey name={player.name} decorative/>{player.name}{player.id === holder.id && <Crown size={14}/>}</b>
+            <b><PlayerJersey name={player.name} decorative/>{player.name}{!latest.vacated && player.id === holder.id && <Crown size={14}/>}</b>
             <span>{reigns}</span><span>{best}</span><b>{defenses}</b>
           </div>)}
         </div>
@@ -136,9 +136,11 @@ function CrownHistory({crown, chain, newest, flip, season}: {
     </div>
     <p className="rule">{plural(records.length,'holder')} · {plural(chain.length-1,'handoff')} · {plural(records.reduce((n,r)=>n+r.defenses,0),'defense')}</p>
     <ol className="chain" reversed={newest}>
-      {(newest ? [...chain].reverse() : chain).map((reign,i) =>
-        <ReignRow key={reign.start.id} reign={reign} number={newest ? chain.length-i : i+1} best={best} carried={reign === opening}/>
-      )}
+      {(newest ? [...chain].reverse() : chain).map((reign,i) => {
+        const number = newest ? chain.length-i : i+1;
+        return <ReignRow key={reign.returned ? 'reset' : reign.start.id} reign={reign} number={number}
+          best={best} carried={reign.returned || reign === opening} takeover={number>1 && !chain[number-2].vacated}/>;
+      })}
     </ol></>}
   </div>;
 }
@@ -170,7 +172,7 @@ export default function TheCrown() {
     </div>
     <p className="rule">Beat the holder in a 1v1 to take the crown.
       {crown === 'non-andrew' && ' Games with Andrew don’t count.'}
-      {(crown === 'd1' || crown === 'd2') && ` Both players must have been in ${labels[crown]} when the match ended.`}</p>
+      {(crown === 'd1' || crown === 'd2') && ` Both players must have been in ${labels[crown]} when the match ended. At reset, the most recent holder still in the division gets the crown.`}</p>
     <CrownHistory key={crown+season} crown={crown} season={season} chain={chain} newest={newest} flip={() => setNewest(v => !v)}/>
   </section>;
 }

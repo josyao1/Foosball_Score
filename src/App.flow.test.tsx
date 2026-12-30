@@ -1473,7 +1473,7 @@ it('reviews a manual backfill without writing first and saves only the confirmed
 });
 
 it('previews an Elo group correction, cancels cleanly and saves just the confirmed order',async()=>{
-  const players=['Andrew','Frank','Brooks'].map(name=>({id:name.toLowerCase(),name,created_at:baseGame.started_at}));
+  const players=['Andrew','Max','Brooks'].map(name=>({id:name.toLowerCase(),name,created_at:baseGame.started_at}));
   const cup={id:'cup',name:'Kickoff',created:baseGame.started_at,starts_at:'2027-01-01T08:00:00Z',revision:2,best:3,double:true,
     entries:players.map(p=>({...p,penalty:0,rating:1500})),seeding:'Elo' as const,rounds:{Final:5},forfeits:{}};
   seed({players,rivalries:[],games:[],tournaments:[cup]});
@@ -1482,14 +1482,14 @@ it('previews an Elo group correction, cancels cleanly and saves just the confirm
   fireEvent.click(edit);
   expect(screen.getByText('First-round bye')).toBeTruthy();
   expect(screen.getByRole('button',{name:'Save order'}).hasAttribute('disabled')).toBe(true);
-  fireEvent.click(screen.getByRole('button',{name:'Move Frank up'}));
-  expect(screen.getByText('First-round bye').closest('b')?.textContent).toContain('Frank');
+  fireEvent.click(screen.getByRole('button',{name:'Move Max up'}));
+  expect(screen.getByText('First-round bye').closest('b')?.textContent).toContain('Max');
   await confirm('Cancel');
   expect(stored().tournaments).toEqual([cup]);
   fireEvent.click(edit);
   fireEvent.click(screen.getByRole('button',{name:'Apply Elo groups'}));
   expect(screen.getAllByRole('listitem').map(row=>row.querySelector('b')?.textContent)).toEqual([
-    'Andrew First-round bye','Brooks vs Frank','Frank vs Brooks']);
+    'Andrew First-round bye','Brooks vs Max','Max vs Brooks']);
   await confirm('Save order');
   const [a,b,c]=cup.entries;
   expect(stored().tournaments).toEqual([{...cup,revision:3,entries:[a,c,b]}]);

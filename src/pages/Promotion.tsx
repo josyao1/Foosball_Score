@@ -1,13 +1,12 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, ChevronsUp, Eye, ArrowLeft, Trophy } from 'lucide-react';
+import { ArrowUpRight, Swords, Eye, ArrowLeft, Trophy } from 'lucide-react';
 import { PlayoffStart } from '../components/PlayoffStart';
 import { PlayerJersey } from '../components/PlayerJersey';
 import { useStore } from '../lib/store';
 import { lifetimeWins, playoffState } from '../lib/playoffSeries';
 import { divisionRecords, promotionCreditValue } from '../lib/divisionRecords';
-import { SEASON_ONE_START, SEASON_ONE_DAY } from '../lib/seasonDates';
-import { useAvailabilityDate } from '../lib/playerAvailability';
+import { SEASON_ONE_START } from '../lib/seasonDates';
 import { gameScore, clock, duration } from '../lib/stats';
 import { dateFormatter } from '../lib/time';
 import './promotion.css';
@@ -16,7 +15,6 @@ const date=dateFormatter({month:'short',day:'numeric'});
 
 export default function Promotion(){
   const store=useStore();
-  const closed=useAvailabilityDate()>=SEASON_ONE_DAY;
   const state=playoffState(store);
   const records=useMemo(()=>divisionRecords(store.games,store.rivalries,store.players,
     Math.min(Date.now(),SEASON_ONE_START-1)).d2,[store.games,store.rivalries,store.players]);
@@ -26,14 +24,14 @@ export default function Promotion(){
   const [leftWins,rightWins]=lifetimeWins(store,leftPlayer.id,rightPlayer.id);
   const compare=new URLSearchParams({a:leftPlayer.id,b:rightPlayer.id});
   const [a,b]=series.wins;
-  const last=winner||closed ? series.games.length : next;
+  const last=winner ? series.games.length : next;
   const pending=Array.from({length:7-last},(_,i)=>last+i+1);
   const guaranteed=4+Math.min(a,b);
-  const groups=winner||closed ? [['Not played',pending] as const] :
+  const groups=winner ? [['Not played',pending] as const] :
     [['Upcoming',pending.filter(n=>n<=guaranteed)],['If needed',pending.filter(n=>n>guaranteed)]] as const;
-  const headline=winner ? winner.name+' earns the D1 spot' : closed ? 'Playoff closed' :
+  const headline=winner ? winner.name+' wins the series' :
     a===3 && b===3 ? 'Game 7 decides it' : Math.max(a,b)===3 ? draw.entries[a>b?0:1].name+' is one win away' :
-    'One spot in Division 1';
+    'First to four wins';
   return <article className="playoff">
     <div className="playoff-links">
       <Link className="playoff-back" to="/divisions"><ArrowLeft size={15}/>Divisions</Link>
@@ -42,7 +40,7 @@ export default function Promotion(){
       </Link>
     </div>
     <header className="playoff-poster">
-      <div className="playoff-marquee"><ChevronsUp size={18}/>Promotion playoff</div>
+      <div className="playoff-marquee"><Swords size={18}/>Aiden vs Frank</div>
       <h1>{headline}</h1>
       <div className="playoff-duel">
         {draw.entries.map((p,i)=><div className="playoff-side" key={p.id}>
@@ -51,8 +49,7 @@ export default function Promotion(){
         </div>)}
         <div className="playoff-score"><strong aria-label={'Aiden '+a+', Frank '+b}>{a}<span aria-hidden="true"/>{b}</strong><small>Best of seven</small></div>
       </div>
-      <footer>{winner ? <><Trophy size={15}/>Season 1 · Division 1</> : closed ? 'No winner before the deadline' :
-        <>First to four wins <span>·</span> Finish by Dec 31 (PT)</>}</footer>
+      <footer>{winner && <Trophy size={15}/>}Both players join D1 in Season 1.</footer>
     </header>
     <div className="playoff-columns">
       <section>
@@ -68,12 +65,12 @@ export default function Promotion(){
                 {label}<span className="playoff-result">
                   <PlayerJersey name={draw.entries[0].name} decorative/><b className={left>right?'ahead':''}>{left}</b>–<b className={right>left?'ahead':''}>{right}</b><PlayerJersey name={draw.entries[1].name} decorative/>
                 </span>
-                <small>{game.ended_at?clock(duration(game)):closed?'Expired':'Resume'} <ArrowUpRight size={14}/></small>
+                <small>{game.ended_at?clock(duration(game)):'Resume'} <ArrowUpRight size={14}/></small>
               </Link>
-              {!game.ended_at&&!closed&&<Link to={'/game/'+game.id+'/watch'}><Eye size={16}/>Watch</Link>}
+              {!game.ended_at&&<Link to={'/game/'+game.id+'/watch'}><Eye size={16}/>Watch</Link>}
             </li>;
           }
-          if(!winner&&!live&&!closed&&n===next)return <li key={n} className="is-next">{label}<PlayoffStart number={n}/></li>;
+          if(!winner&&!live&&n===next)return <li key={n} className="is-next">{label}<PlayoffStart number={n}/></li>;
           return null;
         })}</ol>
         {pending.length>0 && <div className="playoff-remaining">
@@ -83,7 +80,7 @@ export default function Promotion(){
         </div>}
       </section>
       <section>
-        <div className="playoff-section"><h2>Road to the playoff</h2></div>
+        <div className="playoff-section"><h2>Season 0 vs D1</h2></div>
         {draw.entries.map(p=>{
           const wins=records.find(r=>r.player.id===p.id)?.matches.filter(m=>m.result==='Win')??[];
           const firsts=new Map<string,string>();

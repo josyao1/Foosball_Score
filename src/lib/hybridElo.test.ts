@@ -268,7 +268,7 @@ it('resets only at Pacific midnight, preserving earlier history, weekly gains an
   const after=hybridEloRatings(games,[ab],[], 'solo',boundary,snapshot);
   const a=before.rows[0];
   expect(a.season0).toBeUndefined();
-  const opening=1300;
+  const opening=1400;
   expect(after.rows[0]).toEqual({...a,rating:opening,season0:{closing:a.rating,opening}});
   expect(after.impacts).toEqual(before.impacts);
   expect(after.fit.ratings.a).toBe(opening);
@@ -309,7 +309,7 @@ it('opens each rated board at fixed Elo, preserving the prior board and using th
     const replay=(at:number,list=games)=>hybridEloRatings(list,pairs,[],mode,at,snapshot);
     const oldBoard=replay(boundary-1);
     const reset=replay(boundary);
-    const expected={andrew:1650,josh:1500,brooks:1500,max:1300};
+    const expected={andrew:1650,josh:1500,brooks:1500,max:1400};
     expect(reset.fit.ratings).toMatchObject(expected);
     for(const [id,opening] of Object.entries(expected)){
       const current=row(reset,id);

@@ -3,24 +3,22 @@ import { SEASON_ONE_START } from '../lib/seasons';
 import { useView } from '../components/views/Views';
 import { DivisionMatrix } from '../components/views/DivisionMatrix';
 import type { Player } from '../lib/types';
-import { lazy, Suspense, useMemo, useState, type CSSProperties } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { PlayerJersey } from '../components/PlayerJersey';
 import { CountUp } from '../components/CountUp';
 import { Dialog } from '../components/Dialog';
-import { DemotionRule, PromotionBanner } from '../components/DivisionPromotion';
+import { DivisionHold, SeriesLink } from '../components/DivisionPromotion';
 import { DivisionPhotos } from '../components/division-photos/DivisionPhotos';
 import { useStore } from '../lib/store';
 import { useProfile } from '../lib/profile';
 import { matchesProfile } from '../lib/participants';
 import { playerAppearance } from '../lib/playerAppearance';
-import { andrewPromotionCredits, demotionRisk, divisionStandings, isAndrew, promotionCreditValue, type DivisionRecord } from '../lib/divisionRecords';
+import { andrewPromotionCredits, divisionStandings, isAndrew, promotionCreditValue, type DivisionRecord } from '../lib/divisionRecords';
 import { playerDivision, promotionTarget } from '../lib/divisions';
 import { gameDate, gameTime } from '../lib/time';
 import './divisions.css';
-
-const DivisionBoard=lazy(()=>import('./Forum').then(m=>({default:m.DivisionBoard})));
 
 function CreditRail({earned,target,id}:{earned:number;target:number;id?:string}) {
   return <span className="division-promotion-progress" id={id}>
@@ -53,12 +51,25 @@ function PromotionCredits({record,d1,asOf}:{record:DivisionRecord;d1:DivisionRec
 }
 
 export function Divisions({ standalone = false }: { standalone?: boolean }) {
+  const {today,launched,archived,seasonSwitch}=useSeasonSwitch(import.meta.env.VITE_TOURNAMENT_SANDBOX==='yes');
+  const {view,tabs}=useView({standings:'Standings',matrix:'Matrix'});
+  const onHold=launched && !archived;
+  return <section className="divisions-page">
+    <header className="divisions-heading">
+      <div className="divisions-title">{standalone ? <h1>Divisions</h1> : <h2>Divisions</h2>}{seasonSwitch}</div>
+      {!onHold && tabs('Division views')}
+    </header>
+    {onHold && <DivisionHold/>}
+    {!archived && <SeriesLink/>}
+    {!onHold && <SeasonZero today={today} view={view} archived={archived}/>}
+  </section>;
+}
+
+function SeasonZero({today,view,archived}:{today:string;view:string;archived:boolean}) {
   const {games,rivalries,players}=useStore();
   const profile=useProfile();
   const [selectedId,setSelectedId]=useState<string|null>(null);
   const [opponent,setOpponent]=useState<Player>();
-  const {view,tabs}=useView({standings:'Standings',matrix:'Matrix',discussion:'Rework ideas'});
-  const {today,launched,archived,seasonSwitch}=useSeasonSwitch();
   const asOf=useMemo(()=>archived ? SEASON_ONE_START-1 : Date.now(),
     [games,rivalries,players,today,archived]);
   const records=useMemo(()=>divisionStandings(games,rivalries,players,asOf),[games,rivalries,players,asOf]);
@@ -77,13 +88,7 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
         </Link>
       </li>)}</ol> : <p className="division-note">No first-upset chances to show yet.</p>}
     </section>;
-  const heading=<header className="divisions-heading"><div className="divisions-title">{standalone ? <h1>Divisions</h1> : <h2>Divisions</h2>}{view!=='discussion'&&seasonSwitch}</div>{tabs('Division views')}</header>;
-  if(view==='discussion') return <section className="divisions-page">{heading}
-    <Suspense fallback={<p role="status">Loading discussions…</p>}><DivisionBoard/></Suspense>
-  </section>;
-  return <section className="divisions-page">
-    {heading}
-    {!launched && <PromotionBanner panel now={asOf}/>}
+  return <>
     <section className="division-matchup" aria-label="Division head-to-head">
       <div className="division-scoreline">
         <div><span>Division 1</span><strong><CountUp value={totals.d1}/></strong><small>wins</small></div>
@@ -104,31 +109,24 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
           const {player,wins,losses,draws,ownWins,ownLosses,promotionProgress}=record;
           const played=wins+losses+draws,rate=wins+losses?Math.round(wins/(wins+losses)*100):null;
           const kit=playerAppearance(player),mine=matchesProfile(player,profile);
-          const career=division==='d2'&&launched&&!archived ? records.careerD1Wins.get(player.id)??0 : null;
-          const currentD1=division==='d1'&&launched&&!archived;
-          const ownLabel=currentD1&&!isAndrew(player)?'vs D1 excluding Andrew':'against own division';
-          const risk=currentD1?demotionRisk(record):null;
-          const description=risk?'risk-'+player.id:career!==null?'career-d1-'+player.id:undefined;
+          const ownLabel='against own division';
           return <li key={player.id} className={mine?'is-mine':undefined} style={{'--division-player-color':kit.color} as CSSProperties}>
-            <button type="button" className="division-player-button" aria-label={`View ${player.name}’s cross-division matches`} aria-describedby={[description,division==='d2'?'credits-'+player.id:null].filter(Boolean).join(' ')||undefined} aria-haspopup="dialog" onClick={()=>{setSelectedId(player.id);setOpponent(undefined);}}>
+            <button type="button" className="division-player-button" aria-label={`View ${player.name}’s cross-division matches`} aria-describedby={division==='d2'?'credits-'+player.id:undefined} aria-haspopup="dialog" onClick={()=>{setSelectedId(player.id);setOpponent(undefined);}}>
             <PlayerJersey name={player.name} appearance={kit} decorative/>
             <span className="division-player"><strong>{player.name}{mine && <small>You</small>}
-              {risk&&<small className="division-risk" id={description}>Demotion risk · vs {risk}</small>}
             </strong>
-              <span>{played?`${played} ${played===1?'game':'games'}`:(!launched||archived)&&isAndrew(player)?'(hes not allowed to)':'Yet to play'}{draws?` · ${draws} ${draws===1?'draw':'draws'}`:''}</span>
+              <span>{played?`${played} ${played===1?'game':'games'}`:isAndrew(player)?'(hes not allowed to)':'Yet to play'}{draws?` · ${draws} ${draws===1?'draw':'draws'}`:''}</span>
               <span className="division-own-rate" title={`${ownWins} wins and ${ownLosses} losses ${ownLabel}`}>{ownWins+ownLosses?<><CountUp value={Math.round(ownWins/(ownWins+ownLosses)*100)}/>%</>:'—'} {ownLabel}</span>
               {division==='d2' && <CreditRail id={'credits-'+player.id} earned={promotionProgress} target={promotionTarget(asOf)}/>}
               {division==='d1' && rate!==null && <span className="division-player-bar" aria-hidden="true"><span style={{width:`${rate}%`}}/></span>}
             </span>
             <span className="division-player-record"><strong>{played?<><CountUp value={wins}/>W–<CountUp value={losses}/>L</>:'—'}</strong>
-              {career!==null&&<span id={'career-d1-'+player.id}>{career} career {career===1?'win':'wins'} vs D1</span>}
             </span>
             </button>
           </li>;
         })}</ul>
         {!records[division].length && <p className="division-roster-empty">No players in this division yet.</p>}
         {division==='d2'&&<p className="division-demotion">Each D1 opponent counts once toward promotion. Andrew is worth {andrewPromotionCredits(asOf)} credits.</p>}
-        {division==='d1'&&!archived&&<p className="division-demotion">{!launched&&'Season 1 · '}<DemotionRule/></p>}
       </section>)}
     </div>
     {upsets}</>}
@@ -144,5 +142,5 @@ export function Divisions({ standalone = false }: { standalone?: boolean }) {
         </Link>
       </li>)}</ol> : <p className="division-note">No cross-division games yet.</p>}
     </Dialog>}
-  </section>;
+  </>;
 }

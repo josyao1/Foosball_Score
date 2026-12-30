@@ -94,106 +94,30 @@ it('updates a D2 player progress after beating Andrew without promoting the play
   } finally {state.games=[];}
 });
 
-it('shows Andrew’s seasonal value in the roster and credit breakdown',()=>{
-  const upset={...qualifiers[0],rivalry_id:'r',goals:[{...qualifiers[0].goals[0],actor_side:'b' as const}]};
-  state.games=[...qualifiers,{...upset,id:'old'},{...upset,id:'new',ended_at:'2027-01-01T08:00:00Z'}];
-  vi.setSystemTime(new Date('2027-01-01T08:00:01Z'));
-  render(<MemoryRouter><Divisions/></MemoryRouter>);
-  for(const [season,earned,target] of [[1,2,5],[0,3,4]] as const){
-    fireEvent.click(screen.getByRole('button',{name:'Season '+season}));
-    const roster=within(screen.getByRole('region',{name:'Division 2 roster'}));
-    expect(roster.getByText(/Each D1 opponent/).textContent).toContain('Andrew is worth '+earned+' credits.');
-    expect(roster.getByText(earned+'/'+target+' credits')).toBeTruthy();
-    fireEvent.click(roster.getByRole('button',{name:'View max’s cross-division matches'}));
-    expect(within(screen.getByRole('dialog')).getByText('✓ Earned · '+earned)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button',{name:'Close dialog'}));
-  }
-});
-
-it('switches records, rates, matrix and match links together at Pacific midnight',()=>{
-  state.games=[...qualifiers,{...qualifiers[0],id:'upset',rivalry_id:'r',goals:[{...qualifiers[0].goals[0],actor_side:'b'}]}];
-  render(<MemoryRouter><Divisions standalone/></MemoryRouter>);
-  const click=(name:string)=>fireEvent.click(screen.getByRole('button',{name}));
-  const max=()=>screen.getByRole('button',{name:'View max’s cross-division matches'});
-  expect(screen.queryByRole('navigation',{name:'Season'})).toBeNull();
-  expect(max().textContent).toContain('100% against own division');
-  expect(screen.queryByText(/career wins? vs D1/)).toBeNull();
-  act(()=>vi.advanceTimersByTime(1000));
-  expect(max().textContent).toContain('1 career win vs D1');
-  expect(screen.getAllByText(/career wins? vs D1/)).toHaveLength(1);
-  expect(max().textContent).toContain('— against own division');
-  expect(max().textContent).toContain('0/5 credits');
-  expect(screen.getByText('The first cross-division win is still to come.')).toBeTruthy();
-  click('Season 0');
-  expect(screen.queryByText(/career wins? vs D1/)).toBeNull();
-  expect(max().textContent).toContain('3/4 credits');
-  expect(max().textContent).toContain('100% against own division');
-  click('Matrix');
-  click('max vs andrew · 1 win, 0 losses');
-  expect(within(screen.getByRole('dialog')).getByRole('link').getAttribute('href')).toBe('/game/upset');
-  click('Close dialog');
-  click('Season 1');
-  expect(screen.getByRole('button',{name:'Matrix'}).getAttribute('aria-pressed')).toBe('true');
-  expect(screen.queryByText('Latest upset')).toBeNull();
-  expect(screen.queryByRole('button',{name:/max vs andrew/})).toBeNull();
-});
-
-it('shows an advisory on the current D1 roster only and clears it when the rate recovers',()=>{
-  const current=qualifiers.slice(0,10).map((g,i)=>({...g,id:'current'+i,rivalry_id:'r',
-    ended_at:'2027-01-01T08:00:00Z',goals:[{...g.goals[0],actor_side:i<5?'a' as const:'b' as const}]}));
-  state.games=[...qualifiers,...current];
-  const view=render(<MemoryRouter><Divisions/></MemoryRouter>);
-  expect(screen.queryByText(/Demotion risk/)).toBeNull();
-  act(()=>vi.advanceTimersByTime(1000));
-  const d1=within(screen.getByRole('region',{name:'Division 1 roster'}));
-  const andrew=d1.getByRole('button',{name:'View andrew’s cross-division matches'});
-  const risk=within(andrew).getByText('Demotion risk · vs D2');
-  expect(andrew.getAttribute('aria-describedby')).toBe(risk.id);
-  expect(screen.getAllByText(/Demotion risk/)).toHaveLength(1);
-  fireEvent.click(screen.getByRole('button',{name:'Season 0'}));
-  expect(screen.queryByText(/Demotion risk/)).toBeNull();
-  fireEvent.click(screen.getByRole('button',{name:'Season 1'}));
-  expect(screen.getByText('Demotion risk · vs D2')).toBeTruthy();
-  state.games=state.games.map(g=>g.id==='current5'?{...g,goals:current[0].goals}:g);
-  view.rerender(<MemoryRouter><Divisions/></MemoryRouter>);
-  expect(screen.queryByText(/Demotion risk/)).toBeNull();
-});
-
-it('moves Aiden and changes the target on an open page and restores both on the archive',()=>{
-  state.rivalries.push({id:'aid',player_a:'aiden',player_b:'andrew',created_at:'',members:{
-    a:[{id:'aiden',name:'aiden',created_at:'',seasonOnePromoted:true}],b:[state.players[2]]}} as import('../lib/types').Rivalry);
-  state.games=[...qualifiers,...qualifiers.slice(0,10).map(g=>({...g,id:'aid'+g.id,rivalry_id:'aid'}))];
-  try {
-    render(<MemoryRouter><Divisions/></MemoryRouter>);
-    const roster=(n:number)=>within(screen.getByRole('region',{name:'Division '+n+' roster'}));
-    expect(roster(2).getByText('aiden')).toBeTruthy();
-    expect(roster(2).getByText('3/4 credits')).toBeTruthy();
-    act(()=>vi.advanceTimersByTime(1000));
-    expect(roster(1).getByText('aiden')).toBeTruthy();
-    expect(roster(2).queryByText('aiden')).toBeNull();
-    expect(roster(2).getByText('0/5 credits')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button',{name:'Season 0'}));
-    expect(roster(2).getByText('3/4 credits')).toBeTruthy();
-    fireEvent.click(roster(2).getByRole('button',{name:'View aiden’s cross-division matches'}));
-    expect(screen.getByRole('dialog').textContent).toContain('vs Division 1 · 10W–0L');
-  } finally {state.rivalries.pop();}
-});
-
-it('retires the promotion panel at kickoff, including when viewing Season 0',()=>{
+it('puts Season 1 on hold at midnight, retaining the series and Season 0 archive',()=>{
   state.players.push(...['aiden','frank'].map(name=>({id:name,name,created_at:''})));
+  state.games=[...qualifiers,{...qualifiers[0],id:'upset',rivalry_id:'r',goals:[{...qualifiers[0].goals[0],actor_side:'b'}]}];
+  const click=(name:string)=>fireEvent.click(screen.getByRole('button',{name}));
   try {
-    render(<MemoryRouter><Divisions/></MemoryRouter>);
+    render(<MemoryRouter initialEntries={['/divisions?view=discussion']}><Divisions standalone/></MemoryRouter>);
+    expect(screen.queryByText('Rework ideas')).toBeNull();
+    expect(screen.queryByRole('navigation',{name:'Season'})).toBeNull();
+    expect(screen.getByRole('button',{name:'Matrix'})).toBeTruthy();
     expect(screen.getByRole('link',{name:/Aiden vs Frank/}).getAttribute('href')).toBe('/promotion');
     act(()=>vi.advanceTimersByTime(1000));
-    expect(screen.queryByRole('link',{name:/Aiden vs Frank/})).toBeNull();
-    const d1=screen.getByRole('region',{name:'Division 1 roster'});
-    const note=within(d1).getByText('60% against D2').closest('p')!;
-    expect(note.previousElementSibling).toBe(within(d1).getByRole('list'));
-    expect(note.textContent).toContain('at risk of demotion below 60% against D2 or 30% against D1. Each cutoff requires 10 singles against that division.');
-    expect(note.textContent).toContain('Games against Andrew don’t count toward the D1 win rate or minimum.');
-    expect(within(d1).getByRole('button',{name:'View josh’s cross-division matches'}).textContent).toContain('— vs D1 excluding Andrew');
-    fireEvent.click(screen.getByRole('button',{name:'Season 0'}));
-    expect(screen.queryByRole('link',{name:/Aiden vs Frank/})).toBeNull();
-    expect(screen.queryByText('60% against D2')).toBeNull();
+    expect(screen.getByRole('heading',{name:'ON HOLD'})).toBeTruthy();
+    expect(screen.queryByRole('region',{name:'Division 1 roster'})).toBeNull();
+    expect(screen.queryByRole('button',{name:'Matrix'})).toBeNull();
+    expect(screen.getByRole('link',{name:/Best of seven/}).getAttribute('href')).toBe('/promotion');
+    click('Season 0');
+    expect(screen.queryByText('ON HOLD')).toBeNull();
+    expect(screen.getByText('3/4 credits')).toBeTruthy();
+    click('Matrix');
+    click('max vs andrew · 1 win, 0 losses');
+    expect(within(screen.getByRole('dialog')).getByRole('link').getAttribute('href')).toBe('/game/upset');
+    click('Close dialog');
+    click('Season 1');
+    expect(screen.getByText('ON HOLD')).toBeTruthy();
+    expect(screen.queryByText('Latest upset')).toBeNull();
   } finally {state.players.splice(-2);}
 });

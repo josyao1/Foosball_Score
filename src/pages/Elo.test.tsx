@@ -220,7 +220,7 @@ it('shows all three projected ratings and retires the strip at midnight without 
     fireEvent.click(screen.getByRole('button',{name:/1 day to .*reset.*Learn more/}));
     const dialog=screen.getByRole('dialog');
     expect(within(dialog).getAllByRole('row')).toHaveLength(4);
-    for(const [label,value] of [['Andrew','1,650'],['Other D1','1,500'],['Division 2','1,300']]){
+    for(const [label,value] of [['Andrew','1,650'],['Other D1','1,500'],['Division 2','1,400']]){
       expect(within(dialog).getByText(label).nextElementSibling?.textContent).toBe(value);
     }
     expect(dialog.textContent).not.toContain('Each rate');
@@ -290,7 +290,7 @@ it('keeps final rankings, player history and schedule strength in Season 0 acros
   expect(josh().textContent).toContain('SOS');
 });
 
-it('previews the complete promotion reset for D2 even with repeated D1 wins',()=>{
+it('announces the hold instead of projecting D2 promotion credits',()=>{
   vi.setSystemTime(new Date('2026-12-31T21:00:00Z'));
   localStorage.setItem('tabletalk.profile.v1','max');
   fixture.rivalries.push({id:'upset',player_a:'Max',player_b:'Andrew',created_at:''});
@@ -300,12 +300,10 @@ it('previews the complete promotion reset for D2 even with repeated D1 wins',()=
     fireEvent.click(screen.getByRole('button',{name:/Jan 1.*Learn more/}));
     const dialog=screen.getByRole('dialog');
     expect(dialog.textContent).toContain('Jan 1, 2027 · Midnight Pacific');
-    expect(dialog.textContent).toContain('Records and win rates reset within and across divisions.');
-    expect(dialog.textContent).toContain('Only new wins over D1 count.');
-    expect(dialog.textContent).toContain('Andrew is worth 2 credits.');
+    expect(dialog.textContent).toContain('Promotion and relegation are on hold');
     expect(dialog.textContent).toContain('Season 0 on Elo or Divisions');
     expect(dialog.textContent).toContain('Season 0 Wrapped opens Jan 1 on Home for 12 days');
-    expect(dialog.textContent).toMatch(/Your D2 promotion credits\s*3\/4\s*0\/5/);
+    expect(dialog.textContent).not.toContain('Your D2 promotion credits');
     expect(dialog.textContent).not.toMatch(/oldest|expires/);
   } finally {
     localStorage.removeItem('tabletalk.profile.v1');
@@ -326,7 +324,7 @@ it('sorts the preview by opening Elo, shares ranks and shows gains as well as cu
     const rows=table.getAllByRole('row').slice(1);
     expect(rows.map(r=>r.querySelector('small')?.textContent)).toEqual(['1','2','2','4']);
     ['Andrew','Chris','Josh','Max'].forEach((name,i)=>expect(within(rows[i]).getByText(name)).toBeTruthy());
-    expect(rows.map(r=>within(r).getAllByRole('cell')[2].textContent)).toEqual(['1650.0','1500.0','1500.0','1300.0']);
+    expect(rows.map(r=>within(r).getAllByRole('cell')[2].textContent)).toEqual(['1650.0','1500.0','1500.0','1400.0']);
     expect(within(rows[0]).getAllByRole('cell')[1].textContent).toMatch(/^\+/);
     expect(within(rows[3]).getAllByRole('cell')[1].textContent).toMatch(/^−/);
   } finally {
@@ -334,7 +332,7 @@ it('sorts the preview by opening Elo, shares ranks and shows gains as well as cu
   }
 });
 
-it('keeps Aiden at the D2 rate until the playoff is decided',()=>{
+it('starts Aiden at the D1 rate without a series result',()=>{
   localStorage.setItem('tabletalk.profile.v1','aiden');
   fixture.rivalries.push({id:'upset',player_a:'Aiden',player_b:'Andrew',created_at:''});
   fixture.games=Array.from({length:10},(_,i)=>({...fixture.games[0],id:'upset-'+i,rivalry_id:'upset'}));
@@ -342,10 +340,10 @@ it('keeps Aiden at the D2 rate until the playoff is decided',()=>{
     render(<MemoryRouter><Elo/></MemoryRouter>);
     fireEvent.click(screen.getByRole('button',{name:/Learn more/}));
     const dialog=within(screen.getByRole('dialog'));
-    expect(dialog.getByText('The Aiden–Frank playoff winner joins Division 1.')).toBeTruthy();
-    expect(dialog.getByText('Your D2 promotion credits')).toBeTruthy();
+    expect(dialog.getByText('Aiden and Frank both join Division 1.')).toBeTruthy();
+    expect(dialog.queryByText('Your D2 promotion credits')).toBeNull();
     for(const name of [/Solo/,/All games/]){
-      expect(within(dialog.getByRole('row',{name})).getAllByRole('cell')[2].textContent).toBe('1300.0');
+      expect(within(dialog.getByRole('row',{name})).getAllByRole('cell')[2].textContent).toBe('1500.0');
     }
   } finally {
     localStorage.removeItem('tabletalk.profile.v1');

@@ -63,8 +63,7 @@ import { Momentum, RungStats, Timeline } from "../components/GameReport";
 import './game-heading.css';
 import {isPlayoff} from '../lib/promotion'
 import {playoffState} from '../lib/playoffSeries'
-import {SEASON_ONE_START,SEASON_ONE_DAY} from '../lib/seasonDates'
-import {useAvailabilityDate} from '../lib/playerAvailability'
+import {SEASON_ONE_START} from '../lib/seasonDates'
 import {PlayoffStart} from '../components/PlayoffStart'
 import {eligible} from '../lib/tournaments'
 type Rematch = {gameId:string;previous:Record<Side,number>};
@@ -92,8 +91,6 @@ function GameScreen({rematch,setRematch}:{rematch:Rematch|null;setRematch:(next:
   const [draft, setDraft] = useState<Goal | null>(recoveredDraft?.goal ?? null);
   const recovery = useGoalRecovery(shared, Boolean(draft));
   const game = recovery.game;
-  const today=useAvailabilityDate();
-  const playoffClosed=game && isPlayoff(game) && today>=SEASON_ONE_DAY;
   const unsynced = recovery.pending.length > 0;
   const blockChanges = store.busy || unsynced || recovery.offline;
   const actionKey = game ? scoringKey(game)+':action' : '';
@@ -143,7 +140,7 @@ function GameScreen({rematch,setRematch}:{rematch:Rematch|null;setRematch:(next:
     saveSession('tabletalk.near:'+orientationContext,near);
     setOrientation({context:orientationContext,near});
   };
-  const autoFinishSeconds = useAutoFinishGame(shared,blockChanges||playoffClosed||Boolean(draft||removing||confirm),notifySlack,async (finished,options)=>{
+  const autoFinishSeconds = useAutoFinishGame(shared,blockChanges||Boolean(draft||removing||confirm),notifySlack,async (finished,options)=>{
     await store.saveGame(finished,options);
     setWinningGame(null);setConfirm(null);
   });
@@ -190,7 +187,7 @@ function GameScreen({rematch,setRematch}:{rematch:Rematch|null;setRematch:(next:
     w = winner(game),
     won = isWinningScore(s),
     last = orderedGoals(game.goals).at(-1);
-  const scoringDisabled = Boolean(playoffClosed) || store.busy || recovery.conflict || recovery.failed || Boolean(game.paused_at) || (!game.lineup && (['a','b'] as const).some(side => sidePlayers(r, side).length === 2));
+  const scoringDisabled = store.busy || recovery.conflict || recovery.failed || Boolean(game.paused_at) || (!game.lineup && (['a','b'] as const).some(side => sidePlayers(r, side).length === 2));
   function beginGoal(side: Side, rung: Rung, fromTable = false) {
     if (scoringDisabled || draft || !live) return;
     setTableDraft(fromTable);
@@ -245,7 +242,7 @@ function GameScreen({rematch,setRematch}:{rematch:Rematch|null;setRematch:(next:
 
   return (
     <GameCommentsProvider key={game.id} game={shared!} rivalry={r} players={store.players??[]}><GameColors.Provider value={live && colorsFlipped}>
-      {isPlayoff(game) ? <Link to="/promotion" className="back-link">← Promotion playoff</Link> :
+      {isPlayoff(game) ? <Link to="/promotion" className="back-link">← Aiden vs Frank</Link> :
         <BackLink to={`/rivalry/${r.id}`}>{`${r.player_a} vs ${r.player_b}`}</BackLink>}
       <div className={`section-heading game-heading${live ? "" : " result-heading"}`}>
         <div>
@@ -256,7 +253,7 @@ function GameScreen({rematch,setRematch}:{rematch:Rematch|null;setRematch:(next:
           </p>
         </div>
         {(!live || game.tournament) && <nav className="game-shortcuts" aria-label="Game shortcuts">
-          {!live && playoff && !playoff.winner && Date.now()<SEASON_ONE_START &&
+          {!live && playoff && !playoff.winner &&
             (playoff.live ? <Link to={'/game/'+playoff.live.id}>Resume game {playoff.next}</Link> : <PlayoffStart number={playoff.next} compact/>)}
           {!live && !isPlayoff(game) && <>
             <Link to={`/rivalry/${r.id}`}><Swords size={15} aria-hidden="true"/>Rivalry</Link>
@@ -278,8 +275,7 @@ function GameScreen({rematch,setRematch}:{rematch:Rematch|null;setRematch:(next:
       {game.tournament && <>
         {game.tournament.out && <p className="game-handicap">{store.players?.find(p=>p.id===game.tournament?.out)?.name} out for this game</p>}
         {!eligible(game) && <p className="game-handicap">Started {game.tournament.start.a}–{game.tournament.start.b} · Tournament only · No league stats or Elo</p>}
-        {live && playoffClosed && <p role="status">The playoff closed on January 1. Discard this unfinished game to free the table.</p>}
-        {live && !playoffClosed && <SlackNotificationChoice checked={notifySlack} onChange={setNotifySlack}/>}
+        {live && <SlackNotificationChoice checked={notifySlack} onChange={setNotifySlack}/>}
         {!store.cloud && game.tournament.notice && <details open><summary>Slack preview · Nothing sent</summary><p style={{whiteSpace:'pre-line'}}>{game.tournament.notice}</p></details>}
       </>}
       {!live && unsynced && <ScoringNotice game={game} rivalry={r} recovery={recovery} busy={store.busy} otherScorer={false}/>}
@@ -404,12 +400,12 @@ function GameScreen({rematch,setRematch}:{rematch:Rematch|null;setRematch:(next:
             <Timeline
             game={game}
             rivalry={r}
-            onEdit={playoffClosed ? undefined : (g) => {
+            onEdit={(g) => {
               setOpeningRevision(game.revision);
               setEditing(true);
               setDraft(g);
             }}
-            onRemove={playoffClosed ? undefined : (g) => {
+            onRemove={(g) => {
               setOpeningRevision(game.revision);
               setRemoving(g);
             }}
@@ -422,7 +418,7 @@ function GameScreen({rematch,setRematch}:{rematch:Rematch|null;setRematch:(next:
       {confirm==='delete'&&<ConfirmDialog title="Delete game?" description={isPlayoff(cg)?'Remove this result from the series, records and Elo? This game number will reopen. Restoring from Backlog counts it as a regular single.':`Delete this game (${gameScore(cg).a}–${gameScore(cg).b})? It’ll move to the backlog and stop counting toward stats until restored.`} confirm="Delete game" danger onClose={()=>setConfirm(null)} onConfirm={async()=>{await store.deleteGame(cg);navigate(isPlayoff(cg)?'/promotion':`/rivalry/${r.id}`, {replace:true})}}/>}
       {rerun && rerun.gameId === id && !live && <NewGameDialog fromTournament={!!game.tournament}
         initial={rerun.setup} scrambleFrom={rerun.shuffle ? r : undefined} onClose={()=>setRerun(null)}/>}
-      {!playoffClosed && winningGame && winningGame.id === id && <WinningGameDialog
+      {winningGame && winningGame.id === id && <WinningGameDialog
         autoFinishSeconds={autoFinishSeconds}
         notifySlack={notifySlack}
         onNotifySlackChange={setNotifySlack}

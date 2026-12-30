@@ -3,7 +3,7 @@ import { demotionRisk, divisionRecords, divisionStandings } from './divisionReco
 import type { Game, Rivalry } from './types';
 
 function promotedPair(row:Rivalry):Rivalry {
-  const player=(name:string)=>({id:name,name,created_at:'',seasonOnePromoted:name==='aiden'});
+  const player=(name:string)=>({id:name,name,created_at:''});
   return {...row,members:{a:[player(row.player_a)],b:[player(row.player_b)]}};
 }
 
@@ -187,7 +187,7 @@ it('switches Andrew from three credits to two at midnight without stacking repea
   expect(divisionRecords(wins,rivals,[],midnight+1,undefined,'career').d2[0]).toMatchObject({wins:4,promotionProgress:2});
 });
 it('starts own-division rates, draws and upset watch over with the new season',()=>{
-  const pairs=[...rivals,{...rivalry,id:'own',player_a:'frank'}];
+  const pairs=[...rivals,{...rivalry,id:'own',player_a:'drew'}];
   const at=(id:string,sides:string,rid:string,offset:number)=>({...game(id,sides,rid),ended_at:new Date(midnight+offset).toISOString()});
   const games=[timedWin('cross',-5),at('old','b','own',-4),at('draw','ab','cross',-3),at('loss','a','brooks',-2),
     at('new','a','own',0),at('close','aab','cross',1)];

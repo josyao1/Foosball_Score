@@ -4,7 +4,6 @@ import { rosterKey, sidePlayers } from './participants';
 import { promotionDraw, isPlayoff } from './promotion';
 import { bracket, ticket, type Tournament } from './tournaments';
 import { initializeTournamentSlack } from './useGameSlackChoice';
-import { SEASON_ONE_START } from './seasonDates';
 import type { Game, Player, Rivalry } from './types';
 
 type League = {
@@ -54,7 +53,6 @@ export async function startPlayoffGame(store:Scorer, number:number, finishing?:G
   const state=playoffState(store,finishing);
   if(!state || state.winner || number!==state.next)throw Error('The series changed. Check the playoff page.');
   if(state.live)return {game:state.live,created:false};
-  if(Date.now()>=SEASON_ONE_START)throw Error('The playoff has closed.');
   const {draw,series}=state;
   const [a,b]=draw.entries;
   const key=rosterKey([a],[b]);

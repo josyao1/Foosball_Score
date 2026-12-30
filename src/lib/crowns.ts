@@ -15,11 +15,18 @@ export type Result = {
   won: number;
   lost: number;
 };
-export type Reign = { start: Result; defenses: Result[]; firstHold: boolean };
+export type Reign = {
+  start: Result;
+  defenses: Result[];
+  firstHold: boolean;
+  // A return references the holder’s actual title game, never a fabricated result.
+  returned?: boolean;
+  vacated?: boolean;
+};
 
 function contest(chain: Reign[], holders: Set<string>, result: Result) {
   const current = chain.at(-1);
-  if (!current || current.start.winner.id === result.loser.id) {
+  if (!current || current.vacated || current.start.winner.id === result.loser.id) {
     chain.push({ start: result, defenses: [], firstHold: !holders.has(result.winner.id) });
     holders.add(result.winner.id);
   } else if (current.start.winner.id === result.winner.id) {
@@ -29,14 +36,11 @@ function contest(chain: Reign[], holders: Set<string>, result: Result) {
 
 const isAndrew = (player: Player) => player.name.trim().toLowerCase() === 'andrew';
 
-function contests(a: Player, b: Player, qualified: Set<string>, asOf: number, chains: Record<CrownId, Reign[]>) {
+function contests(a: Player, b: Player, qualified: Set<string>, asOf: number) {
   const ids: CrownId[] = ['league'];
   if (qualified.has(a.id) && qualified.has(b.id)) {
     const da = playerDivision(a, asOf), db = playerDivision(b, asOf);
     if (da === db) ids.push(da);
-    // A promoted holder can still defend their old title against its division until beaten.
-    else if (chains[da].at(-1)?.start.winner.id === b.id) ids.push(da);
-    else if (chains[db].at(-1)?.start.winner.id === a.id) ids.push(db);
   }
   if (!isAndrew(a) && !isAndrew(b)) ids.push('non-andrew');
   return ids;
@@ -61,11 +65,27 @@ function crownState(games: Game[], rivalries: Rivalry[], now = Date.now()) {
     league: new Set(), d1: new Set(), d2: new Set(), 'non-andrew': new Set(),
   };
   const challenge = (id: CrownId, game: Result) => contest(chains[id], holders[id], game);
+  function resetDivisions() {
+    for (const id of ['d1', 'd2'] as const) {
+      const chain = chains[id];
+      const closing = chain.at(-1);
+      if (!closing || playerDivision(closing.start.winner, SEASON_ONE_START) === id) continue;
+      const prior = [...chain].reverse().find(r => playerDivision(r.start.winner, SEASON_ONE_START) === id);
+      if (prior) chain.push({ start: prior.start, firstHold: false, defenses: [], returned: true });
+      else closing.vacated = true;
+    }
+  }
+  let pendingReset = now >= SEASON_ONE_START;
   for (const result of results) {
+    if (pendingReset && result.ended >= SEASON_ONE_START) {
+      resetDivisions();
+      pendingReset = false;
+    }
     const { winner, loser } = result;
     const roster = result.ended < SEASON_ONE_START ? closingRoster : qualified;
-    for (const id of contests(winner, loser, roster, result.ended, chains)) challenge(id, result);
+    for (const id of contests(winner, loser, roster, result.ended)) challenge(id, result);
   }
+  if (pendingReset) resetDivisions();
   return {chains, qualified};
 }
 
@@ -76,15 +96,17 @@ export function crownHistories(games: Game[], rivalries: Rivalry[], now = Date.n
 // Split the reign spanning kickoff so its holder can defend or lose immediately.
 export function crownSeason(chain: Reign[], season: SeasonFilter): Reign[] {
   if (season === 'all') return chain;
-  const index = chain.findIndex(r => r.start.ended >= SEASON_ONE_START);
+  const index = chain.findIndex(r => r.returned || r.start.ended >= SEASON_ONE_START);
   const split = index < 0 ? chain.length : index;
   if (!split) return season === '0' ? [] : chain;
   const closing = chain[split - 1];
   if (season === '0') {
+    const { vacated, ...original } = closing;
     return [...chain.slice(0, split - 1), {
-      ...closing, defenses: closing.defenses.filter(d => d.ended < SEASON_ONE_START),
+      ...original, defenses: closing.defenses.filter(d => d.ended < SEASON_ONE_START),
     }];
   }
+  if (closing.vacated || chain[split]?.returned) return chain.slice(split);
   return [{
     ...closing, firstHold: false,
     defenses: closing.defenses.filter(d => d.ended >= SEASON_ONE_START),
@@ -95,7 +117,7 @@ export function crownDefenses(rivalry: Rivalry, games: Game[], rivalries: Rivalr
   const a = sidePlayers(rivalry, 'a'), b = sidePlayers(rivalry, 'b');
   if (rivalry.deleted_at || a.length !== 1 || b.length !== 1 || a[0].id === b[0].id) return [];
   const {chains, qualified} = crownState(games, rivalries, now);
-  const titles = contests(a[0], b[0], qualified, now, chains);
+  const titles = contests(a[0], b[0], qualified, now);
   return (['a', 'b'] as Side[]).flatMap(side => {
     const holder = side === 'a' ? a[0] : b[0];
     const defended = titles.filter(id => chains[id].at(-1)?.start.winner.id === holder.id);

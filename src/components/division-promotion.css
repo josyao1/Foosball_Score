@@ -1,34 +1,41 @@
 .divisions-page { container:division-page / inline-size; }
-.league-home .promotion-banner,.divisions-page .promotion-panel {
-  display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:7px 15px;min-height:46px;
-  color:#fff5df;border:1px solid #632c27;border-radius:10px;text-decoration:none;
-  background:repeating-linear-gradient(115deg,#ffeca407 0 1px,transparent 1px 7px),linear-gradient(110deg,#a32920,#681a20 40%,#302322 65%,#161414);
-  box-shadow:0 3px #68231326;
+.division-hold {
+  display:grid;grid-template-columns:1.25fr 1fr;align-items:center;gap:24px;
+  position:relative;overflow:hidden;padding:clamp(24px,5cqi,52px);margin-bottom:16px;
+  border-radius:14px;color:#fff5de;
+  background:linear-gradient(#9de7c50c 1px,transparent 1px) center / 28px 28px,
+    linear-gradient(90deg,#9de7c50c 1px,transparent 1px) center / 28px 28px,#164039;
 }
-.playoff-kits,.playoff-tease,.promotion-panel b,.promotion-banner b { display:flex;align-items:center; }
-.playoff-kits .player-jersey {width:28px;transform:rotate(-9deg);filter:drop-shadow(0 1px 1px #32040488)}
-.playoff-kits .player-jersey + .player-jersey {margin-left:-5px;transform:rotate(9deg)}
-.playoff-tease {gap:14px}
-.playoff-tease strong {font:700 17px/1.15 var(--heading-font)}
-.playoff-tease small {font-size:13px;color:#ffedc8}
-.promotion-banner b,.promotion-panel b {margin-left:auto;gap:4px;white-space:nowrap;font-size:13px;color:#ffdf95}
-.promotion-banner:hover b,.promotion-panel:hover b {text-decoration:underline}
-.divisions-page .promotion-panel {padding:16px 20px;gap:20px}
-.promotion-panel .playoff-kits .player-jersey {width:52px}
-.promotion-panel .playoff-tease {flex-direction:column;align-items:start;gap:4px}
-.promotion-panel .playoff-tease strong {font-size:26px}
-@container home (max-width:650px) {
-  .league-home .promotion-banner {padding:6px 9px;gap:7px}
-  .promotion-banner .playoff-tease small,.promotion-banner b svg:first-child {display:none}
-  .promotion-banner .playoff-tease strong {font-size:clamp(13px,4cqi,16px)}
-  .promotion-banner b {font-size:12px;gap:0}
-  .promotion-banner .playoff-kits .player-jersey {width:23px}
+.division-hold::after {
+  content:"";position:absolute;inset:auto 0 0;height:9px;
+  background:repeating-linear-gradient(-55deg,#ffce58 0 13px,#142723 13px 26px);
 }
-@container division-page (max-width:500px) {
-  .divisions-page .promotion-panel {padding:12px 10px;gap:10px}
-  .promotion-panel .playoff-kits .player-jersey {width:30px}
-  .promotion-panel .playoff-tease strong {font-size:18px}
-  .promotion-panel .playoff-tease small {font-size:12px}
-  .promotion-panel b {font-size:12px;gap:0}
-  .promotion-panel b svg:first-child {display:none}
+.division-hold strong {color:#ffce58;font-size:12px;text-transform:uppercase;letter-spacing:.11em}
+.division-hold h2 {margin:10px 0 14px;color:inherit;font:800 clamp(44px,7.7cqi,78px)/1 var(--heading-font);letter-spacing:-.045em}
+.division-hold p {margin:0;line-height:1.55;max-width:43ch;text-wrap:pretty}
+.division-hold svg {width:100%;max-width:330px;justify-self:center}
+.divisions-page .promotion-panel {
+  display:flex;align-items:center;gap:18px;margin:0 0 14px;padding:16px 20px;
+  color:var(--text);border:1px solid var(--line);border-radius:12px;text-decoration:none;background:var(--panel);
+}
+.playoff-kits,.promotion-panel b {display:flex;align-items:center}
+.playoff-kits .player-jersey {width:46px;transform:rotate(-9deg);filter:drop-shadow(0 1px 1px #32040444)}
+.playoff-kits .player-jersey + .player-jersey {margin-left:-6px;transform:rotate(9deg)}
+.playoff-tease {display:grid;gap:4px}
+.playoff-tease strong {font:700 24px/1.15 var(--heading-font)}
+.playoff-tease small {font-size:13px;color:var(--muted)}
+.promotion-panel b {margin-left:auto;gap:4px;font-size:14px;color:var(--teal)}
+.promotion-panel:hover b {text-decoration:underline}
+@container division-page (max-width:610px) {
+  .division-hold {grid-template-columns:1fr;text-align:center;gap:12px;padding:20px 18px 32px}
+  .division-hold svg {grid-row:1;width:min(72%,224px)}
+  .division-hold strong {font-size:11px}
+  .division-hold p {margin:auto;font-size:15px;text-wrap:balance}
+  .divisions-page .promotion-panel {padding:14px 12px;gap:10px}
+  .playoff-kits .player-jersey {width:30px}
+  .playoff-tease strong {font-size:18px}
+  .playoff-tease small,.promotion-panel b {font-size:12px}
+}
+@container division-page (max-width:345px) {
+  .playoff-kits {display:none}
 }

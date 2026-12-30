@@ -4,7 +4,7 @@ import { SEASON_ONE_START } from './seasonDates';
 import type { Game, Rivalry, Side } from './types';
 
 function promotedPair(row:Rivalry):Rivalry {
-  const player=(name:string)=>({id:name,name,created_at:'',seasonOnePromoted:name==='aiden'});
+  const player=(name:string)=>({id:name,name,created_at:''});
   return {...row,members:{a:[player(row.player_a)],b:[player(row.player_b)]}};
 }
 
@@ -66,14 +66,17 @@ it('keeps both crown histories through promotion and uses the finishing division
   const before = crownHistories(games,pairs,SEASON_ONE_START-1);
   expect(before.d2.map(r=>r.start.winner.name)).toEqual(['aiden','frank']);
   expect(before.d1.at(-1)?.start.winner.name).toBe('josh');
-  expect(crownHistories(games,pairs,SEASON_ONE_START)).toEqual(before);
+  const reset = crownHistories(games,pairs,SEASON_ONE_START);
+  expect(crownSeason(reset.d2,'0')).toEqual(before.d2);
+  expect(crownSeason(reset.d2,'1')).toEqual([]);
+  expect(reset.d1).toEqual(before.d1);
   const stakes = crownDefenses(pairs[8],games,pairs,SEASON_ONE_START);
   expect(stakes.find(s=>s.holder.name==='josh')?.titles).toContain('d1');
   const midnight = {...game(23,8),started_at:new Date(SEASON_ONE_START-60000).toISOString(),
     ended_at:new Date(SEASON_ONE_START).toISOString()};
   const after = crownHistories([...games,midnight],pairs,SEASON_ONE_START);
   expect(after.d1.at(-1)).toMatchObject({start:{id:'23',winner:{name:'aiden'}},firstHold:true});
-  expect(after.d2).toEqual(before.d2);
+  expect(after.d2).toEqual(reset.d2);
 });
 
 it('skips unfinished, deleted, future, drawn, missing, team and handicapped games', () => {
@@ -122,35 +125,53 @@ it('does not let a tenth solo in Season 1 change the holder who closed Season 0'
 
 it('opens each board with its own Season 0 holder, even before its first challenge', () => {
   const games = [...Array.from({length:10},(_,i)=>game(i+1,1)),
-    ...Array.from({length:10},(_,i)=>game(i+11,3)), game(21,1,'b'), game(22,0)];
+    ...Array.from({length:10},(_,i)=>game(i+11,3,'b')), game(21,1,'b'), game(22,0)];
   const boards = crownHistories(games, rivalries, SEASON_ONE_START);
   for (const [id,board] of Object.entries(boards)) {
     const opening = crownSeason(board,'1');
     expect(opening).toHaveLength(1);
     expect(opening[0].defenses).toEqual([]);
     // Andrew won League but has only one game, so Josh still holds D1.
-    expect(opening[0].start.winner.name).toBe(id === 'd2' ? 'frank' : id === 'league' ? 'Andrew' : 'josh');
+    expect(opening[0].start.winner.name).toBe(id === 'd2' ? 'drew' : id === 'league' ? 'Andrew' : 'josh');
   }
 });
 
-it('keeps a promoted opener challengeable only by the old division until the title passes', () => {
+it('skips both promoted holders, then lets the last eligible holder defend immediately', () => {
   const pairs = [...rivalries,
-    promotedPair({id:'7',player_a:'aiden',player_b:'frank',created_at:''}),
-    promotedPair({id:'8',player_a:'aiden',player_b:'josh',created_at:''}),
+    {id:'7',player_a:'aiden',player_b:'frank',created_at:''},
+    {id:'8',player_a:'drew',player_b:'max',created_at:''},
+    {id:'9',player_a:'aiden',player_b:'drew',created_at:''},
   ];
   const games = [
-    ...Array.from({length:10}, (_,i) => game(i+1,1,'b')),
+    ...Array.from({length:10}, (_,i) => game(i+1,8)),
     ...Array.from({length:10}, (_,i) => game(i+11,7)),
+    game(21,9), game(22,7,'b'),
   ];
-  const at = (id:number,pair:number,side:Side) => ({
-    ...game(id,pair,side),ended_at:new Date(SEASON_ONE_START+id).toISOString(),
-  });
-  const now = SEASON_ONE_START+100;
-  expect(crownDefenses(pairs[7],games,pairs,now)[0].titles).toContain('d2');
-  games.push(at(21,8,'a'),at(22,7,'a'),at(23,7,'b'),at(24,7,'a'));
-  const {d1,d2} = crownHistories(games,pairs,now);
-  expect(d1.at(-1)?.start.winner.name).toBe('aiden');
+  const before=crownHistories(games,pairs,SEASON_ONE_START-1);
+  expect(before.d2.map(r=>r.start.winner.name)).toEqual(['drew','aiden','frank']);
+  const reset=crownHistories(games,pairs,SEASON_ONE_START);
+  expect(crownSeason(reset.d2,'0')).toEqual(before.d2);
+  expect(crownSeason(reset.d2,'1')).toEqual([{...before.d2[0],returned:true,firstHold:false,defenses:[]}]);
+  expect(reset.league).toEqual(before.league);
+  expect(reset['non-andrew']).toEqual(before['non-andrew']);
+  expect(crownDefenses(pairs[8],games,pairs,SEASON_ONE_START).flatMap(s=>s.titles)).toContain('d2');
+  expect(crownDefenses(pairs[3],games,pairs,SEASON_ONE_START).flatMap(s=>s.titles)).not.toContain('d2');
+  games.push({...game(23,8),ended_at:new Date(SEASON_ONE_START).toISOString()},
+    {...game(24,8,'b'),ended_at:new Date(SEASON_ONE_START+1).toISOString()});
+  const {d2}=crownHistories(games.reverse(),pairs,SEASON_ONE_START+1);
+  expect(crownSeason(d2,'0')).toEqual(before.d2);
   expect(crownSeason(d2,'1').map(r=>[r.start.winner.name,...r.defenses.map(d=>d.id)]))
-    .toEqual([['aiden','22'],['frank']]);
-  expect(crownDefenses(pairs[7],games,pairs,now).flatMap(s=>s.titles)).not.toContain('d2');
+    .toEqual([['drew','23'],['max']]);
+});
+
+it('leaves a vacated division open for its first qualifying match if nobody can inherit',()=>{
+  const pairs=[...rivalries,{id:'7',player_a:'drew',player_b:'max',created_at:''}];
+  const games=Array.from({length:10},(_,i)=>game(i+1,3));
+  const reset=crownHistories(games,pairs,SEASON_ONE_START);
+  expect(reset.d2.at(-1)?.vacated).toBe(true);
+  expect(crownSeason(reset.d2,'1')).toEqual([]);
+  const next=Array.from({length:10},(_,i)=>({...game(i+11,7),ended_at:new Date(SEASON_ONE_START+i).toISOString()}));
+  const full=crownHistories([...games,...next],pairs,SEASON_ONE_START+10);
+  expect(crownSeason(full.d2,'1')[0].start.winner.name).toBe('drew');
+  expect(crownSeason(full.d2,'1')[0].defenses).toHaveLength(9);
 });

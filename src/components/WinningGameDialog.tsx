@@ -1,6 +1,5 @@
 import { isPlayoff } from '../lib/promotion';
 import { playoffState, startPlayoffGame } from '../lib/playoffSeries';
-import { SEASON_ONE_START } from '../lib/seasonDates';
 import { canScramble, freshGame, kitOrder, liveMatch, repeatSetup } from '../lib/gameStart';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Flag, Play, RotateCcw, Shuffle, Undo2 } from 'lucide-react';
@@ -37,7 +36,7 @@ export function WinningGameDialog({snapshot,rivalry,onClose,onRematch,onScramble
  const [black,white] = kitOrder(shown);
  const leader = scores.a > scores.b ? 'a' : 'b';
  const playoff = isPlayoff(shown) ? playoffState(store,{...shown,ended_at:shown.ended_at??new Date().toISOString()}) : undefined;
- const advance = playoff && !playoff.winner && Date.now()<SEASON_ONE_START;
+ const advance = playoff && !playoff.winner;
  const busy = pending !== null || store.busy;
 
  async function act(action:'undo'|'finish'|'rematch'|'scramble') {
@@ -89,7 +88,7 @@ export function WinningGameDialog({snapshot,rivalry,onClose,onRematch,onScramble
    <span aria-hidden="true">–</span>
    <div><span>{playerName(rivalry,white)}</span><strong>{scores[white]}</strong></div>
   </div>
-  <p className="winning-game-copy">{playoff?.winner ? playoff.winner.name+(saved?' earns the D1 spot!':' wins the D1 spot with this result.') : saved ? 'Result saved. Ready for another?' : `${playerName(rivalry,leader)} ${sidePlayers(rivalry,leader).length > 1 ? 'have' : 'has'} the winning score.`}</p>
+  <p className="winning-game-copy">{playoff?.winner ? playoff.winner.name+(saved?' wins the series!':' wins the series with this result.') : saved ? 'Result saved. Ready for another?' : `${playerName(rivalry,leader)} ${sidePlayers(rivalry,leader).length > 1 ? 'have' : 'has'} the winning score.`}</p>
   {!saved && !stale && autoFinishSeconds != null && <p className="muted">{autoFinishSeconds > 0 ? `Auto-finishing in ${autoFinishSeconds}s if the score stays final.` : "Finishing when ready…"}</p>}
   {stale && <p className="form-error" role="status">This game changed. Close this popup to review the latest score.</p>}
   {error && <p className="form-error" role="alert">{error}</p>}

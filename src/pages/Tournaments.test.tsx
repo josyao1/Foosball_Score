@@ -238,7 +238,7 @@ it('shows the future bracket without play controls, then opens them when due', (
 });
 it('seeds a future Elo draw by the scheduled season and retains its order through review', async()=>{
   vi.useFakeTimers();vi.setSystemTime(new Date('2026-12-24T19:00:00Z'));
-  const extra=['Frank','Aiden','Andrew'].map(name=>({id:name,name,created_at:'',seasonOnePromoted:name==='Aiden'}));
+  const extra=['Max','Frank','Aiden','Andrew'].map(name=>({id:name,name,created_at:''}));
   state.players.push(...extra);
   const random=vi.spyOn(Math,'random').mockReturnValue(0.99);
   try {
@@ -252,13 +252,13 @@ it('seeds a future Elo draw by the scheduled season and retains its order throug
       click('Done');
       return order;
     };
-    expect(seeds()).toEqual(['Andrew','Josh','Chris','Frank','Aiden']);
+    expect(seeds()).toEqual(['Andrew','Josh','Chris','Max','Frank','Aiden']);
     fireEvent.click(toggle);
     fireEvent.input(screen.getByLabelText(/Scheduled start/),{target:{value:'2027-01-02T12:00'}});
     const order=seeds();
-    expect(order).toEqual(['Andrew','Josh','Chris','Aiden','Frank']);
+    expect(order).toEqual(['Andrew','Josh','Chris','Frank','Aiden','Max']);
     fireEvent.click(toggle);
-    expect(seeds()).toEqual(['Andrew','Josh','Chris','Frank','Aiden']);
+    expect(seeds()).toEqual(['Andrew','Josh','Chris','Max','Frank','Aiden']);
     fireEvent.click(toggle);
     click('Review draw');
     await act(async()=>{click('Schedule tournament');});
@@ -268,7 +268,7 @@ it('seeds a future Elo draw by the scheduled season and retains its order throug
 
 it('updates an open Elo draft at Pacific midnight and respects manual order across schedule edits',()=>{
   vi.useFakeTimers();vi.setSystemTime(new Date('2027-01-01T07:59:59Z'));
-  state.players.push({id:'f',name:'Frank',created_at:''},{id:'aid',name:'Aiden',created_at:'',seasonOnePromoted:true});
+  state.players.push({id:'f',name:'Max',created_at:''},{id:'aid',name:'Aiden',created_at:''});
   const random=vi.spyOn(Math,'random').mockReturnValue(0.99);
   try {
     show();
@@ -276,9 +276,9 @@ it('updates an open Elo draft at Pacific midnight and respects manual order acro
     click('New');
     click('Seed order');
     const order=()=>screen.getAllByRole('button',{name:/^Move .* up$/}).map(b=>b.getAttribute('aria-label')!.split(' ')[1]);
-    expect(order()).toEqual(['Josh','Chris','Frank','Aiden']);
+    expect(order()).toEqual(['Josh','Chris','Max','Aiden']);
     act(()=>vi.advanceTimersByTime(1000));
-    expect(order()).toEqual(['Josh','Chris','Aiden','Frank']);
+    expect(order()).toEqual(['Josh','Chris','Aiden','Max']);
     click('Move Aiden down');
     click('Done');
     vi.setSystemTime(new Date('2026-12-25T19:00:00Z'));
@@ -286,7 +286,7 @@ it('updates an open Elo draft at Pacific midnight and respects manual order acro
     const date=screen.getByLabelText(/Scheduled start/);
     for(const value of ['2026-12-30T10:00','2027-01-02T10:00'])fireEvent.input(date,{target:{value}});
     click('Seed order');
-    expect(order()).toEqual(['Josh','Chris','Frank','Aiden']);
+    expect(order()).toEqual(['Josh','Chris','Max','Aiden']);
   } finally {state.players.splice(-2);random.mockRestore();}
 });
 

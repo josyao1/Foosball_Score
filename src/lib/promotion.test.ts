@@ -2,7 +2,7 @@ import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { playerDivision } from './divisions';
 import { hybridEloRatings } from './hybridElo';
 import { lifetimeWins, playoffState, startPlayoffGame } from './playoffSeries';
-import { promotedId, promotionView } from './promotion';
+import { promotionView } from './promotion';
 import { SEASON_ONE_START } from './seasonDates';
 import { LocalRepository } from './storage';
 import { eligible } from './tournaments';
@@ -38,16 +38,15 @@ it.each([
   {reverse:true,results:'aaaa',winner:'aiden'},
   {reverse:false,results:'fafafaf',winner:'frank'},
   {reverse:true,results:'fffaaaa',winner:'aiden'},
-])('rates every single and promotes only $winner after $results',async({reverse,results,winner})=>{
+])('rates every single and keeps both promotions after $results',async({reverse,results,winner})=>{
   const {read,finish}=league(reverse);
   let {game}=await startPlayoffGame(await read(),1);
   for(const [i,key] of [...results].entries()){
     const live=await read();
     expect(game.tournament?.number).toBe(i+1);
     expect((await startPlayoffGame(live,i+1)).created).toBe(false);
-    expect(live.players?.some(p=>p.seasonOnePromoted)).toBe(false);
     const saved=await finish(game,key==='a'?'aiden':'frank');
-    expect(saved.tournament?.notice).toContain('🏆 D1 promotion playoff · Game '+(i+1)+' of 7');
+    expect(saved.tournament?.notice).toContain('🏆 Aiden vs Frank · Game '+(i+1)+' of 7');
     if(i===5)expect(saved.tournament?.notice).toContain('Game 7 decides');
     if(i+1<results.length)game=(await startPlayoffGame(live,i+2,saved)).game;
     else expect(saved.tournament?.notice).toContain(winner+' wins the series 4–'+(i-3));
@@ -56,7 +55,6 @@ it.each([
   expect(playoffState(store)?.winner?.name).toBe(winner);
   expect(lifetimeWins(store,'aiden','frank')).toEqual(playoffState(store)?.series.wins);
   expect(store.tournaments).toEqual([]);
-  expect(store.players?.filter(p=>p.seasonOnePromoted).map(p=>p.name)).toEqual([winner]);
   expect(store.games.filter(eligible)).toHaveLength(results.length);
   await expect(startPlayoffGame(store,results.length+1)).rejects.toThrow();
   for(const mode of ['solo','all','team'] as const) {
@@ -65,14 +63,12 @@ it.each([
     for(const g of store.games)expect(before.impacts.has(g.id)).toBe(mode!=='team');
     for(const p of store.players!){
       expect(playerDivision(p)).toBe('d2');
-      expect(playerDivision(p,SEASON_ONE_START)).toBe(p.id===winner?'d1':'d2');
+      expect(playerDivision(p,SEASON_ONE_START)).toBe('d1');
       const row=before.rows.find(r=>r.player.id===p.id)!;
       expect(row.records.singles.wins).toBe(p.id===winner?4:results.length-4);
-      if(mode!=='team')expect(after.fit.ratings[p.id]).toBe(p.id===winner?1500:1300);
+      if(mode!=='team')expect(after.fit.ratings[p.id]).toBe(1500);
     }
   }
-  expect(promotedId(store.playoff!,store.games.slice(1))).toBeUndefined();
-  expect(promotedId(store.playoff!,store.games.map((g,i)=>i?g:{...g,ended_at:new Date(SEASON_ONE_START).toISOString()}))).toBeUndefined();
 });
 
 it('includes normal singles in lifetime wins but skips deleted, future, live and team results',async()=>{
@@ -102,9 +98,15 @@ it('deletes the latest result, frees its game number and protects dependent game
   expect(playoffState(await read())?.series.games).toHaveLength(1);
 });
 
-it('never allows skipping ahead or starting after the deadline',async()=>{
-  const {read}=league();
+it('keeps an unfinished series playable across kickoff without delaying either promotion',async()=>{
+  const {read,finish}=league();
   await expect(startPlayoffGame(await read(),2)).rejects.toThrow();
+  const first=await startPlayoffGame(await read(),1);
   vi.setSystemTime(SEASON_ONE_START);
-  await expect(startPlayoffGame(await read(),1)).rejects.toThrow(/closed/);
+  const store=await read();
+  expect(store.players?.map(p=>playerDivision(p))).toEqual(['d1','d1']);
+  expect((await startPlayoffGame(store,1)).game.id).toBe(first.game.id);
+  await finish(first.game,'frank');
+  const second=await startPlayoffGame(await read(),2);
+  expect(second.game.tournament?.number).toBe(2);
 });
