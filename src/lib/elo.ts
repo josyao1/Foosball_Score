@@ -1,4 +1,4 @@
-import { seasonTransition, type SeasonRating } from './seasons';
+import { SEASON_ONE_START, seasonTransition, type SeasonRating } from './seasons';
 import { allPlayers, hasDistinctSides, sidePlayers } from './participants';
 import { score } from './stats';
 import { leaderPeriodStart } from './leaderboard';
@@ -14,6 +14,12 @@ export type EloGame={game:Game;rivalry:Rivalry;changes:EloChange[];marginMultipl
 export type EloPoint={gameId:string;at:string;before:number;rating:number;delta:number;participated:boolean};
 export type EloRow={season0?:SeasonRating;player:Player;rating:number;rank:number|null;played:number;wins:number;losses:number;draws:number;peak:number;weekDelta:number;weekGames:number;history:EloPoint[];records:{singles:FormatRecord;doubles:FormatRecord;uneven:FormatRecord}};
 export const eloNumber=(n:number)=>n.toFixed(1);
+// A midweek season kickoff starts a short Elo week until the next Sunday.
+export function eloWeekStart(now:number) {
+  const week=leaderPeriodStart('week',now);
+  return now>=SEASON_ONE_START ? Math.max(week,SEASON_ONE_START) : week;
+}
+
 export function weeklyMovers(rows:EloRow[]) {
   return {
     risers:rows.filter(r=>r.weekDelta>=.05).sort((a,b)=>b.weekDelta-a.weekDelta).slice(0,3),
@@ -52,7 +58,7 @@ export function eloRatings(games:Game[],rivalries:Rivalry[],players:Player[]=[],
   const roster=allPlayers(active,players).sort((a,b)=>a.id.localeCompare(b.id));
   const index=new Map(roster.map((p,i)=>[p.id,i]));
   const rows:EloRow[]=roster.map(player=>({player,rating:1500,rank:null,played:0,wins:0,losses:0,draws:0,peak:1500,weekDelta:0,weekGames:0,history:[],records:{singles:emptyRecord(),doubles:emptyRecord(),uneven:emptyRecord()}}));
-  const cutoff=leaderPeriodStart('week',now);
+  const cutoff=eloWeekStart(now);
   const completed=games.filter(g=>parents.has(g.rivalry_id)&&!g.deleted_at&&g.ended_at&&Number.isFinite(Date.parse(g.started_at))&&Date.parse(g.started_at)<=Date.parse(g.ended_at)&&Date.parse(g.ended_at)<=now)
     .sort((a,b)=>Date.parse(a.ended_at!)-Date.parse(b.ended_at!)||Date.parse(a.started_at)-Date.parse(b.started_at)||a.id.localeCompare(b.id));
   const records=completed.map(game=>{

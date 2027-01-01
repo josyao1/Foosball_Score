@@ -2,9 +2,8 @@ import { SEASON_ONE_START } from './seasons';
 import { scheduleStrength } from './schedule';
 import { useEffect, useMemo, useState } from 'react';
 import { useStore } from './store';
-import { eloRatings, type EloMode } from './elo';
+import { eloRatings, eloWeekStart, type EloMode } from './elo';
 import { hybridEloRatings } from './hybridElo';
-import { leaderPeriodStart } from './leaderboard';
 import type { Game, Player, Rivalry } from './types';
 
 type Ratings = ReturnType<typeof hybridEloRatings> | ReturnType<typeof eloRatings>;
@@ -13,7 +12,6 @@ type Snapshot = {
   players?: Player[];
   cloud: boolean;
   week: number;
-  seasonOne: boolean;
   completed: number;
   modes: Map<EloMode, Ratings>;
 };
@@ -45,13 +43,12 @@ export function useElo(mode:EloMode = 'all', archived=false) {
   return useMemo(() => {
     const now = archived ? SEASON_ONE_START-1 : Date.now();
     const cache = archived ? seasonZeroRatings : ratings;
-    const seasonOne=now>=SEASON_ONE_START;
-    const week = leaderPeriodStart('week',now);
+    const week = eloWeekStart(now);
     const completed = games.filter(g => g.ended_at && Date.parse(g.ended_at) <= now).length;
     let snapshot = cache.get(games);
     if (!snapshot || snapshot.rivalries !== rivalries || snapshot.players !== players ||
-        snapshot.cloud !== cloud || snapshot.seasonOne !== seasonOne || snapshot.week !== week || snapshot.completed !== completed) {
-      snapshot = {rivalries,players,cloud,week,seasonOne,completed,modes:new Map()};
+        snapshot.cloud !== cloud || snapshot.week !== week || snapshot.completed !== completed) {
+      snapshot = {rivalries,players,cloud,week,completed,modes:new Map()};
       cache.set(games,snapshot);
     }
     const cached = snapshot.modes.get(mode);

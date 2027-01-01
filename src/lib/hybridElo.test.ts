@@ -261,7 +261,7 @@ it('starts Alex at 1050, retains the prior doubles loss and settles the projecte
  expect(row.rating).toBe(preview.leftWins[1].after);
 });
 
-it('resets only at Pacific midnight, preserving earlier history, weekly gains and peaks',()=>{
+it('clears weekly movement at Pacific kickoff and again on Sunday, preserving history and peaks',()=>{
   const boundary=Date.parse('2027-01-01T08:00:00Z');
   const games=[old,match('eve','ab',10,8,'2027-01-01T07:58:00Z')];
   const before=hybridEloRatings(games,[ab],[], 'solo',boundary-1,snapshot);
@@ -269,7 +269,13 @@ it('resets only at Pacific midnight, preserving earlier history, weekly gains an
   const a=before.rows[0];
   expect(a.season0).toBeUndefined();
   const opening=1400;
-  expect(after.rows[0]).toEqual({...a,rating:opening,season0:{closing:a.rating,opening}});
+  expect(a.weekGames).toBe(1);
+  expect(a.weekDelta).not.toBe(0);
+  expect(after.weekStart).toBe(boundary);
+  expect(after.rows[0]).toEqual({...a,rating:opening,weekGames:0,weekDelta:0,season0:{closing:a.rating,opening}});
+  expect(after.risers).toEqual([]);
+  expect(after.fallers).toEqual([]);
+  expect(weeklyImpactGames(after.impacts.values(),after.weekStart)).toEqual([]);
   expect(after.impacts).toEqual(before.impacts);
   expect(after.fit.ratings.a).toBe(opening);
   const next=match('new','ab',10,8,'2027-01-01T07:59:00Z');
@@ -278,6 +284,13 @@ it('resets only at Pacific midnight, preserving earlier history, weekly gains an
   expect(played.rows[0].season0).toEqual(after.rows[0].season0);
   expect(played.rows[0].rating).toBeCloseTo(projectSoloElo(after.fit,'a','b',2)!.leftWins[0].after);
   expect(played.rows[0].history).toHaveLength(a.history.length+1);
+  expect(played.rows[0].weekGames).toBe(1);
+  expect(played.rows[0].weekDelta).toBeCloseTo(played.rows[0].rating-opening);
+  expect(weeklyImpactGames(played.impacts.values(),played.weekStart).map(i=>i.game.id)).toEqual(['new']);
+  const sunday=Date.parse('2027-01-03T08:00:00Z');
+  const following=hybridEloRatings([next,...games],[ab],[], 'solo',sunday,snapshot);
+  expect(following.weekStart).toBe(sunday);
+  expect(following.rows[0]).toEqual({...played.rows[0],weekGames:0,weekDelta:0});
 });
 
 it('starts newcomers at 1200 in all formats and replays their games from that opening',()=>{
@@ -304,7 +317,8 @@ it('opens each rated board at fixed Elo, preserving the prior board and using th
   const boundary=Date.parse('2027-01-01T08:00:00Z');
   const pairs=[rivalry('one',['andrew'],['josh']),rivalry('two',['brooks'],['max']),
     rivalry('teams',['andrew','max'],['josh','brooks'])];
-  const games=[match('a1','one',8,10),match('a2','two',8,10),match('a3','teams',9,11)];
+  const eve='2026-12-31T22:00:00Z';
+  const games=[match('a1','one',8,10,eve),match('a2','two',8,10,eve),match('a3','teams',9,11,eve)];
   for(const mode of ['solo','team','all'] as const){
     const replay=(at:number,list=games)=>hybridEloRatings(list,pairs,[],mode,at,snapshot);
     const oldBoard=replay(boundary-1);
@@ -315,7 +329,9 @@ it('opens each rated board at fixed Elo, preserving the prior board and using th
       const current=row(reset,id);
       expect(current.season0).toEqual({closing:oldBoard.fit.ratings[id],opening});
       expect(current.history).toEqual(row(oldBoard,id).history);
-      expect(current.weekDelta).toBe(row(oldBoard,id).weekDelta);
+      expect(row(oldBoard,id).weekGames).toBeGreaterThan(0);
+      expect(current.weekDelta).toBe(0);
+      expect(current.weekGames).toBe(0);
       expect(current.peak).toBe(Math.max(row(oldBoard,id).peak,opening));
     }
     expect(row(reset,'josh').rank).toBe(row(reset,'brooks').rank);

@@ -1,9 +1,8 @@
 import { seasonTransition } from './seasons';
 import { DoublesHistory } from './doublesElo';
 import { ELO_CALIBRATION } from './eloCalibration';
-import { weeklyMovers, ELO_RULES, eloMarginWeight, eloNumber, type EloMode, type EloRow, type EloGame, type EloChange, type FormatRecord } from './elo';
+import { eloWeekStart, weeklyMovers, ELO_RULES, eloMarginWeight, eloNumber, type EloMode, type EloRow, type EloGame, type EloChange, type FormatRecord } from './elo';
 import { probability, RATING_SCALE, type RatingEvidence } from './eloFit';
-import { leaderPeriodStart } from './leaderboard';
 import { allPlayers, hasDistinctSides, sidePlayers } from './participants';
 import { score } from './stats';
 import type { EloCalibration, FrozenModePlayer } from './hybridEloTypes';
@@ -75,7 +74,7 @@ export function hybridEloRatings(
   games:Game[],rivalries:Rivalry[],players:Player[]=[],mode:EloMode='all',
   now=Date.now(),calibration:EloCalibration=ELO_CALIBRATION,
 ) {
-  const cutoff=Date.parse(calibration.cutoff),weekStart=leaderPeriodStart('week',now);
+  const cutoff=Date.parse(calibration.cutoff),weekStart=eloWeekStart(now);
   const historicalIds=new Set(calibration.catalog.map(([id])=>id));
   const currentParents=rivalries.filter(r=>!r.deleted_at&&hasDistinctSides(r)&&
     (['a','b'] as const).every(side=>{

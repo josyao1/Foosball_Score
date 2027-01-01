@@ -40,8 +40,8 @@ export function seasonOpenings(standings: Standing[]) {
   return openings;
 }
 
-// Created once per chronological replay. Keep games and weekly
-// deltas intact, and keep a receipt independent of subsequent game changes.
+// Apply once per chronological replay. Keep the closing and opening
+// ratings for history without counting the reset as a game or Elo move.
 export function seasonTransition(rows: EloRow[]) {
   let applied = false;
   return (at: number) => {

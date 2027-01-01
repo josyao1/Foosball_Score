@@ -198,6 +198,25 @@ it('tracks the nearest Elo change by mouse, captured touch and keyboard from a r
  expect(position()).toBe('1');
 });
 
+it('clears the live weekly standings at kickoff and shows only Season 1 swings afterward',()=>{
+ fixture.games.push(...previousTeamGames(8));
+ const eve={...fixture.games[0],id:'eve',started_at:'2027-01-01T07:57:00Z',ended_at:'2027-01-01T07:59:00Z'};
+ fixture.games.push(eve,{...eve,id:'first',started_at:'2027-01-01T07:59:30Z',ended_at:'2027-01-01T08:00:30Z'});
+ vi.setSystemTime(new Date('2027-01-01T07:59:59Z'));
+ render(<MemoryRouter><Elo/></MemoryRouter>);
+ expect(screen.getByText('This week’s movers')).toBeTruthy();
+ expect(screen.getByRole('link',{name:/View rating swing/}).getAttribute('href')).toBe('/game/eve');
+ act(()=>vi.advanceTimersByTime(1000));
+ expect(screen.queryByText('This week’s movers')).toBeNull();
+ expect(screen.getByText('No rating-changing games this week.')).toBeTruthy();
+ const rows=within(screen.getByRole('table')).getAllByRole('row').slice(1);
+ expect(rows.length).toBeGreaterThan(0);
+ for(const row of rows)expect(row.lastElementChild?.textContent).toBe('—');
+ act(()=>vi.advanceTimersByTime(60000));
+ expect(screen.getByText('Since Season 1 kickoff · Pacific time')).toBeTruthy();
+ expect(screen.getByRole('link',{name:/View rating swing/}).getAttribute('href')).toBe('/game/first');
+});
+
 it('shows one weekly Elo caption and updates it on Sunday',()=>{
  fixture.games.push(...previousTeamGames(8));
  for (const day of [19,20]) fixture.games.push({...fixture.games[0],id:'solo-'+day,

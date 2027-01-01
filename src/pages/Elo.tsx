@@ -1,5 +1,6 @@
 import { useSeasonSwitch } from '../components/SeasonSwitch';
 import { SeasonReset } from '../components/SeasonReset';
+import { SEASON_ONE_START } from '../lib/seasons';
 import { leagueDays } from '../lib/weeklyFeature';
 import { RatingDialog } from '../components/RatingDialog';
 import { EloWeeklyGames } from '../components/EloWeeklyGames';
@@ -45,7 +46,7 @@ export function Elo() {
     <nav className="elo-modes" aria-label="Elo game format">{ELO_MODES.map(m=><button key={m.id} aria-label={m.label} aria-pressed={mode===m.id} onClick={()=>selectMode(m.id)}>{m.id==='solo'?<><span className="elo-mode-prefix">Solo · </span>1v1</>:m.label}</button>)}</nav>
     {!archived && <>
     {(movers.risers.length>0 || movers.fallers.length>0) && <>
-    <div className="elo-week-head"><h2>This week’s movers</h2><span>Since {leagueDays(data.weekStart)[0]} · Pacific time</span></div>
+    <div className="elo-week-head"><h2>This week’s movers</h2><span>Since {data.weekStart===SEASON_ONE_START?'Season 1 kickoff':leagueDays(data.weekStart)[0]} · Pacific time</span></div>
     <div className="elo-movers">{[{title:'Climbing',rows:movers.risers,up:true},{title:'Losing ground',rows:movers.fallers,up:false}].filter(group=>group.rows.length).map(group=><section key={group.title} className={`elo-mover ${group.up?'is-up':'is-down'}`}><header>{group.up?<ArrowUpRight size={20}/>:<ArrowDownRight size={20}/>}<h3>{group.title}</h3></header><ol>{group.rows.map((r,i)=><li key={r.player.id}><button onClick={()=>openPlayer(r.player.id)}><span className="elo-mover-person"><PlayerJersey name={r.player.name} appearance={playerAppearance(r.player)} decorative/><span>{r.player.name}<small>{r.weekGames?`${r.weekGames} rated ${r.weekGames===1?'game':'games'}`:calibrated?'No games since cutover':'Opponent results'}</small></span></span><strong className={i===0?'elo-mover-top':''}>{eloDelta(r.weekDelta)}</strong></button></li>)}</ol></section>)}</div>
     </>}
     <EloWeeklyGames impacts={[...data.impacts.values()]} weekStart={data.weekStart}/>

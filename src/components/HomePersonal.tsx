@@ -118,10 +118,7 @@ export function HomePersonal({ weekStart, now, eloRows, weeklyGame, rank, activi
   const career=useMemo(()=>player ? personalResults(games,rivalries,player.id,now):[],[games,rivalries,player?.id,now]);
   const seasonOne=now>=SEASON_ONE_START;
   const results=useMemo(()=>seasonOne ? career.filter(r=>Date.parse(r.game.ended_at!)>=SEASON_ONE_START) : career,[career,seasonOne]);
-  const row=eloRows.find(row=>row.player.id===player?.id);
-  // Only the opening week overlaps Season 0. Never count the reset itself as movement.
-  const rating=seasonOne && weekStart<SEASON_ONE_START && row?.season0
-    ? {...row,weekDelta:row.rating-row.season0.opening} : row;
+  const rating=eloRows.find(row=>row.player.id===player?.id);
   const book=useMemo(()=>formBook(results,player?.id??'',rating?.history??[],rating?.season0),[results,player?.id,rating]);
   if (!player) return <><section className="home-personal home-profile-prompt" aria-label="Your home">
     <UserRound size={26} aria-hidden="true"/>
