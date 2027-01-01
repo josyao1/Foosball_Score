@@ -9,7 +9,8 @@ async function loadSeasonData() {
 }
 
 export async function releasedReview() {
-  return seasonReview(await loadSeasonData());
+  // Use the regular Plot twist chapter in place of the preview crown explorer.
+  return seasonReview(await loadSeasonData(),Date.now(),{includeCrowns:false});
 }
 
 export async function releasedLeagueReview() {

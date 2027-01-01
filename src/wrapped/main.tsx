@@ -23,11 +23,11 @@ function read(data:Review,preview:boolean){
   const crown:CrownId=choice==='d1'||choice==='d2'?choice:'league';
   const player=preview&&!params.has('id') ? params.get('player')||'josh' : data.players.find(p=>p.id===params.get('id'))?.name??'';
   return {player,chapter:Math.min(length-1,Math.max(0,(Number(params.get('chapter'))|0)-1)),
-    crown,page:location.pathname==='/the-crown.html'||choice?'crown':'wrapped'};
+    crown,page:preview && (location.pathname==='/the-crown.html'||choice)?'crown':'wrapped'};
 }
 function Book({data,preview,backlog}:{data:Review;preview:boolean;backlog:boolean}){
   const [route,setRoute]=useState(()=>read(data,preview));
-  const {chapter,crown,page}=route, isCrown=page==='crown';
+  const {chapter,crown,page}=route, isCrown=preview && page==='crown';
   const stories=data.stories;
   const s=stories.find(x=>x.player===route.player)??stories[0];
   const chapters=s.chapters;
@@ -35,6 +35,7 @@ function Book({data,preview,backlog}:{data:Review;preview:boolean;backlog:boolea
   const {page:pageRef,holdPosition}=useTabPosition();
   const accent=playerAppearance(data.players.find(p=>p.name===s.player)??{name:s.player}).color;
   function change(values:Partial<typeof route>,jump=false){
+    if(!preview && values.page==='crown')return;
     const state={...route,...values};
     const url=new URL(preview && !backlog && state.page==='crown'?'/the-crown.html':'/wrapped.html',location.href);
     if(preview&&!backlog){
@@ -72,10 +73,10 @@ function Book({data,preview,backlog}:{data:Review;preview:boolean;backlog:boolea
   });
   return <main ref={pageRef} className="season" style={{'--accent':accent} as CSSProperties}>
     <header className="mast">
-      {backlog?<a className="return-profile" href={wrappedBacklog}><ArrowLeft size={15}/> Backlog</a>:preview?<a className="return-profile" href="/?wrappedPreview=1&banner=selected"><ArrowLeft size={15}/> Home</a>:<a href="/profile" className="return-profile"><ArrowLeft size={15}/> My profile</a>}
-      <nav aria-label="Season 0"><button aria-current={!isCrown?'page':undefined} onClick={()=>change({page:'wrapped'})}>Wrapped</button>
+      {backlog?<a className="return-profile" href={wrappedBacklog}><ArrowLeft size={15}/> Backlog</a>:preview?<a className="return-profile" href="/?wrappedPreview=1&banner=selected"><ArrowLeft size={15}/> Home</a>:<a href="/" className="return-profile"><ArrowLeft size={15}/> Home</a>}
+      {preview && <nav aria-label="Season 0"><button aria-current={!isCrown?'page':undefined} onClick={()=>change({page:'wrapped'})}>Wrapped</button>
         <button aria-current={isCrown?'page':undefined} onClick={()=>change({page:'crown'})}><Crown size={17}/> The Crown</button>
-      </nav>
+      </nav>}
     </header>
     {isCrown?<CrownPage data={data} crown={crown} change={c=>change({crown:c})}/>:<>
       <section className="headline">
@@ -107,7 +108,8 @@ function Book({data,preview,backlog}:{data:Review;preview:boolean;backlog:boolea
         </div>
       </article>
       <nav className="turn" aria-label="Turn page">
-        <button onClick={()=>step(-1)} disabled={!chapter}><ArrowLeft size={17}/> Back</button>
+        {!chapter && !preview ? <a href="/" className="return-profile"><ArrowLeft size={17}/> Back to Home</a> :
+          <button onClick={()=>step(-1)} disabled={!chapter}><ArrowLeft size={17}/> Back</button>}
         <button onClick={()=>change({chapter:(chapter+1)%chapters.length})}>{chapter===chapters.length-1?<><RotateCcw size={16}/> Start over</>:<>{chapters[chapter+1]}<ArrowRight size={17}/></>}</button>
       </nav>
     </>}
@@ -123,10 +125,14 @@ async function openBook(){
   if(import.meta.env.DEV && preview && params.has('yearbook'))await import('./yearbook-preview.css');
   const league=params.has('league');
   if(!preview && Date.now()<SEASON_ONE_START){
-    root.render(<p className="edition">{league?'League Wrapped':'Season 0 Wrapped'} opens {stamp(SEASON_ONE_START)}. {league?<a href="/league-stats">League stats</a>:<a href="/profile">My profile</a>}</p>);
+    root.render(<p className="edition">{league?'League Wrapped':'Season 0 Wrapped'} opens {stamp(SEASON_ONE_START)}. {league?<a href="/league-stats">League stats</a>:<a href="/">Home</a>}</p>);
     return;
   }
-  const intro=league||(!params.has('crown')&&location.pathname!=='/the-crown.html');
+  if(!league && !preview && params.has('crown')){
+    params.delete('crown');
+    history.replaceState(null,'','/wrapped.html?'+params);
+  }
+  const intro=league||!preview||(!params.has('crown')&&location.pathname!=='/the-crown.html');
   root.render(intro?<Curtains/>:<p className="edition">Opening the season book…</p>);
   if(league){
     const {LeagueBook}=await import('./LeagueBook');
@@ -145,7 +151,7 @@ async function openBook(){
     : await (await import('./release')).releasedReview();
   const selected=data.players?.find(p=>p.id===params.get('id'));
   if(!data.stories?.length || ((!local||backlog) && !data.stories.some(s=>s.player===selected?.name))){
-    root.render(<p className="edition">No Season 0 recap for this player. {backlog?<a href={wrappedBacklog}>Backlog</a>:<a href="/profile">My profile</a>}</p>);
+    root.render(<p className="edition">No Season 0 recap for this player. {backlog?<a href={wrappedBacklog}>Backlog</a>:<a href="/">Home</a>}</p>);
     return;
   }
   const book=<Book data={data} preview={preview} backlog={backlog}/>;
@@ -153,10 +159,11 @@ async function openBook(){
   const story=data.stories.find(s=>s.player===route.player)??data.stories[0];
   document.title=story.player+' · Season 0 Wrapped · Table Talk';
   root.render(<PlayerAppearanceContext.Provider value={data.players}>
-    {intro?<Opening player={story.player}>{book}</Opening>:book}
+    {intro?<Opening player={story.player} home={!preview}>{book}</Opening>:book}
   </PlayerAppearanceContext.Provider>);
 }
 withLeagueAccess(root, () => openBook().catch(()=>{
-  const backlog=reviewingFromBacklog(new URLSearchParams(location.search));
-  root.render(<p className="edition">Season data unavailable. <button onClick={()=>location.reload()}>Retry</button> {backlog?<a href={wrappedBacklog}>Backlog</a>:<a href="/profile">My profile</a>}</p>);
+  const params=new URLSearchParams(location.search);
+  const backlog=reviewingFromBacklog(params);
+  root.render(<p className="edition">Season data unavailable. <button onClick={()=>location.reload()}>Retry</button> {backlog?<a href={wrappedBacklog}>Backlog</a>:params.has('league')?<a href="/profile">My profile</a>:<a href="/">Home</a>}</p>);
 }));

@@ -169,7 +169,7 @@ function story(person:Player, games:Match[],firstWins:Map<string,Match>) {
   };
 }
 
-export function seasonReview(data:Data,asOf=Date.now()){
+export function seasonReview(data:Data,asOf=Date.now(),{includeCrowns=true}={}){
   const now=Math.min(asOf,SEASON_ONE_START-1);
   const rivalries=new Map(data.rivalries.filter(r=>!r.deleted_at&&hasDistinctSides(r)).map(r=>[r.id,r]));
   const players=allPlayers([...rivalries.values()],data.players);
@@ -210,10 +210,12 @@ export function seasonReview(data:Data,asOf=Date.now()){
     if(isSolo){
       runs.set(a.id,(runs.get(a.id)??0)+1);
       runs.set(b.id,0);
-      const result={id:game.id,date,wonBy:a.name,lostBy:b.name,score:format(scores[win],scores[loss])};
-      contest(crowns.league,result);
-      const division=playerDivision(a,now);
-      if(division===playerDivision(b,now)&&qualified.has(a.id)&&qualified.has(b.id))contest(crowns[division],result);
+      if(includeCrowns){
+        const result={id:game.id,date,wonBy:a.name,lostBy:b.name,score:format(scores[win],scores[loss])};
+        contest(crowns.league,result);
+        const division=playerDivision(a,now);
+        if(division===playerDivision(b,now)&&qualified.has(a.id)&&qualified.has(b.id))contest(crowns[division],result);
+      }
     }
     for(const k of ['a','b'] as const)for(const p of sides[k]){
       const l=otherSide(k);

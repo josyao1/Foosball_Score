@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowRight, Laptop } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Laptop } from 'lucide-react';
 import { PlayerJersey } from '../components/PlayerJersey';
 import { GoalBall } from '../components/GoalBall';
 import './opening.css';
@@ -9,10 +9,11 @@ export function Curtains(){
 }
 
 // Mount the book only after Next so ticker timers and keyboard shortcuts wait too.
-export function Opening({player,children}:{player?:string;children:ReactNode}){
+export function Opening({player,children,home=false}:{player?:string;children:ReactNode;home?:boolean}){
   const [started,setStarted]=useState(false);
   if(started)return children;
   return <main className="wrapped-opening">
+    {home && <a className="stage-home" href="/"><ArrowLeft size={17}/> Home</a>}
     <span className="stage-beam"/>
     <div className="stage-billing">
       <div className="stage-rod">

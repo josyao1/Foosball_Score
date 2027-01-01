@@ -35,14 +35,21 @@ it('replays the bookmarked player after the Home banner expires with one league 
       goals:Array.from({length:10},(_,j)=>({id:String(j),actor_side:i%2?'a':'b',rung:'middle',flags:[],elapsed_ms:1000*j,occurred_at:''})),
     })),
   });
-  await open('2027-02-15T08:00:00Z');
+  await open('2027-02-15T08:00:00Z','/wrapped.html?id=max&crown=d2');
+  expect(location.search).toBe('?id=max');
+  expect(screen.getByRole('link',{name:'Home'}).getAttribute('href')).toBe('/');
   expect(document.title).toMatch(/^max · Season 0 Wrapped/);
   const intro=screen.getByRole('main');
   expect(intro.textContent).toContain('max');
   expect(intro.querySelector('.player-jersey')).toBeTruthy();
   fireEvent.click(screen.getByRole('button',{name:'Next'}));
   expect(screen.queryByLabelText('Preview player')).toBeNull();
-  expect(screen.getByRole('link',{name:'My profile'}).getAttribute('href')).toBe('/profile');
+  expect(screen.getByRole('link',{name:'Home'}).getAttribute('href')).toBe('/');
+  expect(screen.getByRole('link',{name:'Back to Home'}).getAttribute('href')).toBe('/');
+  expect(screen.queryByRole('navigation',{name:'Season 0'})).toBeNull();
+  expect(screen.queryByRole('button',{name:/crown|wrapped/i})).toBeNull();
+  fireEvent.click(screen.getByRole('button',{name:'Plot twist'}));
+  expect(screen.queryByText(/See every handoff/)).toBeNull();
   fireEvent.click(screen.getByRole('button',{name:'Signature'}));
   expect(screen.queryByRole('button',{name:'Next'})).toBeNull();
   expect(location.search).toBe('?id=max&chapter=5');
